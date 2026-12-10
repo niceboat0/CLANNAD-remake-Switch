@@ -339,7 +339,7 @@ impl Motion {
             self.elapsed = 0;
         }
     }
-    fn tick(&mut self, delta: u64, animated: bool) {
+    pub(super) fn tick(&mut self, delta: u64, animated: bool) {
         self.elapsed = if animated {
             (self.elapsed + delta).min(400)
         } else {
@@ -352,7 +352,7 @@ impl Motion {
     fn exiting(&self) -> bool {
         self.elapsed < 140 && self.outgoing.is_some()
     }
-    fn paint_outgoing(&self, f: &mut Frame) -> bool {
+    pub(super) fn paint_outgoing(&self, f: &mut Frame) -> bool {
         if !self.exiting() {
             return false;
         }
@@ -363,7 +363,7 @@ impl Motion {
             .paint(f, 1. - p * p, -14. * p);
         true
     }
-    fn finish(&mut self, f: &mut Frame, start: (usize, usize)) {
+    pub(super) fn finish(&mut self, f: &mut Frame, start: (usize, usize)) {
         let raw = Content::from_frame(f, start);
         f.quads.truncate(start.0);
         f.text.truncate(start.1);
@@ -390,7 +390,7 @@ impl ValueMotion {
         self.elapsed = Self::DURATION;
         self.initialized = true;
     }
-    fn sync(&mut self, value: f32) {
+    pub(super) fn sync(&mut self, value: f32) {
         if !self.initialized || (self.target - value).abs() > 0.0001 {
             // Direct adjustment takes over immediately; only character selection
             // interpolates the presentation, never the persisted audio settings.
@@ -512,6 +512,10 @@ pub(super) struct State {
     time: f32,
     voice_scroll: f32,
     voice_scroll_target: f32,
+    /// Switch: how far the current page can scroll (its rows past the viewport).
+    pub page_max: f32,
+    /// Switch: the scroll the page was last drawn at, so focus can move with the rows.
+    pub drawn_scroll: f32,
 }
 impl Default for State {
     fn default() -> Self {
@@ -532,19 +536,61 @@ impl Default for State {
             time: 0.,
             voice_scroll: 0.,
             voice_scroll_target: 0.,
+            page_max: 0.,
+            drawn_scroll: 0.,
         }
     }
 }
 impl State {
     pub fn select_tab(&mut self, tab: usize) {
         self.tabs.select(tab);
+        if cfg!(target_os = "horizon") {
+            // Every Switch page scrolls; a new page starts at its top.
+            self.voice_scroll = 0.;
+            self.voice_scroll_target = 0.;
+            self.page_max = 0.;
+        }
+    }
+    /// The x centre of the selected-tab pill, gliding between tabs.
+    pub fn tab_center(&self, animated: bool) -> f32 {
+        if animated {
+            self.tabs.center()
+        } else {
+            self.tabs.target()
+        }
+    }
+    /// The desktop scrolls only the 20 character names (one row, 38 px); a Switch page
+    /// scrolls as far as its rows reach.
+    fn scroll_limit(&self) -> f32 {
+        if cfg!(target_os = "horizon") {
+            self.page_max.max(0.)
+        } else {
+            38.
+        }
+    }
+    pub fn scroll_target(&self) -> f32 {
+        self.voice_scroll_target
+    }
+    /// Ease the page toward `target` (clamped to the page).
+    pub fn scroll_to(&mut self, target: f32) {
+        let target = target.clamp(0., self.scroll_limit());
+        if target != self.voice_scroll_target {
+            self.voice_scroll_target = target;
+            self.control_hover.clear();
+        }
+    }
+    /// Keep the scroll inside a page that got shorter.
+    pub fn clamp_scroll(&mut self) {
+        let limit = self.scroll_limit();
+        self.voice_scroll_target = self.voice_scroll_target.clamp(0., limit);
+        self.voice_scroll = self.voice_scroll.clamp(0., limit);
     }
 
     pub fn select_shortcut(&mut self, index: usize) {
         self.shortcut = index.min(Shortcut::ALL.len() + FIXED_GUIDE.len() - 1);
     }
     pub fn scroll_voices(&mut self, delta: f32) {
-        let target = (self.voice_scroll_target + delta).clamp(0., 38.);
+        let target = (self.voice_scroll_target + delta).clamp(0., self.scroll_limit());
         if target != self.voice_scroll_target {
             self.voice_scroll_target = target;
             self.control_hover.clear();
@@ -552,7 +598,7 @@ impl State {
     }
     /// Follow the finger. The list is one row taller than the viewport, so 38 px shows everyone.
     pub fn drag_voices(&mut self, scroll: f32) {
-        let scroll = scroll.clamp(0., 38.);
+        let scroll = scroll.clamp(0., self.scroll_limit());
         self.voice_scroll = scroll;
         self.voice_scroll_target = scroll;
     }
@@ -669,7 +715,16 @@ impl Ui {
         if full {
             // The daylight shader and the white glows photographed as a pale mint
             // page. A flat paper keeps the type and the selected tab readable.
-            rounded(f, rect, [0.90, 0.94, 0.91, 1.], 0., 0.);
+            // Overscanned past the canvas (and a few pixels under the outgoing game on the
+            // left) so no frame of the slide or a rounded pixel offset shows the game around
+            // the page.
+            rounded(
+                f,
+                [rect[0] - 6., rect[1] - 96., rect[2] + 102., rect[3] + 192.],
+                [0.90, 0.94, 0.91, 1.],
+                0.,
+                0.,
+            );
             return;
         }
         rounded(f, rect, [1.; 4], radius, 0.);
@@ -711,6 +766,10 @@ impl Ui {
         );
     }
     pub(super) fn settings_header(&mut self, f: &mut Frame) {
+        if cfg!(target_os = "horizon") && self.view == View::Settings {
+            // The Switch page draws its own header, tab bar and bottom bar.
+            return;
+        }
         label(
             f,
             "panel_heading",
@@ -913,6 +972,9 @@ impl Ui {
         (position, pulse): (f32, f32),
     ) {
         let [x, y, w, h] = rail;
+        if cfg!(target_os = "horizon") && self.view == View::Settings {
+            self.panel.segments.push(rail);
+        }
         let cell = (w - 6.) / N as f32;
         rounded_all_corners(frame, rail, color([46, 113, 86], 0.14), h / 2., 0.);
         rounded_all_corners(frame, rail, color([49, 106, 84], 0.22), h / 2., 1.);
@@ -934,8 +996,12 @@ impl Ui {
             frame.styled_text(
                 format!("{id}{index}"),
                 caption,
-                [rect[0], y + (h - 23.) / 2. - lift, cell, 27.],
-                17.,
+                if cfg!(target_os = "horizon") {
+                    [rect[0], y + (h - 27.) / 2. - lift, cell, 30.]
+                } else {
+                    [rect[0], y + (h - 23.) / 2. - lift, cell, 27.]
+                },
+                if cfg!(target_os = "horizon") { 19. } else { 17. },
                 ink,
                 TextStyle {
                     centered: true,
@@ -948,10 +1014,13 @@ impl Ui {
                     ..Default::default()
                 },
             );
+            // The desktop's wide transition pads reached the old Switch label column; the
+            // Switch row layout keeps every rail's pads even.
+            let wide = id == "transition_speed" && !cfg!(target_os = "horizon");
             self.buttons.push(Button {
                 rect: settings_hit_rect(rect,
-                    if index == 0 { if id == "transition_speed" { 70. } else { 23. } } else { 0. },
-                    if index + 1 == N { if id == "transition_speed" { 55. } else { 23. } } else { 0. }),
+                    if index == 0 { if wide { 70. } else { 23. } } else { 0. },
+                    if index + 1 == N { if wide { 55. } else { 23. } } else { 0. }),
                 action,
             });
         }
@@ -1025,11 +1094,15 @@ impl Ui {
         let displayed = displayed.clamp(min, max);
         let ratio = (displayed - min) / (max - min);
         let center_y = y + height * 0.5;
-        let end_width = 34.;
-        let value_width = if target == SliderTarget::TextSpeed {
-            92.
-        } else {
-            60.
+        // Switch: round 40 px step buttons, a thicker track and a larger thumb.
+        let switch = cfg!(target_os = "horizon");
+        let end_width = if switch { 48. } else { 34. };
+        let thickness = if switch { 6. } else { 4. };
+        let value_width = match (target == SliderTarget::TextSpeed, switch) {
+            (true, true) => 104.,
+            (true, false) => 92.,
+            (false, true) => 66.,
+            (false, false) => 60.,
         };
         let control_width = width - value_width - 4.;
         let track = [x + end_width, y, control_width - 2. * end_width, height];
@@ -1051,9 +1124,9 @@ impl Ui {
         }
         rounded_all_corners(
             f,
-            [left, center_y - 2., travel, 4.],
+            [left, center_y - thickness * 0.5, travel, thickness],
             color([62, 107, 89], 0.28),
-            2.,
+            thickness * 0.5,
             0.,
         );
         let (accent, opacity) = if !enabled {
@@ -1066,16 +1139,17 @@ impl Ui {
         if filled > 0. {
             rounded_all_corners(
                 f,
-                [left, center_y - 2., filled, 4.],
+                [left, center_y - thickness * 0.5, filled, thickness],
                 color(accent, opacity),
-                (filled * 0.5).min(2.),
+                (filled * 0.5).min(thickness * 0.5),
                 0.,
             );
         }
-        let radius = if dragging && !self.settings.no_window_animation {
-            9.
-        } else {
-            7.5
+        let radius = match (switch, dragging && !self.settings.no_window_animation) {
+            (true, true) => 14.,
+            (true, false) => 12.,
+            (false, true) => 9.,
+            (false, false) => 7.5,
         };
         if active {
             let halo = radius + 3.5;
@@ -1115,11 +1189,32 @@ impl Ui {
             let hit = [left, y, end_width, height];
             let step_enabled = enabled && in_range;
             let hover = step_enabled && interactive && contains(hit, pointer);
+            if switch {
+                let disc = [left + end_width * 0.5 - 19., center_y - 19., 38., 38.];
+                rounded_all_corners(
+                    f,
+                    disc,
+                    color([253, 255, 247], if step_enabled { 0.82 } else { 0.35 }),
+                    19.,
+                    0.,
+                );
+                rounded_all_corners(
+                    f,
+                    disc,
+                    color([32, 105, 81], if step_enabled { 0.38 } else { 0.15 }),
+                    19.,
+                    1.4,
+                );
+            }
             f.styled_text(
                 format!("{id}_{suffix}"),
                 glyph,
-                [left, center_y - 11., end_width, 27.],
-                17.,
+                if switch {
+                    [left, center_y - 15., end_width, 30.]
+                } else {
+                    [left, center_y - 11., end_width, 27.]
+                },
+                if switch { 22. } else { 17. },
                 if !step_enabled {
                     [65, 101, 87, 110]
                 } else if hover {
@@ -1135,7 +1230,7 @@ impl Ui {
             );
             if step_enabled {
                 self.buttons.push(Button {
-                    rect: if target == SliderTarget::Opacity {
+                    rect: if target == SliderTarget::Opacity && !switch {
                         let (l, r) = if delta < 0. { (52., 0.) } else { (0., 52.) };
                         settings_hit_rect(hit, l, r)
                     } else { hit },
@@ -1151,8 +1246,12 @@ impl Ui {
         f.styled_text(
             format!("{id}_value"),
             label,
-            [x + width - value_width, center_y - 11., value_width, 27.],
-            18.,
+            if switch {
+                [x + width - value_width, center_y - 14., value_width, 30.]
+            } else {
+                [x + width - value_width, center_y - 11., value_width, 27.]
+            },
+            if switch { 20. } else { 18. },
             if !enabled {
                 [76, 104, 91, 185]
             } else if active {
@@ -1178,7 +1277,7 @@ impl Ui {
         }
     }
 
-    fn draw_audition_row(
+    pub(super) fn draw_audition_row(
         &mut self,
         f: &mut Frame,
         id: &str,

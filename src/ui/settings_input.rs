@@ -37,9 +37,25 @@ pub(super) struct PanelState {
     shift: bool,
     /// Where the controller-focus highlight is drawn: eases toward `focus` so it glides
     /// between items instead of jumping.
-    focus_shown: Option<Rect>,
+    pub(super) focus_shown: Option<Rect>,
+    /// Switch layout: this frame's option rows (for the help line at the bottom).
+    pub(super) rows: Vec<SettingsRow>,
+    /// Switch layout: segmented-choice rails; Left / Right inside one picks the neighbour.
+    pub(super) segments: Vec<Rect>,
+    /// Switch layout: every page control drawn last frame, and the ones that scroll.
+    pub(super) content: Vec<Rect>,
+    pub(super) scrolled: Vec<Rect>,
+    /// A controller key arrived: the next frame scrolls the focused row into view.
+    pub(super) reveal: bool,
     /// Fade of the focus highlight, 0..1.
-    focus_amount: f32,
+    pub(super) focus_amount: f32,
+}
+/// One labelled option row on the Switch settings page.
+#[derive(Clone)]
+pub(super) struct SettingsRow {
+    pub rect: Rect,
+    pub title: String,
+    pub help: String,
 }
 /// Focus uses the same cream chip as a selected tab or segment, plus a light
 /// band across the row and a green bar. Drawn below the UI text.
@@ -165,6 +181,12 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
+        let signal = self.settings_key_inner(key);
+        // Whatever the key did, the next frame keeps the focused row on screen.
+        self.panel.reveal = true;
+        signal
+    }
+    fn settings_key_inner(&mut self, key: &Key) -> Option<Signal> {
         if let Some(signal) = self.font_size_key(key) { return Some(signal); }
         if self.capture_key(key) {
             return Some(Signal::None);
@@ -184,13 +206,19 @@ impl Ui {
                 return self.font_dropdown_key(key).or(Some(Signal::None));
             }
         }
-        if self.view == View::Settings && self.settings_tab == 3 && self.panel.reset.is_none() {
+        // The Switch pages all scroll; the desktop scrolls only the character list.
+        let switch_pages = cfg!(target_os = "horizon") && self.settings_tab != 5;
+        if self.view == View::Settings
+            && (self.settings_tab == 3 || switch_pages)
+            && self.panel.reset.is_none()
+        {
             if matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
+                let page = if switch_pages { 320. } else { 38. };
                 self.perform(Action::ScrollVoice(
                     if matches!(key, Key::Named(NamedKey::PageUp)) {
-                        -38.
+                        -page
                     } else {
-                        38.
+                        page
                     },
                 ));
                 return Some(Signal::None);
@@ -241,7 +269,7 @@ impl Ui {
                 if let Some(i) = current {
                     return Some(self.perform(controls[i].action.clone()));
                 }
-                self.panel.focus = controls.first().map(|b| b.rect);
+                self.panel.focus = self.first_settings_focus(&controls);
             }
             Key::Named(
                 NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::Home | NamedKey::End,
@@ -260,7 +288,27 @@ impl Ui {
                     .clamp(min, max);
                     return Some(self.change_setting(Self::slider_change(target, next - old)));
                 }
+                let before = self.panel.focus;
                 self.move_settings_focus(&controls, key);
+                // Switch: Left / Right inside a segmented choice selects the neighbour at once.
+                if cfg!(target_os = "horizon")
+                    && matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight))
+                {
+                    if let (Some(from), Some(to)) = (before, self.panel.focus) {
+                        let mid = |r: Rect| (r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
+                        let same_rail = !same_rect(from, to)
+                            && self
+                                .panel
+                                .segments
+                                .iter()
+                                .any(|rail| contains(*rail, mid(from)) && contains(*rail, mid(to)));
+                        if same_rail {
+                            if let Some(button) = controls.iter().find(|b| same_rect(b.rect, to)) {
+                                return Some(self.perform(button.action.clone()));
+                            }
+                        }
+                    }
+                }
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => {
                 self.move_settings_focus(&controls, key)
@@ -270,11 +318,50 @@ impl Ui {
         }
         Some(Signal::None)
     }
+    /// Where focus lands when nothing is focused yet: the first option on a Switch page,
+    /// the first control anywhere on the desktop.
+    fn first_settings_focus(&self, controls: &[Button]) -> Option<Rect> {
+        if cfg!(target_os = "horizon") && self.view == View::Settings {
+            let top = super::settings::switch_layout::VIEW_TOP;
+            let bottom = super::settings::switch_layout::VIEW_BOTTOM;
+            if let Some(first) = controls.iter().find(|b| {
+                b.rect[1] >= top - 1.
+                    && b.rect[1] + b.rect[3] <= bottom + 1.
+                    && self.panel.content.iter().any(|c| same_rect(*c, b.rect))
+            }) {
+                return Some(first.rect);
+            }
+        }
+        controls.first().map(|b| b.rect)
+    }
     fn move_settings_focus(&mut self, controls: &[Button], key: &Key) {
         let Some(rect) = self.panel.focus else {
-            self.panel.focus = controls.first().map(|b| b.rect);
+            self.panel.focus = self.first_settings_focus(controls);
             return;
         };
+        // Switch: from a page option, D-pad moves stay on the page (rows scrolled out of
+        // view included) before reaching the tab bar or the bottom bar.
+        if cfg!(target_os = "horizon")
+            && self.view == View::Settings
+            && self.panel.content.iter().any(|c| same_rect(*c, rect))
+        {
+            let page: Vec<Button> = controls
+                .iter()
+                .filter(|b| self.panel.content.iter().any(|c| same_rect(*c, b.rect)))
+                .cloned()
+                .collect();
+            if let Some(next) = Self::settings_focus_step(&page, rect, key) {
+                self.panel.focus = Some(next);
+                return;
+            }
+            // Sideways off the end of a row stays put instead of jumping to the bars.
+            if matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)) {
+                return;
+            }
+        }
+        self.panel.focus = Self::settings_focus_step(controls, rect, key).or(Some(rect));
+    }
+    fn settings_focus_step(controls: &[Button], rect: Rect, key: &Key) -> Option<Rect> {
         let center = |r: Rect| (r[0] + r[2] / 2., r[1] + r[3] / 2.);
         let (x, y) = center(rect);
         let direction = match key {
@@ -282,9 +369,9 @@ impl Ui {
             Key::Named(NamedKey::ArrowRight) => (1., 0.),
             Key::Named(NamedKey::ArrowUp) => (0., -1.),
             Key::Named(NamedKey::ArrowDown) => (0., 1.),
-            _ => return,
+            _ => return None,
         };
-        self.panel.focus = controls
+        controls
             .iter()
             .filter_map(|b| {
                 let (bx, by) = center(b.rect);
@@ -294,7 +381,6 @@ impl Ui {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, r)| r)
-            .or(Some(rect));
     }
     /// L / R on the controller: the previous / next settings tab, wrapping around.
     /// Returns whether the tab changed hands (false outside the settings page or while a
@@ -320,7 +406,7 @@ impl Ui {
         true
     }
     /// The live focus target, when it is one of this frame's controls.
-    fn settings_focus_target(&self) -> Option<Rect> {
+    pub(super) fn settings_focus_target(&self) -> Option<Rect> {
         if !matches!(self.view, View::Settings | View::Fonts) || self.panel.reset.is_some() {
             return None;
         }
@@ -383,6 +469,10 @@ impl Ui {
             (_, Some(target)) => (target, 1.),
             _ => return,
         };
+        if cfg!(target_os = "horizon") && self.view == View::Settings {
+            self.switch_focus_ring(f, rect, amount);
+            return;
+        }
         focus_highlight(f, rect, amount, self.view == View::Settings);
     }
     pub(super) fn confirm_settings_reset(&mut self) -> Signal {

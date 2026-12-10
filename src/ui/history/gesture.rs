@@ -669,7 +669,9 @@ impl Ui {
                 row: 31.,
             });
         }
-        if self.settings_tab == 3 && contains(VOICE_LIST, local) {
+        if (self.settings_tab == 3 && !cfg!(target_os = "horizon") && contains(VOICE_LIST, local))
+            || self.settings_page_grab(local)
+        {
             return Some(ListGrab::Voices {
                 origin: self.settings_design.voice_scroll_value(),
             });

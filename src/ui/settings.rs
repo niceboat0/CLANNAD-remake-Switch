@@ -3,6 +3,9 @@ use super::settings_input::SliderTarget;
 use super::{Action, Frame, INK, MUTED, Ui};
 use crate::{audio::AudioBus, render::Rect};
 
+/// The Switch settings screen: header, L/R tab bar, scrolling option rows, help bar.
+pub(super) mod switch_layout;
+
 #[derive(Clone, Debug)]
 pub enum SettingChange {
     FontSize(crate::fonts::FontTarget, f32),
@@ -37,8 +40,9 @@ pub enum SettingChange {
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
 pub(super) const TAB_RAIL: Rect = if cfg!(target_os = "horizon") {
-    // Taller than the desktop rail so each tab is a comfortable finger target.
-    [96., 158., 1088., 60.]
+    // The Switch tab bar sits between its L and R keys under the page header; 64 px tall
+    // so each tab is a comfortable finger target.
+    [128., 84., 1024., 64.]
 } else {
     [110., 174., 1060., 46.]
 };
@@ -83,6 +87,10 @@ pub(super) const SETTINGS_TABS: [(usize, &str); 6] = [
 
 impl Ui {
     pub(super) fn draw_settings(&mut self, f: &mut Frame) {
+        if cfg!(target_os = "horizon") {
+            self.draw_switch_settings(f);
+            return;
+        }
         self.draw_settings_tabs(f);
         self.settings_footer(f);
         let start = self.settings_content_start(f);

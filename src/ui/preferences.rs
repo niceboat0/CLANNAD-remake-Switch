@@ -242,11 +242,14 @@ impl Ui {
                 self.perform(Action::FontDropdownScroll(if y > 0. { -1 } else { 1 }));
             }
         } else if self.view == View::Settings
-            && self.settings_tab == 3
+            && (self.settings_tab == 3
+                || (cfg!(target_os = "horizon") && self.settings_tab != 5))
             && self.panel.reset.is_none()
             && self.menu.pointer_ready()
         {
-            self.perform(Action::ScrollVoice(if y > 0. { -38. } else { 38. }));
+            // The right stick scrolls any Switch page by about one row.
+            let step = if cfg!(target_os = "horizon") { 64. } else { 38. };
+            self.perform(Action::ScrollVoice(if y > 0. { -step } else { step }));
         } else if self.view == View::History {
             self.perform(Action::Scroll(if y > 0. { -52 } else { 52 }));
         } else if self.view == View::Play {
