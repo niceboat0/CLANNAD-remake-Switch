@@ -623,6 +623,14 @@ impl Ui {
         self.buttons.truncate(kept);
         let (dx, dy) = follow_delta(follow.edge, follow.shown);
         translate_range(f, start, dx, dy);
+        // The game view is pushed by the page under the finger: down for the backlog,
+        // up for pause. The page meets the scene edge to edge.
+        let push = match follow.edge {
+            FollowEdge::Top => follow.shown * 720.,
+            FollowEdge::Bottom => -follow.shown * 720.,
+            FollowEdge::Right => 0.,
+        };
+        super::super::menu::shift_range(f, (0, 0), start, push);
         // The window clips whatever sits past the edge. A second scissor through the
         // panel is what split the history cover from its text.
         f.overlay_clip = Some([0., 0., 1280., 720.]);

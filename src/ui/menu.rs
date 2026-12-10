@@ -5,6 +5,8 @@ use glyphon::Weight;
 use std::collections::HashMap;
 use winit::keyboard::{Key, NamedKey};
 
+mod pause_sheet;
+
 pub(super) fn is_menu(view: View) -> bool {
     !matches!(view, View::Play | View::Title | View::Extras | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline)
 }
@@ -177,7 +179,9 @@ impl SurfaceMotion {
         }
     }
     /// Return unused time so the next surface can start in the same frame.
-    fn tick(&mut self, delta: f32, animate: bool, pause: bool) -> f32 {
+    /// `vertical` is the Switch push (pause from below, backlog from above): a short
+    /// ease-out with no scale change, so the page and the pushed game stay edge to edge.
+    fn tick(&mut self, delta: f32, animate: bool, pause: bool, vertical: bool) -> f32 {
         if !animate {
             self.amount = self.target;
             self.scale = 1.;
@@ -187,10 +191,19 @@ impl SurfaceMotion {
             return delta;
         }
         let entering = self.target > 0.;
-        let duration = super::motion::surface_ms(entering, pause);
+        let duration = if vertical {
+            super::motion::push_ms(entering)
+        } else {
+            super::motion::surface_ms(entering, pause)
+        };
         let used = delta.min((duration - self.elapsed).max(0.));
         self.elapsed += used;
-        if super::motion::console_motion() {
+        if vertical {
+            let t = (self.elapsed / duration).min(1.);
+            let ease = super::motion::ease_out(t);
+            self.amount = self.from + (self.target - self.from) * ease;
+            self.scale = 1.;
+        } else if super::motion::console_motion() {
             // Ease-in-out across the whole clock. The old exit spent its
             // first 110 ms on a front-loaded shrink, which read as a snap.
             let t = (self.elapsed / duration).min(1.);
@@ -235,7 +248,7 @@ pub(super) struct MenuState {
     pub selection: usize,
     pub keyboard: bool,
     selection_y: f32,
-    emphasis: [f32; 6],
+    emphasis: [f32; 8],
     stationary_start: Option<(usize, usize)>,
     /// Save-page geometry held under the game while that page fades away. Moved out of
     /// `sheet_layer` for the transition; not a second framebuffer.
@@ -244,6 +257,9 @@ pub(super) struct MenuState {
     sheet_slide: PanelSlide,
     /// An open that already followed the finger starts the rest of the slide here.
     pub(super) seed_amount: Option<f32>,
+    /// Switch pause cover: the scene picture, keyed by node and background so it is
+    /// built once per pause instead of every frame.
+    cover: Option<(String, String, Vec<Quad>)>,
 }
 struct Reveal {
     layer: Layer,
@@ -270,12 +286,13 @@ impl Default for MenuState {
             selection: 0,
             keyboard: false,
             selection_y: ROWS[0],
-            emphasis: [1., 0., 0., 0., 0., 0.],
+            emphasis: [1., 0., 0., 0., 0., 0., 0., 0.],
             stationary_start: None,
             reveal: None,
             arm_reveal: false,
             sheet_slide: PanelSlide::Soft,
             seed_amount: None,
+            cover: None,
         }
     }
 }
@@ -305,6 +322,7 @@ impl MenuState {
         self.target == 0. && self.amount > 0.
     }
     pub fn change(&mut self, view: View, animate: bool) {
+        let previous = self.view;
         let target = if is_menu(view) { 1. } else { 0. };
         let fresh_pause = view == View::Pause && self.target == 0. && self.amount == 0.;
         self.view = view;
@@ -340,7 +358,17 @@ impl MenuState {
             self.from = self.amount;
             self.target = target;
             self.elapsed = 0.;
-            self.duration = super::motion::menu_fade_ms(target > 0.);
+            // On the Switch the pause sheet and the backlog push the game view. The
+            // menu clock (which gates the dialogue band and scene audio) ends with the push.
+            let vertical = super::motion::console_motion()
+                && [previous, view]
+                    .iter()
+                    .any(|v| matches!(v, View::Pause | View::History));
+            self.duration = if vertical {
+                super::motion::push_ms(target > 0.)
+            } else {
+                super::motion::menu_fade_ms(target > 0.)
+            };
         }
         if !animate {
             self.amount = target;
@@ -349,7 +377,7 @@ impl MenuState {
             self.selection = 0;
             self.keyboard = false;
             self.selection_y = ROWS[0];
-            self.emphasis = [1., 0., 0., 0., 0., 0.];
+            self.emphasis = [1., 0., 0., 0., 0., 0., 0., 0.];
         }
         self.finish_slide(view);
     }
@@ -449,19 +477,21 @@ impl MenuState {
         let closing = self.closing();
         // Complete the departure before revealing the destination. On reversal,
         // the visible surface keeps its current position and scale.
+        let drawer_push = super::motion::console_motion();
+        let sheet_push = drawer_push && self.sheet_slide == PanelSlide::FromTop;
         if self.view == View::Pause {
-            let remaining = self.sheet.tick(delta as f32, animate, false);
+            let remaining = self.sheet.tick(delta as f32, animate, false, sheet_push);
             if self.sheet.hidden() {
-                self.drawer.tick(remaining, animate, true);
+                self.drawer.tick(remaining, animate, true, drawer_push);
             }
         } else if is_menu(self.view) {
-            let remaining = self.drawer.tick(delta as f32, animate, true);
+            let remaining = self.drawer.tick(delta as f32, animate, true, drawer_push);
             if self.drawer.hidden() {
-                self.sheet.tick(remaining, animate, false);
+                self.sheet.tick(remaining, animate, false, sheet_push);
             }
         } else {
-            self.drawer.tick(delta as f32, animate, true);
-            self.sheet.tick(delta as f32, animate, false);
+            self.drawer.tick(delta as f32, animate, true, drawer_push);
+            self.sheet.tick(delta as f32, animate, false, sheet_push);
         }
         if self.drawer.hidden() {
             self.drawer_layer = None;
@@ -553,6 +583,26 @@ impl MenuState {
                 self.drawer.hidden()
             }
     }
+    /// Switch: how far the game view is pushed this frame, in canvas pixels. The pause
+    /// sheet rises from below and lifts the game up (negative); the backlog drops from
+    /// above and pushes the game down (positive). Zero on desktop and when nothing moves.
+    pub(super) fn game_push(&self) -> f32 {
+        if !cfg!(target_os = "horizon") {
+            return 0.;
+        }
+        let mut dy = 0.;
+        if !self.drawer.hidden() {
+            dy -= 720. * self.drawer.amount;
+        }
+        if self.sheet_slide == PanelSlide::FromTop && !self.sheet.hidden() {
+            dy += 720. * self.sheet.amount;
+        }
+        dy
+    }
+    /// The scene behind a vertical push is moved, not blurred.
+    pub(super) fn pushes_game(&self) -> bool {
+        self.game_push() != 0.
+    }
     fn palette(&mut self, texture: usize, bytes: Option<&[u8]>, fallback: [u8; 3]) -> Palette {
         if let Some(bytes) = bytes {
             *self.themes.entry(texture).or_insert_with(|| {
@@ -628,9 +678,20 @@ fn rounded(f: &mut Frame, rect: Rect, tint: [f32; 4], border: f32) {
     f.quads.last_mut().unwrap().rounding = [30., border];
 }
 fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], color: [f32; 4]) {
+    stroke(f, a, b, 1.7, color);
+}
+fn stroke(f: &mut Frame, a: [f32; 2], b: [f32; 2], width: f32, color: [f32; 4]) {
     let dx = b[0] - a[0];
     let dy = b[1] - a[1];
-    f.rect([a[0], a[1], dx.hypot(dy), 1.7], color);
+    // Centre the stroke on the path so thick icon strokes stay aligned.
+    let (nx, ny) = if dx == 0. && dy == 0. {
+        (0., 0.)
+    } else {
+        let len = dx.hypot(dy);
+        (-dy / len * (width - 1.7) * 0.5, dx / len * (width - 1.7) * 0.5)
+    };
+    let a = [a[0] - nx, a[1] - ny];
+    f.rect([a[0], a[1], dx.hypot(dy), width], color);
     let q = f.quads.last_mut().unwrap();
     q.rotation = dy.atan2(dx);
     q.pivot = a;
@@ -639,6 +700,17 @@ fn icon(f: &mut Frame, index: usize, x: f32, y: f32, color: [f32; 4]) {
     icon_scaled(f, index, x, y, 1., color);
 }
 fn icon_scaled(f: &mut Frame, index: usize, x: f32, y: f32, scale: f32, color: [f32; 4]) {
+    icon_stroked(f, index, x, y, scale, 1.7, color);
+}
+fn icon_stroked(
+    f: &mut Frame,
+    index: usize,
+    x: f32,
+    y: f32,
+    scale: f32,
+    width: f32,
+    color: [f32; 4],
+) {
     let paths: &[&[[f32; 2]]] = match index {
         0 => &[&[[3., 1.], [13., 8.], [3., 15.], [3., 1.]]],
         1 => &[
@@ -692,10 +764,11 @@ fn icon_scaled(f: &mut Frame, index: usize, x: f32, y: f32, scale: f32, color: [
     };
     for path in paths {
         for pair in path.windows(2) {
-            line(
+            stroke(
                 f,
                 [x + pair[0][0] * scale, y + pair[0][1] * scale],
                 [x + pair[1][0] * scale, y + pair[1][1] * scale],
+                width,
                 color,
             );
         }
@@ -824,7 +897,7 @@ impl Ui {
     }
     pub(super) fn pause_menu(&mut self, f: &mut Frame) {
         if cfg!(target_os = "horizon") {
-            self.switch_pause_grid(f);
+            self.switch_pause_sheet(f);
             return;
         }
         // The backdrop stays fixed while the drawer moves. Its controls take hit priority.
@@ -943,106 +1016,19 @@ impl Ui {
             0.9,
         );
     }
-    /// Large icon grid over the scene, in the spirit of the console pause sheet.
-    /// The dialogue band stays visible. Desktop keeps the text drawer.
-    fn switch_pause_grid(&mut self, f: &mut Frame) {
-        // A dark scrim keeps the white tiles readable on a bright corridor.
-        f.rect([0., 0., 1280., 520.], [0.04, 0.07, 0.12, 0.55]);
-        let items: [(&str, Action, usize); 8] = [
-            ("继续阅读", Action::Back, 0),
-            ("保存", Action::Open(View::Save), 1),
-            ("读取", Action::Open(View::Load), 2),
-            ("历史记录", Action::Open(View::History), 3),
-            ("环境设置", Action::Open(View::Settings), 4),
-            ("快速保存", Action::Save(0), 1),
-            ("快速读取", Action::Load(0), 2),
-            ("标题画面", Action::Open(View::TitleConfirm), 5),
-        ];
-        let selected = self.menu.selection.min(items.len() - 1);
-        for (i, (label, action, glyph)) in items.into_iter().enumerate() {
-            let col = i % 4;
-            let row = i / 4;
-            let tile = [56. + col as f32 * 300., 36. + row as f32 * 230., 276., 210.];
-            let [x, y, w, _] = tile;
-            let fill = if selected == i {
-                [0.10, 0.42, 0.34, 1.]
-            } else {
-                [1., 1., 1., 0.94]
-            };
-            f.rect(tile, fill);
-            f.quads.last_mut().unwrap().rounding = [28., 0.];
-            let ink = if selected == i {
-                [1., 1., 1., 1.]
-            } else {
-                [0.08, 0.14, 0.18, 1.]
-            };
-            icon_scaled(f, glyph, x + w * 0.5 - 34., y + 48., 4.2, ink);
-            f.styled_text(
-                format!("pause_grid{i}"),
-                label,
-                [x + 12., y + 148., w - 24., 40.],
-                26.,
-                if selected == i {
-                    [255, 255, 255, 255]
-                } else {
-                    [20, 32, 40, 255]
-                },
-                TextStyle {
-                    centered: true,
-                    weight: Weight::SEMIBOLD,
-                    ..Default::default()
-                },
-            );
-            self.buttons.push(Button { rect: tile, action });
-        }
-        if !self.hidden && self.director.state.window.opacity(self.director.now_ms) > 0. {
-            self.paint_pause_dialogue(f);
-        }
-    }
-
-    fn paint_pause_dialogue(&mut self, f: &mut Frame) {
-        let blocks = self.dialogue_blocks();
-        if blocks.is_empty() {
-            return;
-        }
-        let opacity = self.director.state.window.opacity(self.director.now_ms);
-        let body_top = blocks[0].rect[1];
-        let band_top = body_top - 16.;
-        f.vertical_gradient(
-            [0., band_top - 36., 1280., 36.],
-            [0.025, 0.065, 0.14, 0.],
-            [0.025, 0.065, 0.14, self.settings.window_opacity * opacity],
-        );
-        f.rect(
-            [0., band_top, 1280., 720. - band_top],
-            [0.025, 0.065, 0.14, self.settings.window_opacity * opacity],
-        );
-        let node = self.engine.node();
-        let speaker = self.dialogue_speaker(node);
-        if !speaker.is_empty() {
-            f.text(
-                "pause_speaker",
-                speaker,
-                [92., band_top - 42., 280., 36.],
-                22.,
-                [223, 235, 255, (255. * opacity) as u8],
-            );
-        }
-        let visible = if self.director.state.effects.message_clear {
-            Some(0)
-        } else if self.complete() {
-            None
-        } else {
-            Some((self.message_seconds() * self.speed) as usize)
-        };
-        text::draw_blocks(f, "pause_dialogue", &blocks, visible, [242, 246, 254, (255. * opacity) as u8]);
-    }
-
     pub(super) fn pause_pointer_moved(&mut self, pointer: (f32, f32)) {
         if self.view != View::Pause || !self.menu.pointer_ready() {
             return;
         }
         let local = self.menu.local_point(true, pointer);
+        if cfg!(target_os = "horizon") {
+            if let Some(index) = pause_sheet::tile_at(local)
+                && self.menu.select(index)
+            {
+                self.audio.play_menu_hover();
+            }
+            return;
+        }
         if let Some(index) = ROWS
             .iter()
             .position(|y| contains([48., *y, 286., 53.], local))
@@ -1054,33 +1040,13 @@ impl Ui {
     }
 }
 
-/// One step on the Switch pause grid. Tiles are stored left to right, then
-/// the next row, so a vertical step adds `columns` rather than 1.
+/// One D-pad step on the Switch pause sheet.
 #[derive(Clone, Copy)]
 enum GridDir {
     Up,
     Down,
     Left,
     Right,
-}
-
-fn pause_grid_step(selection: usize, count: usize, columns: usize, dir: GridDir) -> usize {
-    if count == 0 || columns == 0 {
-        return 0;
-    }
-    let columns = columns.min(count);
-    let selection = selection % count;
-    let row = selection / columns;
-    let col = selection % columns;
-    let rows = count.div_ceil(columns);
-    let (row, col) = match dir {
-        GridDir::Left => (row, (col + columns - 1) % columns),
-        GridDir::Right => (row, (col + 1) % columns),
-        GridDir::Up => ((row + rows - 1) % rows, col),
-        GridDir::Down => ((row + 1) % rows, col),
-    };
-    let index = row * columns + col;
-    if index < count { index } else { col.min(count - 1) }
 }
 
 impl Ui {
@@ -1098,10 +1064,10 @@ impl Ui {
             ) => {
                 self.menu.keyboard = true;
                 let index = if cfg!(target_os = "horizon") {
-                    // Four tiles per row. Down used to mean "next tile", which
-                    // walked right along the row. Tab still visits every tile.
+                    // The sheet is laid out in rows (continue, three record tiles,
+                    // three quick tiles, title). Tab still visits every tile.
                     if matches!(key, Key::Named(NamedKey::Tab)) {
-                        (self.menu.selection + 1) % 8
+                        (self.menu.selection + 1) % pause_sheet::COUNT
                     } else {
                         let dir = match key {
                             Key::Named(NamedKey::ArrowUp) => GridDir::Up,
@@ -1109,7 +1075,7 @@ impl Ui {
                             Key::Named(NamedKey::ArrowRight) => GridDir::Right,
                             _ => GridDir::Down,
                         };
-                        pause_grid_step(self.menu.selection, 8, 4, dir)
+                        pause_sheet::step(self.menu.selection, dir)
                     }
                 } else if matches!(
                     key,
@@ -1133,7 +1099,7 @@ impl Ui {
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
                 let action = if cfg!(target_os = "horizon") {
-                    switch_pause_action(self.menu.selection)
+                    pause_sheet::action(self.menu.selection)
                 } else {
                     pause_action(self.menu.selection)
                 };
@@ -1159,6 +1125,8 @@ impl Ui {
                         | View::TitleConfirm
                         | View::QuitConfirm
                 ) || text.id.starts_with("confirm_")
+                    // The Switch pause sheet is a fixed paper page with its own ink.
+                    || (cfg!(target_os = "horizon") && self.view == View::Pause)
                     || (self.panel.reset.is_some() && start.1 + index >= overlay_text)
                 {
                     // The archive and confirmation panels supply their own colors.
@@ -1216,6 +1184,17 @@ impl Ui {
             }
         } else if !self.menu.closing() {
             return;
+        }
+        // Switch: the pause sheet and the backlog push the game view (scene and dialogue
+        // band) instead of sliding over it. Everything drawn so far is that game view.
+        let push = self.menu.game_push();
+        if push != 0. {
+            if push.abs() < 719.5 {
+                self.paint_pushed_game_band(f);
+            }
+            let end = (f.quads.len(), f.text.len());
+            shift_range(f, (0, 0), end, push);
+            f.menu_underlay_end = Some(end);
         }
         // The destination waits for the outgoing surface to finish. Keep the
         // same stacking while either clock is being reversed.
@@ -1307,6 +1286,22 @@ impl Ui {
         }
     }
 }
+/// Move quads and text in `start..end` down by `dy`.
+pub(super) fn shift_range(f: &mut Frame, start: (usize, usize), end: (usize, usize), dy: f32) {
+    if dy == 0. {
+        return;
+    }
+    for quad in &mut f.quads[start.0..end.0] {
+        quad.rect[1] += dy;
+        quad.pivot[1] += dy;
+    }
+    for text in &mut f.text[start.1..end.1] {
+        text.rect[1] += dy;
+        if let Some(clip) = text.clip.as_mut() {
+            clip[1] += dy;
+        }
+    }
+}
 impl Layer {
     /// Draw this surface as its own layer, before whatever the caller adds next.
     /// Ignores the overlay split: text stays with these quads, under the game.
@@ -1372,19 +1367,6 @@ impl Layer {
     }
 }
 
-fn switch_pause_action(index: usize) -> Action {
-    match index {
-        0 => Action::Back,
-        1 => Action::Open(View::Save),
-        2 => Action::Open(View::Load),
-        3 => Action::Open(View::History),
-        4 => Action::Open(View::Settings),
-        5 => Action::Save(0),
-        6 => Action::Load(0),
-        7 => Action::Open(View::TitleConfirm),
-        _ => Action::Back,
-    }
-}
 fn pause_action(index: usize) -> Action {
     match index {
         0 => Action::Back,
@@ -1398,33 +1380,6 @@ fn pause_action(index: usize) -> Action {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn switch_pause_selection_keeps_white_labels_on_a_filled_green_tile() {
-        let (mut ui, path) = super::super::tests::temporary_ui("pause-grid-contrast");
-        for selection in 0..8 {
-            ui.menu.selection = selection;
-            ui.buttons.clear();
-            let mut frame = Frame::default();
-            ui.switch_pause_grid(&mut frame);
-            assert_eq!(ui.buttons.len(), 8);
-            for (index, button) in ui.buttons.iter().enumerate() {
-                let tile = frame.quads.iter().find(|quad| quad.rect == button.rect).unwrap();
-                let label = frame.text.iter()
-                    .find(|text| text.id == format!("pause_grid{index}"))
-                    .unwrap();
-                assert_eq!(tile.rounding[1], 0., "tile must be filled, not outlined");
-                if index == selection {
-                    assert!(tile.tint[0] < 0.2 && tile.tint[1] < 0.5);
-                    assert_eq!(label.color, [255, 255, 255, 255]);
-                } else {
-                    assert_eq!(&tile.tint[..3], &[1., 1., 1.]);
-                    assert!(label.color[0] < 90);
-                }
-            }
-        }
-        std::fs::remove_dir_all(path).ok();
-    }
 
     #[test]
     fn pause_keyboard_and_closing_animation_preserve_story_state() {
@@ -1447,36 +1402,6 @@ mod tests {
         ui.menu_key(&Key::Named(NamedKey::Enter));
         assert_eq!(ui.view, View::Save);
         ui.perform(Action::Back);
-        assert_eq!(ui.view, View::Pause);
-        std::fs::remove_dir_all(path).ok();
-    }
-    #[test]
-    fn dpad_down_walks_the_pause_grid_by_rows_past_four_presses() {
-        // 0 1 2 3
-        // 4 5 6 7
-        let mut selection = 0;
-        let mut steps = Vec::new();
-        for _ in 0..6 {
-            selection = pause_grid_step(selection, 8, 4, GridDir::Down);
-            steps.push(selection);
-            assert!(selection < 8);
-        }
-        assert_eq!(steps, vec![4, 0, 4, 0, 4, 0]);
-        assert_ne!(steps[0], 1, "the first down must leave the row");
-        assert_eq!(pause_grid_step(0, 8, 4, GridDir::Right), 1);
-        assert_eq!(pause_grid_step(3, 8, 4, GridDir::Right), 0);
-        assert_eq!(pause_grid_step(0, 8, 4, GridDir::Left), 3);
-        assert_eq!(pause_grid_step(4, 8, 4, GridDir::Up), 0);
-        assert_eq!(pause_grid_step(7, 8, 4, GridDir::Down), 3);
-
-        let (mut ui, path) = super::super::tests::temporary_ui("pause-dpad-down");
-        ui.perform(Action::Jump("hill.question".into()));
-        ui.perform(Action::Open(View::Pause));
-        for selection in [0, 1, 2, 3, 4, 5, 6, 7] {
-            ui.menu.selection = selection;
-            ui.menu.tick(16, true);
-            ui.frame();
-        }
         assert_eq!(ui.view, View::Pause);
         std::fs::remove_dir_all(path).ok();
     }

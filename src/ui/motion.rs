@@ -15,6 +15,18 @@ pub(super) fn ease_in_out(t: f32) -> f32 {
     }
 }
 
+/// Decelerating curve for the vertical push: the page arrives fast and settles.
+pub(super) fn ease_out(t: f32) -> f32 {
+    let t = t.clamp(0., 1.);
+    1. - (1. - t).powi(3)
+}
+
+/// The Switch pause sheet (from below) and backlog (from above) push the game
+/// view out of the way. Short and decelerating, so it reads as a push, not a fade.
+pub(super) fn push_ms(entering: bool) -> f32 {
+    if entering { 280. } else { 260. }
+}
+
 pub(super) fn console_motion() -> bool {
     cfg!(target_os = "horizon")
 }
@@ -78,6 +90,15 @@ mod tests {
         assert!(ease_in_out(0.8) > 0.85);
         assert_eq!(ease_in_out(0.), 0.);
         assert_eq!(ease_in_out(1.), 1.);
+    }
+
+    #[test]
+    fn vertical_push_is_a_short_ease_out() {
+        assert!(push_ms(true) >= 250. && push_ms(true) <= 300.);
+        assert!(push_ms(false) >= 250. && push_ms(false) <= 300.);
+        assert!(ease_out(0.2) > 0.45, "front-loaded, so the push starts immediately");
+        assert_eq!(ease_out(0.), 0.);
+        assert_eq!(ease_out(1.), 1.);
     }
 
     #[test]

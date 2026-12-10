@@ -2144,10 +2144,10 @@ impl Ui {
         // target (about 3.5 MiB plus the quarter-size passes) and was the washed,
         // UI-less frame between pause and settings.
         let sharp_sheet = cfg!(target_os = "horizon")
-            && matches!(
+            && (matches!(
                 self.view,
                 View::Pause | View::History | View::Settings | View::Fonts | View::Save | View::Load
-            );
+            ) || self.menu.pushes_game());
         if (menu::is_menu(self.view) || self.menu.closing())
             && !covered
             && !self.panel_is_closing()
