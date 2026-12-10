@@ -4,8 +4,29 @@ use anyhow::{Context, Result};
 use image::RgbaImage;
 use std::{
     collections::{HashMap, HashSet},
-    sync::mpsc,
+    sync::{Mutex, mpsc},
 };
+
+/// Previews asked for before any frame draws them (the save page's next cards, prefetched
+/// while the title is up). Decoded only when nothing visible is waiting.
+static WARM: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+
+/// Queue these previews for a background decode. Replaces the previous request.
+pub fn request_thumbnails(indices: &[usize]) {
+    let mut queue = WARM.lock().unwrap_or_else(|e| e.into_inner());
+    queue.clear();
+    for &index in indices {
+        if !queue.contains(&index) {
+            queue.push(index);
+        }
+    }
+}
+
+fn probe(stage: impl FnOnce() -> String) {
+    if clannad_remake::archive_probe::active() {
+        clannad_remake::archive_probe::mark(&stage());
+    }
+}
 
 const EDGE: u32 = 384;
 const CACHE_BYTES: u64 = 32 * 1024 * 1024;
@@ -16,6 +37,13 @@ struct Request {
     bytes: clannad_remake::asset_data::AssetData,
 }
 
+struct Decoded {
+    index: usize,
+    image: Result<RgbaImage>,
+    read_ms: f64,
+    decode_ms: f64,
+}
+
 struct Texture {
     group: wgpu::BindGroup,
     bytes: u64,
@@ -24,7 +52,7 @@ struct Texture {
 
 pub(super) struct Cache {
     requests: mpsc::SyncSender<Request>,
-    results: mpsc::Receiver<(usize, Result<RgbaImage>)>,
+    results: mpsc::Receiver<Decoded>,
     pending: HashSet<usize>,
     unavailable: HashSet<usize>,
     textures: HashMap<usize, Texture>,
@@ -45,7 +73,19 @@ impl Cache {
             .name("timeline-thumbnails".into())
             .spawn(move || {
                 while let Ok(Request { index, bytes }) = work.recv() {
-                    if completed.send((index, decode(&clannad_remake::asset_data::load(bytes)))).is_err() {
+                    let started = std::time::Instant::now();
+                    let data = clannad_remake::asset_data::load(bytes);
+                    let read_ms = started.elapsed().as_secs_f64() * 1000.;
+                    let image = decode(&data);
+                    drop(data);
+                    let decode_ms = started.elapsed().as_secs_f64() * 1000. - read_ms;
+                    let done = Decoded {
+                        index,
+                        image,
+                        read_ms,
+                        decode_ms,
+                    };
+                    if completed.send(done).is_err() {
                         break;
                     }
                 }
@@ -85,10 +125,17 @@ impl Cache {
                 &RgbaImage::new(1, 1),
             ));
         }
-        while let Ok((index, result)) = self.results.try_recv() {
+        while let Ok(Decoded {
+            index,
+            image: result,
+            read_ms,
+            decode_ms,
+        }) = self.results.try_recv()
+        {
             self.pending.remove(&index);
             match result {
                 Ok(image) => {
+                    let started = std::time::Instant::now();
                     self.textures.insert(
                         index,
                         Texture {
@@ -97,14 +144,28 @@ impl Cache {
                             last_used: frame,
                         },
                     );
+                    probe(|| {
+                        format!(
+                            "缩略图 #{index} 读取{read_ms:.1}ms 解码{decode_ms:.1}ms 上传{:.1}ms",
+                            started.elapsed().as_secs_f64() * 1000.
+                        )
+                    });
                 }
                 Err(error) => {
                     #[cfg(debug_assertions)]
                     eprintln!("Timeline thumbnail {index}: {error}");
+                    probe(|| format!("缩略图 #{index} 解码失败: {error}"));
                     let _ = error;
                     self.unavailable.insert(index);
                 }
             }
+        }
+        if clannad_remake::archive_probe::active() {
+            let waiting = active
+                .iter()
+                .filter(|i| !self.textures.contains_key(*i) && !self.unavailable.contains(*i))
+                .count();
+            clannad_remake::archive_probe::thumbnails(waiting, active.len());
         }
         for index in &active {
             if let Some(texture) = self.textures.get_mut(index) {
@@ -128,9 +189,15 @@ impl Cache {
             }
         }
         // At most two decodes can be in flight, including completed results.
-        // Every frame picks from what is visible now, without an offscreen backlog.
-        for quad in quads.iter().filter(|q| q.thumbnail) {
-            let index = quad.texture;
+        // Every frame picks from what is visible now first; requested previews (`WARM`)
+        // only fill a free decoder.
+        let warm: Vec<usize> = {
+            let mut queue = WARM.lock().unwrap_or_else(|e| e.into_inner());
+            queue.retain(|i| !self.textures.contains_key(i) && !self.unavailable.contains(i));
+            queue.clone()
+        };
+        let visible = quads.iter().filter(|q| q.thumbnail).map(|q| q.texture);
+        for index in visible.chain(warm) {
             if self.pending.len() >= PENDING_LIMIT {
                 break;
             }
@@ -146,6 +213,13 @@ impl Cache {
             match self.requests.try_send(Request { index, bytes: *bytes }) {
                 Ok(()) => {
                     self.pending.insert(index);
+                    let shown = active.contains(&index);
+                    probe(|| {
+                        format!(
+                            "缩略图请求 #{index}{}",
+                            if shown { "" } else { "（预取）" }
+                        )
+                    });
                 }
                 Err(mpsc::TrySendError::Full(_)) => break,
                 Err(mpsc::TrySendError::Disconnected(_)) => {
@@ -203,9 +277,9 @@ mod tests {
                 })
                 .is_ok()
         );
-        let (index, image) = cache.results.recv_timeout(Duration::from_secs(10)).unwrap();
-        assert_eq!(index, 7);
-        assert!(image.unwrap().width() <= EDGE);
+        let done = cache.results.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert_eq!(done.index, 7);
+        assert!(done.image.unwrap().width() <= EDGE);
         assert!(
             cache
                 .requests
@@ -215,8 +289,8 @@ mod tests {
                 })
                 .is_ok()
         );
-        let (index, image) = cache.results.recv_timeout(Duration::from_secs(10)).unwrap();
-        assert_eq!(index, 9);
-        assert!(image.is_err());
+        let done = cache.results.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert_eq!(done.index, 9);
+        assert!(done.image.is_err());
     }
 }

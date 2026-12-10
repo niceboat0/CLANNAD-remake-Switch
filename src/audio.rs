@@ -21,6 +21,33 @@ include!(concat!(env!("OUT_DIR"), "/voice_assets.rs"));
 const PAUSE_MENU_MUSIC_GAIN: f32 = 0.60;
 const PAUSE_MENU_FADE_MS: f32 = 250.;
 const MUSIC_PREVIEW_FADE_MS: f32 = 200.;
+/// The page's music fades out over this while a save's own music decodes behind the zoom.
+const HANDOFF_FADE_MS: f32 = 350.;
+
+/// A save's BGM decoding on its own thread while the save page zooms into it.
+struct MusicPreload {
+    theme: &'static str,
+    job: std::thread::JoinHandle<anyhow::Result<MusicSource>>,
+    started: std::time::Instant,
+}
+
+/// `restore_music` arrived before the preload finished: start it when it does, at the
+/// position the score has reached by then.
+#[derive(Clone, Copy)]
+struct DeferredMusic {
+    theme: &'static str,
+    elapsed_ms: u64,
+    looping: bool,
+    since: std::time::Instant,
+}
+
+type VoiceAhead = std::thread::JoinHandle<(String, Option<Cow<'static, [u8]>>)>;
+
+fn probe(stage: impl FnOnce() -> String) {
+    if clannad_remake::archive_probe::active() {
+        clannad_remake::archive_probe::mark(&stage());
+    }
+}
 
 // Clamp to the target so interrupted fades reverse from their current level.
 fn approach_gain(current: f32, target: f32, step: f32) -> f32 {
@@ -83,6 +110,12 @@ pub struct Audio {
     menu_music_gain: f32,
     settings_blend: f32,
     music_preview_blend: f32,
+    preload: Option<MusicPreload>,
+    deferred: Option<DeferredMusic>,
+    voice_ahead: Option<VoiceAhead>,
+    /// 1 normally; eases to 0 while a load hands the music over (`preload_scene`).
+    handoff_gain: f32,
+    handoff_fading: bool,
 }
 
 pub(crate) struct TrackDiagnostics<'a> {
@@ -124,7 +157,126 @@ impl Audio {
             menu_music_gain: 1.,
             settings_blend: 0.,
             music_preview_blend: 0.,
+            preload: None,
+            deferred: None,
+            voice_ahead: None,
+            handoff_gain: 1.,
+            handoff_fading: false,
         }
+    }
+
+    /// Start decoding a save's BGM and reading its current voice line before the load runs,
+    /// so both are ready when the scene appears. The music playing now fades out meanwhile;
+    /// on the Switch its PCM is released once silent, so two decoded tracks overlap only
+    /// briefly. `restore_music` / `play_voice` pick the results up.
+    pub fn preload_scene(&mut self, music: Option<&'static str>, voice: Option<&str>) {
+        let keeps_music = music.is_some_and(|theme| {
+            self.theme == theme && self.music.as_ref().is_some_and(|p| !p.empty())
+        });
+        if !keeps_music && self.music.is_some() {
+            self.handoff_fading = true;
+        }
+        if let Some(theme) = music
+            && self.device.is_some()
+            && theme != TV_ENDING
+            && !keeps_music
+            && !self
+                .decoded_music
+                .as_ref()
+                .is_some_and(|(cached, _)| *cached == theme)
+            && !self.preload.as_ref().is_some_and(|p| p.theme == theme)
+        {
+            let spawned = std::thread::Builder::new()
+                .name("music-preload".into())
+                .stack_size(256 << 10)
+                .spawn(move || {
+                    #[cfg(target_os = "horizon")]
+                    clannad_remake::switch::pin_current_thread(2);
+                    let started = std::time::Instant::now();
+                    let bytes = music_bytes(theme);
+                    let read_ms = started.elapsed().as_secs_f64() * 1000.;
+                    let size = bytes.len();
+                    let source = MusicSource::decode(bytes, music::specification(theme));
+                    probe(|| {
+                        format!(
+                            "BGM {theme} 预载完成：读取 {:.1}MB {read_ms:.1}ms，解码 {:.1}ms{}",
+                            size as f64 / 1048576.,
+                            started.elapsed().as_secs_f64() * 1000. - read_ms,
+                            if source.is_ok() { "" } else { "（失败）" }
+                        )
+                    });
+                    source
+                });
+            match spawned {
+                Ok(job) => {
+                    probe(|| format!("BGM {theme} 开始预载"));
+                    self.preload = Some(MusicPreload {
+                        theme,
+                        job,
+                        started: std::time::Instant::now(),
+                    });
+                }
+                Err(error) => eprintln!("Music preload thread failed: {error}"),
+            }
+        }
+        if let Some(id) = voice.filter(|id| has_voice(id)).map(str::to_owned) {
+            self.voice_ahead = std::thread::Builder::new()
+                .name("voice-preload".into())
+                .stack_size(128 << 10)
+                .spawn(move || {
+                    let started = std::time::Instant::now();
+                    let bytes = voice_bytes(&id);
+                    probe(|| {
+                        format!(
+                            "语音 {id} 预读 {}B {:.1}ms",
+                            bytes.as_ref().map_or(0, |b| b.len()),
+                            started.elapsed().as_secs_f64() * 1000.
+                        )
+                    });
+                    (id, bytes)
+                })
+                .ok();
+        }
+    }
+
+    /// The load did not happen: bring the page's music back.
+    pub fn cancel_preload(&mut self) {
+        self.preload = None;
+        self.voice_ahead = None;
+        self.handoff_fading = false;
+        self.handoff_gain = 1.;
+        if self.music.is_none() && !self.theme.is_empty() {
+            self.restore_music(self.theme, 0, true);
+        }
+        self.refresh_mix();
+    }
+
+    /// True once a requested preload has finished (or none is running).
+    pub fn preload_ready(&self) -> bool {
+        self.preload.as_ref().is_none_or(|p| p.job.is_finished())
+    }
+
+    /// The preloaded source for `theme`, when it is the one being decoded. Waits for it only
+    /// when `wait` is set; otherwise `Err(())` means "still decoding".
+    fn take_preload(&mut self, theme: &'static str, wait: bool) -> Option<Result<MusicSource, ()>> {
+        let matches = self.preload.as_ref().is_some_and(|p| p.theme == theme);
+        if !matches {
+            // A different track was preloaded; let its thread finish and drop the result.
+            self.preload = None;
+            return None;
+        }
+        if !wait && !self.preload.as_ref().unwrap().job.is_finished() {
+            return Some(Err(()));
+        }
+        let preload = self.preload.take().unwrap();
+        let waited = std::time::Instant::now();
+        let result = preload.job.join().ok().and_then(Result::ok);
+        let waited_ms = waited.elapsed().as_secs_f64() * 1000.;
+        let total_ms = preload.started.elapsed().as_secs_f64() * 1000.;
+        probe(|| {
+            format!("BGM {theme} 使用预载（距开始 {total_ms:.0}ms，等待 {waited_ms:.1}ms）")
+        });
+        result.map(Ok)
     }
     pub fn new() -> Self {
         let mut result = Self::inactive();
@@ -322,6 +474,9 @@ impl Audio {
     }
     pub fn restore_music(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool) {
         self.theme = theme;
+        self.deferred = None;
+        self.handoff_fading = false;
+        self.handoff_gain = 1.;
         if let Some(nature) = &self.nature {
             if !self.nature_enabled || matches!(theme, "fantasy" | "title") {
                 nature.pause();
@@ -369,7 +524,31 @@ impl Audio {
         let loaded = if let Some((_, source)) = &self.decoded_music {
             Ok(source.clone())
         } else {
-            MusicSource::decode(music_bytes(theme), music::specification(theme))
+            match self.take_preload(theme, false) {
+                Some(Ok(source)) => Ok(source),
+                Some(Err(())) => {
+                    // Still decoding: start it from `update_mix` when it is ready, instead of
+                    // decoding it a second time here on the main thread.
+                    self.deferred = Some(DeferredMusic {
+                        theme,
+                        elapsed_ms,
+                        looping,
+                        since: std::time::Instant::now(),
+                    });
+                    return;
+                }
+                None => {
+                    let started = std::time::Instant::now();
+                    let source = MusicSource::decode(music_bytes(theme), music::specification(theme));
+                    probe(|| {
+                        format!(
+                            "BGM {theme} 主线程同步解码 {:.1}ms",
+                            started.elapsed().as_secs_f64() * 1000.
+                        )
+                    });
+                    source
+                }
+            }
         };
         match loaded {
             Ok(mut source) => {
@@ -457,7 +636,12 @@ impl Audio {
         if let Some(old) = self.voice.take() {
             old.stop()
         }
-        let Some(bytes) = id.and_then(voice_bytes) else {
+        let ahead = self.voice_ahead.take().and_then(|job| job.join().ok());
+        let bytes = match (id, ahead) {
+            (Some(id), Some((read, bytes))) if read == id => bytes,
+            (id, _) => id.and_then(voice_bytes),
+        };
+        let Some(bytes) = bytes else {
             return;
         };
         self.voice_id = id.map(str::to_owned);
@@ -739,6 +923,9 @@ impl Audio {
         }
     }
     pub fn stop_music(&mut self) {
+        self.deferred = None;
+        self.handoff_fading = false;
+        self.handoff_gain = 1.;
         if let Some(player) = self.music.take() {
             player.stop();
         }
@@ -842,6 +1029,33 @@ impl Audio {
 
     /// Recompute as clips finish; fades are deterministic and do not alter playback time.
     pub fn update_mix(&mut self, delta_ms: u64, context: MusicContext) {
+        if self.handoff_fading {
+            self.handoff_gain = approach_gain(self.handoff_gain, 0., delta_ms as f32 / HANDOFF_FADE_MS);
+            if self.handoff_gain <= 0. && cfg!(target_os = "horizon") {
+                // Silent now: release the old track's PCM before the new one is complete.
+                if let Some(player) = self.music.take() {
+                    player.stop();
+                }
+                self.decoded_music = None;
+            }
+        }
+        if let Some(deferred) = &self.deferred
+            && self.preload.as_ref().is_none_or(|p| p.job.is_finished())
+        {
+            let DeferredMusic {
+                theme,
+                elapsed_ms,
+                looping,
+                since,
+            } = *deferred;
+            self.deferred = None;
+            let late = since.elapsed().as_millis() as u64;
+            probe(|| format!("BGM {theme} 预载晚到 {late}ms，现在开始播放"));
+            if let Some(Ok(source)) = self.take_preload(theme, true) {
+                self.decoded_music = Some((theme, source));
+            }
+            self.restore_music(theme, elapsed_ms + late, looping);
+        }
         let duck_target = if self.settings.bgm_ducking {
             self.settings.bgm_duck_volume
         } else {
@@ -896,7 +1110,9 @@ impl Audio {
     fn music_output_gain(&self) -> f32 {
         // The score schedules the OP on the music player to keep it in sync on restore.
         if matches!(self.theme, "OP00" | TV_ENDING) {
-            return self.settings.bus_gain(AudioBus::Movie, self.focused) * self.music_gain;
+            return self.settings.bus_gain(AudioBus::Movie, self.focused)
+                * self.music_gain
+                * self.handoff_gain;
         }
         // In settings a paused line should not lower the level used to adjust the sliders.
         let dialogue_gain = self.duck_gain + (1. - self.duck_gain) * self.settings_blend;
@@ -905,6 +1121,7 @@ impl Audio {
             * dialogue_gain.min(self.preview_duck_gain)
             * self.menu_music_gain
             * (1. - self.music_preview_blend)
+            * self.handoff_gain
     }
 
     fn preview_music_gain(&self) -> f32 {

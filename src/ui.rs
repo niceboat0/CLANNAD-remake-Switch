@@ -606,6 +606,7 @@ impl Ui {
             .join()
             .map_err(|_| anyhow::anyhow!("剧本解析线程异常退出"))??;
         self.install_story(data)?;
+        self.archive_story_ready();
         if self.view == View::Title
             && let Some(action) = self.pending_story_action.take()
         {
@@ -859,7 +860,10 @@ impl Ui {
     pub fn load(&mut self, slot: usize) {
         let from_archive = matches!(self.view, View::Save | View::Load);
         let restored = (|| -> anyhow::Result<_> {
-            let mut saved = persistence::read_snapshot(&self.slot(slot))?;
+            let mut saved = match self.take_prefetched_save(slot) {
+                Some(saved) => saved,
+                None => persistence::read_snapshot(&self.slot(slot))?,
+            };
             if let Some(node) = self.engine.node_by_id(&saved.node_id) {
                 saved.node_id = node.id.clone();
             }
@@ -1002,7 +1006,8 @@ impl Ui {
 /// can open them while the Switch is still parsing.
 fn story_action_waits(action: &Action) -> bool {
     match action {
-        Action::Open(View::Settings | View::Fonts | View::QuitConfirm) => false,
+        // Load opens at once on placeholders and fills in when the story is in (archive.rs).
+        Action::Open(View::Settings | View::Fonts | View::QuitConfirm | View::Load) => false,
         Action::Start(_)
         | Action::StartAfterStory
         | Action::Jump(_)
@@ -1020,6 +1025,7 @@ fn story_action_waits(action: &Action) -> bool {
 
 impl Ui {
     pub fn perform(&mut self, action: Action) -> Signal {
+        archive::probe_press(&action, self.story_job.is_some());
         // The story still parsing at start-up: nothing that plays or browses it yet.
         if self.menu.reveal_active() && !matches!(action, Action::Quit | Action::Fullscreen) {
             return Signal::None;
@@ -1636,9 +1642,7 @@ impl Ui {
         self.settings_design
             .tick(delta, !self.settings.no_window_animation);
         self.tick_settings_hover(delta);
-        if matches!(self.view, View::Save | View::Load) {
-            self.tick_archive(delta);
-        }
+        self.tick_archive(delta);
         self.tick_panel_follow(delta);
         if self.menu.tick_reveal(delta as f32) {
             self.load_note = false;

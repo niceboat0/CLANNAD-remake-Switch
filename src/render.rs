@@ -1,6 +1,7 @@
 mod frost;
 pub(crate) mod hd_art;
 mod textures;
+pub use textures::{full_art_ready, request_full_art, request_thumbnails};
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};

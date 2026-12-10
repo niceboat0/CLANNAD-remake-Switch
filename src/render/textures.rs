@@ -5,10 +5,105 @@ use image::RgbaImage;
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
-    sync::mpsc,
+    sync::{Mutex, mpsc},
 };
 use wgpu::util::DeviceExt;
 mod thumbnails;
+pub use thumbnails::request_thumbnails;
+
+/// Full-size artwork asked for ahead of the frame that draws it (the save page's load zoom),
+/// decoded off the render thread one picture at a time.
+static WARM_FULL: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+/// Texture indices whose full-size artwork is uploaded, for [`full_art_ready`].
+static RESIDENT: Mutex<Option<HashSet<usize>>> = Mutex::new(None);
+
+/// Decode these textures at full size in the background, in order, so a later frame that
+/// draws them does not decode them on the render thread. Replaces the previous request.
+pub fn request_full_art(indices: &[usize]) {
+    let mut queue = WARM_FULL.lock().unwrap_or_else(|e| e.into_inner());
+    queue.clear();
+    for &index in indices {
+        if !queue.contains(&index) {
+            queue.push(index);
+        }
+    }
+}
+
+/// True when every listed texture is resident at full size (or cannot be decoded ahead).
+pub fn full_art_ready(indices: &[usize]) -> bool {
+    let resident = RESIDENT.lock().unwrap_or_else(|e| e.into_inner());
+    let queue = WARM_FULL.lock().unwrap_or_else(|e| e.into_inner());
+    indices.iter().all(|index| {
+        resident.as_ref().is_some_and(|set| set.contains(index)) || !queue.contains(index)
+    })
+}
+
+fn set_resident(index: usize, resident: bool) {
+    let mut set = RESIDENT.lock().unwrap_or_else(|e| e.into_inner());
+    let set = set.get_or_insert_with(HashSet::new);
+    if resident {
+        set.insert(index);
+    } else {
+        set.remove(&index);
+    }
+}
+
+fn probe(stage: impl FnOnce() -> String) {
+    if clannad_remake::archive_probe::active() {
+        clannad_remake::archive_probe::mark(&stage());
+    }
+}
+
+struct WarmResult {
+    index: usize,
+    image: Result<RgbaImage>,
+    decode_ms: f64,
+}
+
+/// The background full-size decoder. At most one picture is decoded or waiting for upload,
+/// so it never holds more than one extra RGBA image (the Switch runs close to its memory limit).
+struct Warm {
+    requests: mpsc::SyncSender<(usize, clannad_remake::asset_data::AssetData)>,
+    results: mpsc::Receiver<WarmResult>,
+    pending: Option<usize>,
+    failed: HashSet<usize>,
+}
+
+impl Warm {
+    fn new() -> Option<Self> {
+        let (requests, work) =
+            mpsc::sync_channel::<(usize, clannad_remake::asset_data::AssetData)>(1);
+        let (completed, results) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("full-artwork".into())
+            .spawn(move || {
+                while let Ok((index, bytes)) = work.recv() {
+                    let started = std::time::Instant::now();
+                    let image = image::load_from_memory(&clannad_remake::asset_data::load(bytes))
+                        .map(|image| image.to_rgba8())
+                        .map_err(anyhow::Error::from);
+                    let decode_ms = started.elapsed().as_secs_f64() * 1000.;
+                    if completed
+                        .send(WarmResult {
+                            index,
+                            image,
+                            decode_ms,
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            })
+            .ok()?;
+        Some(Self {
+            requests,
+            results,
+            pending: None,
+            failed: HashSet::new(),
+        })
+    }
+}
 
 const HD_CACHE_BYTES: u64 = 256 * 1024 * 1024;
 const HD_PENDING_LIMIT: usize = 2;
@@ -114,6 +209,7 @@ pub(super) struct TextureCache {
     frame: u64,
     hd: Option<HdCache>,
     thumbnails: thumbnails::Cache,
+    warm: Option<Warm>,
     /// The Switch: an ending-film texture uploaded black because its picture was not decoded
     /// yet; dropped next frame so the real picture replaces it.
     #[cfg(target_os = "horizon")]
@@ -138,6 +234,7 @@ impl TextureCache {
             last_used: vec![0; count],
             frame: 0,
             thumbnails: thumbnails::Cache::new()?,
+            warm: Warm::new(),
             #[cfg(target_os = "horizon")]
             tv_placeholder: None,
         })
@@ -154,6 +251,7 @@ impl TextureCache {
         #[cfg(target_os = "horizon")]
         if let Some(index) = self.tv_placeholder.take() {
             self.groups[index] = None;
+            set_resident(index, false);
         }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         if let Some(hd) = &mut self.hd {
@@ -225,6 +323,7 @@ impl TextureCache {
                 }
             }
         }
+        self.prepare_warm(device, queue);
         let used: HashSet<_> = quads
             .iter()
             .filter(|quad| !quad.thumbnail && self.hd_texture(quad).is_none())
@@ -250,8 +349,10 @@ impl TextureCache {
                         RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
                     });
                 self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
+                set_resident(index, true);
                 continue;
             }
+            let decode_started = std::time::Instant::now();
             let image = if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE+3).contains(&index) {
@@ -276,7 +377,20 @@ impl TextureCache {
                 ))
             };
             self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
+            set_resident(index, true);
+            // A full-size decode on the render thread is a dropped frame; the probe names it.
+            probe(|| {
+                format!(
+                    "渲染线程同步解码全图 #{index} {} {:.1}ms",
+                    self.artwork_paths.get(index).copied().flatten().unwrap_or(""),
+                    decode_started.elapsed().as_secs_f64() * 1000.
+                )
+            });
         }
+        let warm_wanted: Vec<usize> = WARM_FULL
+            .lock()
+            .map(|queue| queue.clone())
+            .unwrap_or_default();
         let mut resident = self.groups.iter().filter(|g| g.is_some()).count();
         let limit = 24.max(used.len());
         if resident > limit {
@@ -284,12 +398,13 @@ impl TextureCache {
                 .groups
                 .iter()
                 .enumerate()
-                .filter(|(i, g)| g.is_some() && !used.contains(i))
+                .filter(|(i, g)| g.is_some() && !used.contains(i) && !warm_wanted.contains(i))
                 .map(|(i, _)| (self.last_used[i], i))
                 .collect();
             candidates.sort_unstable();
             for (_, index) in candidates {
                 self.groups[index] = None;
+                set_resident(index, false);
                 #[cfg(target_os = "horizon")]
                 if index >= super::TV_ENDING_TEXTURE {
                     clannad_remake::movies::tv_forget(index - super::TV_ENDING_TEXTURE);
@@ -301,6 +416,89 @@ impl TextureCache {
             }
         }
         Ok(())
+    }
+    /// Textures built in code on the render thread, never by the background decoder.
+    fn decoded_in_code(index: usize) -> bool {
+        #[cfg(target_os = "horizon")]
+        if (super::TV_ENDING_TEXTURE
+            ..super::TV_ENDING_TEXTURE + clannad_remake::movies::TV_FILM.pictures.len())
+            .contains(&index)
+        {
+            return true;
+        }
+        index == super::TITLE_LETTERS_TEXTURE
+            || (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE + 3).contains(&index)
+            || (clannad_remake::credits::texture_start()
+                ..clannad_remake::credits::texture_start() + clannad_remake::credits::PHOTO_COUNT)
+                .contains(&index)
+    }
+
+    /// Upload a finished background decode and start the next requested one.
+    fn prepare_warm(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        let Some(warm) = &mut self.warm else {
+            return;
+        };
+        while let Ok(WarmResult {
+            index,
+            image,
+            decode_ms,
+        }) = warm.results.try_recv()
+        {
+            warm.pending = None;
+            match image {
+                Ok(image) => {
+                    if index < self.groups.len() && self.groups[index].is_none() {
+                        let started = std::time::Instant::now();
+                        self.groups[index] =
+                            Some(upload(device, queue, &self.layout, &self.sampler, &image));
+                        self.last_used[index] = self.frame;
+                        set_resident(index, true);
+                        let path = self.artwork_paths.get(index).copied().flatten();
+                        probe(|| {
+                            format!(
+                                "全图后台解码 #{index} {} {}x{} 解码{decode_ms:.1}ms 上传{:.1}ms",
+                                path.unwrap_or(""),
+                                image.width(),
+                                image.height(),
+                                started.elapsed().as_secs_f64() * 1000.
+                            )
+                        });
+                    }
+                }
+                Err(error) => {
+                    probe(|| format!("全图后台解码失败 #{index}: {error}"));
+                    warm.failed.insert(index);
+                }
+            }
+        }
+        let mut wanted = WARM_FULL.lock().unwrap_or_else(|e| e.into_inner());
+        // Drop what is resident or cannot be decoded here, so `full_art_ready` reports it ready.
+        let (groups, bytes) = (&self.groups, &self.bytes);
+        wanted.retain(|&index| {
+            index < groups.len()
+                && groups[index].is_none()
+                && !warm.failed.contains(&index)
+                && !Self::decoded_in_code(index)
+                && bytes[index].is_some()
+        });
+        if warm.pending.is_some() {
+            return;
+        }
+        if let Some(&index) = wanted.first()
+            && let Some(data) = self.bytes[index]
+        {
+            match warm.requests.try_send((index, data)) {
+                Ok(()) => {
+                    warm.pending = Some(index);
+                    let path = self.artwork_paths.get(index).copied().flatten();
+                    probe(|| format!("全图后台解码请求 #{index} {}", path.unwrap_or("")));
+                }
+                Err(mpsc::TrySendError::Full(_)) => {}
+                Err(mpsc::TrySendError::Disconnected(_)) => {
+                    warm.failed.insert(index);
+                }
+            }
+        }
     }
     fn hd_texture(&self, quad: &Quad) -> Option<&HdTexture> {
         let hd = self.hd.as_ref()?;

@@ -1,4 +1,9 @@
 //! Read the current save page on entry or on page turn, then draw cached cards.
+//!
+//! The Switch reads saves on a background worker (`prefetch`): the page is drawn at once from
+//! what is already known, with placeholders for slots still being read, and the scan starts
+//! while the title is up so the page Load opens on is usually ready before it is asked for.
+mod prefetch;
 use super::*;
 use crate::render::{Quad, TextStyle};
 use chrono::{DateTime, Local};
@@ -23,6 +28,41 @@ const SCREEN: Rect = [0., 0., 1280., 720.];
 const ZOOM_OUT_MS: f32 = 300.;
 /// After saving, the picture settles back into its (now updated) slot.
 const ZOOM_BACK_MS: f32 = 260.;
+/// A load holds the full-screen picture at most this long for its art, music and snapshot.
+const ZOOM_HOLD_MAX_MS: f32 = 1500.;
+/// Full-size art fades in over the thumbnail picture this fast once it is decoded.
+const SHARPEN_MS: f32 = 160.;
+
+fn probe(stage: impl FnOnce() -> String) {
+    if clannad_remake::archive_probe::active() {
+        clannad_remake::archive_probe::mark(&stage());
+    }
+}
+
+/// The press that opens the save page starts a probe section (Switch log only).
+pub(super) fn probe_press(action: &Action, story_loading: bool) {
+    let label = match action {
+        Action::Open(View::Load) => "打开读取页",
+        Action::Open(View::Save) => "打开存档页",
+        _ => return,
+    };
+    clannad_remake::archive_probe::begin(label);
+    clannad_remake::archive_probe::mark(if story_loading {
+        "收到按键（剧本仍在后台解析）"
+    } else {
+        "收到按键"
+    });
+}
+
+fn picture_textures(picture: &[Quad]) -> Vec<usize> {
+    let mut textures = Vec::new();
+    for q in picture {
+        if q.texture != 0 && !textures.contains(&q.texture) {
+            textures.push(q.texture);
+        }
+    }
+    textures
+}
 
 fn zoom_out_ms() -> f32 {
     // The reference slot grows to the screen in about 300 ms. On the Switch that
@@ -117,6 +157,9 @@ fn mark_thumbnails(quads: &mut [Quad]) {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum ZoomPhase {
     Out,
+    /// Load, Switch: full screen, waiting (briefly) for the full-size art, the music and the
+    /// parsed save, so the scene appears sharp and with its sound in one step.
+    Hold,
     Back,
 }
 
@@ -129,6 +172,15 @@ struct Zoom {
     lines: Vec<crate::render::Text>,
     phase: ZoomPhase,
     elapsed: f32,
+    /// Background load (Switch): the textures decoding at full size for this picture, the same
+    /// picture drawn from them, and the zoom time at which they were all resident.
+    textures: Vec<usize>,
+    sharp: Vec<Quad>,
+    sharp_at: Option<f32>,
+    /// Time since the zoom started, across phases.
+    total: f32,
+    /// The dialogue box quads, drawn above `sharp` (the windowed path keeps them in `picture`).
+    band: Vec<Quad>,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -159,6 +211,8 @@ enum Slot {
     #[default]
     Empty,
     Unavailable,
+    /// Being read in the background (or waiting for the story): drawn as a placeholder.
+    Pending,
     Saved(Card),
 }
 
@@ -183,6 +237,25 @@ pub(super) struct Archive {
     /// `saved_at` of each manual slot by (length, modified time): reopening Load no longer
     /// reads and parses all 80 save files to find the newest one.
     stamps: HashMap<usize, (u64, Option<std::time::SystemTime>, Option<u64>)>,
+    /// Switch: saves are read on the `prefetch` worker; the page never waits for a file.
+    background: bool,
+    worker: Option<prefetch::Worker>,
+    /// Card fields of each slot by file stamp, from the worker. `None`: present but unreadable.
+    meta: HashMap<usize, (prefetch::Stamp, Option<Box<prefetch::Light>>)>,
+    /// Slots in the save directory as of the latest listing.
+    present: Option<std::collections::HashSet<usize>>,
+    scanning: bool,
+    scanned: bool,
+    /// Load opened before the newest slot was known: turn to it when the scan ends, unless
+    /// the player has moved first.
+    follow_newest: bool,
+    /// The page opened while the story was still parsing; its cards wait for it.
+    waiting_story: bool,
+    /// The whole snapshot of the slot being loaded, parsed during the zoom.
+    full_requested: Option<usize>,
+    full_snapshot: Option<(usize, Result<Snapshot, String>)>,
+    /// Cards of the page Load opens on were built (and their thumbnails queued) on the title.
+    warmed: bool,
 }
 
 impl Archive {
@@ -195,6 +268,7 @@ impl Archive {
             serde_json::from_str(include_str!("../../assets/story/timeline-scenes.json"))?;
         let mut archive = Self {
             fullscreen: cfg!(target_os = "horizon"),
+            background: cfg!(target_os = "horizon"),
             ..Self::default()
         };
         for section in catalog.scenes {
@@ -257,6 +331,26 @@ impl Archive {
         self.last_click = None;
     }
 
+    /// The zoom picture: thumbnails, the full-size copy fading in over them once decoded, and
+    /// the dialogue box on top.
+    fn zoom_layers(&self) -> Vec<Quad> {
+        let Some(zoom) = &self.zoom else {
+            return Vec::new();
+        };
+        let mut quads = zoom.picture.clone();
+        if let Some(at) = zoom.sharp_at {
+            let alpha = ((zoom.total - at) / SHARPEN_MS).clamp(0., 1.);
+            for q in &zoom.sharp {
+                let mut q = q.clone();
+                q.tint[3] *= alpha;
+                q.bottom_tint[3] *= alpha;
+                quads.push(q);
+            }
+        }
+        quads.extend_from_slice(&zoom.band);
+        quads
+    }
+
     fn visible_slots(&self) -> Range<usize> {
         let first = self.page * SLOTS_PER_PAGE + 1;
         first..first + SLOTS_PER_PAGE
@@ -271,20 +365,40 @@ impl Archive {
         [x + 1., y + 1., w - 2., card_metrics(self.fullscreen).picture]
     }
 
-    fn tick_zoom(&mut self, delta: u64) -> Option<ZoomDone> {
+    fn tick_zoom(&mut self, delta: u64, ready: bool) -> Option<ZoomDone> {
         let zoom = self.zoom.as_mut()?;
         zoom.elapsed += delta as f32;
+        zoom.total += delta as f32;
         let (phase, elapsed, saving, slot) = (zoom.phase, zoom.elapsed, zoom.saving, zoom.slot);
+        // A background load waits at full screen for what it preloads, never longer than
+        // ZOOM_HOLD_MAX_MS; the other zooms finish on time.
+        let waits = !saving && self.background;
         match phase {
             ZoomPhase::Out if elapsed >= zoom_out_ms() => {
                 if saving {
                     zoom.phase = ZoomPhase::Back;
                     zoom.elapsed = 0.;
                     Some(ZoomDone::Save(slot))
+                } else if waits && !ready {
+                    zoom.phase = ZoomPhase::Hold;
+                    zoom.elapsed = 0.;
+                    probe(|| "放大到全屏：等待全图/音乐/存档就绪".into());
+                    None
                 } else {
                     self.zoom = None;
                     Some(ZoomDone::Load(slot))
                 }
+            }
+            ZoomPhase::Hold if ready || elapsed >= ZOOM_HOLD_MAX_MS => {
+                let timed_out = !ready;
+                probe(|| {
+                    format!(
+                        "全屏停留 {elapsed:.0}ms 后读取{}",
+                        if timed_out { "（等待超时）" } else { "" }
+                    )
+                });
+                self.zoom = None;
+                Some(ZoomDone::Load(slot))
             }
             ZoomPhase::Back if elapsed >= zoom_back_ms() => {
                 self.zoom = None;
@@ -626,6 +740,10 @@ impl Ui {
     }
 
     pub(super) fn open_archive(&mut self) {
+        if self.archive.background {
+            self.open_archive_background();
+            return;
+        }
         self.clear_archive_confirm();
         self.archive.zoom = None;
         self.remember_visible_cards();
@@ -649,7 +767,9 @@ impl Ui {
     fn remember_visible_cards(&mut self) {
         let first = self.archive.visible_slots().start;
         for (i, entry) in std::mem::take(&mut self.archive.slots).into_iter().enumerate() {
-            self.archive.cards.insert(first + i, entry);
+            if !matches!(entry, Slot::Pending) {
+                self.archive.cards.insert(first + i, entry);
+            }
         }
     }
 
@@ -670,6 +790,12 @@ impl Ui {
     }
 
     fn refresh_archive(&mut self, mut cached: Option<(usize, Slot)>) {
+        if self.archive.background {
+            // A page the player turned to: do not jump to the newest slot afterwards.
+            self.archive.follow_newest = false;
+            self.refresh_archive_background();
+            return;
+        }
         let first = self.archive.visible_slots().start;
         let mut slots: [Slot; SLOTS_PER_PAGE] = Default::default();
         for (i, entry) in slots.iter_mut().enumerate() {
@@ -705,7 +831,9 @@ impl Ui {
                 .into_iter()
                 .enumerate()
             {
-                self.archive.cards.insert(first + i, entry);
+                if !matches!(entry, Slot::Pending) {
+                    self.archive.cards.insert(first + i, entry);
+                }
             }
             self.archive.page = page;
             // Discard old hit targets until the next frame builds this page's targets.
@@ -715,6 +843,10 @@ impl Ui {
     }
 
     pub(super) fn update_archive_slot(&mut self, slot: usize) {
+        if self.archive.background {
+            self.update_archive_slot_background(slot);
+            return;
+        }
         self.archive.stamps.remove(&slot);
         self.archive.cards.remove(&slot);
         let visible = self.archive.visible_slots();
@@ -725,17 +857,45 @@ impl Ui {
     }
 
     /// Advance the page rail and the slot zoom; run the save or load the zoom was for.
+    /// Called every frame: off the page it only advances the background save scan (and the
+    /// title's prefetch of the page Load opens on).
     pub(super) fn tick_archive(&mut self, delta: u64) {
+        if self.archive.background {
+            self.poll_archive_worker(true);
+        }
+        if !matches!(self.view, View::Save | View::Load) {
+            self.warm_archive_on_title();
+            return;
+        }
         let pointer = self
             .menu
             .pointer_ready()
             .then(|| self.menu.local_point(false, self.cursor));
         self.archive
             .tick_pages(delta, pointer, !self.settings.no_window_animation);
-        match self.archive.tick_zoom(delta) {
+        let ready = self.archive_load_ready();
+        match self.archive.tick_zoom(delta, ready) {
             Some(ZoomDone::Save(slot)) => self.save(slot),
             Some(ZoomDone::Load(slot)) => {
+                let started = Instant::now();
                 let _ = self.perform(Action::Load(slot));
+                let failed = matches!(self.view, View::Save | View::Load);
+                probe(|| {
+                    format!(
+                        "读取存档 {slot:02} {}，主线程用时 {:.1}ms",
+                        if failed { "失败" } else { "完成" },
+                        started.elapsed().as_secs_f64() * 1000.
+                    )
+                });
+                if self.archive.background {
+                    if failed {
+                        self.audio.cancel_preload();
+                    }
+                    self.archive.full_requested = None;
+                    self.archive.full_snapshot = None;
+                    crate::render::request_full_art(&[]);
+                }
+                clannad_remake::archive_probe::flush();
             }
             None => {}
         }
@@ -839,6 +999,11 @@ impl Ui {
             lines: Vec::new(),
             phase: ZoomPhase::Out,
             elapsed: 0.,
+            textures: Vec::new(),
+            sharp: Vec::new(),
+            sharp_at: None,
+            total: 0.,
+            band: Vec::new(),
         });
     }
 
@@ -871,6 +1036,12 @@ impl Ui {
         if self.archive.zoom.is_some() {
             return;
         }
+        if self.archive.background
+            && self.zoom_allowed(slot)
+            && self.start_background_load_zoom(slot)
+        {
+            return;
+        }
         let visible = self.archive.visible_slots();
         if self.zoom_allowed(slot) {
             self.ensure_full_picture(slot);
@@ -897,6 +1068,11 @@ impl Ui {
             lines,
             phase: ZoomPhase::Out,
             elapsed: 0.,
+            textures: Vec::new(),
+            sharp: Vec::new(),
+            sharp_at: None,
+            total: 0.,
+            band: Vec::new(),
         });
     }
 
@@ -906,6 +1082,10 @@ impl Ui {
         let Ok(saved) = persistence::read_snapshot(&self.slot(slot)) else {
             return Vec::new();
         };
+        self.dialogue_lines_for(&saved, picture)
+    }
+
+    fn dialogue_lines_for(&self, saved: &Snapshot, picture: &mut Vec<Quad>) -> Vec<crate::render::Text> {
         let Some(node) = self.engine.node_by_id(&saved.node_id) else {
             return Vec::new();
         };
@@ -1105,6 +1285,25 @@ impl Ui {
     }
 
     pub(super) fn draw_archive(&mut self, f: &mut Frame) {
+        if clannad_remake::archive_probe::active() {
+            let count = |pending: bool| {
+                self.archive
+                    .slots
+                    .iter()
+                    .filter(|s| {
+                        if pending {
+                            matches!(s, Slot::Pending)
+                        } else {
+                            matches!(s, Slot::Saved(_))
+                        }
+                    })
+                    .count()
+            };
+            let (saved, pending) = (count(false), count(true));
+            clannad_remake::archive_probe::frame(&format!(
+                "首帧：页面已画出（{saved} 张存档卡，{pending} 张占位）"
+            ));
+        }
         self.archive_surface(f);
         let full = self.archive.fullscreen;
         let saving = self.view == View::Save;
@@ -1155,6 +1354,7 @@ impl Ui {
         f.text(
             "archive_hint",
             match (saving, full) {
+                _ if self.archive.waiting_story => "剧本加载中，存档马上显示…",
                 (true, false) => "单击槽位，保存当前画面。",
                 (true, true) => "选择槽位，保存当前画面。",
                 (false, false) => "单击选中，双击读取。",
@@ -1306,6 +1506,7 @@ impl Ui {
                 );
             } else {
                 let label = match (entry, saving) {
+                    (Slot::Pending, _) => "读取中…",
                     (Slot::Unavailable, _) => "存档不可用",
                     (_, true) => "存到这里",
                     _ => "空位",
@@ -1318,7 +1519,18 @@ impl Ui {
                 let mark_size = if full { 40. } else { 21. };
                 let name_size = if full { 22. } else { 16. };
                 for (key, value, dy, size) in [
-                    ("mark", if saving { "＋" } else { "—" }, mark_y, mark_size),
+                    (
+                        "mark",
+                        if matches!(entry, Slot::Pending) {
+                            "···"
+                        } else if saving {
+                            "＋"
+                        } else {
+                            "—"
+                        },
+                        mark_y,
+                        mark_size,
+                    ),
                     ("name", label, name_y, name_size),
                 ] {
                     f.styled_text(
@@ -1496,8 +1708,8 @@ impl Ui {
         if zoom.saving {
             return;
         }
-        let picture = zoom.picture.clone();
         let lines = zoom.lines.clone();
+        let picture = self.archive.zoom_layers();
         place_picture(f, &picture, SCREEN);
         for mut line in lines {
             line.id = format!("dest:{}", line.id);
@@ -1547,6 +1759,7 @@ impl Ui {
         let phase = zoom.phase;
         let amount = match phase {
             ZoomPhase::Out => super::motion::ease_in_out(elapsed / zoom_out_ms()),
+            ZoomPhase::Hold => 1.,
             ZoomPhase::Back => 1. - super::motion::ease_in_out(elapsed / zoom_back_ms()),
         };
         let rect = lerp_rect(from, SCREEN, amount);
@@ -1570,7 +1783,7 @@ impl Ui {
             f.quads.last_mut().unwrap().rounding = [shadow, 0.];
         }
         f.rect(rect, [0.0, 0.0, 0.0, 1.]);
-        let picture = self.archive.zoom.as_ref().unwrap().picture.clone();
+        let picture = self.archive.zoom_layers();
         let lines = self.archive.zoom.as_ref().unwrap().lines.clone();
         place_picture(f, &picture, rect);
         let (sx, sy) = (rect[2] / 1280., rect[3] / 720.);
@@ -1587,6 +1800,455 @@ impl Ui {
             line.id = format!("zoom:{}", line.id);
             f.text.push(line);
         }
+    }
+}
+
+/// Background save reading (the Switch). See `prefetch`.
+impl Ui {
+    /// The story finished parsing: refill a page opened while it was loading, or start the
+    /// background scan so the page is ready before it is asked for.
+    pub(super) fn archive_story_ready(&mut self) {
+        if !self.archive.background {
+            return;
+        }
+        if matches!(self.view, View::Save | View::Load) {
+            probe(|| "剧本就绪：读取页填入存档".into());
+            self.open_archive();
+        } else if self.title_intro_done() {
+            self.ensure_archive_worker();
+            self.start_archive_scan();
+        }
+    }
+
+    fn ensure_archive_worker(&mut self) -> bool {
+        if self.archive.worker.is_none() {
+            self.archive.worker = prefetch::Worker::spawn();
+        }
+        self.archive.worker.is_some()
+    }
+
+    fn start_archive_scan(&mut self) {
+        if self.archive.scanning {
+            return;
+        }
+        let Some(worker) = &self.archive.worker else {
+            return;
+        };
+        let known = self
+            .archive
+            .meta
+            .iter()
+            .map(|(&slot, (stamp, _))| (slot, *stamp))
+            .collect();
+        if worker.scan(self.save_dir.clone(), MANUAL_SLOTS, known) {
+            self.archive.scanning = true;
+            probe(|| "后台扫描存档开始".into());
+        }
+    }
+
+    /// Apply what the worker has finished. `rebuild`: refresh the visible cards it touched.
+    fn poll_archive_worker(&mut self, rebuild: bool) {
+        let Some(worker) = &self.archive.worker else {
+            return;
+        };
+        let messages: Vec<prefetch::Done> = worker.done.try_iter().collect();
+        if messages.is_empty() {
+            return;
+        }
+        let mut changed = Vec::new();
+        let mut listed = false;
+        let mut scanned_now = false;
+        for message in messages {
+            match message {
+                prefetch::Done::Listed(present) => {
+                    self.archive.present = Some(present);
+                    listed = true;
+                }
+                prefetch::Done::Meta { slot, stamp, light } => {
+                    self.archive.meta.insert(slot, (stamp, light));
+                    self.archive.cards.remove(&slot);
+                    changed.push(slot);
+                }
+                prefetch::Done::Unchanged(_) => {}
+                prefetch::Done::Missing(slot) => {
+                    self.archive.meta.remove(&slot);
+                    self.archive.cards.remove(&slot);
+                    if let Some(present) = &mut self.archive.present {
+                        present.remove(&slot);
+                    }
+                    changed.push(slot);
+                }
+                prefetch::Done::Scanned { millis, read } => {
+                    self.archive.scanning = false;
+                    self.archive.scanned = true;
+                    scanned_now = true;
+                    let known = self.archive.meta.len();
+                    probe(|| {
+                        format!("后台扫描完成 {millis:.1}ms：重新读取 {read} 个，已知 {known} 个存档")
+                    });
+                }
+                prefetch::Done::Full { slot, snapshot } => {
+                    if self.archive.full_requested == Some(slot) {
+                        self.archive.full_snapshot = Some((slot, snapshot));
+                    }
+                }
+            }
+        }
+        if !rebuild
+            || !matches!(self.view, View::Save | View::Load)
+            || self.archive.waiting_story
+        {
+            return;
+        }
+        if scanned_now && self.archive.follow_newest && self.view == View::Load {
+            self.archive.follow_newest = false;
+            if let Some(slot) = self.newest_from_meta() {
+                let page = (slot - 1) / SLOTS_PER_PAGE;
+                if page != self.archive.page && self.archive.zoom.is_none() {
+                    probe(|| format!("最新存档是 {slot:02}：翻到第 {} 页", page + 1));
+                    self.remember_visible_cards();
+                    self.archive.page = page;
+                    self.archive.marker.snap(page as f32);
+                    self.buttons.clear();
+                    self.fill_visible_slots(true);
+                    return;
+                }
+            }
+        }
+        let visible = self.archive.visible_slots();
+        for (i, slot) in visible.clone().enumerate() {
+            let pending = matches!(self.archive.slots[i], Slot::Pending);
+            if changed.contains(&slot) || (pending && (listed || scanned_now || self.archive.meta.contains_key(&slot))) {
+                self.archive.slots[i] = self.card_from_meta(slot);
+            }
+        }
+    }
+
+    /// A card from the worker's metadata; `Pending` while that slot is still being read.
+    fn card_from_meta(&self, slot: usize) -> Slot {
+        if let Some(present) = &self.archive.present
+            && !present.contains(&slot)
+        {
+            return Slot::Empty;
+        }
+        match self.archive.meta.get(&slot) {
+            Some((stamp, Some(light))) => {
+                let started = Instant::now();
+                let card = self.archive_card(light.snapshot(), slot, stamp.1, false);
+                probe(|| {
+                    format!(
+                        "存档 {slot:02} 卡片生成 {:.1}ms{}",
+                        started.elapsed().as_secs_f64() * 1000.,
+                        if card.is_some() { "" } else { "（不可用）" }
+                    )
+                });
+                card.map_or(Slot::Unavailable, Slot::Saved)
+            }
+            Some((_, None)) => Slot::Unavailable,
+            None if self.archive.scanned && !self.archive.scanning => Slot::Empty,
+            None => Slot::Pending,
+        }
+    }
+
+    /// The newest readable manual save among what the worker has read.
+    fn newest_from_meta(&self) -> Option<usize> {
+        let mut candidates: Vec<_> = self
+            .archive
+            .meta
+            .iter()
+            .filter(|(slot, (_, light))| {
+                MANUAL_SLOTS.contains(slot)
+                    && light.is_some()
+                    && self
+                        .archive
+                        .present
+                        .as_ref()
+                        .is_none_or(|present| present.contains(slot))
+            })
+            .map(|(&slot, (stamp, light))| {
+                let saved_at = light.as_ref().and_then(|l| l.saved_at);
+                (std::cmp::Reverse((saved_at, stamp.1)), slot)
+            })
+            .collect();
+        candidates.sort_unstable();
+        candidates.into_iter().map(|(_, slot)| slot).find(|&slot| {
+            self.engine
+                .node_by_id(&self.archive.meta[&slot].1.as_ref().unwrap().node_id)
+                .is_some()
+        })
+    }
+
+    fn fill_visible_slots(&mut self, use_cache: bool) {
+        let first = self.archive.visible_slots().start;
+        let mut slots: [Slot; SLOTS_PER_PAGE] = Default::default();
+        for (i, entry) in slots.iter_mut().enumerate() {
+            let slot = first + i;
+            let cached = if use_cache {
+                self.archive.cards.remove(&slot)
+            } else {
+                None
+            };
+            *entry = match cached {
+                Some(card) if !matches!(card, Slot::Pending) => card,
+                _ => self.card_from_meta(slot),
+            };
+        }
+        self.archive.slots = slots;
+    }
+
+    fn refresh_archive_background(&mut self) {
+        self.fill_visible_slots(true);
+        self.archive.selection = None;
+        self.archive.cancel_double_click();
+    }
+
+    fn open_archive_background(&mut self) {
+        let started = Instant::now();
+        self.clear_archive_confirm();
+        self.archive.zoom = None;
+        self.remember_visible_cards();
+        self.archive.page_hover.fill(0.);
+        self.archive.selection = None;
+        self.archive.cancel_double_click();
+        if self.story_loading() {
+            // Show the page now; `archive_story_ready` fills it in.
+            self.archive.waiting_story = true;
+            self.archive.page = 0;
+            self.archive.marker.snap(0.);
+            self.archive.slots = std::array::from_fn(|_| Slot::Pending);
+            self.archive.quick = false;
+            probe(|| "页面状态已创建：剧本仍在解析，先显示占位".into());
+            return;
+        }
+        self.archive.waiting_story = false;
+        if !self.ensure_archive_worker() {
+            // No thread to read on: fall back to reading here.
+            self.archive.background = false;
+            self.open_archive();
+            return;
+        }
+        self.poll_archive_worker(false);
+        // Re-check the files in the background; what is cached is shown meanwhile.
+        self.start_archive_scan();
+        let target = if self.view == View::Save {
+            if self.archive.present.is_none() {
+                self.archive.present = Some(self.present_save_slots());
+            }
+            let present = self.archive.present.as_ref().unwrap();
+            self.archive.follow_newest = false;
+            MANUAL_SLOTS.into_iter().find(|slot| !present.contains(slot))
+        } else if self.archive.scanned {
+            self.archive.follow_newest = false;
+            self.newest_from_meta()
+        } else {
+            self.archive.follow_newest = true;
+            None
+        };
+        self.archive.page = (target.unwrap_or(1) - 1) / SLOTS_PER_PAGE;
+        self.archive.marker.snap(self.archive.page as f32);
+        self.fill_visible_slots(true);
+        self.archive.quick = self.slot(0).is_file();
+        if clannad_remake::archive_probe::active() {
+            let ready = self
+                .archive
+                .slots
+                .iter()
+                .filter(|s| !matches!(s, Slot::Pending))
+                .count();
+            let follow = self.archive.follow_newest;
+            let page = self.archive.page + 1;
+            probe(|| {
+                format!(
+                    "页面状态已创建 {:.1}ms：第 {page} 页，{ready} 格就绪，{} 格读取中{}",
+                    started.elapsed().as_secs_f64() * 1000.,
+                    SLOTS_PER_PAGE - ready,
+                    if follow { "（最新存档未知，扫描完后翻过去）" } else { "" }
+                )
+            });
+        }
+    }
+
+    fn update_archive_slot_background(&mut self, slot: usize) {
+        self.archive.cards.remove(&slot);
+        let path = self.slot(slot);
+        match prefetch::stamp_of(&path) {
+            Some(stamp) => {
+                let light = prefetch::read_light(&path, slot);
+                self.archive.meta.insert(slot, (stamp, light));
+                if let Some(present) = &mut self.archive.present {
+                    present.insert(slot);
+                }
+            }
+            None => {
+                self.archive.meta.remove(&slot);
+                if let Some(present) = &mut self.archive.present {
+                    present.remove(&slot);
+                }
+            }
+        }
+        let visible = self.archive.visible_slots();
+        if visible.contains(&slot) {
+            self.archive.slots[slot - visible.start] = self.card_from_meta(slot);
+            self.archive.selection = Some(slot);
+        }
+    }
+
+    /// On the title, once it is operable and the story is in: scan the saves, then build the
+    /// cards of the page Load will open on (one per frame) and queue their thumbnails.
+    fn warm_archive_on_title(&mut self) {
+        if !self.archive.background
+            || self.archive.warmed
+            || self.view != View::Title
+            || self.story_loading()
+            || !self.title_intro_done()
+        {
+            return;
+        }
+        if !self.ensure_archive_worker() {
+            self.archive.warmed = true;
+            return;
+        }
+        if !self.archive.scanned {
+            self.start_archive_scan();
+            return;
+        }
+        let Some(newest) = self.newest_from_meta() else {
+            self.archive.warmed = true;
+            return;
+        };
+        let first = (newest - 1) / SLOTS_PER_PAGE * SLOTS_PER_PAGE + 1;
+        for slot in first..first + SLOTS_PER_PAGE {
+            if !self.archive.cards.contains_key(&slot) {
+                let card = self.card_from_meta(slot);
+                if !matches!(card, Slot::Pending) {
+                    self.archive.cards.insert(slot, card);
+                }
+                return;
+            }
+        }
+        let textures: Vec<usize> = (first..first + SLOTS_PER_PAGE)
+            .filter_map(|slot| match self.archive.cards.get(&slot) {
+                Some(Slot::Saved(card)) => Some(picture_textures(&card.picture)),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        crate::render::request_thumbnails(&textures);
+        self.archive.warmed = true;
+        clannad_remake::startup_mark(&format!(
+            "  存档页预取：第 {} 页卡片已生成，{} 张缩略图排队",
+            (newest - 1) / SLOTS_PER_PAGE + 1,
+            textures.len()
+        ));
+        clannad_remake::startup_flush();
+    }
+
+    /// The parsed save for `load`, when the zoom fetched it in the background.
+    pub(super) fn take_prefetched_save(&mut self, slot: usize) -> Option<Snapshot> {
+        let (fetched, result) = self.archive.full_snapshot.take()?;
+        self.archive.full_requested = None;
+        if fetched != slot {
+            return None;
+        }
+        result.ok()
+    }
+
+    /// Everything a background load preloads is in: full-size art, music, parsed save.
+    fn archive_load_ready(&mut self) -> bool {
+        let Some(zoom) = self.archive.zoom.as_ref() else {
+            return false;
+        };
+        if zoom.saving {
+            return true;
+        }
+        let art = crate::render::full_art_ready(&zoom.textures);
+        if art && zoom.sharp_at.is_none() && !zoom.sharp.is_empty() {
+            let total = zoom.total;
+            probe(|| format!("全图就绪（放大开始后 {total:.0}ms），淡入清晰画面"));
+            self.archive.zoom.as_mut().unwrap().sharp_at = Some(total);
+        }
+        let snapshot =
+            self.archive.full_requested.is_none() || self.archive.full_snapshot.is_some();
+        art && snapshot && self.audio.preload_ready()
+    }
+
+    /// Load zoom, Switch: start from the cached card data (no file read on the tap), decode the
+    /// picture's full-size art, the music and the voice line, and parse the save, all while
+    /// the slot grows to the screen.
+    fn start_background_load_zoom(&mut self, slot: usize) -> bool {
+        let started = Instant::now();
+        let Some((_, Some(light))) = self.archive.meta.get(&slot) else {
+            return false;
+        };
+        let snapshot = light.snapshot();
+        let Some(node) = self.engine.node_by_id(&snapshot.node_id) else {
+            return false;
+        };
+        // Node-only (old) saves need a replay to know their stage; the old path handles them.
+        let Some(saved) = snapshot.direction.clone() else {
+            return false;
+        };
+        let Ok(direction) = self.director.upgrade_snapshot(saved) else {
+            return false;
+        };
+        let state = &direction.state;
+        let mut picture = scene_picture(node, state, direction.now_ms, SCREEN, 0.5);
+        mark_thumbnails(&mut picture);
+        let mut sharp = picture.clone();
+        for q in &mut sharp {
+            q.thumbnail = false;
+        }
+        let textures = if picture.iter().any(|q| q.thumbnail) {
+            picture_textures(&picture)
+        } else {
+            // Already full size (desktop): nothing to sharpen.
+            sharp.clear();
+            Vec::new()
+        };
+        let music = state.music.resource.as_deref().map(music_theme);
+        let voice = if state.effects.message_voice_bound {
+            state.effects.message_voice.clone()
+        } else {
+            node.voice.clone()
+        };
+        let mut band = Vec::new();
+        let lines = self.dialogue_lines_for(&snapshot, &mut band);
+        crate::render::request_full_art(&textures);
+        self.audio.preload_scene(music, voice.as_deref());
+        let path = self.slot(slot);
+        self.archive.full_snapshot = None;
+        self.archive.full_requested = self
+            .archive
+            .worker
+            .as_ref()
+            .is_some_and(|worker| worker.full(slot, path))
+            .then_some(slot);
+        self.archive.selection = Some(slot);
+        self.archive.zoom = Some(Zoom {
+            slot,
+            saving: false,
+            from: self.archive.picture_rect((slot - 1) % SLOTS_PER_PAGE),
+            picture,
+            lines,
+            phase: ZoomPhase::Out,
+            elapsed: 0.,
+            textures: textures.clone(),
+            sharp,
+            sharp_at: None,
+            total: 0.,
+            band,
+        });
+        clannad_remake::archive_probe::begin("读取存档（放大过渡）");
+        let count = textures.len();
+        probe(|| {
+            format!(
+                "存档 {slot:02} 开始放大：准备用时 {:.1}ms，{count} 张全图排队，BGM {}，语音 {}",
+                started.elapsed().as_secs_f64() * 1000.,
+                music.unwrap_or("无"),
+                voice.as_deref().unwrap_or("无")
+            )
+        });
+        true
     }
 }
 
