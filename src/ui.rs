@@ -16,6 +16,7 @@ mod archive;
 mod achievements;
 mod bindings;
 mod gamepad;
+mod hd_import;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
 mod calendar;
@@ -74,6 +75,7 @@ pub enum View {
 #[derive(Clone, Debug)]
 pub enum Action {
     Controller(gamepad::Control),
+    Hd(hd_import::Control),
     LegacyImport(legacy_import::Control),
     Start(bool),
     StartAfterStory,
@@ -212,6 +214,7 @@ pub struct Ui {
     pub settings: Settings,
     settings_path: PathBuf,
     artwork: original_art::Selection,
+    hd_import: hd_import::State,
     settings_tab: usize,
     settings_design: settings_design::State,
     settings_preview_started: Instant,
@@ -331,6 +334,7 @@ impl Ui {
             settings,
             settings_path,
             artwork: Default::default(),
+            hd_import: Default::default(),
             settings_tab: 0,
             settings_design: settings_design::State::default(),
             settings_preview_started: Instant::now(),
@@ -676,6 +680,14 @@ impl Ui {
         signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if self.hd_import.prompt.is_some() {
+            match action {
+                Action::Hd(control) => self.hd_control(control),
+                Action::Back | Action::ReturnFromSettings => self.hd_control(hd_import::Control::Cancel),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.view == View::History && self.history.rewinding() {
             match action {
                 Action::Back | Action::CloseHistory | Action::FinishHistoryJump => self.finish_history_jump(),
@@ -686,6 +698,7 @@ impl Ui {
             return Signal::None;
         }
         match action {
+            Action::Hd(control) => self.hd_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
             Action::Start(preview) => {
@@ -1185,6 +1198,7 @@ impl Ui {
     }
     pub fn update(&mut self) {
         self.poll_artwork();
+        self.poll_hd_import();
         self.legacy_import_tick();
         let now = Instant::now();
         let micros = now

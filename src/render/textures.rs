@@ -22,11 +22,6 @@ struct HdKey {
     edge: u32,
 }
 
-struct HdRequest {
-    key: HdKey,
-    standard: &'static [u8],
-}
-
 struct HdTexture {
     group: wgpu::BindGroup,
     scale: u32,
@@ -35,10 +30,10 @@ struct HdTexture {
 }
 
 struct HdCache {
-    pack: &'static hd_art::Pack,
+    pack: Arc<hd_art::Pack>,
     entries: Vec<Option<usize>>,
-    requests: mpsc::Sender<HdRequest>,
-    results: mpsc::Receiver<(HdKey, Result<RgbaImage>)>,
+    requests: mpsc::Sender<HdKey>,
+    results: mpsc::Receiver<(HdKey, Result<(RgbaImage, u32)>)>,
     pending: HashSet<HdKey>,
     unavailable: HashSet<usize>,
     textures: HashMap<HdKey, HdTexture>,
@@ -46,15 +41,16 @@ struct HdCache {
 }
 
 impl HdCache {
-    fn new(pack: &'static hd_art::Pack, sources: &[Option<&str>]) -> Option<Self> {
-        let (requests, work) = mpsc::channel::<HdRequest>();
+    fn new(pack: Arc<hd_art::Pack>, sources: &[Option<&str>]) -> Option<Self> {
+        let worker = Arc::clone(&pack);
+        let (requests, work) = mpsc::channel::<HdKey>();
         let (completed, results) = mpsc::channel();
         std::thread::Builder::new()
             .name("hd-artwork".into())
             .spawn(move || {
-                while let Ok(HdRequest { key, standard }) = work.recv() {
+                while let Ok(key) = work.recv() {
                     if completed
-                        .send((key, pack.decode(key.entry, standard, key.edge)))
+                        .send((key, worker.decode(key.entry, key.edge)))
                         .is_err()
                     {
                         break;
@@ -63,11 +59,11 @@ impl HdCache {
             })
             .ok()?;
         Some(Self {
-            pack,
             entries: sources
                 .iter()
                 .map(|source| source.and_then(|path| pack.entry(path)))
                 .collect(),
+            pack,
             requests,
             results,
             pending: HashSet::new(),
@@ -133,7 +129,7 @@ impl TextureCache {
             layout,
             sampler,
             bytes,
-            hd: hd_art::installed().and_then(|pack| HdCache::new(pack, &sources)),
+            hd: HdCache::new(hd_art::installed(), &sources),
             artwork_paths: sources,
             original_pack: None,
             originals: HashMap::new(),
@@ -155,6 +151,10 @@ impl TextureCache {
         self.frame += 1;
         self.prepare_originals(device, queue, quads, original_pack);
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
+        let current = hd_art::installed();
+        if self.hd.as_ref().is_some_and(|hd| !Arc::ptr_eq(&hd.pack, &current)) {
+            self.hd = HdCache::new(current, &self.artwork_paths);
+        }
         if let Some(hd) = &mut self.hd {
             // Choose a sampling size for the current viewport. Decode one source
             // at a time off the render thread while the bundled art remains visible.
@@ -177,7 +177,7 @@ impl TextureCache {
             while let Ok((key, result)) = hd.results.try_recv() {
                 hd.pending.remove(&key);
                 match result {
-                    Ok(image) if active.contains(&key) => {
+                    Ok((image, scale)) if active.contains(&key) => {
                         #[cfg(debug_assertions)]
                         eprintln!(
                             "HD artwork: {} ({}x{})",
@@ -190,7 +190,7 @@ impl TextureCache {
                             HdTexture {
                                 bytes: u64::from(image.width()) * u64::from(image.height()) * 4,
                                 group: upload(device, queue, &self.layout, &self.sampler, &image),
-                                scale: hd.pack.scale(key.entry),
+                                scale,
                                 last_used: self.frame,
                             },
                         );
@@ -214,10 +214,9 @@ impl TextureCache {
                     texture.last_used = self.frame;
                 } else if hd.pending.len() < HD_PENDING_LIMIT
                     && !hd.unavailable.contains(&key.entry)
-                    && let Some(standard) = self.bytes[quad.texture]
                     && hd.pending.insert(key)
                 {
-                    if hd.requests.send(HdRequest { key, standard }).is_err() {
+                    if hd.requests.send(key).is_err() {
                         hd.pending.remove(&key);
                         hd.unavailable.insert(key.entry);
                     }
@@ -362,6 +361,7 @@ impl TextureCache {
             } else {
                 match hd {
                     Some(texture) if texture.scale == 4 => "4x",
+                    Some(texture) if texture.scale == 2 => "2x",
                     Some(_) => "1x-pack",
                     None => "standard",
                 }

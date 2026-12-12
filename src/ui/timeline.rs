@@ -5,6 +5,11 @@ mod trace;
 use trace::{Origin, Trace};
 mod catalog;
 use catalog::MAP;
+
+pub(super) fn chapter_and_route(entry: &str) -> Option<(&'static str, &'static str)> {
+    let &index = MAP.scenes.get(entry)?;
+    Some((&MAP.nodes[index].date, &MAP.routes[MAP.route_ids[index]].name))
+}
 mod routes;
 mod visits;
 use super::*;

@@ -565,33 +565,7 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
-        macro_rules! artwork {
-            ($path:literal) => {
-                (
-                    Some(include_bytes!(concat!("../", $path)).as_slice()),
-                    Some($path),
-                )
-            };
-        }
-        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = [
-            (None, None),
-            artwork!("assets/art/hill.png"),
-            artwork!("assets/art/opening-v3/snow.png"),
-            artwork!("assets/art/opening-v3/road.png"),
-            artwork!("assets/art/opening-v3/gate.png"),
-            artwork!("assets/art/opening-v3/sky.png"),
-            artwork!("assets/art/opening-v3/nagisa-a.png"),
-            artwork!("assets/art/opening-v3/nagisa-b.png"),
-            artwork!("assets/art/opening-v3/nagisa-c.png"),
-            artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (Some(include_bytes!("../assets/branding/key-presented.png").as_slice()), None),
-            artwork!("assets/art/title-v1/grove.png"),
-            (Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()), None),
-            artwork!("assets/art/opening-v4/nagisa-e.png"),
-            artwork!("assets/art/opening-v4/uphill.png"),
-        ]
+        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = base_textures()
         .into_iter()
         .chain(
             clannad_remake::assets::CHAPTER_ART
@@ -1265,4 +1239,35 @@ mod tests {
         assert_eq!(effective.tracking, style.tracking);
         assert_eq!(effective.scale, style.scale);
     }
+}
+
+// Keep the loader and the HD coverage inventory on the same source paths.
+fn base_textures() -> [(Option<&'static [u8]>, Option<&'static str>); 17] {
+    macro_rules! artwork {
+        ($path:literal) => {
+            (
+                Some(include_bytes!(concat!("../", $path)).as_slice()),
+                Some($path),
+            )
+        };
+    }
+    [
+        (None, None),
+        artwork!("assets/art/hill.png"),
+        artwork!("assets/art/opening-v3/snow.png"),
+        artwork!("assets/art/opening-v3/road.png"),
+        artwork!("assets/art/opening-v3/gate.png"),
+        artwork!("assets/art/opening-v3/sky.png"),
+        artwork!("assets/art/opening-v3/nagisa-a.png"),
+        artwork!("assets/art/opening-v3/nagisa-b.png"),
+        artwork!("assets/art/opening-v3/nagisa-c.png"),
+        artwork!("assets/art/opening-v3/nagisa-d.png"),
+        (Some(include_bytes!("../assets/branding/key-presented.png").as_slice()), None),
+        artwork!("assets/art/title-v1/grove.png"),
+        (Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()), None),
+        (Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()), None),
+        (Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()), None),
+        artwork!("assets/art/opening-v4/nagisa-e.png"),
+        artwork!("assets/art/opening-v4/uphill.png"),
+    ]
 }

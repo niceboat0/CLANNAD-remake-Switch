@@ -264,24 +264,7 @@ impl Ui {
                 MUTED,
             );
         } else {
-            let available = crate::render::hd_art::available();
-            self.settings_toggle(
-                f,
-                "hd_art",
-                375.,
-                row_y(2),
-                available && self.settings.hd_art,
-                SettingChange::HdArt,
-            );
-            if !available {
-                f.text(
-                    "hd_art_missing",
-                    "未安装高清包",
-                    [505., row_y(2) + 9., 225., 30.],
-                    16.,
-                    MUTED,
-                );
-            }
+            self.draw_hd_controls(f, row_y(2));
         }
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(3));
         let selected = if self.settings.no_transition_animation {

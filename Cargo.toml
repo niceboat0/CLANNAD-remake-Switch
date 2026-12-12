@@ -23,6 +23,7 @@ rodio = "0.23"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 clannad-legacy = { path = "src/legacy" }
 unicode-segmentation = "1"
 wgpu = "30"
@@ -38,6 +39,7 @@ rustix = { version = "1", features = ["fs", "process"] }
 sdl3 = { version = "0.20", features = ["build-from-source-static"] }
 
 [build-dependencies]
+sha2 = "0.10"
 serde_json = "1"
 
 [profile.dev]

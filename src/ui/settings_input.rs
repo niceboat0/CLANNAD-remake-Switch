@@ -147,6 +147,11 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.hd_import.prompt.is_some() && matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
+            let delta = if matches!(key, Key::Named(NamedKey::PageUp)) { -1 } else { 1 };
+            self.hd_control(super::hd_import::Control::Page(delta));
+            return Some(Signal::None);
+        }
         if let Some(signal) = self.font_size_key(key) { return Some(signal); }
         if self.capture_key(key) {
             return Some(Signal::None);
@@ -247,7 +252,7 @@ impl Ui {
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => {
                 self.move_settings_focus(&controls, key)
             }
-            _ if self.panel.reset.is_some() => {}
+            _ if self.panel.reset.is_some() || self.hd_import.prompt.is_some() => {}
             _ => return None,
         }
         Some(Signal::None)
@@ -280,6 +285,10 @@ impl Ui {
     }
     pub(super) fn draw_settings_overlay(&mut self, f: &mut Frame) {
         if !matches!(self.view, View::Settings | View::Fonts) {
+            return;
+        }
+        if self.hd_import.prompt.is_some() {
+            self.draw_hd_confirmation(f);
             return;
         }
         if let Some(scope) = self.panel.reset {
