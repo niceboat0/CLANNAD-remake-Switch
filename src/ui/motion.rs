@@ -117,7 +117,9 @@ pub(super) fn paced(desktop: f32, switch: f32) -> f32 {
 pub(super) fn surface_ms(entering: bool, pause: bool) -> f32 {
     if console_motion() {
         if entering {
-            if pause { 480. } else { 460. }
+            if pause { 720. } else { 460. }
+        } else if pause {
+            480.
         } else {
             420.
         }

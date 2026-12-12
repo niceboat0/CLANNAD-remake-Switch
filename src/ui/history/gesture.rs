@@ -54,6 +54,7 @@ pub(in crate::ui) enum FollowEdge {
 pub(super) fn follow_delta(edge: FollowEdge, shown: f32) -> (f32, f32) {
     match edge {
         FollowEdge::Top => (0., (shown - 1.) * 720.),
+        FollowEdge::Bottom if cfg!(target_os = "horizon") => ((1280. - crate::ui::paper::EXTRAS_EDGE) * (1. - shown), 0.),
         FollowEdge::Bottom => (0., (1. - shown) * 720.),
         FollowEdge::Right => ((1. - shown) * 1280., 0.),
     }
@@ -65,6 +66,7 @@ pub(super) fn follow_delta(edge: FollowEdge, shown: f32) -> (f32, f32) {
 pub(in crate::ui) fn scene_push_dy(edge: FollowEdge, shown: f32) -> f32 {
     match edge {
         FollowEdge::Top => shown * 720.,
+        FollowEdge::Bottom if cfg!(target_os = "horizon") => 0.,
         FollowEdge::Bottom => -shown * 720.,
         FollowEdge::Right => 0.,
     }

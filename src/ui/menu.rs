@@ -226,7 +226,9 @@ pub(super) struct MenuState {
     themes: HashMap<usize, Palette>,
     pub selection: usize,
     pub keyboard: bool,
-    emphasis: [f32; PAUSE_ACTIONS],
+    emphasis: [f32; paper_layout::PAGES],
+    index: Option<View>,
+    pub(super) requested_page: Option<usize>,
     stationary_start: Option<(usize, usize)>,
     /// Save-page geometry held under the game while that page fades away. Moved out of
     /// `sheet_layer` for the transition; not a second framebuffer.
@@ -263,6 +265,8 @@ impl Default for MenuState {
             selection: 0,
             keyboard: false,
             emphasis: std::array::from_fn(|index| f32::from(index == 0)),
+            index: None,
+            requested_page: None,
             stationary_start: None,
             reveal: None,
             arm_reveal: false,
@@ -309,8 +313,11 @@ impl MenuState {
     pub fn needs_sync(&self, view: View) -> bool {
         self.view != view
     }
+    pub(super) fn drawer_leaving(&self) -> bool {
+        cfg!(target_os = "horizon") && self.target == 0. && self.drawer.amount > 0.
+    }
     pub fn closing(&self) -> bool {
-        self.target == 0. && self.amount > 0.
+        self.target == 0. && (self.amount > 0. || self.drawer_leaving())
     }
     pub fn change(&mut self, view: View, animate: bool) {
         let target = if is_menu(view) { 1. } else { 0. };
@@ -510,7 +517,7 @@ impl MenuState {
     pub fn offset(&self, pause: bool) -> (f32, f32) {
         if cfg!(target_os = "horizon") {
             if pause {
-                return (0., 720. * (1. - self.drawer.amount));
+                return ((1280. - paper::EXTRAS_EDGE) * (1. - self.drawer.amount), 0.);
             }
             let t = self.sheet.amount;
             return match self.sheet_slide {
@@ -663,22 +670,13 @@ impl Ui {
         let (texture, bytes, _, fallback) = source(self);
         self.menu.palette(texture, bytes, fallback).dark
     }
-    /// History slides down from the top and the pause sheet rises from the bottom.
-    /// The reading screen moves the other way. Settings, save/load and the collection
-    /// stay on the horizontal push (`PanelSlide::FromRight`).
+    // Only the history panel pushes the reading stage vertically.
     fn vertical_scene_dy(&self) -> f32 {
         if !cfg!(target_os = "horizon") {
             return 0.;
         }
         if self.menu.sheet_slide == PanelSlide::FromRight && !self.menu.sheet.hidden() {
             return 0.;
-        }
-        if !self.menu.drawer.hidden() && self.menu.sheet.hidden() && self.menu.drawer.amount < 0.999
-        {
-            return super::history::gesture::scene_push_dy(
-                super::history::gesture::FollowEdge::Bottom,
-                self.menu.drawer.amount,
-            );
         }
         if self.menu.sheet_slide == PanelSlide::FromTop
             && !self.menu.sheet.hidden()
@@ -704,7 +702,9 @@ impl Ui {
     pub(super) fn menu_view_changed(&mut self) {
         if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
             self.open_navigation_confirmation();
-        } else if matches!(self.view, View::Pause | View::Settings | View::Fonts) {
+        } else if !cfg!(target_os = "horizon")
+            && matches!(self.view, View::Pause | View::Settings | View::Fonts)
+        {
             self.arm_sheet_portrait();
         } else {
             self.clear_sheet_portrait();
@@ -793,15 +793,223 @@ impl Ui {
             0.7,
         );
     }
-    pub(super) fn pause_menu(&mut self, frame: &mut Frame) {
-        let grid = cfg!(target_os = "horizon");
-        if !grid {
+    // The three indexes share the pause surface and its controller/touch routing.
+    // A second Pause on the navigation stack represents the parent menu.
+    pub(super) fn route_index(&mut self, action: Action) -> Action {
+        match action {
+            Action::Open(view @ (View::Save | View::Load | View::Settings))
+                if !matches!(
+                    self.view,
+                    View::Settings | View::Fonts | View::Save | View::Load
+                ) =>
+            {
+                self.menu.index = Some(view);
+                self.menu.selection = 0;
+                self.buttons.clear();
+                if self.view == View::Pause {
+                    self.restart_index();
+                }
+                Action::Open(View::Pause)
+            }
+            Action::Open(View::Pause) => {
+                self.menu.index = None;
+                self.menu.selection = self.menu.selection.min(PAUSE_ACTIONS - 1);
+                action
+            }
+            Action::SettingsTab(tab)
+                if self.view == View::Pause && self.menu.index == Some(View::Settings) =>
+            {
+                self.settings_tab = tab;
+                self.menu.selection = paper_layout::SETTINGS_TABS
+                    .iter()
+                    .position(|x| x.0 == tab)
+                    .unwrap_or(0);
+                Action::Open(View::Settings)
+            }
+            Action::ArchivePage(page)
+                if self.view == View::Pause
+                    && matches!(self.menu.index, Some(View::Save | View::Load))
+                    && page < paper_layout::PAGES =>
+            {
+                self.menu.selection = page;
+                self.menu.requested_page = Some(page);
+                Action::Open(self.menu.index.unwrap())
+            }
+            Action::Back if self.view == View::Pause => {
+                if let Some(view) = self.menu.index.take() {
+                    if self.navigation.last() == Some(&View::Pause) {
+                        self.menu.selection = match view {
+                            View::Save => 1,
+                            View::Load => 2,
+                            _ => 4,
+                        };
+                        self.navigation.pop();
+                        self.restart_index();
+                        return Action::Ignore;
+                    }
+                }
+                action
+            }
+            _ => action,
+        }
+    }
+
+    fn restart_index(&mut self) {
+        self.buttons.clear();
+        self.menu.drawer = SurfaceMotion::default();
+        self.menu
+            .drawer
+            .change(true, !self.settings.no_window_animation, true);
+        self.menu.emphasis = std::array::from_fn(|i| f32::from(i == self.menu.selection));
+    }
+
+    fn index_count(&self) -> usize {
+        match self.menu.index {
+            Some(View::Settings) => paper_layout::SETTINGS_TABS.len(),
+            Some(View::Save | View::Load) => paper_layout::PAGES,
+            _ => PAUSE_ACTIONS,
+        }
+    }
+
+    fn index_row(&self, i: usize) -> Rect {
+        let count = self.index_count() as f32;
+        let step = (510. / count).min(76.);
+        [775., 700. - step * (count - i as f32), 450., step - 4.]
+    }
+
+    fn index_item(&self, i: usize) -> (String, String, Action) {
+        match self.menu.index {
+            Some(View::Settings) => {
+                let (tab, name) = paper_layout::SETTINGS_TABS[i];
+                (
+                    name.into(),
+                    ["Display", "Text", "Reading", "Sound", "Voices", "System"][i].into(),
+                    Action::SettingsTab(tab),
+                )
+            }
+            Some(View::Save | View::Load) => {
+                let first = i * paper_layout::SLOTS_PER_PAGE + 1;
+                (
+                    format!("第 {:02} 页", i + 1),
+                    format!(
+                        "{:02}  –  {:02}",
+                        first,
+                        first + paper_layout::SLOTS_PER_PAGE - 1
+                    ),
+                    Action::ArchivePage(i),
+                )
+            }
+            _ => {
+                let (cn, en, _, action) = pause_item(i);
+                (cn.into(), en.into(), action)
+            }
+        }
+    }
+
+    fn draw_index(&mut self, f: &mut Frame) {
+        use paper::{GREEN, MUTED_GREEN, ROMAN, SERIF, label};
+        let edge = paper::EXTRAS_EDGE;
+        let (en, cn) = match self.menu.index {
+            Some(View::Settings) => ("Settings", "环境设置"),
+            Some(View::Save) => ("Save", "保存故事"),
+            Some(View::Load) => ("Load", "读取存档"),
+            _ => ("Menu", "暂停菜单"),
+        };
+        self.menu.stationary_start = None;
+        paper::surface(f, [edge, 0., 1280. - edge, 720.]);
+        f.rect([782., 0., 21., 36.], paper::color([112, 136, 118], 1.));
+        let ink = if self.view == View::Pause {
+            extras::smooth(((self.menu.drawer.amount - 0.40) / 0.60).clamp(0., 1.))
+        } else {
+            1.
+        };
+        paper::ornament_ring(f, [761., 34., 155., 155.], 0.22 * ink);
+        label(
+            f,
+            "index.back",
+            "←  返回",
+            [1136., 36., 118., 40.],
+            17.,
+            SERIF,
+            MUTED_GREEN,
+            ink,
+        );
+        label(
+            f,
+            "index.en",
+            en,
+            [781., 43., 430., 98.],
+            74.,
+            crate::fonts::TITLE_MENU_FACE,
+            GREEN,
+            ink,
+        );
+        label(
+            f,
+            "index.cn",
+            cn,
+            [785., 138., 168., 42.],
+            23.,
+            SERIF,
+            GREEN,
+            ink,
+        );
+        f.rect([907., 158., 45., 1.], paper::color(paper::GOLD, ink));
+        paper::dandelion_seal(f, [966., 139., 40., 40.], ink);
+        paper::title_light(f, [1032., 128., 56., 56.], 0, 0.35 * ink);
+        for rect in [[0., 0., edge, 720.], [1110., 20., 160., 68.]] {
             self.buttons.push(Button {
-                rect: self.menu.local_rect(true, [0., 0., 1280., 720.]),
+                rect,
                 action: Action::Back,
             });
         }
-        self.draw_pause_panel(frame, grid);
+        for i in 0..self.index_count() {
+            let (cn, en, action) = self.index_item(i);
+            let rect @ [x, y, w, h] = self.index_row(i);
+            let focus = self.menu.emphasis[i].max(self.touch_emphasis(&action));
+            paper::row(f, rect, focus, ink);
+            let mid = y + h * 0.5;
+            paper::cherry_petal(
+                f,
+                [x + 23., mid],
+                15. + focus * 5.,
+                0.5,
+                ink * (0.42 + 0.58 * focus),
+            );
+            label(
+                f,
+                &format!("index.cn.{i}"),
+                &cn,
+                [x + 57. + focus * 5., mid - 17., 208., 37.],
+                22.,
+                SERIF,
+                GREEN,
+                ink,
+            );
+            label(
+                f,
+                &format!("index.en.{i}"),
+                &en,
+                [x + w - 160., mid - 14., 155., 34.],
+                20.,
+                ROMAN,
+                MUTED_GREEN,
+                ink,
+            );
+            self.buttons.push(Button { rect, action });
+        }
+    }
+
+    pub(super) fn pause_menu(&mut self, frame: &mut Frame) {
+        if cfg!(target_os = "horizon") {
+            self.draw_index(frame);
+            return;
+        }
+        self.buttons.push(Button {
+            rect: self.menu.local_rect(true, [0., 0., 1280., 720.]),
+            action: Action::Back,
+        });
+        self.draw_pause_panel(frame, false);
     }
 
     fn draw_pause_panel(&mut self, frame: &mut Frame, grid: bool) {
@@ -919,6 +1127,14 @@ impl Ui {
             return;
         }
         let local = self.menu.local_point(true, pointer);
+        if cfg!(target_os = "horizon") {
+            if let Some(i) = (0..self.index_count()).find(|&i| contains(self.index_row(i), local))
+                && self.menu.select(i)
+            {
+                self.audio.play_menu_hover();
+            }
+            return;
+        }
         let grid = cfg!(target_os = "horizon");
         if let Some(index) =
             (0..pause_count(grid)).find(|&index| contains(pause_slot(grid, index).rect, local))
@@ -943,6 +1159,19 @@ impl Ui {
                 | NamedKey::Tab,
             ) => {
                 self.menu.keyboard = true;
+                if cfg!(target_os = "horizon") {
+                    let count = self.index_count();
+                    let step = if matches!(key, Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft))
+                    {
+                        count - 1
+                    } else {
+                        1
+                    };
+                    if self.menu.select((self.menu.selection + step) % count) {
+                        self.audio.play_menu_hover();
+                    }
+                    return Some(Signal::None);
+                }
                 let grid = cfg!(target_os = "horizon");
                 let slot = pause_slot(grid, self.menu.selection);
                 let index = match key {
@@ -959,6 +1188,10 @@ impl Ui {
                 Some(Signal::None)
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
+                if cfg!(target_os = "horizon") {
+                    let action = self.index_item(self.menu.selection).2;
+                    return Some(self.perform(action));
+                }
                 let slot = pause_slot(cfg!(target_os = "horizon"), self.menu.selection);
                 let action = pause_item(slot.action).3;
                 Some(self.perform(action))
@@ -1284,6 +1517,63 @@ mod tests {
         image.save(path).unwrap();
     }
 
+    #[test]
+    #[cfg(target_os = "horizon")]
+    fn switch_index_navigation() {
+        let (mut ui, path) = super::super::tests::temporary_ui("drawer-navigation");
+        let settle = |ui: &mut Ui| {
+            ui.menu.tick(1600, true);
+            ui.frame()
+        };
+        ui.perform(Action::Open(View::Settings));
+        let frame = settle(&mut ui);
+        assert_eq!(ui.view, View::Pause);
+        assert_eq!(ui.menu.index, Some(View::Settings));
+        assert!(frame.text.iter().all(|t| t.id.starts_with("index.")));
+        assert_eq!(ui.buttons.len(), 8);
+        ui.perform(Action::SettingsTab(5));
+        settle(&mut ui);
+        assert_eq!(ui.view, View::Settings);
+        assert_eq!(ui.settings_tab, 5);
+        ui.escape();
+        settle(&mut ui);
+        ui.escape();
+        settle(&mut ui);
+        assert_eq!(ui.view, View::Title);
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.perform(Action::Open(View::Pause));
+        ui.menu.tick(130, true);
+        let (dx, dy) = ui.menu.offset(true);
+        assert!(dx > 0. && dx < 564. && dy == 0.);
+        settle(&mut ui);
+        for v in [View::Save, View::Load, View::Settings] {
+            ui.perform(Action::Open(v));
+            let f = settle(&mut ui);
+            assert_eq!(ui.menu.index, Some(v));
+            assert_eq!(ui.view, View::Pause);
+            assert!(f.text.iter().all(|t| t.id.starts_with("index.")));
+            ui.pause_key(&Key::Named(NamedKey::ArrowUp));
+            assert_eq!(ui.menu.selection, ui.index_count() - 1);
+            ui.pause_key(&Key::Named(NamedKey::Enter));
+            settle(&mut ui);
+            assert_eq!(ui.view, v);
+            if v != View::Settings {
+                assert!(ui.menu.requested_page.is_none());
+                assert_eq!(ui.archive.current_page(), 9);
+            }
+            ui.escape();
+            settle(&mut ui);
+            assert_eq!(ui.menu.index, Some(v));
+            ui.escape();
+            settle(&mut ui);
+            assert_eq!(ui.menu.index, None);
+            assert_eq!(ui.view, View::Pause);
+        }
+        ui.escape();
+        settle(&mut ui);
+        assert_eq!(ui.view, View::Play);
+        std::fs::remove_dir_all(path).ok();
+    }
     #[test]
     fn pause_layout_keeps_actions_and_labels_in_the_same_touch_targets() {
         let (mut ui, path) = super::super::tests::temporary_ui("pause-grid-contrast");

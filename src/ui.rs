@@ -1147,6 +1147,11 @@ impl Ui {
             return Signal::None;
         }
         let before = self.view;
+        let action = if cfg!(target_os = "horizon") {
+            self.route_index(action)
+        } else {
+            action
+        };
         let signal = self.perform_inner(action);
         if before != self.view {
             self.blur_review_search();
@@ -2179,8 +2184,16 @@ impl Ui {
             return f;
         }
         // A settled full-screen save/load page hides the stage: skip drawing and frosting it.
-        let covered = self.archive_covers_screen();
-        if covered {
+        let index = cfg!(target_os = "horizon")
+            && (self.view == View::Pause || self.wants_pause_push_underlay() || self.menu.drawer_leaving());
+        let covered = self.archive_covers_screen() || index;
+        if index {
+            if self.previous == View::Title || self.view == View::Title {
+                self.draw_title_background(&mut f);
+            } else {
+                self.paper_scene(&mut f);
+            }
+        } else if covered {
         } else if self.title_background() {
             self.draw_title_background(&mut f);
         } else {
@@ -2233,7 +2246,9 @@ impl Ui {
         }
         let menu_start = (f.quads.len(), f.text.len());
         if self.view == View::Title {
-            self.draw_title(&mut f);
+            if !index {
+                self.draw_title(&mut f);
+            }
         } else {
             if self.view == View::Play
                 && !self.menu.closing()

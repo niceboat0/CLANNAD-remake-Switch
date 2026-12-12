@@ -370,6 +370,9 @@ impl Archive {
         }
     }
 
+    #[cfg(all(test, target_os = "horizon"))]
+    pub(super) fn current_page(&self) -> usize { self.page }
+
     pub(super) fn tick_pages(&mut self, delta: u64, pointer: Option<(f32, f32)>, animated: bool) {
         self.marker.tick_marker(delta, animated);
         let blend = if animated {
@@ -754,7 +757,8 @@ impl Ui {
         } else {
             latest.as_ref().map(|(slot, _)| *slot)
         };
-        self.archive.page = (target.unwrap_or(1) - 1) / SLOTS_PER_PAGE;
+        self.archive.page = self.menu.requested_page.take()
+            .unwrap_or_else(|| (target.unwrap_or(1) - 1) / SLOTS_PER_PAGE);
         self.archive.marker.snap(self.archive.page as f32);
         self.archive.page_hover.fill(0.);
         let built = Instant::now();
