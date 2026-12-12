@@ -1,4 +1,4 @@
-use super::settings_design::{color, rounded_all_corners};
+use super::paper::{color, rounded_all_corners};
 use super::settings_input::SliderTarget;
 use super::{Action, Button, DEFAULT_FAMILY, FontTarget, Frame, INK, MUTED, Signal, Ui};
 use crate::fonts::{FontColor, FontFamily, PICKER_SAMPLES, TextMode, search_key};

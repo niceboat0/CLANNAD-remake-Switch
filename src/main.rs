@@ -524,6 +524,12 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::RedrawRequested => {
+                // Include drawing and presentation in the Switch frame budget. A late
+                // frame requests one redraw immediately, without accumulating debt.
+                #[cfg(target_os = "horizon")]
+                {
+                    self.next_frame = Instant::now() + self.frame_interval();
+                }
                 match self.ui.poll_story() {
                     Ok(_installed) => {
                         // 剧本刚装好这一刻是量裸读吞吐的唯一干净窗口：大读取都已结束，
@@ -632,7 +638,10 @@ impl ApplicationHandler for App {
                     }
                 }
                 self.smoke_step(events);
-                self.next_frame = Instant::now() + self.frame_interval();
+                #[cfg(not(target_os = "horizon"))]
+                {
+                    self.next_frame = Instant::now() + self.frame_interval();
+                }
             }
             _ => {}
         }

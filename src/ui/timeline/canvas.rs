@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui::settings_design::color;
+use crate::ui::paper::color;
 
 mod atlas;
 mod graph;

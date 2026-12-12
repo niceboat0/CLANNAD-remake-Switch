@@ -1,6 +1,9 @@
 use super::Button;
+use super::paper::{INK, MUTED};
+use super::paper_layout;
+pub(super) use super::paper_layout::SETTINGS_TABS;
 use super::settings_input::SliderTarget;
-use super::{Action, Frame, INK, MUTED, Ui};
+use super::{Action, Frame, Ui, View};
 use crate::{audio::AudioBus, render::Rect};
 
 #[derive(Clone, Debug)]
@@ -36,25 +39,17 @@ pub enum SettingChange {
 }
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
-pub(super) const TAB_RAIL: Rect = if cfg!(target_os = "horizon") {
-    // Taller than the desktop rail so each tab is a comfortable finger target.
-    [96., 158., 1088., 60.]
-} else {
-    [110., 174., 1060., 46.]
-};
-/// Drawn control height. Switch rows are 52 px (was 40) so toggles and segments
-/// clear the 48 px touch minimum before the extra hit padding.
+pub(super) const TAB_RAIL: Rect = paper_layout::settings_rail(cfg!(target_os = "horizon"));
+
 pub(super) fn control_height() -> f32 {
-    if cfg!(target_os = "horizon") { 52. } else { 40. }
+    if cfg!(target_os = "horizon") {
+        52.
+    } else {
+        40.
+    }
 }
 pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
-    if cfg!(target_os = "horizon") {
-        let [x, y, w, h] = rect;
-        // 52 px controls only need a few pixels of padding to reach the row pitch.
-        [x - left, y - 5., w + left + right, h + 10.]
-    } else {
-        rect
-    }
+    paper_layout::settings_hit(cfg!(target_os = "horizon"), rect, left, right)
 }
 
 fn display_row_y(row: u8, switch: bool) -> f32 {
@@ -72,17 +67,15 @@ fn switch_display_starts_without_a_reserved_window_row() {
     assert_eq!(display_row_y(1, false), 290.);
     assert_eq!(display_row_y(6, false), 560.);
 }
-pub(super) const SETTINGS_TABS: [(usize, &str); 6] = [
-    (0, "显示与画面"),
-    (5, "文本与字体"),
-    (1, "阅读与操作"),
-    (2, "声音"),
-    (3, "角色语音"),
-    (4, "系统"),
-];
 
 impl Ui {
     pub(super) fn draw_settings(&mut self, f: &mut Frame) {
+        self.settings_surface(f);
+        self.settings_header(f);
+        if self.view == View::Fonts {
+            self.draw_font_settings(f);
+            return;
+        }
         self.draw_settings_tabs(f);
         self.settings_footer(f);
         let start = self.settings_content_start(f);
@@ -99,25 +92,8 @@ impl Ui {
         }
         self.finish_settings_content(f, start);
     }
-    pub(super) fn settings_tab_rect(tab: usize) -> Rect {
-        let position = SETTINGS_TABS
-            .iter()
-            .position(|&(id, _)| id == tab)
-            .unwrap_or(0);
-        let [x, y, width, height] = TAB_RAIL;
-        let cell = width / SETTINGS_TABS.len() as f32;
-        [x + position as f32 * cell, y + 2., cell, height - 4.]
-    }
     pub(super) fn settings_tab_hit_rect(tab: usize) -> Rect {
-        settings_hit_rect(
-            Self::settings_tab_rect(tab),
-            if tab == SETTINGS_TABS[0].0 { 20. } else { 0. },
-            if tab == SETTINGS_TABS[SETTINGS_TABS.len() - 1].0 {
-                20.
-            } else {
-                0.
-            },
-        )
+        paper_layout::settings_tab(cfg!(target_os = "horizon"), tab).1
     }
     pub(super) fn settings_toggle(
         &mut self,
@@ -157,14 +133,18 @@ impl Ui {
         value: bool,
         action: Action,
     ) {
-        use super::settings_design::color;
+        use super::paper::color;
 
         let x = rect[0] + rect[2] - 108.;
         let y = rect[1];
         let (ink, scale, lift) = self.settings_hover_style(rect);
         let track_center = [x + 28., y + rect[3] * 0.5 - lift];
         // Switch toggles are about a third larger than the desktop 36×20 switch.
-        let grow = if cfg!(target_os = "horizon") { 1.35 } else { 1. };
+        let grow = if cfg!(target_os = "horizon") {
+            1.35
+        } else {
+            1.
+        };
         let scale = scale * grow;
         f.rect(
             [
@@ -210,7 +190,11 @@ impl Ui {
         q.rounding = [knob * 0.5, 0.];
         q.shape = 4.;
         let text_width = 58.;
-        let text_x = if cfg!(target_os = "horizon") { 62. } else { 50. };
+        let text_x = if cfg!(target_os = "horizon") {
+            62.
+        } else {
+            50.
+        };
         f.text(
             id,
             label,
@@ -574,7 +558,7 @@ impl Ui {
         );
         f.rect([x, band_y, w, y + h - band_y], [0.025, 0.065, 0.14, alpha]);
         f.rect([x + 10., name_y - 1., 48., 28.], [0.04, 0.10, 0.21, alpha]);
-        let border = self.menu_accent(0.3);
+        let border = super::paper::color(super::paper::GREEN, 0.3);
         for edge in [
             [x, y, w, 1.],
             [x, y + h - 1., w, 1.],
@@ -604,16 +588,7 @@ impl Ui {
     }
     fn draw_audio_settings(&mut self, f: &mut Frame) {
         for (i, bus) in AudioBus::ALL.into_iter().enumerate() {
-            // 64 px pitch: 52 px control + 5 px of hit padding on each side, with a gap.
-            // The tab rail ends at y=218 and its hit reaches y=221, so the first bus
-            // starts at 232. The last bus ends near y=604, above the footer at 613.
-            let y = if cfg!(target_os = "horizon") {
-                232. + i as f32 * 64.
-            } else if i == 0 {
-                236.
-            } else {
-                290. + (i - 1) as f32 * 46.
-            };
+            let y = paper_layout::audio_row_y(cfg!(target_os = "horizon"), i);
             f.text(
                 format!("audio_label{i}"),
                 bus.label(),
@@ -672,12 +647,19 @@ impl Ui {
         self.draw_audio_preview_controls(f);
         if cfg!(target_os = "horizon") {
             // One row under the audition column: the six buses already fill the left side
-            // down to the footer rule at y=613.
-            f.text("ducking_label", "配音压低", [850., 564., 120., 36.], 18., INK);
+            // down to the footer.
+            let row = paper_layout::DUCK_ROW;
+            f.text(
+                "ducking_label",
+                "配音压低",
+                [850., row + 4., 120., 36.],
+                18.,
+                INK,
+            );
             self.settings_slider(
                 f,
                 "duck_volume",
-                [968., 560., 150., control_height()],
+                [968., row, 150., control_height()],
                 SliderTarget::Duck,
                 self.settings.audio.bgm_ducking,
             );
@@ -685,7 +667,7 @@ impl Ui {
                 f,
                 "bgm_ducking",
                 1130.,
-                560.,
+                row,
                 self.settings.audio.bgm_ducking,
                 SettingChange::BgmDucking,
             );

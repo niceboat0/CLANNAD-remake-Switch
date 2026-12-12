@@ -1,4 +1,4 @@
-use super::settings_design::{color, line, rounded_all_corners};
+use super::paper::{color, line, rounded_all_corners};
 use super::*;
 use chrono::{Datelike, NaiveDate};
 use glyphon::Weight;

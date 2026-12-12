@@ -1,6 +1,7 @@
 //! Shared confirmation layout and story-aware selection of the portrait beside it.
 use super::archive::Archive;
-use super::settings_design::{PORTRAITS, color};
+use super::settings_design::PORTRAITS;
+use super::paper::color;
 use super::settings_input::ResetScope;
 use super::{Action, Button, Frame, Rect, Signal, Ui, View, contains};
 use crate::audio::{VOICE_CHARACTERS, actor_group, voice_actor};
@@ -639,7 +640,7 @@ impl Ui {
             },
         );
         // Footer’s leading side is empty; the buttons sit on the trailing side.
-        super::settings_design::dandelion_seal(
+        super::paper::dandelion_seal(
             frame,
             [x + 16., y + body_height + 12., 44., 44.],
             0.9,

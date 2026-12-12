@@ -8,6 +8,7 @@
 //! canvas, so no hover highlight stays stuck where the finger was.
 //!
 //! Desktop mouse behaviour is unchanged: everything here is gated on `ENABLED`.
+use super::motion::ease_in_out;
 use super::{Action, Button, Rect, Signal, Ui, View, contains};
 use crate::render::{Frame, H, W};
 use std::time::{Duration, Instant};
@@ -71,11 +72,6 @@ fn quiet(rect: Rect) -> bool {
 
 fn distance(a: (f32, f32), b: (f32, f32)) -> f32 {
     ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt()
-}
-
-fn ease_out(t: f32) -> f32 {
-    let t = t.clamp(0., 1.);
-    1. - (1. - t).powi(3)
 }
 
 fn elapsed_ms(at: Instant) -> f32 {
@@ -242,7 +238,10 @@ impl Ui {
         let activated = !press.cancelled
             && press.view == self.view
             && action.as_ref().is_some_and(|a| key(a) == press.key);
-        let deferred = activated && !press.quiet && action.as_ref().is_some_and(|a| defers(self.view, a));
+        let deferred = activated
+            && !self.settings.no_window_animation
+            && !press.quiet
+            && action.as_ref().is_some_and(|a| defers(self.view, a));
         let quiet = press.quiet;
         self.inputs.touch.released = (!quiet).then(|| Released {
             press,
@@ -308,9 +307,17 @@ impl Ui {
             && press.view == self.view
             && !press.cancelled
         {
-            return ease_out(elapsed_ms(press.at) / PRESS_MS);
+            return super::motion::progress(
+                elapsed_ms(press.at),
+                PRESS_MS,
+                !self.settings.no_window_animation,
+            );
         }
-        if touch.deferred.as_ref().is_some_and(|d| key(&d.action) == wanted) {
+        if touch
+            .deferred
+            .as_ref()
+            .is_some_and(|d| key(&d.action) == wanted)
+        {
             return 1.;
         }
         if let Some(released) = &touch.released
@@ -318,22 +325,35 @@ impl Ui {
             && released.press.key == wanted
             && released.press.view == self.view
         {
-            return 1. - ease_out(elapsed_ms(released.at) / RELEASE_MS);
+            return 1.
+                - super::motion::progress(
+                    elapsed_ms(released.at),
+                    RELEASE_MS,
+                    !self.settings.no_window_animation,
+                );
         }
         0.
     }
 
     fn press_amount(&self, action: &Action) -> f32 {
-        if !ENABLED {
+        if !ENABLED || self.settings.no_window_animation {
             return 0.;
         }
         let wanted = key(action);
         let touch = &self.inputs.touch;
-        if let Some(press) = touch.held.as_ref().filter(|p| p.key == wanted && !p.cancelled) {
-            ease_out(elapsed_ms(press.at) / PRESS_MS)
+        if let Some(press) = touch
+            .held
+            .as_ref()
+            .filter(|p| p.key == wanted && !p.cancelled)
+        {
+            ease_in_out(elapsed_ms(press.at) / PRESS_MS)
         } else if let Some(released) = touch.released.as_ref().filter(|r| r.press.key == wanted) {
-            1. - ease_out(elapsed_ms(released.at) / RELEASE_MS)
-        } else if touch.deferred.as_ref().is_some_and(|d| key(&d.action) == wanted) {
+            1. - ease_in_out(elapsed_ms(released.at) / RELEASE_MS)
+        } else if touch
+            .deferred
+            .as_ref()
+            .is_some_and(|d| key(&d.action) == wanted)
+        {
             1.
         } else {
             0.
@@ -369,7 +389,7 @@ impl Ui {
     /// The shared press/release feedback, drawn once over the finished frame.
     #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
     pub fn draw_touch_feedback(&self, f: &mut Frame) {
-        if !ENABLED {
+        if !ENABLED || self.settings.no_window_animation {
             return;
         }
         let touch = &self.inputs.touch;
@@ -379,14 +399,14 @@ impl Ui {
             let ms = elapsed_ms(press.at);
             if press.cancelled {
                 // The drag cancelled it: let the pressed state melt away.
-                let fade = 1. - ease_out(ms.min(CANCEL_MS) / CANCEL_MS);
+                let fade = 1. - ease_in_out(ms.min(CANCEL_MS) / CANCEL_MS);
                 paint(f, rect, press.origin.0, fade, 1., 0.);
             } else {
                 paint(
                     f,
                     rect,
                     press.origin.0,
-                    ease_out(ms / PRESS_MS),
+                    ease_in_out(ms / PRESS_MS),
                     ms / RIPPLE_MS,
                     0.,
                 );
@@ -402,10 +422,17 @@ impl Ui {
                 let t = (ms / RELEASE_MS).min(1.);
                 if t < 1. || touch.deferred.is_some() {
                     let hold = if touch.deferred.is_some() { 1. } else { 1. - t };
-                    paint(f, rect, released.press.origin.0, hold * 0.6, ripple, (1. - t).powi(2));
+                    paint(
+                        f,
+                        rect,
+                        released.press.origin.0,
+                        hold * 0.6,
+                        ripple,
+                        1. - ease_in_out(t),
+                    );
                 }
             } else if ms < CANCEL_MS {
-                let fade = 1. - ease_out(ms / CANCEL_MS);
+                let fade = 1. - ease_in_out(ms / CANCEL_MS);
                 paint(f, rect, released.press.origin.0, fade, ripple, 0.);
             }
         }
@@ -425,7 +452,7 @@ fn paint(f: &mut Frame, rect: Rect, origin_x: f32, press: f32, ripple: f32, flas
     }
     let ripple = ripple.clamp(0., 1.);
     if press > 0.001 && ripple < 1. {
-        let spread = ease_out(ripple);
+        let spread = ease_in_out(ripple);
         let alpha = 0.32 * (1. - ripple) * press;
         let centre = origin_x.clamp(x, x + w);
         let reach = (w.max(h) * spread).max(8.);

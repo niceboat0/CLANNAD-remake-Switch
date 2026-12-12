@@ -137,7 +137,7 @@ impl History {
     ) {
         self.tick_glide(delta);
         let blend = if animated {
-            1. - (-(delta as f32) / 45.).exp()
+            super::motion::approach_factor(delta as f32, 45.)
         } else {
             1.
         };
@@ -184,7 +184,7 @@ fn return_arrow(f: &mut Frame, x: f32, y: f32, color: [f32; 4]) {
         ([1., 1.], [5., -3.]), ([1., 1.], [5., 5.]),
         ([1., 1.], [10., 1.]), ([10., 1.], [13., -1.]), ([13., -1.], [13., -5.]),
     ] {
-        settings_design::line(f, [x + a[0], y + a[1]], [x + b[0], y + b[1]], color);
+        paper::line(f, [x + a[0], y + a[1]], [x + b[0], y + b[1]], color);
     }
 }
 
@@ -367,7 +367,7 @@ impl Ui {
             CLOSE[3],
         ];
         if contains(selector, pointer) || h.languages_open {
-            settings_design::rounded_all_corners(f, selector, hover, 19., 0.);
+            paper::rounded_all_corners(f, selector, hover, 19., 0.);
         }
         control(
             f,
@@ -396,7 +396,7 @@ impl Ui {
                 [0.31, 0.40, 0.36, 1.]
             };
             for sign in [-1., 1.] {
-                settings_design::line(f, [cx - 7., cy - sign * 7.], [cx + 7., cy + sign * 7.], ink);
+                paper::line(f, [cx - 7., cy - sign * 7.], [cx + 7., cy + sign * 7.], ink);
             }
         }
 
@@ -489,7 +489,7 @@ impl Ui {
             {
                 let playing = self.audio.previewing_clip(id);
                 if playing || contains(button, pointer) {
-                    settings_design::rounded_all_corners(f, button, hover, 17., 0.);
+                    paper::rounded_all_corners(f, button, hover, 17., 0.);
                 }
                 if playing {
                     f.rect(
@@ -565,8 +565,8 @@ impl Ui {
             let cy = rect[1] + rect[3] * 0.5;
             let tip = center + direction * (25. + 3. * amount);
             let base = tip - direction * 4.;
-            settings_design::line(f, [base, cy - 4.], [tip, cy], ink);
-            settings_design::line(f, [tip, cy], [base, cy + 4.], ink);
+            paper::line(f, [base, cy - 4.], [tip, cy], ink);
+            paper::line(f, [tip, cy], [base, cy + 4.], ink);
             control(
                 f,
                 &format!("history_nav{i}"),
@@ -588,8 +588,8 @@ impl Ui {
                 action: Action::HistoryLanguages,
             });
             let area = LANGUAGE_MENU;
-            settings_design::rounded_all_corners(f, area, [0.98, 0.985, 0.96, 1.], 12., 0.);
-            settings_design::rounded_all_corners(f, area, [0.3, 0.42, 0.35, 0.26], 12., 1.);
+            paper::rounded_all_corners(f, area, [0.98, 0.985, 0.96, 1.], 12., 0.);
+            paper::rounded_all_corners(f, area, [0.3, 0.42, 0.35, 0.26], 12., 1.);
             for (i, mode) in TextMode::ALL.into_iter().enumerate() {
                 let rect = [
                     area[0] + 5.,
@@ -598,7 +598,7 @@ impl Ui {
                     LANGUAGE_ITEM,
                 ];
                 if mode == h.mode || contains(rect, pointer) {
-                    settings_design::rounded_all_corners(f, rect, hover, 9., 0.);
+                    paper::rounded_all_corners(f, rect, hover, 9., 0.);
                 }
                 control(
                     f,

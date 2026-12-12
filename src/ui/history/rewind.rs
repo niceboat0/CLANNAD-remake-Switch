@@ -65,8 +65,7 @@ impl Rewind {
         if self.at != self.to {
             return 0.;
         }
-        let t = (self.elapsed.saturating_sub(TARGET_HOLD) as f32 / LANDING as f32).min(1.);
-        t * t * (3. - 2. * t)
+        crate::ui::motion::progress(self.elapsed.saturating_sub(TARGET_HOLD) as f32, LANDING as f32, true)
     }
 }
 

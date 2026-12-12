@@ -1,5 +1,5 @@
 //! The title and the collection share one grove throughout the paper transition.
-use super::settings_design::{
+use super::paper::{
     cherry_petal, color, dandelion_seal, line, ornament_ring, rounded_all_corners,
     title_light,
 };
@@ -10,11 +10,8 @@ use crate::{
 };
 use winit::keyboard::{Key, NamedKey};
 
-pub(super) const SERIF: &str = "Noto Serif CJK SC";
-pub(super) const ROMAN: &str = "EB Garamond";
-pub(super) const GREEN: [u8; 3] = [38, 72, 62];
-pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
-const EDGE: f32 = 716.8;
+pub(super) use super::paper::{GREEN, MUTED_GREEN, ROMAN, SERIF, label};
+const EDGE: f32 = super::paper::EXTRAS_EDGE;
 const ROW_HEIGHT: f32 = 68.;
 /// Paper spacing step between rows. The old list stacked 68 px rows with no gap.
 const ROW_GAP: f32 = 8.;
@@ -94,13 +91,7 @@ impl PageMotion {
         let duration = if self.coast > 0. { self.coast } else { nominal };
         self.elapsed += delta;
         let t = (self.elapsed / duration).min(1.);
-        let ease = if super::motion::console_motion() {
-            super::motion::ease_in_out(t)
-        } else if self.target >= self.from {
-            1. - (1. - t).powi(3)
-        } else {
-            t * t * (3. - 2. * t)
-        };
+        let ease = super::motion::progress(self.elapsed, duration, true);
         self.amount = self.from + (self.target - self.from) * ease;
         if t >= 1. {
             self.coast = 0.;
@@ -136,25 +127,6 @@ pub(super) fn fade_contents(f: &mut Frame, start: (usize, usize), amount: f32, d
     }
 }
 
-pub(super) fn label(
-    f: &mut Frame,
-    id: &str,
-    value: &str,
-    rect: Rect,
-    size: f32,
-    face: &'static str,
-    rgb: [u8; 3],
-    alpha: f32,
-) {
-    f.text(
-        id,
-        value,
-        rect,
-        size,
-        [rgb[0], rgb[1], rgb[2], (alpha * 255.) as u8],
-    );
-    f.text.last_mut().unwrap().set_fixed_font(face);
-}
 pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alpha: f32) {
     if alpha <= 0. {
         return;
@@ -273,8 +245,7 @@ pub(super) fn mark(f: &Frame) -> (usize, usize) {
     (f.quads.len(), f.text.len())
 }
 pub(super) fn smooth(t: f32) -> f32 {
-    let t = t.clamp(0., 1.);
-    t * t * (3. - 2. * t)
+    super::motion::ease_in_out(t)
 }
 
 impl Ui {
@@ -566,13 +537,7 @@ impl Ui {
             self.title_layers(f, chrome, choice, false);
         }
         let x = edge - EDGE;
-        f.horizontal_gradient(
-            [edge, 0., 1280. - EDGE, 720.],
-            color([228, 234, 216], 1.),
-            color([250, 249, 239], 1.),
-        );
-        f.rect([edge, 0., 4., 720.], color([66, 91, 73], 1.));
-        f.rect([edge + 5., 0., 1., 720.], color([181, 157, 105], 1.));
+        super::paper::surface(f, [edge, 0., 1280. - EDGE, 720.]);
         f.rect([782. + x, 0., 21., 36.], color([112, 136, 118], 1.));
         let ink = if opening {
             smooth((t - 0.58) / 0.42)
@@ -639,12 +604,7 @@ impl Ui {
             let r = row(i);
             let y = r[1] - 4.;
             let tint = color(MUTED_GREEN, ink);
-            // Top and bottom rules, with ROW_GAP of the panel showing between rows.
-            f.rect([r[0] + dx, r[1], r[2], 1.], color([197, 207, 185], ink));
-            f.rect(
-                [r[0] + dx, r[1] + r[3] - 1., r[2], 1.],
-                color([197, 207, 185], ink),
-            );
+            paper::row(f, [r[0] + dx, r[1], r[2], r[3]], self.extras.scenery[i], ink);
             if i == 0 {
                 for diameter in [31., 12., 3.] {
                     rounded_all_corners(

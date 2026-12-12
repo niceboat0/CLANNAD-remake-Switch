@@ -2,7 +2,7 @@ use super::*;
 use crate::render::{ACHIEVEMENT_ICONS_TEXTURE, TITLE_WORDMARK_TEXTURE};
 use crate::ui::{
     extras::{Fit, ROMAN, SERIF, cover, label, mark, smooth, touch_targets},
-    settings_design::{color, rounded_all_corners},
+    paper::{color, rounded_all_corners},
 };
 
 const INK: [u8; 3] = [40, 75, 64];

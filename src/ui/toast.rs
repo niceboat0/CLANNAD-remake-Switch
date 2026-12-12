@@ -12,15 +12,14 @@ const RIGHT: f32 = crate::render::W;
 // The dialogue's soft top edge starts at y=536; leave a 12px gap.
 const BOTTOM: f32 = 524.;
 
-pub(super) fn draw(frame: &mut Frame, message: &str, elapsed: Duration) {
+pub(super) fn draw(frame: &mut Frame, message: &str, elapsed: Duration, animated: bool) {
     if elapsed >= LIFETIME {
         return;
     }
     let ms = elapsed.as_secs_f32() * 1000.;
-    let entering = (ms / ENTER_MS).clamp(0., 1.);
-    let enter = 1. - (1. - entering).powi(3);
-    let exiting = ((ms - (LIFETIME.as_millis() as f32 - EXIT_MS)) / EXIT_MS).clamp(0., 1.);
-    let exit = exiting * exiting * (3. - 2. * exiting);
+    let enter = super::motion::progress(ms, ENTER_MS, animated);
+    let remaining = LIFETIME.as_millis() as f32 - ms;
+    let exit = 1. - super::motion::progress(remaining, EXIT_MS, animated);
     let alpha = enter * (1. - exit);
     if alpha <= 0. {
         return;

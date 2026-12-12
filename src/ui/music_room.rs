@@ -1,6 +1,6 @@
 //! One full-length recording per entry, in the order of the original music room.
 use super::extras::{Fit, GREEN, MUTED_GREEN, ROMAN, SERIF, cover, label, mark, smooth};
-use super::settings_design::{color, line, rounded_all_corners};
+use super::paper::{color, line, rounded_all_corners};
 use super::*;
 use serde::Deserialize;
 use std::{collections::BTreeSet, path::Path, sync::LazyLock};

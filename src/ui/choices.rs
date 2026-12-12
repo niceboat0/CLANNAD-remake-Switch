@@ -152,7 +152,7 @@ impl Ui {
         }
         self.choices.elapsed_ms = self.choices.elapsed_ms.saturating_add(delta).min(220);
         let focused = self.choices.focused(self.cursor);
-        let blend = 1. - (-(delta as f32) / 55.).exp();
+        let blend = if self.settings.no_window_animation { 1. } else { super::motion::approach_factor(delta as f32, 55.) };
         for (index, emphasis) in self.choices.emphasis.iter_mut().enumerate() {
             let target = if focused == Some(index) { 1. } else { 0. };
             *emphasis += (target - *emphasis) * blend;
@@ -204,12 +204,7 @@ impl Ui {
         }
         self.choices.sync(self.director.cursor(), count);
         self.update_choice_layout();
-        let progress = if self.settings.no_window_animation {
-            1.
-        } else {
-            (self.choices.elapsed_ms as f32 / 220.).min(1.)
-        };
-        let alpha = 1. - (1. - progress).powi(3);
+        let alpha = super::motion::progress(self.choices.elapsed_ms as f32, 220., !self.settings.no_window_animation);
         for (index, option) in self.director.choice_options().iter().enumerate() {
             let rect = choice_rect_mode(
                 index,
@@ -259,7 +254,7 @@ impl Ui {
                 [0.32, 0.58, 0.73, (0.12 + active * 0.35) * alpha],
             );
             // Petal sits left of the label (text starts at x+76) and fades with the row.
-            super::settings_design::cherry_petal(
+            super::paper::cherry_petal(
                 frame,
                 [x + 28., y + h * 0.5],
                 20.,

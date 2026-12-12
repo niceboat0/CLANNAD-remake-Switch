@@ -32,6 +32,8 @@ mod history;
 mod menu;
 mod motion;
 mod music_room;
+mod paper;
+mod paper_layout;
 mod preferences;
 mod settings;
 mod settings_design;
@@ -1810,21 +1812,6 @@ impl Ui {
             self.cursor
         };
         let hover = enabled && contains(rect, pointer);
-        let settings_surface = matches!(self.view, View::Settings | View::Fonts);
-        if settings_surface {
-            f.rect(
-                rect,
-                if enabled {
-                    self.menu_control(false)
-                } else {
-                    [0.72, 0.73, 0.71, 0.1]
-                },
-            );
-            f.rect(
-                [rect[0], rect[1] + rect[3] - 1., rect[2], 1.],
-                [0.40, 0.48, 0.43, 0.30],
-            );
-        }
         if hover {
             f.rect(rect, [0.50, 0.68, 0.82, 0.20]);
             f.rect(
@@ -1835,29 +1822,8 @@ impl Ui {
         f.text(
             id,
             label,
-            [
-                rect[0]
-                    + if settings_surface && rect[2] < 45. {
-                        5.
-                    } else {
-                        12.
-                    },
-                rect[1] + 8.,
-                rect[2]
-                    - if settings_surface && rect[2] < 45. {
-                        10.
-                    } else {
-                        18.
-                    },
-                rect[3] - 8.,
-            ],
-            if large {
-                26.
-            } else if settings_surface {
-                20.
-            } else {
-                18.
-            },
+            [rect[0] + 12., rect[1] + 8., rect[2] - 18., rect[3] - 8.],
+            if large { 26. } else { 18. },
             if !enabled {
                 [137, 146, 143, 220]
             } else if matches!(self.view, View::Save | View::Load) {
@@ -1868,9 +1834,6 @@ impl Ui {
                 INK
             },
         );
-        if settings_surface {
-            f.text.last_mut().unwrap().style.weight = glyphon::Weight::MEDIUM;
-        }
         if enabled {
             self.buttons.push(Button { rect, action });
         }
@@ -2186,7 +2149,12 @@ impl Ui {
         if self.view == View::Timeline {
             self.draw_faded_page(&mut f, |ui, frame| ui.draw_timeline(frame));
             if let Some((message, started)) = &self.toast {
-                toast::draw(&mut f, message, started.elapsed());
+                toast::draw(
+                    &mut f,
+                    message,
+                    started.elapsed(),
+                    !self.settings.no_window_animation,
+                );
             }
             return f;
         }
@@ -2201,7 +2169,12 @@ impl Ui {
         if self.view == View::MusicRoom {
             self.draw_faded_page(&mut f, |ui, frame| ui.draw_music_room(frame));
             if let Some((message, started)) = &self.toast {
-                toast::draw(&mut f, message, started.elapsed());
+                toast::draw(
+                    &mut f,
+                    message,
+                    started.elapsed(),
+                    !self.settings.no_window_animation,
+                );
             }
             return f;
         }
@@ -2425,33 +2398,27 @@ impl Ui {
                 self.draw_title_credits(&mut f);
             } else if self.view == View::Continue {
                 self.draw_continuation(&mut f);
+            } else if matches!(self.view, View::Settings | View::Fonts) {
+                self.draw_settings(&mut f);
             } else if self.view != View::Play {
                 self.menu_surface(&mut f, [70., 55., 1140., 610.]);
                 let heading = match self.view {
-                    View::Pause => "暂停片刻",
-                    View::Settings => "环境设置",
-                    View::Fonts => "文本与字体",
                     View::Scenes => "开场场景",
                     View::End => "章节结束",
                     _ => "",
                 };
-                if matches!(self.view, View::Settings | View::Fonts) {
-                    self.settings_header(&mut f);
-                } else {
-                    f.text("panel_heading", heading, [110., 85., 880., 70.], 35., INK);
-                    self.button(
-                        &mut f,
-                        "back",
-                        "返回",
-                        [1075., 88., 95., 45.],
-                        Action::Back,
-                        true,
-                        false,
-                    );
-                    f.rect([110., 160., 1050., 1.], [0.49, 0.54, 0.49, 0.3]);
-                }
+                f.text("panel_heading", heading, [110., 85., 880., 70.], 35., INK);
+                self.button(
+                    &mut f,
+                    "back",
+                    "返回",
+                    [1075., 88., 95., 45.],
+                    Action::Back,
+                    true,
+                    false,
+                );
+                f.rect([110., 160., 1050., 1.], [0.49, 0.54, 0.49, 0.3]);
                 match self.view {
-                    View::Fonts => self.draw_font_settings(&mut f),
                     View::Scenes => {
                         for (i, (_, label, id)) in OPENING_SHOTS.iter().enumerate() {
                             let x = if i % 2 == 0 { 145. } else { 670. };
@@ -2486,7 +2453,6 @@ impl Ui {
                             });
                         }
                     }
-                    View::Settings => self.draw_settings(&mut f),
                     View::End => {
                         f.text(
                             "end_note",
@@ -2590,7 +2556,12 @@ impl Ui {
         self.paint_panel_follow(&mut f);
         if let Some((message, started)) = &self.toast {
             // System feedback stays above all UI text and outside scene shake.
-            toast::draw(&mut f, message, started.elapsed());
+            toast::draw(
+                &mut f,
+                message,
+                started.elapsed(),
+                !self.settings.no_window_animation,
+            );
         }
         if matches!(self.view, View::Play | View::End) && !self.review_mode {
             self.draw_achievement_notice(&mut f);

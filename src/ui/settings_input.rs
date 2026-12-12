@@ -44,7 +44,7 @@ pub(super) struct PanelState {
 /// Controller focus is a halo around the control, not a fill behind its label.
 /// A dark ring reads on the paper; a warm ring reads on the green selection.
 pub(super) fn focus_highlight(f: &mut Frame, rect: Rect, amount: f32, _row: bool) {
-    use super::settings_design::{color, rounded_all_corners};
+    use super::paper::{color, rounded_all_corners};
     if amount <= 0. || rect[2] < 2. || rect[3] < 2. {
         return;
     }
@@ -328,10 +328,7 @@ impl Ui {
         }
         let tabs = super::settings::SETTINGS_TABS;
         let count = tabs.len() as isize;
-        let position = tabs
-            .iter()
-            .position(|&(id, _)| id == self.settings_tab)
-            .unwrap_or(0) as isize;
+        let position = super::paper_layout::tab_position(self.settings_tab) as isize;
         let next = tabs[(position + step).rem_euclid(count) as usize].0;
         self.perform(Action::SettingsTab(next));
         true
@@ -349,12 +346,12 @@ impl Ui {
     pub(super) fn tick_settings_focus(&mut self, delta: u64) {
         let animated = !self.settings.no_window_animation;
         let blend = if animated {
-            1. - (-(delta as f32) / 50.).exp()
+            super::motion::approach_factor(delta as f32, 50.)
         } else {
             1.
         };
         let fade = if animated {
-            1. - (-(delta as f32) / 70.).exp()
+            super::motion::approach_factor(delta as f32, 70.)
         } else {
             1.
         };
@@ -756,7 +753,7 @@ mod tests {
         ui.font_preferences
             .set_color(FontTarget::Ui, FontColor::Text, [250, 250, 248]);
         let mut frame = super::Frame::default();
-        ui.draw_switch_tabs(&mut frame);
+        ui.draw_settings_tabs(&mut frame);
         let tab = frame
             .text
             .iter()
@@ -768,7 +765,7 @@ mod tests {
             tab.color
         );
         ui.buttons.clear();
-        ui.draw_switch_return_button(&mut frame);
+        ui.draw_settings_return(&mut frame);
         let button = ui
             .buttons
             .iter()

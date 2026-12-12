@@ -1,95 +1,26 @@
 //! Native presentation for the settings design, sharing the real preferences and audio paths.
-use super::BindingAction;
+use super::motion::ValueMotion;
+use super::paper::contrasting_selection;
+use super::paper::{
+    ACCENT, INK, MUTED, color, dandelion_seal, line, ornament_ring, rounded_all_corners,
+};
 use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL, settings_hit_rect};
 use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarget};
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
+use super::{BindingAction, paper_layout};
 use crate::audio::{PreviewMix, VOICE_CHARACTERS};
 use crate::bindings::{self, Shortcut};
-use crate::render::{
-    Quad, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE,
-    TITLE_WORDMARK_TEXTURE, Text, TextStyle,
-};
+use crate::render::{Quad, Text, TextStyle};
 use glyphon::Weight;
 use std::collections::HashMap;
 
-pub(super) const INK: [u8; 4] = [36, 75, 64, 255];
-pub(super) const MUTED: [u8; 4] = [46, 80, 66, 255];
-pub(super) const ACCENT: [u8; 4] = [11, 101, 83, 255];
 const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
-/// The whole 1280x720 canvas: the Switch settings surface.
-pub(super) const SETTINGS_FULL_SCREEN: Rect = [0., 0., 1280., 720.];
-/// Left disc on the staff ornament sheet (the dandelion sun). Already resident.
-pub(super) fn dandelion_seal(f: &mut Frame, rect: Rect, alpha: f32) {
-    ornament_disc(f, rect, 2., alpha);
-}
-
-/// Right disc: the thin gold ring. Its interior is transparent.
-pub(super) fn ornament_ring(f: &mut Frame, rect: Rect, alpha: f32) {
-    ornament_disc(f, rect, 518., alpha);
-}
-
-fn ornament_disc(f: &mut Frame, rect: Rect, atlas_x: f32, alpha: f32) {
-    f.image(rect, STAFF_ORNAMENTS_TEXTURE, alpha);
-    f.quads.last_mut().unwrap().uv = [atlas_x / 1032., 2. / 576., 500. / 1032., 500. / 576.];
-}
-
-/// The petal at the bottom of the ornament sheet.
-pub(super) fn cherry_petal(f: &mut Frame, center: [f32; 2], width: f32, rotation: f32, alpha: f32) {
-    let height = width * 60. / 96.;
-    f.image(
-        [
-            center[0] - width * 0.5,
-            center[1] - height * 0.5,
-            width,
-            height,
-        ],
-        STAFF_ORNAMENTS_TEXTURE,
-        alpha,
-    );
-    let petal = f.quads.last_mut().unwrap();
-    petal.uv = [2. / 1032., 515. / 576., 96. / 1032., 60. / 576.];
-    petal.rotation = rotation;
-    petal.pivot = center;
-}
-
-/// One cell of the title-screen light atlas, drawn additively. Already resident.
-pub(super) fn title_light(f: &mut Frame, rect: Rect, cell: usize, alpha: f32) {
-    f.image(rect, TITLE_LIGHTS_TEXTURE, alpha);
-    let light = f.quads.last_mut().unwrap();
-    light.uv = [
-        (cell % 4) as f32 * 0.25,
-        (cell / 4) as f32 * 0.25,
-        0.25,
-        0.25,
-    ];
-    light.additive = true;
-}
-
-pub(super) fn color(rgb: [u8; 3], alpha: f32) -> [f32; 4] {
-    let [r, g, b] = rgb.map(|v| {
-        let c = v as f32 / 255.;
-        if c <= 0.04045 {
-            c / 12.92
-        } else {
-            ((c + 0.055) / 1.055).powf(2.4)
-        }
-    });
-    [r, g, b, alpha]
-}
 pub(super) fn control(selected: bool) -> [f32; 4] {
     if selected {
         color([24, 110, 84], 0.14)
     } else {
         color([253, 255, 247], 0.38)
     }
-}
-pub(super) fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], tint: [f32; 4]) {
-    let dx = b[0] - a[0];
-    let dy = b[1] - a[1];
-    f.rect([a[0], a[1], dx.hypot(dy), 1.4], tint);
-    let q = f.quads.last_mut().unwrap();
-    q.rotation = dy.atan2(dx);
-    q.pivot = a;
 }
 fn rounded(f: &mut Frame, rect: Rect, tint: [f32; 4], radius: f32, border: f32) {
     f.rect(rect, tint);
@@ -179,45 +110,6 @@ pub(super) fn tab_icon(f: &mut Frame, index: usize, x: f32, y: f32, ink: [f32; 4
     }
 }
 
-const GLASS_RAIL_SHAPE: f32 = 12.;
-const GLASS_LENS_SHAPE: f32 = 13.;
-const GLASS_INK: [u8; 4] = [21, 62, 50, 255];
-
-fn luminance([r, g, b, _]: [f32; 4]) -> f32 {
-    r * 0.2126 + g * 0.7152 + b * 0.0722
-}
-
-fn ease_between(t: f32, start: f32, end: f32) -> f32 {
-    let p = ((t - start) / (end - start)).clamp(0., 1.);
-    p * p * (3. - 2. * p)
-}
-
-fn glass_quad(
-    f: &mut Frame,
-    rect: Rect,
-    (texture, [u, v, w, h]): (usize, Rect),
-    shape: f32,
-    tint: [f32; 4],
-    optics: [f32; 3],
-) {
-    let [x, y, width, height] = rect;
-    f.image(rect, texture, tint[3]);
-    let quad = f.quads.last_mut().unwrap();
-    quad.shape = shape;
-    quad.uv = [
-        u + x * w / 1280.,
-        v + y * h / 720.,
-        width * w / 1280.,
-        height * h / 720.,
-    ];
-    quad.tint = tint;
-    quad.bottom_tint = tint;
-    // Glass shaders use this channel for highlight position, taper, and text luminance.
-    let [highlight, taper, foreground] = optics;
-    quad.overlay_tint = [highlight, taper, foreground, 0.];
-    quad.bottom_overlay_tint = quad.overlay_tint;
-}
-
 const KEYBOARD_SCALE: f32 = 0.68;
 fn keyboard_rect(x: f32, y: f32, width: f32, height: f32) -> Rect {
     [
@@ -234,38 +126,6 @@ const MOUSE_AREAS: [(Rect, &str); 5] = [
     ([742., 327., 19., 15.], "WheelUp"),
     ([742., 359., 19., 14.], "WheelDown"),
 ];
-pub(super) fn rounded_all_corners(
-    f: &mut Frame,
-    rect: Rect,
-    tint: [f32; 4],
-    radius: f32,
-    border: f32,
-) {
-    rounded(f, rect, tint, radius, border);
-    f.quads.last_mut().unwrap().shape = 4.;
-}
-
-/// Fill and the authored ink that stay readable together.
-/// `rendered` is the color the label will actually be: the custom UI color when one
-/// is set, otherwise the color this control authors. The renderer replaces UI text
-/// with the custom color, so the fill has to contrast with that color, not with a
-/// color we only hoped to draw.
-pub(super) fn contrasting_selection(rendered: [u8; 3]) -> ([u8; 3], [u8; 4]) {
-    const DARK: [u8; 3] = [40, 94, 78];
-    const CREAM: [u8; 3] = [252, 255, 246];
-    let text = luminance(color(rendered, 1.));
-    let dark = luminance(color(DARK, 1.));
-    let cream = luminance(color(CREAM, 1.));
-    let ratio = |a: f32, b: f32| {
-        let (hi, lo) = if a >= b { (a, b) } else { (b, a) };
-        (hi + 0.05) / (lo + 0.05)
-    };
-    if ratio(text, dark) >= ratio(text, cream) {
-        (DARK, [255, 255, 255, 255])
-    } else {
-        (CREAM, [25, 45, 39, 255])
-    }
-}
 
 /// Selected tab or segment. A dark green fill when the label is light, a cream fill
 /// when the label is dark, and a rim so neither one disappears into the page.
@@ -274,14 +134,14 @@ pub(super) fn selected_chip(f: &mut Frame, rect: Rect, alpha: f32, rendered: [u8
         return;
     }
     let (fill, _) = contrasting_selection(rendered);
-    let radius = (rect[3] * 0.5).min(22.);
+    let radius = 6.;
     rounded_all_corners(f, rect, color(fill, alpha), radius, 0.);
     let rim = if fill[0] > 180 {
         [16, 92, 72]
     } else {
         [255, 214, 120]
     };
-    rounded_all_corners(f, rect, color(rim, alpha), radius, 2.6);
+    rounded_all_corners(f, rect, color(rim, alpha), radius, 1.);
 }
 fn mouse_curve(f: &mut Frame, points: [[f32; 2]; 4], tint: [f32; 4]) {
     let mut previous = points[0];
@@ -413,7 +273,7 @@ impl Motion {
         // A rapid second selection continues the current exit instead of flashing
         // the untouched old page back to full opacity. The newest tab wins.
         if self.elapsed >= 140 {
-            self.outgoing = Some(self.presented.clone());
+            self.outgoing = Some(std::mem::take(&mut self.presented));
             self.elapsed = 0;
         }
     }
@@ -434,142 +294,21 @@ impl Motion {
         if !self.exiting() {
             return false;
         }
-        let p = self.elapsed as f32 / 140.;
-        self.outgoing
-            .as_ref()
-            .unwrap()
-            .paint(f, 1. - p * p, -14. * p);
+        let p = super::motion::progress(self.elapsed as f32, 140., true);
+        self.outgoing.as_ref().unwrap().paint(f, 1. - p, -14. * p);
         true
     }
     fn finish(&mut self, f: &mut Frame, start: (usize, usize)) {
+        if self.elapsed >= 400 {
+            self.presented = Content::from_frame(f, start);
+            return;
+        }
         let raw = Content::from_frame(f, start);
         f.quads.truncate(start.0);
         f.text.truncate(start.1);
-        let p = ((self.elapsed as f32 - 140.) / 260.).clamp(0., 1.);
-        let amount = 1. - (1. - p).powi(3);
+        let amount = super::motion::progress(self.elapsed.saturating_sub(140) as f32, 260., true);
         raw.paint(f, amount, 18. * (1. - amount));
         self.presented = Content::from_frame(f, start);
-    }
-}
-#[derive(Default)]
-pub(super) struct ValueMotion {
-    pub value: f32,
-    from: f32,
-    target: f32,
-    elapsed: u64,
-    initialized: bool,
-}
-impl ValueMotion {
-    const DURATION: u64 = 240;
-    pub(super) fn snap(&mut self, value: f32) {
-        self.value = value;
-        self.from = value;
-        self.target = value;
-        self.elapsed = Self::DURATION;
-        self.initialized = true;
-    }
-    fn sync(&mut self, value: f32) {
-        if !self.initialized || (self.target - value).abs() > 0.0001 {
-            // Direct adjustment takes over immediately; only character selection
-            // interpolates the presentation, never the persisted audio settings.
-            self.snap(value);
-        }
-    }
-    pub fn selection_sample(&mut self, index: usize, animated: bool) -> (f32, f32) {
-        let next = index as f32;
-        if !self.initialized || !animated {
-            self.snap(next);
-        } else if self.target != next {
-            self.select(self.value, next);
-        }
-        let t = self.elapsed as f32 / Self::DURATION as f32;
-        (self.value, 4. * t * (1. - t))
-    }
-    pub fn select(&mut self, previous: f32, next: f32) {
-        if !self.initialized {
-            self.snap(previous);
-        }
-        self.from = self.value;
-        self.target = next;
-        self.elapsed = 0;
-    }
-    fn tick(&mut self, delta: u64, animated: bool) {
-        self.tick_duration(delta, animated, Self::DURATION);
-    }
-    pub(super) fn tick_duration(&mut self, delta: u64, animated: bool, duration: u64) {
-        if !self.initialized {
-            return;
-        }
-        self.elapsed = if animated {
-            self.elapsed.saturating_add(delta).min(duration)
-        } else {
-            duration
-        };
-        let t = self.elapsed as f32 / duration as f32;
-        let amount = t * t * (3. - 2. * t);
-        self.value = self.from + (self.target - self.from) * amount;
-        if self.elapsed == duration {
-            self.value = self.target;
-        }
-    }
-}
-
-struct TabMotion {
-    selected: usize,
-    from: f32,
-    elapsed: u64,
-    text_from: [f32; SETTINGS_TABS.len()],
-}
-impl TabMotion {
-    const DURATION: u64 = 440;
-
-    fn progress(&self) -> f32 {
-        self.elapsed as f32 / Self::DURATION as f32
-    }
-
-    fn target(&self) -> f32 {
-        let [x, _, width, _] = Ui::settings_tab_rect(self.selected);
-        x + width * 0.5
-    }
-
-    fn center(&self) -> f32 {
-        let amount = 1. - (1. - self.progress()).powi(3);
-        self.from + (self.target() - self.from) * amount
-    }
-
-    fn text_scale(&self, tab: usize) -> f32 {
-        let target = if self.selected == tab { 1.10 } else { 1. };
-        let amount = ease_between(self.elapsed as f32, 0., 270.);
-        self.text_from[tab] + (target - self.text_from[tab]) * amount
-    }
-
-    fn select(&mut self, tab: usize) {
-        if self.selected != tab {
-            self.from = self.center();
-            self.text_from = std::array::from_fn(|tab| self.text_scale(tab));
-            self.selected = tab;
-            self.elapsed = 0;
-        }
-    }
-
-    fn tick(&mut self, delta: u64, animated: bool) {
-        self.elapsed = if animated {
-            self.elapsed.saturating_add(delta).min(Self::DURATION)
-        } else {
-            Self::DURATION
-        };
-    }
-}
-
-impl Default for TabMotion {
-    fn default() -> Self {
-        let [x, _, width, _] = Ui::settings_tab_rect(0);
-        Self {
-            selected: 0,
-            from: x + width * 0.5,
-            elapsed: Self::DURATION,
-            text_from: [1.; SETTINGS_TABS.len()],
-        }
     }
 }
 
@@ -585,9 +324,8 @@ pub(super) struct State {
     pub reading_wait_selection: ValueMotion,
     pub character: usize,
     pub shortcut: usize,
-    tabs: TabMotion,
+    tabs: ValueMotion,
     control_hover: Vec<(Rect, f32)>,
-    time: f32,
     voice_scroll: f32,
     voice_scroll_target: f32,
     /// Presented switch-knob offset, then the offset it is sliding toward.
@@ -609,9 +347,8 @@ impl Default for State {
             reading_wait_selection: ValueMotion::default(),
             character: 0,
             shortcut: 0,
-            tabs: TabMotion::default(),
+            tabs: ValueMotion::default(),
             control_hover: Vec::new(),
-            time: 0.,
             voice_scroll: 0.,
             voice_scroll_target: 0.,
             knobs: HashMap::new(),
@@ -621,7 +358,7 @@ impl Default for State {
 }
 impl State {
     pub fn select_tab(&mut self, tab: usize) {
-        self.tabs.select(tab);
+        self.tabs.select(0., paper_layout::tab_position(tab) as f32);
     }
 
     pub fn select_shortcut(&mut self, index: usize) {
@@ -657,14 +394,17 @@ impl State {
     /// 0 at rest, 1 while the thumb is dragged. Approaches across ticks.
     pub(super) fn presented_thumb(&mut self, id: &str, dragging: bool) -> f32 {
         let target = if dragging { 1. } else { 0. };
-        let entry = self.thumbs.entry(id.to_string()).or_insert([target, target]);
+        let entry = self
+            .thumbs
+            .entry(id.to_string())
+            .or_insert([target, target]);
         entry[1] = target;
         entry[0]
     }
     pub fn tick(&mut self, delta: u64, animated: bool) {
         self.voice_scroll += (self.voice_scroll_target - self.voice_scroll)
             * if animated {
-                1. - (-(delta as f32) / 65.).exp()
+                super::motion::approach_factor(delta as f32, 65.)
             } else {
                 1.
             };
@@ -680,9 +420,9 @@ impl State {
         self.display_mode_selection.tick(delta, animated);
         self.transition_selection.tick(delta, animated);
         self.reading_wait_selection.tick(delta, animated);
-        self.tabs.tick(delta, animated);
+        self.tabs.tick_marker(delta, animated);
         let blend = if animated {
-            1. - (-(delta as f32) / 70.).exp()
+            super::motion::approach_factor(delta as f32, 70.)
         } else {
             1.
         };
@@ -691,9 +431,6 @@ impl State {
             if (presented[0] - presented[1]).abs() < 0.04 {
                 presented[0] = presented[1];
             }
-        }
-        if animated {
-            self.time += delta as f32 / 1000.;
         }
     }
 }
@@ -719,7 +456,7 @@ impl Ui {
             return;
         }
         let pointer = self.settings_hover_pointer();
-        let blend = 1. - (-(delta as f32) / 45.).exp();
+        let blend = super::motion::approach_factor(delta as f32, 45.);
         self.settings_design
             .control_hover
             .retain_mut(|(rect, amount)| {
@@ -761,316 +498,71 @@ impl Ui {
         } else {
             amount
         };
-        (ink, 1. + 0.065 * motion, 1.5 * motion)
+        (ink, 1., 1.5 * motion)
     }
 
-    pub(super) fn settings_surface(&self, f: &mut Frame, rect: Rect) {
-        // On the Switch the settings page fills the whole canvas instead of floating as a
-        // card over the game: square edges, no drop shadow, no frame line.
-        let full = cfg!(target_os = "horizon");
-        let rect = if full { SETTINGS_FULL_SCREEN } else { rect };
-        let radius = if full { 0. } else { 30. };
-        if !full {
-            rounded(
-                f,
-                [rect[0] + 2., rect[1] + 7., rect[2], rect[3]],
-                color([37, 79, 44], 0.16),
-                30.,
-                0.,
-            );
-        }
-        if full {
-            self.paint_switch_settings_surface(f);
-            return;
-        }
-        rounded(f, rect, [1.; 4], radius, 0.);
-        // The shader draws the accepted daylight/teal gradient in local panel
-        // coordinates, so the surface is independent of the current scene.
-        f.quads.last_mut().unwrap().shape = 3.;
-        let t = self.settings_design.time;
-        for i in 0..27 {
-            let seed = i as f32;
-            let phase = seed * 2.39996;
-            let x = rect[0]
-                + 30.
-                + ((seed * 87.7 + t * (3. + (i % 4) as f32)).rem_euclid(rect[2] - 60.));
-            let y = rect[1]
-                + 30.
-                + ((seed * 137.3 - t * (6. + (i % 5) as f32)).rem_euclid(rect[3] - 60.));
-            let near = i % 7 == 0;
-            let size = if near { 36. } else { 7. + (i % 3) as f32 * 3. };
-            let alpha = (0.46 + 0.22 * (t * 0.7 + phase).sin()) * if near { 0.5 } else { 1. };
-            f.glow(
-                [x - size / 2., y - size / 2., size, size],
-                color([250, 255, 235], alpha),
-                false,
-            );
-            if !near {
-                f.glow([x - 1.5, y - 1.5, 3., 3.], [1., 1., 0.91, alpha], false);
-            }
-        }
-        if full {
-            return;
-        }
-        rounded(f, rect, color([134, 189, 170], 0.95), 30., 1.1);
-        rounded(
-            f,
-            [rect[0] + 1.5, rect[1] + 1.5, rect[2] - 3., rect[3] - 3.],
-            color([247, 255, 240], 0.65),
-            29.,
-            0.7,
-        );
+    pub(super) fn settings_surface(&self, f: &mut Frame) {
+        self.paper_scene(f);
+        super::paper::surface(f, super::paper_layout::SETTINGS);
+        ornament_ring(f, [980., -46., 230., 230.], 0.18);
+        dandelion_seal(f, [1000., 94., 36., 36.], 0.75);
     }
+
     pub(super) fn settings_header(&mut self, f: &mut Frame) {
-        label(
+        super::paper::heading(
             f,
             "panel_heading",
+            "Settings",
             "环境设置",
-            [150., 85., 600., 48.],
-            32.,
-            true,
+            [120., 28., 630., 100.],
         );
-        label(
-            f,
-            "settings_subtitle",
-            "让故事，以你喜欢的方式继续。",
-            [150., 131., 650., 28.],
-            16.,
-            false,
-        );
-        let wordmark = if cfg!(target_os = "horizon") {
-            [820., 102., 150., 35.]
-        } else {
-            [1019., 105., 141., 33.]
-        };
-        f.image(wordmark, TITLE_WORDMARK_TEXTURE, 0.72);
-        if cfg!(target_os = "horizon") {
-            self.paint_switch_settings_marks(f);
-        }
-        let tint = color([36, 75, 64], 0.85);
-        line(f, [125., 111.], [113., 123.], tint);
-        line(f, [113., 123.], [125., 135.], tint);
-        self.buttons.push(Button {
-            rect: settings_hit_rect([100., 97., 40., 48.], 20., 8.),
-            action: Action::Back,
-        });
-        f.rect([110., 165., 1050., 1.], color([32, 105, 81], 0.18));
-    }
-    /// Scene, scrim and the quit dialog's card, behind the settings controls.
-    pub(super) fn paint_switch_settings_surface(&self, f: &mut Frame) {
-        let (texture, uv) = self.menu_scene_art();
-        if texture != 0 {
-            f.image([0., 0., 1280., 720.], texture, 1.);
-            f.quads.last_mut().unwrap().uv = uv;
-        } else {
-            f.rect([0., 0., 1280., 720.], color([186, 198, 190], 1.));
-        }
-        f.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.58]);
-        let card = [48., 28., 1184., 664.];
-        let [x, y, width, height] = card;
-        f.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
-        f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect(card, color([237, 244, 239], 1.));
-        f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect([x, y, width, height - 96.], color([243, 248, 244], 1.));
-        f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect(
-            [x, y + height - 96., width, 1.],
-            color([173, 190, 181], 0.72),
-        );
-        f.rect(card, color([173, 190, 181], 0.9));
-        f.quads.last_mut().unwrap().rounding = [24., 1.];
-    }
-
-    pub(super) fn paint_switch_settings_marks(&mut self, f: &mut Frame) {
-        f.rect([140., 90., 4., 36.], color([40, 94, 78], 1.));
-        ornament_ring(f, [1040., 8., 200., 200.], 0.4);
-        self.arm_sheet_portrait();
-        // Above the tab rail (y=158) and clear of the wordmark, which ends at x=970.
-        // 210×130 restores the bust that shrank to 160×100, without sharing the rail's top.
-        self.paint_sheet_portrait(f, 1152., 146., 210., 130.);
-        // Dandelion seal in the gap between the wordmark and the bust. Already resident.
-        dandelion_seal(f, [984., 90., 44., 44.], 0.9);
-        cherry_petal(f, [1008., 62.], 18., 0.6, 0.85);
-        cherry_petal(f, [1236., 36.], 16., -0.8, 0.7);
-        title_light(f, [1088., 18., 48., 48.], 1, 0.4);
-        title_light(f, [1210., 70., 40., 40.], 6, 0.35);
-    }
-
-    /// The Switch settings sheet as one picture: scene, quit card, heading, tabs.
-    pub(super) fn paint_switch_settings_preview(&mut self, f: &mut Frame) {
-        self.paint_switch_settings_surface(f);
-        label(
-            f,
-            "panel_heading",
-            "环境设置",
-            [150., 85., 600., 48.],
-            32.,
-            true,
-        );
-        label(
-            f,
-            "settings_subtitle",
-            "让故事，以你喜欢的方式继续。",
-            [150., 131., 650., 28.],
-            16.,
-            false,
-        );
-        f.image([820., 102., 150., 35.], TITLE_WORDMARK_TEXTURE, 0.72);
-        self.paint_switch_settings_marks(f);
-        self.draw_switch_tabs(f);
-        self.draw_display_settings(f);
-    }
-
-    /// Quit-dialog buttons for the six tabs: white with a hairline, accent when chosen.
-    pub(super) fn draw_switch_tabs(&mut self, f: &mut Frame) {
-        // The rail stays the first quad so shoulder-button hits keep this geometry.
-        f.rect(TAB_RAIL, color([237, 244, 239], 1.));
-        f.quads.last_mut().unwrap().rounding = [8., 0.];
-        let custom = self.font_preferences.text_color(super::FontTarget::Ui);
-        for (index, title) in SETTINGS_TABS {
-            let [x, y, width, height] = Self::settings_tab_rect(index);
-            let rect = [x + 6., y + 4., width - 12., height - 8.];
-            let selected = self.settings_tab == index;
-            // No custom color: the label is white, so the fill stays the quit-dialog green.
-            // A custom color is what the renderer will paint, so the fill follows that.
-            let rendered = custom.unwrap_or([255, 255, 255]);
-            let (fill, selected_ink) = contrasting_selection(rendered);
-            f.rect(
-                [rect[0] - 1., rect[1] - 1., rect[2] + 2., rect[3] + 2.],
-                color(if selected { fill } else { [173, 190, 181] }, 1.),
-            );
-            f.quads.last_mut().unwrap().rounding = [8., 1.];
-            rounded_all_corners(
-                f,
-                rect,
-                if selected {
-                    color(fill, 1.)
-                } else {
-                    [1., 1., 1., 1.]
-                },
-                8.,
-                0.,
-            );
-            let ink = if selected {
-                selected_ink
-            } else {
-                [25, 45, 39, 255]
-            };
-            f.styled_text(
-                format!("settings_tab{index}"),
-                title,
-                rect,
-                22.,
-                ink,
-                TextStyle {
-                    centered: true,
-                    weight: if selected {
-                        Weight::BOLD
-                    } else {
-                        Weight::SEMIBOLD
-                    },
-                    ..Default::default()
-                },
-            );
-            self.buttons.push(Button {
-                rect: Self::settings_tab_hit_rect(index),
-                action: Action::SettingsTab(index),
-            });
-        }
+        self.paper_back(f, [1080., 48., 120., 48.]);
     }
 
     pub(super) fn draw_settings_tabs(&mut self, f: &mut Frame) {
-        if cfg!(target_os = "horizon") {
-            self.draw_switch_tabs(f);
-            return;
-        }
         if self.settings.no_window_animation {
-            self.settings_design.tabs.tick(0, false);
+            self.settings_design
+                .tabs
+                .snap(paper_layout::tab_position(self.settings_tab) as f32);
         }
-        let art = self.menu_scene_art();
-        let custom_ink = self
-            .font_preferences
-            .text_color(super::FontTarget::Ui)
-            .map(|[r, g, b]| [r, g, b, 255]);
-        let [r, g, b, _] = custom_ink.unwrap_or(INK);
-        let foreground = luminance(color([r, g, b], 1.));
-        glass_quad(
-            f,
-            TAB_RAIL,
-            art,
-            GLASS_RAIL_SHAPE,
-            color([193, 218, 204], 0.95),
-            [0.25, 0., foreground],
+        f.rect(TAB_RAIL, color(super::paper::RULE, 0.12));
+        let [left, top, width, height] = TAB_RAIL;
+        f.rect(
+            [left, top + height - 1., width, 1.],
+            color(super::paper::RULE, 1.),
         );
-        let motion = &self.settings_design.tabs;
-        let progress = motion.progress();
-        let stretch = ease_between(progress, 0., 0.30) * (1. - ease_between(progress, 0.47, 0.82));
-        let travel = motion.target() - motion.from;
-        let direction = travel.signum();
-        let inset = 2.;
-        let cell = Self::settings_tab_rect(motion.selected);
-        let width = (cell[2] - 2. * inset) * (1. + 0.13 * stretch);
-        let height = (TAB_RAIL[3] - 2. * inset) * (1. - 0.13 * stretch);
-        let center = motion.center().clamp(
-            TAB_RAIL[0] + inset + width * 0.5,
-            TAB_RAIL[0] + TAB_RAIL[2] - inset - width * 0.5,
-        );
-        let middle = TAB_RAIL[1] + TAB_RAIL[3] * 0.5;
-        let lens = [center - width * 0.5, middle - height * 0.5, width, height];
-        let trail = ease_between(progress, 0.08, 0.31) * (1. - ease_between(progress, 0.53, 0.82));
-        if trail > 0. && travel.abs() > 2. {
-            let size = 9. + trail * 11.;
-            let trailing_x =
-                center - direction * (width * 0.5 + (travel.abs() * 0.04 + 4.).min(26.) * trail);
-            let x = trailing_x.clamp(
-                TAB_RAIL[0] + size * 0.5,
-                TAB_RAIL[0] + TAB_RAIL[2] - size * 0.5,
-            );
-            glass_quad(
-                f,
-                [x - size * 0.5, middle - size * 0.45, size, size * 0.9],
-                art,
-                GLASS_LENS_SHAPE,
-                color([244, 255, 244], trail * 0.88),
-                [0.32, direction * 0.23, foreground],
-            );
-        }
-        let rendered = custom_ink.map(|ink| [ink[0], ink[1], ink[2]]).unwrap_or([
-            GLASS_INK[0],
-            GLASS_INK[1],
-            GLASS_INK[2],
-        ]);
-        selected_chip(f, lens, 1., rendered);
-        for (position, (index, title)) in SETTINGS_TABS.into_iter().enumerate() {
-            let rect @ [x, y, width, height] = Self::settings_tab_rect(index);
+        let custom = self.font_preferences.text_color(super::FontTarget::Ui);
+        for (index, title) in SETTINGS_TABS {
+            let (rect @ [x, y, width, height], hit) =
+                paper_layout::settings_tab(cfg!(target_os = "horizon"), index);
             let selected = self.settings_tab == index;
-            let divider = x;
-            if position > 0 && (divider - center).abs() > lens[2] * 0.5 + 9. {
-                f.rect([divider, y + 13., 1., 16.], color([98, 128, 105], 0.33));
-            }
-            let (ink, lift) = if selected {
-                (contrasting_selection(rendered).1, 0.)
+            let hover = self.settings_hover_amount(rect);
+            let ink = super::paper::action_row(f, rect, hover, selected, custom);
+            let size = if cfg!(target_os = "horizon") {
+                20.
             } else {
-                let (ink, _, lift) = self.settings_hover_style(rect);
-                (custom_ink.unwrap_or(ink), lift)
+                17.
             };
-            let inset = (width - title.chars().count() as f32 * 17. - 28.) * 0.5;
-            let [r, g, b, _] = ink;
-            tab_icon(f, index, x + inset, y + 13. - lift, color([r, g, b], 1.));
+            let inset = (width - title.chars().count() as f32 * size - 28.) * 0.5;
+            tab_icon(
+                f,
+                index,
+                x + inset,
+                y + height * 0.5 - 8.,
+                color([ink[0], ink[1], ink[2]], 1.),
+            );
             f.styled_text(
                 format!("settings_tab{index}"),
                 title,
                 [
                     x + inset + 28.,
-                    y + 10. - lift,
-                    width - inset - 28.,
-                    height - 10.,
+                    y + (height - 30.) * 0.5,
+                    width - inset - 32.,
+                    30.,
                 ],
-                17.,
+                size,
                 ink,
                 TextStyle {
-                    scale: self.settings_design.tabs.text_scale(index),
                     weight: if selected {
                         Weight::BOLD
                     } else {
@@ -1080,44 +572,16 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect: Self::settings_tab_hit_rect(index),
+                rect: hit,
                 action: Action::SettingsTab(index),
             });
-            if selected {
-                f.rect(
-                    [x + 22., y + height - 6., width - 44., 4.],
-                    color([16, 140, 104], 1.),
-                );
-            }
         }
-        if cfg!(target_os = "horizon") {
-            // The shoulder buttons page through the tabs (wrapping); show them at the rail's ends.
-            let middle = TAB_RAIL[1] + TAB_RAIL[3] * 0.5;
-            for (id, caption, x) in [
-                ("settings_tab_prev_key", "L", TAB_RAIL[0] - 50.),
-                (
-                    "settings_tab_next_key",
-                    "R",
-                    TAB_RAIL[0] + TAB_RAIL[2] + 22.,
-                ),
-            ] {
-                let key = [x, middle - 11., 28., 22.];
-                rounded_all_corners(f, key, color([246, 250, 240], 0.30), 5., 0.);
-                rounded_all_corners(f, key, color([65, 102, 84], 0.45), 5., 1.);
-                f.styled_text(
-                    id,
-                    caption,
-                    [key[0], middle - 10., key[2], 20.],
-                    13.,
-                    [56, 89, 75, 255],
-                    TextStyle {
-                        centered: true,
-                        weight: Weight::BOLD,
-                        ..Default::default()
-                    },
-                );
-            }
-        }
+        super::paper::marker(
+            f,
+            TAB_RAIL,
+            SETTINGS_TABS.len(),
+            self.settings_design.tabs.value,
+        );
     }
 
     pub(super) fn draw_segmented_choices<const N: usize>(
@@ -1318,7 +782,9 @@ impl Ui {
         let radius = if self.settings.no_window_animation {
             if dragging { 9. } else { 7.5 }
         } else {
-            let grow = self.settings_design.presented_thumb(&format!("{target:?}"), dragging);
+            let grow = self
+                .settings_design
+                .presented_thumb(&format!("{target:?}"), dragging);
             7.5 + 1.5 * grow
         };
         if active {
@@ -1572,18 +1038,17 @@ impl Ui {
     }
 
     pub(super) fn settings_footer(&mut self, f: &mut Frame) {
-        let tint = color([47, 121, 91], 0.24);
-        f.horizontal_gradient([112., 613., 100., 1.], [0.; 4], tint);
-        f.rect([212., 613., 842., 1.], tint);
-        f.horizontal_gradient([1054., 613., 106., 1.], tint, [0.; 4]);
-        f.glow([120., 633., 19., 19.], color([53, 109, 84], 0.6), true);
-        line(f, [126., 642.], [129., 645.], tint);
-        line(f, [129., 645.], [134., 638.], tint);
+        let rule = paper_layout::FOOTER_RULE;
+        f.rect([112., rule, 1088., 1.], color(super::paper::RULE, 1.));
+        let mid = rule + 35.;
+        let tint = color(super::paper::GREEN, 0.75);
+        line(f, [126., mid], [129., mid + 3.], tint);
+        line(f, [129., mid + 3.], [134., mid - 4.], tint);
         label(
             f,
             "settings_saved_note",
             "更改自动保存",
-            [146., 620., 160., 36.],
+            [146., mid - 18., 160., 36.],
             if cfg!(target_os = "horizon") {
                 20.
             } else {
@@ -1591,232 +1056,43 @@ impl Ui {
             },
             true,
         );
-        f.rect([316., 626., 1., 24.], color([47, 121, 91], 0.22));
-        let pointer = self.menu.local_point(false, self.cursor);
-        for (id, caption, x, scope) in [
-            (
+        // The Switch controller guide has no keyboard bindings to restore.
+        if self.settings_tab != 4 || !cfg!(target_os = "horizon") {
+            self.paper_action(
+                f,
                 "settings_page_reset",
-                if cfg!(target_os = "horizon") {
-                    "恢复本页默认"
-                } else {
-                    "↶  恢复本页默认"
-                },
-                332.,
-                ResetScope::Page(self.settings_tab),
-            ),
-            ("settings_reset", "恢复全部设置…", 512., ResetScope::All),
-        ] {
-            // The Switch system page is a read-only controller guide, and this reset
-            // only restored keyboard bindings, so it is not offered there.
-            if cfg!(target_os = "horizon") && matches!(scope, ResetScope::Page(4)) {
-                continue;
-            }
-            if matches!(scope, ResetScope::All) {
-                if self.settings_tab != 4 {
-                    continue;
-                }
-                f.rect([506., 626., 1., 24.], tint);
-            }
-            // 48 px tall, ending at y=662. The Switch "返回游戏" control is
-            // [968, 608, 232, 52] (through x=1200, y=660); these end at x=680.
-            let rect = [x, 614., 168., 48.];
-            let drawn_at = (f.quads.len(), f.text.len());
-            let hover = contains(rect, pointer);
-            rounded_all_corners(
-                f,
-                rect,
-                if hover {
-                    color([232, 244, 236], 1.)
-                } else {
-                    color([252, 255, 248], 1.)
-                },
-                10.,
-                0.,
-            );
-            rounded_all_corners(
-                f,
-                rect,
-                color(if hover { [40, 94, 78] } else { [173, 190, 181] }, 1.),
-                10.,
-                1.5,
-            );
-            f.text(
-                id,
-                caption,
-                [x + 10., rect[1] + 10., rect[2] - 20., 28.],
-                16.,
-                if hover { ACCENT } else { MUTED },
-            );
-            self.buttons.push(Button {
-                rect: settings_hit_rect(rect, 12., 12.),
-                action: Action::RequestReset(scope),
-            });
-            let scale = self.touch_press_scale(&Action::RequestReset(scope), rect[2]);
-            super::touch::shrink_drawn(
-                f,
-                drawn_at,
-                [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
-                scale,
+                "恢复本页默认",
+                paper_layout::reset_button(false),
+                Action::RequestReset(ResetScope::Page(self.settings_tab)),
+                false,
             );
         }
-        if cfg!(target_os = "horizon") {
-            self.draw_switch_return_button(f);
-            return;
-        }
-        let rect = [1006., 620., 154., 44.];
-        let [x, y, width, height] = rect;
-        let mid = y + height * 0.5;
-        let hover = self.settings_hover_amount(rect);
-        let shift = if self.settings.no_window_animation {
-            0.
-        } else {
-            3. * hover
-        };
-        let arrow_x = x + 7. + shift;
-        let ink = color([27, 78, 64], 1.);
-        for segment in [
-            [0., -6.],
-            [0., -3.],
-            [0.5, -1.],
-            [2., 0.5],
-            [4., 1.],
-            [17., 1.],
-        ]
-        .windows(2)
-        {
-            line(
+        if self.settings_tab == 4 {
+            self.paper_action(
                 f,
-                [arrow_x + segment[0][0], mid + segment[0][1]],
-                [arrow_x + segment[1][0], mid + segment[1][1]],
-                ink,
+                "settings_reset",
+                "恢复全部设置…",
+                paper_layout::reset_button(true),
+                Action::RequestReset(ResetScope::All),
+                false,
             );
         }
-        line(f, [arrow_x + 12., mid - 4.], [arrow_x + 17., mid + 1.], ink);
-        line(f, [arrow_x + 17., mid + 1.], [arrow_x + 12., mid + 6.], ink);
-        let title = if self.previous == View::Title {
-            "返回标题"
-        } else {
-            "返回游戏"
-        };
-        let label_x = x + 33.;
-        f.styled_text(
-            "settings_return",
-            title,
-            [label_x, mid - 13.5, 110., 27.],
-            if cfg!(target_os = "horizon") {
-                22.
-            } else {
-                18.
-            },
-            if cfg!(target_os = "horizon") {
-                [12, 42, 32, 255]
-            } else {
-                [27, 78, 64, 255]
-            },
-            TextStyle {
-                weight: Weight::BOLD,
-                ..Default::default()
-            },
-        );
-        let underline = if self.panel.focus == Some(settings_hit_rect(rect, 20., 20.)) {
-            1.
-        } else {
-            hover
-        };
-        if underline > 0. {
-            f.rect(
-                [label_x, mid + 13., 72. * underline, 1.],
-                color([27, 78, 64], 0.55),
-            );
-        }
-        let key = [x + width - 37., mid - 10., 31., 20.];
-        rounded_all_corners(f, key, color([246, 250, 240], 0.24), 4., 0.);
-        rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
-        f.styled_text(
-            "settings_return_key",
-            if cfg!(target_os = "horizon") {
-                "B"
-            } else {
-                "Esc"
-            },
-            [key[0], mid - 9., key[2], 18.],
-            12.,
-            [56, 89, 75, 255],
-            TextStyle {
-                centered: true,
-                ..Default::default()
-            },
-        );
-        self.buttons.push(Button {
-            rect: settings_hit_rect(rect, 20., 20.),
-            action: Action::ReturnFromSettings,
-        });
+        self.draw_settings_return(f);
     }
 
-    /// A real button, the same family as the quit dialog's accept control.
-    /// The old control was a text link with an underline, easy to miss on a TV.
-    pub(super) fn draw_switch_return_button(&mut self, f: &mut Frame) {
+    pub(super) fn draw_settings_return(&mut self, f: &mut Frame) {
         let title = if self.previous == View::Title {
             "返回标题"
         } else {
             "返回游戏"
         };
-        let rect = [968., 608., 232., 52.];
-        let drawn_at = (f.quads.len(), f.text.len());
-        let rendered = self
-            .font_preferences
-            .text_color(super::FontTarget::Ui)
-            .unwrap_or([255, 255, 255]);
-        let (fill, ink) = contrasting_selection(rendered);
-        let rim = if fill[0] > 180 {
-            [16, 92, 72]
-        } else {
-            [255, 214, 120]
-        };
-        f.rect(
-            [rect[0], rect[1] + 3., rect[2], rect[3]],
-            [0.004, 0.016, 0.022, 0.18],
-        );
-        f.quads.last_mut().unwrap().rounding = [12., 0.];
-        f.rect(rect, color(fill, 1.));
-        f.quads.last_mut().unwrap().rounding = [12., 0.];
-        f.rect(rect, color(rim, 1.));
-        f.quads.last_mut().unwrap().rounding = [12., 2.];
-        f.styled_text(
+        self.paper_action(
+            f,
             "settings_return",
             title,
-            [rect[0] + 16., rect[1] + 10., 150., 32.],
-            20.,
-            ink,
-            TextStyle {
-                weight: Weight::SEMIBOLD,
-                ..Default::default()
-            },
-        );
-        let key = [rect[0] + rect[2] - 52., rect[1] + 14., 36., 24.];
-        rounded_all_corners(f, key, color([20, 48, 40], 0.18), 6., 0.);
-        f.styled_text(
-            "settings_return_key",
-            "B",
-            [key[0], key[1] + 2., key[2], 20.],
-            14.,
-            ink,
-            TextStyle {
-                centered: true,
-                weight: Weight::BOLD,
-                ..Default::default()
-            },
-        );
-        self.buttons.push(Button {
-            rect,
-            action: Action::ReturnFromSettings,
-        });
-        let scale = self.touch_press_scale(&Action::ReturnFromSettings, rect[2]);
-        super::touch::shrink_drawn(
-            f,
-            drawn_at,
-            [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
-            scale,
+            paper_layout::SETTINGS_RETURN,
+            Action::ReturnFromSettings,
+            true,
         );
     }
     pub(super) fn settings_content_start(&self, f: &Frame) -> (usize, usize, usize, usize) {
@@ -2152,7 +1428,7 @@ impl Ui {
         );
         f.quads.last_mut().unwrap().rounding = [8., 0.];
         // --- button-to-action table (right), default Nintendo mapping ---
-        // 14 rows must stay above the footer rule at y=613.
+        // Keep all 14 rows above the footer.
         let cfg = clannad_remake::gamepad::Config::default();
         for (i, action) in clannad_remake::gamepad::Action::ALL.iter().enumerate() {
             let y = 286. + i as f32 * 22.;
@@ -2794,7 +2070,7 @@ mod tests {
         let (mut ui, path) = temporary_ui("switch-tab-geometry");
         ui.buttons.clear();
         let mut frame = Frame::default();
-        ui.draw_switch_tabs(&mut frame);
+        ui.draw_settings_tabs(&mut frame);
         assert_eq!(frame.quads[0].rect, TAB_RAIL);
         for (index, _) in SETTINGS_TABS {
             let hit = Ui::settings_tab_hit_rect(index);
@@ -2900,14 +2176,20 @@ mod tests {
         ui.perform(Action::Open(View::Settings));
         ui.menu.tick(800, true);
         let first = ui.frame();
-        assert!(first.quads.iter().any(|q| q.shape == 3. && q.texture == 0));
+        assert!(
+            first
+                .quads
+                .iter()
+                .any(|quad| quad.tint[..3] != quad.bottom_tint[..3]
+                    && quad.rect == super::super::paper_layout::SETTINGS)
+        );
         assert!(!first.text.iter().any(|t| t.id.starts_with("display_size")));
         let mut surface = Frame::default();
-        ui.settings_surface(&mut surface, [70., 55., 1140., 610.]);
+        ui.settings_surface(&mut surface);
         let daylight = surface.quads[1].clone();
         ui.director.state.resource = "BG021A".into();
         let mut other = Frame::default();
-        ui.settings_surface(&mut other, [70., 55., 1140., 610.]);
+        ui.settings_surface(&mut other);
         assert_eq!(daylight.texture, other.quads[1].texture);
         assert_eq!(daylight.tint, other.quads[1].tint);
         ui.perform(Action::SettingsTab(1));
@@ -2999,7 +2281,14 @@ mod tests {
         );
         ui.settings_design.tick(60, true);
         let early = ui.frame();
-        assert_eq!(value(&early), "59%");
+        // At one quarter of the shared cubic transition, 1/16 of the change is visible.
+        let quarter = (ui.settings.audio.character_volumes[0] * 15.
+            + ui.settings.audio.character_volumes[1])
+            / 16.;
+        assert_eq!(
+            value(&early),
+            format!("{}%", (quarter * 100.).round() as u32)
+        );
         ui.settings_design.tick(60, true);
         assert_eq!(value(&ui.frame()), "100%");
         assert!((ui.settings.audio.character_volumes[1] - 1.6).abs() < 0.001);

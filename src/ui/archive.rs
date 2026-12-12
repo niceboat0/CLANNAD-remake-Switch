@@ -13,13 +13,10 @@ use std::time::{Duration, Instant};
 use unicode_segmentation::UnicodeSegmentation;
 use winit::keyboard::{Key, NamedKey};
 
-const PAGES: usize = 10;
-const SLOTS_PER_PAGE: usize = 8;
-const COLUMNS: usize = 4;
+use super::paper_layout::{
+    ARCHIVE, COLUMNS, PAGES, SLOTS_PER_PAGE, card_rect, page_button, quick_load_control, rail,
+};
 const MANUAL_SLOTS: std::ops::RangeInclusive<usize> = 1..=PAGES * SLOTS_PER_PAGE;
-const PAGE_RAIL: Rect = [748., 107., 432., 44.];
-/// Full-screen layout (Switch): the rail keeps 56x52 touch targets.
-const FULL_PAGE_RAIL: Rect = [680., 43., 560., 52.];
 const SCREEN: Rect = [0., 0., 1280., 720.];
 /// A selected slot grows from its picture to the whole screen before it is saved or loaded.
 /// The official quick-load grows across about 300 ms and is already the game when it fills.
@@ -32,15 +29,6 @@ fn zoom_out_ms() -> f32 {
 }
 fn zoom_back_ms() -> f32 {
     super::motion::paced(ZOOM_BACK_MS, 280.)
-}
-/// The quick-load control. Full-screen and the compact page use different controls.
-/// Quick save (slot 0) writes in place and does not zoom, so it has no origin.
-fn quick_load_control(full: bool) -> Rect {
-    if full {
-        [1000., 664., 240., 48.]
-    } else {
-        [795., 601., 202., 41.]
-    }
 }
 
 /// 16:9 picture sitting on the quick-load control. The control is shorter than
@@ -111,16 +99,6 @@ fn read_saved_at(path: &std::path::Path) -> Option<u64> {
         return None;
     }
     saved_at_in(&std::fs::read(path).ok()?)
-}
-
-fn rail(full: bool) -> Rect {
-    if full { FULL_PAGE_RAIL } else { PAGE_RAIL }
-}
-
-fn page_button(full: bool, page: usize) -> Rect {
-    let [x, y, w, h] = rail(full);
-    let width = w / PAGES as f32;
-    [x + page as f32 * width, y, width, h]
 }
 
 /// Vertical offsets inside a card, for the windowed and the full-screen layout.
@@ -247,7 +225,7 @@ pub(super) struct Archive {
     sections: HashMap<String, BTreeMap<u32, Section>>,
     page: usize,
     slots: [Slot; SLOTS_PER_PAGE],
-    marker: settings_design::ValueMotion,
+    marker: motion::ValueMotion,
     page_hover: [f32; PAGES],
     quick: bool,
     selection: Option<usize>,
@@ -393,9 +371,9 @@ impl Archive {
     }
 
     pub(super) fn tick_pages(&mut self, delta: u64, pointer: Option<(f32, f32)>, animated: bool) {
-        self.marker.tick_duration(delta, animated, 260);
+        self.marker.tick_marker(delta, animated);
         let blend = if animated {
-            1. - (-(delta as f32) / 48.).exp()
+            motion::approach_factor(delta as f32, 48.)
         } else {
             1.
         };
@@ -469,15 +447,6 @@ fn caption(value: &str, width: f32, size: f32) -> String {
         advance += step;
     }
     text
-}
-
-fn card_rect(full: bool, index: usize) -> Rect {
-    let (column, row) = ((index % COLUMNS) as f32, (index / COLUMNS) as f32);
-    if full {
-        [40. + column * 305., 110. + row * 284., 285., 264.]
-    } else {
-        [100. + column * 274., 162. + row * 224., 258., 209.]
-    }
 }
 
 // Crop all stage layers through the same camera so portraits stay in their original positions.
@@ -1396,112 +1365,52 @@ impl Ui {
         Some(Signal::None)
     }
 
-    /// The page background. Full screen it fills the canvas with the scene-tinted paper;
-    /// windowed it is the shared floating menu sheet.
-    fn archive_surface(&mut self, f: &mut Frame) {
-        if !self.archive.fullscreen {
-            self.menu_surface(f, [70., 55., 1140., 610.]);
-            return;
-        }
-        // A scene veiled in white photographed as a blank page: the slots, the
-        // plus marks and "存到这里" all sat on nearly the same colour. A solid
-        // paper keeps the borders readable without a second framebuffer.
-        f.rect(SCREEN, [0.86, 0.90, 0.88, 1.]);
-    }
-
-    pub(super) fn draw_archive(&mut self, f: &mut Frame) {
-        let draw_started = Instant::now();
-        let timing_frame = self.archive.tracing && self.archive.trace_origin.is_some();
-        self.archive_surface(f);
+    fn archive_header(&mut self, f: &mut Frame, saving: bool) {
         let full = self.archive.fullscreen;
-        let saving = self.view == View::Save;
-        let p = self.menu.palette;
-        let accent = self.menu_accent(0.95);
-        let muted = if p.dark {
-            [197, 213, 225, 255]
+        let left = if full { 48. } else { 100. };
+        let top = if full { 0. } else { 44. };
+        self.paper_scene(f);
+        paper::surface(f, ARCHIVE);
+        self.paper_back(f, [left, top + 22., 92., 52.]);
+        let title = if saving {
+            ("Save", "保存故事")
         } else {
-            [69, 89, 105, 255]
+            ("Load", "读取存档")
         };
-        let pointer = self.menu.local_point(false, self.cursor);
-        let metrics = card_metrics(full);
-
-        let (back, divider, heading, heading_size, hint) = if full {
-            (
-                [28., 28., 56., 56.],
-                [100., 30., 1., 52.],
-                [118., 18., 400., 52.],
-                32.,
-                [120., 66., 420., 26.],
-            )
-        } else {
-            (
-                [92., 82., 48., 48.],
-                [148., 75., 1., 61.],
-                [168., 65., 340., 59.],
-                35.,
-                [170., 117., 340., 27.],
-            )
-        };
-        self.button(f, "archive_back", "←", back, Action::Back, true, false);
-        f.rect(divider, self.menu_accent(0.60));
-        f.styled_text(
+        paper::heading(
+            f,
             "panel_heading",
-            if saving {
-                "保存故事"
-            } else {
-                "回到故事里"
-            },
-            heading,
-            heading_size,
-            p.ink,
-            TextStyle {
-                weight: Weight::SEMIBOLD,
-                ..Default::default()
-            },
+            title.0,
+            title.1,
+            [left + 110., top, 250., 92.],
         );
-        let waiting = self.story_loading();
-        f.text(
-            "archive_hint",
-            if waiting {
-                "剧本仍在读取，列表马上显示。"
-            } else {
-                match (saving, full) {
-                    (true, false) => "单击槽位，保存当前画面。",
-                    (true, true) => "选择槽位，保存当前画面。",
-                    (false, false) => "单击选中，双击读取。",
-                    (false, true) => "选中后再按一次读取。",
-                }
-            },
-            hint,
-            15.,
-            muted,
-        );
-        if full {
-            // Header band and the strip under the cards. Slots start at y=110 and
-            // the quick-load control occupies the bottom-right, so these stay clear.
-            super::settings_design::cherry_petal(f, [548., 42.], 18., 0.5, 0.8);
-            super::settings_design::cherry_petal(f, [610., 58.], 14., -0.8, 0.7);
-            super::settings_design::title_light(f, [1236., 8., 40., 40.], 1, 0.35);
+        paper::dandelion_seal(f, [left + 352., top + 57., 36., 36.], 0.82);
+        if self.story_loading() {
+            f.text(
+                "archive_hint",
+                "正在读取剧本…",
+                [left + 400., top + 54., 200., 30.],
+                16.,
+                paper::MUTED,
+            );
         }
         let page_rail = rail(full);
         let baseline = page_rail[1] + page_rail[3] - 1.;
-        if full {
-            f.rect([40., baseline, 1200., 1.], self.menu_accent(0.6));
-        } else {
-            f.rect([100., baseline, 1080., 1.], self.menu_accent(0.6));
-        }
-        let page_ink = if p.dark {
-            [179, 214, 232, 255]
-        } else {
-            [63, 101, 124, 255]
-        };
+        let first = card_rect(full, 0);
+        let last = card_rect(full, COLUMNS - 1);
+        f.rect(
+            [first[0], baseline, last[0] + last[2] - first[0], 1.],
+            paper::color(paper::RULE, 1.),
+        );
+        let page_ink = paper::ACCENT;
+        let muted = paper::MUTED;
         let (page_text_y, page_text_size) = if full { (12., 19.) } else { (6., 17.) };
         for page in 0..PAGES {
             let rect = page_button(full, page);
             let [x, y, w, _] = rect;
             let selected = page == self.archive.page;
             let hover = self.archive.page_hover[page];
-            let ink = if selected { p.ink } else { muted };
+            let ink = if selected { paper::INK } else { muted };
             let ink = std::array::from_fn(|i| {
                 (ink[i] as f32 + (page_ink[i] as f32 - ink[i] as f32) * hover).round() as u8
             });
@@ -1528,14 +1437,18 @@ impl Ui {
                 });
             }
         }
-        let width = page_rail[2] / PAGES as f32;
-        let center = page_rail[0] + (self.archive.marker.value + 0.5) * width;
-        let bookmark = settings_design::color([page_ink[0], page_ink[1], page_ink[2]], 1.);
-        f.rect(
-            [center - width * 0.37, baseline - 5., width * 0.74, 6.],
-            bookmark,
-        );
-        f.quads.last_mut().unwrap().shape = 14.;
+        paper::marker(f, page_rail, PAGES, self.archive.marker.value);
+    }
+
+    pub(super) fn draw_archive(&mut self, f: &mut Frame) {
+        let draw_started = Instant::now();
+        let timing_frame = self.archive.tracing && self.archive.trace_origin.is_some();
+        let full = self.archive.fullscreen;
+        let saving = self.view == View::Save;
+        self.archive_header(f, saving);
+        let muted = paper::MUTED;
+        let pointer = self.menu.local_point(false, self.cursor);
+        let metrics = card_metrics(full);
         let zooming = self.archive.zoom.as_ref().map(|z| z.slot);
         for (index, (slot, entry)) in self
             .archive
@@ -1550,34 +1463,14 @@ impl Ui {
             let enabled = saving || filled;
             let selected = self.archive.selection == Some(slot);
             let hover = enabled && zooming.is_none() && contains(rect, pointer);
-            let paper = if p.dark {
-                [0.010, 0.027, 0.042, 0.96]
+            let opacity = if filled || selected {
+                0.94
+            } else if hover {
+                0.72
             } else {
-                [0.966, 0.973, 0.953, 0.96]
+                0.36
             };
-            if full && (selected || hover) {
-                // Soft focus: a translucent accent glow behind the card, no hard outline.
-                let glow = self.menu_accent(if selected { 0.34 } else { 0.18 });
-                f.rect([x - 6., y - 6., w + 12., h + 12.], glow);
-                f.quads.last_mut().unwrap().rounding = [10., 0.];
-            }
-            f.rect(
-                rect,
-                [
-                    paper[0],
-                    paper[1],
-                    paper[2],
-                    if filled {
-                        0.96
-                    } else if full {
-                        1.
-                    } else if selected || hover {
-                        0.55
-                    } else {
-                        0.27
-                    },
-                ],
-            );
+            f.rect(rect, paper::color([253, 253, 245], opacity));
             if let Slot::Saved(card) = entry {
                 let ph = metrics.picture;
                 f.quads.extend_from_slice(&card.picture);
@@ -1600,7 +1493,7 @@ impl Ui {
                     &card.title,
                     [x + 13., y + metrics.title, w - 26., 31.],
                     metrics.title_size,
-                    p.ink,
+                    paper::INK,
                     TextStyle {
                         weight: Weight::SEMIBOLD,
                         ..Default::default()
@@ -1611,11 +1504,11 @@ impl Ui {
                     &card.line,
                     [x + 13., y + metrics.body, w - 26., 25.],
                     metrics.body_size,
-                    p.ink,
+                    paper::INK,
                 );
                 f.rect(
                     [x + 13., y + metrics.rule, w - 26., 1.],
-                    self.menu_accent(0.45),
+                    paper::color(paper::RULE, 1.),
                 );
                 f.text(
                     format!("slot_{slot}_time"),
@@ -1646,7 +1539,7 @@ impl Ui {
                         value,
                         [x, y + dy, w, 35.],
                         size,
-                        if full { [24, 48, 40, 255] } else { muted },
+                        if selected || hover { paper::INK } else { muted },
                         TextStyle {
                             centered: true,
                             ..Default::default()
@@ -1659,43 +1552,9 @@ impl Ui {
                 format!("{slot:02}"),
                 [x + 16., y + 1., 32., 27.],
                 16.,
-                if filled { [46, 66, 80, 255] } else { muted },
+                if filled { paper::INK } else { muted },
             );
-            if full {
-                // Four strips, so the stroke does not paint over the thumbnail.
-                let ink = if selected {
-                    [0.05, 0.38, 0.28, 1.]
-                } else if hover {
-                    [0.10, 0.32, 0.24, 1.]
-                } else {
-                    [0.12, 0.24, 0.20, 1.]
-                };
-                f.rect([x, y, w, 3.], ink);
-                f.rect([x, y + h - 3., w, 3.], ink);
-                f.rect([x, y, 3., h], ink);
-                f.rect([x + w - 3., y, 3., h], ink);
-                if selected {
-                    f.rect([x + 1., y + h - 5., w - 2., 4.], accent);
-                }
-            } else {
-                f.rect(
-                    rect,
-                    if hover || selected {
-                        accent
-                    } else {
-                        self.menu_accent(0.46)
-                    },
-                );
-                let border = f.quads.last_mut().unwrap();
-                if filled || hover || selected {
-                    border.rounding = [1., if hover || selected { 2.4 } else { 1. }];
-                } else {
-                    border.shape = 8.;
-                }
-                if selected {
-                    f.rect([x + 1., y + 109., 3., h - 110.], accent);
-                }
-            }
+            paper::slot_border(f, rect, selected, hover);
             if enabled {
                 let action = if saving {
                     Action::Save(slot)
@@ -1717,10 +1576,10 @@ impl Ui {
             .filter(|s| !matches!(s, Slot::Empty))
             .count();
         let quick = quick_load_control(full);
-        let (count, quick_mark) = if full {
-            ([40., 672., 260., 32.], [1012., 709., 180., 2.])
+        let count = if full {
+            [40., 672., 260., 32.]
         } else {
-            ([100., 609., 240., 31.], [807., 638., 156., 2.])
+            [100., 609., 240., 31.]
         };
         f.text(
             "archive_count",
@@ -1730,7 +1589,7 @@ impl Ui {
             muted,
         );
         if !saving && self.archive.quick {
-            self.button(
+            self.paper_action(
                 f,
                 "quick_load",
                 if full {
@@ -1740,19 +1599,14 @@ impl Ui {
                 },
                 quick,
                 Action::PickArchive(0),
-                true,
-                false,
+                self.archive.selection == Some(0),
             );
-            if self.archive.selection == Some(0) {
-                f.rect(quick_mark, accent);
-            }
         }
         if let Some(slot) = self.archive.confirm {
             f.begin_overlay();
             f.rect(SCREEN, [0.02, 0.05, 0.08, 0.55]);
             let panel = [390., 250., 500., 220.];
-            f.rect(panel, [0.93, 0.96, 0.94, 1.]);
-            f.quads.last_mut().unwrap().rounding = [16., 0.];
+            paper::surface(f, panel);
             f.styled_text(
                 "archive_overwrite",
                 format!("覆盖存档 {slot:02}？"),
@@ -1816,9 +1670,9 @@ impl Ui {
                     [24, 48, 40, 255]
                 };
                 let drawn_at = (f.quads.len(), f.text.len());
-                f.rect(rect, super::settings_design::color(fill, 1.));
+                f.rect(rect, paper::color(fill, 1.));
                 f.quads.last_mut().unwrap().rounding = [12., 0.];
-                f.rect(rect, super::settings_design::color(rim, 1.));
+                f.rect(rect, paper::color(rim, 1.));
                 f.quads.last_mut().unwrap().rounding = [12., if selected { 2.5 } else { 1.5 }];
                 self.button(f, id, label, rect, action.clone(), true, true);
                 f.text.last_mut().unwrap().color = ink;
@@ -2032,7 +1886,7 @@ mod tests {
         ui.perform(Action::Open(View::Load));
         let frame = ui.frame();
         assert_eq!(label(&frame, "quick_load"), "读取快速存档");
-        assert_eq!(label(&frame, "archive_hint"), "选中后再按一次读取。");
+        assert_eq!(label(&frame, "panel_heading.en"), "Load");
         ui.pointer_moved((30., 40.));
         ui.perform(Action::PickArchive(6));
         assert_eq!(ui.view, View::Load);
@@ -2058,7 +1912,7 @@ mod tests {
         ui.perform(Action::Open(View::Load));
         let frame = ui.frame();
         assert_eq!(label(&frame, "quick_load"), "双击读取快速存档");
-        assert_eq!(label(&frame, "archive_hint"), "单击选中，双击读取。");
+        assert_eq!(label(&frame, "panel_heading"), "读取存档");
         ui.pointer_moved((30., 40.));
         ui.perform(Action::PickArchive(6));
         ui.pointer_moved((240., 180.));

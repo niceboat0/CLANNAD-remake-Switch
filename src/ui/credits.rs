@@ -1,6 +1,6 @@
 //! The title-screen staff album. All layout values use the game's 1280 × 720 viewport.
 use super::extras::{Fit, cover, mark as drawn};
-use super::settings_design::{color, line};
+use super::paper::{color, line};
 use super::{Action, Button, Frame, Rect, Ui, contains};
 use crate::fonts::{DEFAULT_FAMILY, TITLE_MENU_FACE};
 use crate::render::{
@@ -67,7 +67,7 @@ impl State {
             [0.; 2]
         };
         let blend = if animate {
-            1. - (-(delta as f32) / 110.).exp()
+            super::motion::approach_factor(delta as f32, 110.)
         } else {
             1.
         };
@@ -80,8 +80,7 @@ impl State {
 }
 
 fn entrance(ms: u64, delay: u64, duration: f32) -> f32 {
-    let t = (ms.saturating_sub(delay) as f32 / duration).min(1.);
-    1. - (1. - t).powi(3)
+    super::motion::progress(ms.saturating_sub(delay) as f32, duration, true)
 }
 
 fn cycle(ms: u64, period: u64) -> f32 {

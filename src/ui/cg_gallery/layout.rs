@@ -1,7 +1,7 @@
 use super::*;
 use crate::render::{CG_THUMBNAILS_TEXTURE, TITLE_WORDMARK_TEXTURE};
 use crate::ui::extras::{ROMAN, SERIF, label};
-use crate::ui::settings_design::{color, line};
+use crate::ui::paper::{color, line};
 
 pub(super) const RAIL: f32 = 266.;
 const SCREEN: Rect = [0., 0., 1280., 720.];

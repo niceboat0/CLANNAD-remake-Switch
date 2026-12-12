@@ -68,6 +68,8 @@ impl Drop for HorizonOutput {
 }
 
 fn play(mut source: MixerSource, running: Arc<AtomicBool>, paused: Arc<AtomicBool>) {
+    // Keep the feeder off both the render core and the image decoder core.
+    clannad_remake::switch::pin_current_thread(2);
     let mut buffer = vec![0i16; FRAMES * 2];
     let mut pending = false;
     while running.load(Ordering::Relaxed) {

@@ -1,5 +1,5 @@
 //! Title menu adapted from _system_title.ss to 16:9.
-use super::settings_design::color;
+use super::paper::color;
 use super::*;
 use crate::title_lettering::{SIZE, Word};
 use clannad_remake::direction::MusicState;
@@ -803,13 +803,7 @@ impl Ui {
         frame.rect(screen, [shade, shade, shade, 1. - background]);
         let animated = !self.settings.no_window_animation;
         let leaving = self.title.pending.map_or(0., |(_, elapsed)| {
-            let t = (elapsed as f32 / super::motion::title_depart_ms(animated) as f32).min(1.);
-            // Ease-in-out so the row fades across the wait instead of sitting, then snapping.
-            if super::motion::console_motion() && animated {
-                super::motion::ease_in_out(t)
-            } else {
-                t.powi(2)
-            }
+            super::motion::progress(elapsed as f32, super::motion::title_depart_ms(animated) as f32, true)
         });
         let logo = chrome
             * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) }
@@ -839,18 +833,13 @@ impl Ui {
             logo,
         );
         for (center, width, turn) in [([620., 340.], 22., 0.4), ([560., 430.], 16., -0.7), ([640., 530.], 18., 1.0), ([500., 250.], 14., 0.2)] {
-            super::settings_design::cherry_petal(frame, center, width, turn, logo * 0.75);
+            super::paper::cherry_petal(frame, center, width, turn, logo * 0.75);
         }
         // 菜单文字的淡入跟着按键一起延后，否则字已全亮却点不动，比现在更难受。
         // 淡入起点推后 hold，淡完正好落在 duration+hold，与 menu_live() 对齐。
-        let menu = self
-            .title
-            .phase(
-                intro.menu_start() + clannad_remake::menu_hold_ms(),
-                intro.menu_fade,
-            )
-            .powi(2)
-            * (1. - leaving);
+        let menu = super::motion::ease_in_out(self.title.phase(
+            intro.menu_start() + clannad_remake::menu_hold_ms(), intro.menu_fade,
+        )) * (1. - leaving);
         for (index, (word, _)) in MENU_ITEMS.iter().enumerate() {
             let rect = menu_rect(index);
             if menu > 0. {

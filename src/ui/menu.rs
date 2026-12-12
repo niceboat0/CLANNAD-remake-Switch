@@ -1,4 +1,5 @@
 //! Scene-aware menu surfaces and a reversible, presentation-only drawer clock.
+use super::paper_layout::{GridDir, PAUSE_ACTIONS, pause_count, pause_panel, pause_slot};
 use super::*;
 use crate::render::{Quad, Text};
 use glyphon::Weight;
@@ -17,9 +18,7 @@ pub(super) fn is_menu(view: View) -> bool {
             | View::Timeline
     )
 }
-const PANEL: Rect = [26., 30., 330., 660.];
 const SHEET: Rect = [70., 55., 1140., 610.];
-const ROWS: [f32; 6] = [218., 286., 341., 396., 471., 526.];
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Palette {
@@ -84,24 +83,6 @@ impl Palette {
             [0.70, 0.82, 0.91, alpha]
         } else {
             [0.34, 0.47, 0.57, alpha]
-        }
-    }
-    fn foreground(self, alpha: f32) -> [f32; 4] {
-        let rgb = [self.ink[0], self.ink[1], self.ink[2]].map(|v| {
-            let c = v as f32 / 255.;
-            if c <= 0.04045 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        });
-        [rgb[0], rgb[1], rgb[2], alpha]
-    }
-    fn selected(self, alpha: f32) -> [f32; 4] {
-        if self.dark {
-            [0.035, 0.10, 0.16, alpha * 0.94]
-        } else {
-            [0.40, 0.61, 0.76, alpha * 0.65]
         }
     }
 }
@@ -172,6 +153,10 @@ impl Default for SurfaceMotion {
     }
 }
 impl SurfaceMotion {
+    fn hidden_scale(pause: bool) -> f32 {
+        if pause { 0.94 } else { 0.92 }
+    }
+
     fn change(&mut self, visible: bool, animate: bool, pause: bool) {
         let target = if visible { 1. } else { 0. };
         if target != self.target {
@@ -179,7 +164,7 @@ impl SurfaceMotion {
             self.target = target;
             self.elapsed = 0.;
             if visible && self.amount == 0. {
-                self.scale = if pause { 0.94 } else { 0.92 };
+                self.scale = Self::hidden_scale(pause);
             }
             self.from_scale = self.scale;
             self.coast = 0.;
@@ -205,31 +190,20 @@ impl SurfaceMotion {
         let duration = if self.coast > 0. { self.coast } else { nominal };
         let used = delta.min((duration - self.elapsed).max(0.));
         self.elapsed += used;
-        if super::motion::console_motion() {
-            // Ease-in-out across the whole clock. The old exit spent its
-            // first 110 ms on a front-loaded shrink, which read as a snap.
-            let t = (self.elapsed / duration).min(1.);
-            let ease = super::motion::ease_in_out(t);
-            if entering {
-                self.amount = self.from + (self.target - self.from) * ease;
-                self.scale = self.from_scale + (1. - self.from_scale) * ease;
-            } else {
-                self.scale = self.from_scale + (0.96 - self.from_scale) * ease;
-                self.amount = self.from * (1. - ease);
-            }
-            if t >= 1. {
-                self.coast = 0.;
-            }
-        } else if entering {
-            let t = (self.elapsed / duration).min(1.);
-            let ease = 1. - (1. - t).powi(3);
+        // Every surface uses the same ease-in-out clock. In particular, exits
+        // no longer shrink immediately and then fade on a second curve; that
+        // split was the source of the different-feeling menu/settings motion.
+        let t = (self.elapsed / duration).min(1.);
+        let ease = super::motion::progress(self.elapsed, duration, true);
+        if entering {
             self.amount = self.from + (self.target - self.from) * ease;
             self.scale = self.from_scale + (1. - self.from_scale) * ease;
         } else {
-            let shrink = (self.elapsed / 110.).min(1.);
-            self.scale = self.from_scale + (0.94 - self.from_scale) * (1. - (1. - shrink).powi(3));
-            let t = ((self.elapsed - 110.) / 210.).clamp(0., 1.);
-            self.amount = self.from * (1. - t * t * (3. - 2. * t));
+            self.scale = self.from_scale + (Self::hidden_scale(pause) - self.from_scale) * ease;
+            self.amount = self.from * (1. - ease);
+        }
+        if t >= 1. {
+            self.coast = 0.;
         }
         delta - used
     }
@@ -252,8 +226,7 @@ pub(super) struct MenuState {
     themes: HashMap<usize, Palette>,
     pub selection: usize,
     pub keyboard: bool,
-    selection_y: f32,
-    emphasis: [f32; 6],
+    emphasis: [f32; PAUSE_ACTIONS],
     stationary_start: Option<(usize, usize)>,
     /// Save-page geometry held under the game while that page fades away. Moved out of
     /// `sheet_layer` for the transition; not a second framebuffer.
@@ -289,8 +262,7 @@ impl Default for MenuState {
             themes: HashMap::new(),
             selection: 0,
             keyboard: false,
-            selection_y: ROWS[0],
-            emphasis: [1., 0., 0., 0., 0., 0.],
+            emphasis: std::array::from_fn(|index| f32::from(index == 0)),
             stationary_start: None,
             reveal: None,
             arm_reveal: false,
@@ -383,8 +355,7 @@ impl MenuState {
         if fresh_pause {
             self.selection = 0;
             self.keyboard = false;
-            self.selection_y = ROWS[0];
-            self.emphasis = [1., 0., 0., 0., 0., 0.];
+            self.emphasis = std::array::from_fn(|index| f32::from(index == 0));
         }
         self.finish_slide(view);
     }
@@ -463,7 +434,7 @@ impl MenuState {
     pub fn reveal_alpha(&self) -> Option<f32> {
         let reveal = self.reveal.as_ref()?;
         let t = (reveal.elapsed / reveal_ms()).clamp(0., 1.);
-        Some(t * t * (3. - 2. * t))
+        Some(motion::ease_in_out(t))
     }
     /// Advance the reveal by real milliseconds. True on the frame it finishes.
     pub fn tick_reveal(&mut self, delta: f32) -> bool {
@@ -515,17 +486,11 @@ impl MenuState {
             self.sheet_layer = None;
         }
         let blend = if animate {
-            1. - (-(delta as f32) / 65.).exp()
+            super::motion::approach_factor(delta as f32, 65.)
         } else {
             1.
         };
-        // The desktop drawer has one row per entry. The Switch grid has more
-        // cells than that table; indexing it directly aborts the process.
-        let y = ROWS.get(self.selection).copied().unwrap_or(ROWS[0]);
-        self.selection_y += (y - self.selection_y) * blend;
-        if (y - self.selection_y).abs() < 0.05 {
-            self.selection_y = y;
-        }
+
         for (index, emphasis) in self.emphasis.iter_mut().enumerate() {
             let target = if index == self.selection { 1. } else { 0. };
             *emphasis += (target - *emphasis) * blend;
@@ -537,14 +502,7 @@ impl MenuState {
             self.amount = self.target;
         } else if self.amount != self.target {
             self.elapsed += delta as f32;
-            let t = (self.elapsed / self.duration.max(1.)).min(1.);
-            let ease = if super::motion::console_motion() {
-                super::motion::ease_in_out(t)
-            } else if self.target > self.from {
-                1. - (1. - t).powi(3)
-            } else {
-                t * t * (3. - 2. * t)
-            };
+            let ease = super::motion::progress(self.elapsed, self.duration, true);
             self.amount = self.from + (self.target - self.from) * ease;
         }
         closing && !self.closing()
@@ -569,7 +527,7 @@ impl MenuState {
             };
         }
         let dx = if pause {
-            -(PANEL[0] + PANEL[2] + 20.) * (1. - self.drawer.amount)
+            pause_panel(false)[2] * (1. - self.drawer.amount)
         } else if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
             0.
         } else {
@@ -582,7 +540,11 @@ impl MenuState {
     }
     fn transform(&self, pause: bool) -> SurfaceTransform {
         let motion = if pause { &self.drawer } else { &self.sheet };
-        let [x, y, w, h] = if pause { PANEL } else { SHEET };
+        let [x, y, w, h] = if pause {
+            pause_panel(cfg!(target_os = "horizon"))
+        } else {
+            SHEET
+        };
         let (dx, dy) = self.offset(pause);
         SurfaceTransform {
             center: [x + w * 0.5, y + h * 0.5],
@@ -607,10 +569,15 @@ impl MenuState {
                 self.drawer.hidden()
             }
     }
-    fn palette(&mut self, texture: usize, bytes: Option<&[u8]>, fallback: [u8; 3]) -> Palette {
+    fn palette(
+        &mut self,
+        texture: usize,
+        bytes: Option<clannad_remake::asset_data::AssetData>,
+        fallback: [u8; 3],
+    ) -> Palette {
         if let Some(bytes) = bytes {
             *self.themes.entry(texture).or_insert_with(|| {
-                image::load_from_memory(bytes)
+                image::load_from_memory(&clannad_remake::asset_data::load(bytes))
                     .map(|im| {
                         Palette::from_rgb(
                             im.resize_exact(64, 36, image::imageops::FilterType::Triangle)
@@ -627,15 +594,19 @@ impl MenuState {
     }
 }
 
-fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
+// Paper backgrounds only need geometry. Keep packed bytes off the resident
+// cache and read them only on a palette cache miss.
+fn source(
+    ui: &Ui,
+) -> (
+    usize,
+    Option<clannad_remake::asset_data::AssetData>,
+    [f32; 2],
+    [u8; 3],
+) {
     if ui.title_background() {
         let art = ui.title_art();
-        return (
-            art.texture,
-            Some(clannad_remake::asset_data::resolve(art.bytes)),
-            art.size,
-            [230, 240, 235],
-        );
+        return (art.texture, Some(art.bytes), art.size, [230, 240, 235]);
     }
     let resource = ui
         .director
@@ -645,12 +616,7 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
         .filter(|t| t.progress(ui.director.now_ms) < 0.5)
         .map_or(ui.director.state.resource.as_str(), |t| t.from.as_str());
     if let Some(art) = clannad_remake::assets::art(resource) {
-        return (
-            art.texture,
-            Some(clannad_remake::asset_data::resolve(art.bytes)),
-            art.size,
-            [128, 128, 128],
-        );
+        return (art.texture, Some(art.bytes), art.size, [128, 128, 128]);
     }
     if resource == "AKA" {
         return (0, None, [1280., 720.], [255, 0, 0]);
@@ -672,7 +638,7 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
     };
     (
         crate::render::scene_texture(scene),
-        bytes,
+        bytes.map(clannad_remake::asset_data::embedded),
         [1280., 720.],
         if scene == Scene::White {
             [255; 3]
@@ -691,98 +657,8 @@ fn rounded(f: &mut Frame, rect: Rect, tint: [f32; 4], border: f32) {
     f.rect(rect, tint);
     f.quads.last_mut().unwrap().rounding = [30., border];
 }
-fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], color: [f32; 4]) {
-    let dx = b[0] - a[0];
-    let dy = b[1] - a[1];
-    f.rect([a[0], a[1], dx.hypot(dy), 1.7], color);
-    let q = f.quads.last_mut().unwrap();
-    q.rotation = dy.atan2(dx);
-    q.pivot = a;
-}
-fn icon(f: &mut Frame, index: usize, x: f32, y: f32, color: [f32; 4]) {
-    icon_scaled(f, index, x, y, 1., color);
-}
-fn icon_scaled(f: &mut Frame, index: usize, x: f32, y: f32, scale: f32, color: [f32; 4]) {
-    let paths: &[&[[f32; 2]]] = match index {
-        0 => &[&[[3., 1.], [13., 8.], [3., 15.], [3., 1.]]],
-        1 => &[
-            &[
-                [3., 0.],
-                [13., 0.],
-                [13., 17.],
-                [8., 13.],
-                [3., 17.],
-                [3., 0.],
-            ],
-            &[[6., 4.], [10., 4.]],
-        ],
-        2 => &[
-            &[
-                [0., 3.],
-                [6., 3.],
-                [9., 6.],
-                [16., 6.],
-                [16., 16.],
-                [0., 16.],
-                [0., 3.],
-            ],
-            &[[0., 9.], [16., 9.]],
-        ],
-        3 => &[
-            &[
-                [1., 5.],
-                [5., 1.],
-                [12., 1.],
-                [16., 5.],
-                [16., 12.],
-                [12., 16.],
-                [5., 16.],
-                [1., 12.],
-            ],
-            &[[0., 0.], [0., 6.], [6., 6.]],
-            &[[8., 4.], [8., 9.], [12., 11.]],
-        ],
-        4 => &[
-            &[[0., 4.], [16., 4.]],
-            &[[0., 13.], [16., 13.]],
-            &[[5., 1.], [5., 7.]],
-            &[[11., 10.], [11., 16.]],
-        ],
-        _ => &[
-            &[[7., 0.], [1., 0.], [1., 17.], [7., 17.]],
-            &[[7., 8.], [17., 8.]],
-            &[[12., 3.], [17., 8.], [12., 13.]],
-        ],
-    };
-    for path in paths {
-        for pair in path.windows(2) {
-            line(
-                f,
-                [x + pair[0][0] * scale, y + pair[0][1] * scale],
-                [x + pair[1][0] * scale, y + pair[1][1] * scale],
-                color,
-            );
-        }
-    }
-}
 
 impl Ui {
-    pub(super) fn menu_control(&self, selected: bool) -> [f32; 4] {
-        if matches!(self.view, View::Settings | View::Fonts) {
-            return super::settings_design::control(selected);
-        }
-        if self.menu.palette.dark {
-            [0.025, 0.055, 0.08, if selected { 0.92 } else { 0.55 }]
-        } else {
-            [0.58, 0.70, 0.80, if selected { 0.28 } else { 0.12 }]
-        }
-    }
-    pub(super) fn menu_accent(&self, alpha: f32) -> [f32; 4] {
-        if matches!(self.view, View::Settings | View::Fonts) {
-            return super::settings_design::color([11, 101, 83], alpha);
-        }
-        self.menu.palette.line(alpha)
-    }
     pub(super) fn menu_scene_is_dark(&mut self) -> bool {
         let (texture, bytes, _, fallback) = source(self);
         self.menu.palette(texture, bytes, fallback).dark
@@ -827,7 +703,6 @@ impl Ui {
     }
     pub(super) fn menu_view_changed(&mut self) {
         if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
-            self.menu.stationary_start = None;
             self.open_navigation_confirmation();
         } else if matches!(self.view, View::Pause | View::Settings | View::Fonts) {
             self.arm_sheet_portrait();
@@ -836,9 +711,6 @@ impl Ui {
         }
         if self.view == View::Credits {
             self.credits = super::credits::State::default();
-        }
-        if matches!(self.view, View::History | View::Credits) {
-            self.menu.stationary_start = None;
         }
         if matches!(self.view, View::Save | View::Load) {
             if self.story_loading() {
@@ -876,11 +748,6 @@ impl Ui {
     }
 
     pub(super) fn menu_surface(&mut self, f: &mut Frame, rect: Rect) {
-        self.menu.stationary_start = None;
-        if matches!(self.view, View::Settings | View::Fonts) {
-            self.settings_surface(f, rect);
-            return;
-        }
         let (texture, bytes, size, fallback) = source(self);
         let palette = self.menu.palette(texture, bytes, fallback);
         self.menu.palette = palette;
@@ -908,12 +775,10 @@ impl Ui {
                 0.,
             );
         }
-        let pause = self.view == View::Pause;
-        let (a, b) = match (palette.dark, pause) {
-            (true, true) => (0.50, 0.20),
-            (false, true) => (0.78, 0.48),
-            (true, false) => (0.85, 0.74),
-            (false, false) => (0.90, 0.80),
+        let (a, b) = if palette.dark {
+            (0.85, 0.74)
+        } else {
+            (0.90, 0.80)
         };
         // Keep the artwork/veil balance fixed throughout the transition. Both
         // belong to one surface, so only its final opacity should be animated.
@@ -928,376 +793,124 @@ impl Ui {
             0.7,
         );
     }
-    pub(super) fn pause_menu(&mut self, f: &mut Frame) {
-        if cfg!(target_os = "horizon") {
-            self.switch_pause_grid(f);
-            return;
-        }
-        // The backdrop stays fixed while the drawer moves. Its controls take hit priority.
-        self.buttons.push(Button {
-            rect: self
-                .menu
-                .local_rect(true, [0., 0., crate::render::W, crate::render::H]),
-            action: Action::Back,
-        });
-        self.menu_surface(f, PANEL);
-        let p = self.menu.palette;
-        f.image(
-            [55., 63., 86., 20.],
-            crate::render::TITLE_WORDMARK_TEXTURE,
-            0.8,
-        );
-        if p.dark {
-            f.quads.last_mut().unwrap().shape = 11.;
-        }
-        line(f, [310., 65.], [320., 75.], p.foreground(0.85));
-        line(f, [320., 65.], [310., 75.], p.foreground(0.85));
-        // The close cross is 34 px; on the Switch its tap target grows to 48 px.
-        self.buttons.push(Button {
-            rect: super::touch::touch_target([298., 54., 34., 34.], 7.),
-            action: Action::Back,
-        });
-        f.text(
-            "panel_heading",
-            "暂停片刻",
-            [59., 112., 270., 55.],
-            32.,
-            p.ink,
-        );
-        let selected_y = self.menu.selection_y;
-        f.rect([48., selected_y, 286., 53.], p.selected(1.));
-        f.rect([48., selected_y, 3., 53.], p.foreground(0.95));
-        f.rect([51., selected_y + 52., 283., 1.], p.foreground(0.28));
-        for (i, label) in [
-            "继续阅读",
-            "保存故事",
-            "读取存档",
-            "历史记录",
-            "环境设置",
-            "返回标题",
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let rect = [48., ROWS[i], 286., 53.];
-            let emphasis = self.menu.emphasis[i];
-            let inset = 6. * emphasis;
-            icon(
-                f,
-                i,
-                65. + inset,
-                ROWS[i] + 18.,
-                p.foreground(0.88 + 0.12 * emphasis),
-            );
-            line(
-                f,
-                [312., ROWS[i] + 22.],
-                [317., ROWS[i] + 27.],
-                p.foreground(emphasis),
-            );
-            line(
-                f,
-                [317., ROWS[i] + 27.],
-                [312., ROWS[i] + 32.],
-                p.foreground(emphasis),
-            );
-            f.text(
-                format!("pause{i}"),
-                label,
-                [94. + inset, ROWS[i] + 9., 210., 40.],
-                if i < 4 { 24. } else { 23. },
-                p.ink,
-            );
+    pub(super) fn pause_menu(&mut self, frame: &mut Frame) {
+        let grid = cfg!(target_os = "horizon");
+        if !grid {
             self.buttons.push(Button {
-                rect,
-                action: pause_action(i),
+                rect: self.menu.local_rect(true, [0., 0., 1280., 720.]),
+                action: Action::Back,
             });
         }
-        f.rect([48., 455., 286., 1.], p.line(0.22));
-        self.menu.stationary_start = Some((f.quads.len(), f.text.len()));
-        self.pause_scene_details(f);
+        self.draw_pause_panel(frame, grid);
     }
-    fn pause_scene_details(&self, f: &mut Frame) {
-        let p = self.menu.palette;
-        // Soft local veils protect corner metadata on mixed-light scenes.
-        f.glow([830., -60., 550., 300.], p.tint(0.82), false);
-        f.quads.last_mut().unwrap().additive = false;
-        f.glow([850., 520., 530., 250.], p.tint(0.7), false);
-        f.quads.last_mut().unwrap().additive = false;
-        let (date, chapter) = self.director.state.date.split_once('·').map_or(
-            (self.director.state.date.as_str(), ""),
-            |(date, chapter)| (date.trim(), chapter.trim()),
-        );
-        for (id, value, y, size) in [
-            ("pause_scene_date", date, 48., 30.),
-            ("pause_scene_chapter", chapter, 100., 22.),
-        ] {
-            if value.is_empty() {
-                continue;
-            }
-            f.text(id, value, [810., y, 420., 92.], size, p.ink);
-            f.text.last_mut().unwrap().style.right_aligned = true;
+
+    fn draw_pause_panel(&mut self, frame: &mut Frame, grid: bool) {
+        let panel = pause_panel(grid);
+        self.menu.stationary_start = None;
+        if grid {
+            self.paper_scene(frame);
+            self.arm_sheet_portrait();
+            self.paint_sheet_portrait(frame, panel[0] * 0.5, 720., 400., 635.);
         }
-        f.image(
-            [986., 596., 244., 244. * 110. / 480.],
-            crate::render::TITLE_WORDMARK_TEXTURE,
-            0.95,
-        );
-        f.image(
-            [1086., 660., 144., 28.],
-            crate::render::TITLE_RUBY_TEXTURE,
-            0.9,
-        );
-    }
-    /// Pause sheet in the quit-dialog's paper, accent and portrait, pushed up over the scene.
-    /// 继续阅读 is the wide primary row. The other seven actions sit in groups: save/load,
-    /// history/settings, quick save/quick load, then return to title. Focus still fills
-    /// the chosen row green with white type. The story line is not drawn on this sheet.
-    /// Desktop keeps the text drawer.
-    fn switch_pause_grid(&mut self, f: &mut Frame) {
-        use super::settings_design::color;
-        // The sheet carries its own scene, so pushing the live stage off does not
-        // leave a hole behind the card.
-        let (texture, bytes, size, fallback) = source(self);
-        if bytes.is_some() {
-            f.image([0., 0., 1280., 720.], texture, 1.);
-            f.quads.last_mut().unwrap().uv = cover(size, [0., 0., 1280., 720.]);
-        } else {
-            f.rect(
-                [0., 0., 1280., 720.],
-                [
-                    fallback[0] as f32 / 255.,
-                    fallback[1] as f32 / 255.,
-                    fallback[2] as f32 / 255.,
-                    1.,
-                ],
-            );
-        }
-        f.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.62]);
-        // Same card as the quit dialog: paper body, a short header, a footer for the
-        // hint, and the portrait standing clear of the card on the right.
-        let card = SWITCH_PAUSE_CARD;
-        let [x, y, width, height] = card;
-        let footer = 52.;
-        f.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
-        f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect(card, color([237, 244, 239], 1.));
-        f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect([x, y, width, height - footer], color([243, 248, 244], 1.));
-        f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect(
-            [x, y + height - footer, width, 1.],
-            color([173, 190, 181], 0.72),
-        );
-        // Warm disc and ring sit under the type. Buttons drawn later stay solid.
-        super::settings_design::dandelion_seal(f, [-36., -28., 220., 220.], 0.42);
-        super::settings_design::ornament_ring(f, [x + width - 210., y - 36., 250., 250.], 0.28);
-        super::settings_design::ornament_ring(f, [x - 30., y + height - 170., 160., 160.], 0.22);
-        f.rect([x + 28., y + 24., 4., 32.], color([40, 94, 78], 1.));
-        f.rect(card, color([173, 190, 181], 0.9));
-        f.quads.last_mut().unwrap().rounding = [24., 1.];
-        f.styled_text(
+        paper::surface(frame, panel);
+        let left = panel[0] + 48.;
+        paper::ornament_ring(frame, [left - 15., -28., 176., 176.], 0.18);
+        paper::heading(
+            frame,
             "panel_heading",
+            "Menu",
             "暂停片刻",
-            [x + 44., y + 18., 280., 44.],
-            30.,
-            [25, 45, 39, 255],
-            TextStyle {
-                weight: Weight::SEMIBOLD,
-                ..Default::default()
-            },
+            [left, 26., 300., 100.],
         );
-        let (date, chapter) = self.director.state.date.split_once('·').map_or(
-            (self.director.state.date.as_str(), ""),
-            |(date, chapter)| (date.trim(), chapter.trim()),
-        );
-        let when = match (date.is_empty(), chapter.is_empty()) {
-            (true, true) => String::new(),
-            (false, true) => date.to_string(),
-            (true, false) => chapter.to_string(),
-            (false, false) => format!("{date} · {chapter}"),
-        };
-        if !when.is_empty() {
-            f.text(
-                "pause_scene_date",
-                when,
-                [x + 340., y + 22., width - 436., 36.],
-                18.,
-                [76, 96, 87, 255],
-            );
-            f.text.last_mut().unwrap().style.right_aligned = true;
-        }
-        f.image(
-            [x + 44., y + 68., 168., 36.],
+        paper::dandelion_seal(frame, [left + 245., 84., 40., 40.], 0.85);
+        frame.image(
+            [1060., 54., 150., 34.],
             crate::render::TITLE_WORDMARK_TEXTURE,
-            0.85,
+            0.78,
         );
-        f.image(
-            [x + 220., y + 76., 120., 24.],
-            crate::render::TITLE_RUBY_TEXTURE,
-            0.8,
-        );
-        // Dandelion from the staff sheet, in the header, clear of the date and the wordmark.
-        super::settings_design::dandelion_seal(f, [x + width - 84., y + 16., 48., 48.], 0.92);
-        f.rect(
-            [x + 28., y + 116., width - 56., 1.],
-            color([173, 190, 181], 0.72),
-        );
-        let items: [(&str, Action, &str); 8] = [
-            ("继续阅读", Action::Back, "flower"),
-            ("保存", Action::Open(View::Save), "book"),
-            ("读取", Action::Open(View::Load), "ribbon"),
-            ("历史记录", Action::Open(View::History), "star"),
-            ("环境设置", Action::Open(View::Settings), "leaf"),
-            ("快速保存", Action::Save(0), "book"),
-            ("快速读取", Action::Load(0), "ribbon"),
-            ("标题画面", Action::Open(View::TitleConfirm), "home"),
-        ];
-        let selected = self.menu.selection.min(items.len() - 1);
-        // The six paired actions share one tray so save/load, history/settings
-        // and the quick slots read as groups. Continue and title stay outside it.
-        let top = switch_pause_tile(1);
-        let bottom = switch_pause_tile(6);
-        let well = [
-            top[0] - 8.,
-            top[1] - 8.,
-            bottom[0] + bottom[2] + 8. - (top[0] - 8.),
-            bottom[1] + bottom[3] + 8. - (top[1] - 8.),
-        ];
-        f.rect(well, color([226, 236, 230], 1.));
-        f.quads.last_mut().unwrap().rounding = [16., 0.];
-        let cont = switch_pause_tile(0);
-        f.rect([cont[0], cont[1] - 8., 88., 4.], color([40, 94, 78], 1.));
-        for (i, (label, action, glyph)) in items.into_iter().enumerate() {
-            let tile = switch_pause_tile(i);
-            let drawn_at = (f.quads.len(), f.text.len());
-            let [tx, ty, tw, th] = tile;
-            // Selected matches the quit dialog's accept button, plus a ring so the
-            // choice is not carried by color alone. The rest match Cancel: white
-            // fill, hairline frame. The fill rect is the hit target, drawn before
-            // any other quad that could share its rect.
-            if selected == i {
-                f.rect(
-                    [tx - 5., ty - 5., tw + 10., th + 10.],
-                    color([255, 214, 120], 1.),
-                );
-                f.quads.last_mut().unwrap().rounding = [16., 3.];
-            }
-            f.rect(
-                [tx - 1., ty - 1., tw + 2., th + 2.],
-                color(
-                    if selected == i {
-                        [40, 94, 78]
-                    } else {
-                        [173, 190, 181]
-                    },
-                    1.,
-                ),
-            );
-            f.quads.last_mut().unwrap().rounding = [14., 1.];
-            f.rect(
-                tile,
-                if selected == i {
-                    color([40, 94, 78], 1.)
-                } else {
-                    [1., 1., 1., 1.]
-                },
-            );
-            f.quads.last_mut().unwrap().rounding = [12., 0.];
-            let ink = if selected == i {
-                [1., 1., 1., 1.]
+        let custom = self.font_preferences.text_color(FontTarget::Ui);
+        for index in 0..pause_count(grid) {
+            let slot = pause_slot(grid, index);
+            let (chinese, english, glyph, action) = pause_item(slot.action);
+            let rect @ [left, top, width, height] = slot.rect;
+            let drawn_at = (frame.quads.len(), frame.text.len());
+            let selected = self.menu.selection == index;
+            let focus = self.menu.emphasis[index].max(self.touch_emphasis(&action));
+            let shift = if self.settings.no_window_animation {
+                0.
             } else {
-                [0.08, 0.14, 0.18, 1.]
+                4. * focus
             };
-            let wide = tw > 500.;
-            if i == 0 {
-                f.rect(
-                    [tx + 16., ty + 22., 5., th - 44.],
-                    if selected == i {
-                        color([255, 214, 120], 1.)
-                    } else {
-                        color([40, 94, 78], 1.)
-                    },
-                );
-            }
-            super::achievements::icon(
-                f,
+            let ink = paper::action_row(frame, rect, focus, selected, custom);
+            let icon = paper::color([ink[0], ink[1], ink[2]], 0.9);
+            achievements::icon(
+                frame,
                 glyph,
-                [
-                    tx + if wide { 28. } else { 16. },
-                    ty + th * 0.5 - 18.,
-                    36.,
-                    36.,
-                ],
-                ink,
+                [left + 20. + shift, top + height * 0.5 - 16., 32., 32.],
+                icon,
             );
-            let text_rect = if wide {
-                [tx, ty + (th - 40.) * 0.5, tw, 40.]
-            } else {
-                [tx + 76., ty + (th - 40.) * 0.5, tw - 96., 40.]
-            };
-            f.styled_text(
-                format!("pause_grid{i}"),
-                label,
-                text_rect,
-                if wide { 26. } else { 22. },
-                if selected == i {
-                    [255, 255, 255, 255]
-                } else {
-                    [25, 45, 39, 255]
-                },
+            let title_top = top + (height - 62.) * 0.5;
+            frame.styled_text(
+                format!("pause{index}"),
+                chinese,
+                [left + 72. + shift, title_top, width - 100., 36.],
+                23.,
+                ink,
                 TextStyle {
-                    centered: wide,
                     weight: Weight::SEMIBOLD,
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button {
-                rect: tile,
-                action: action.clone(),
-            });
-            let scale = self.touch_press_scale(&action, tw);
-            super::touch::shrink_drawn(
-                f,
+            paper::label(
+                frame,
+                &format!("pause.en{index}"),
+                english,
+                [left + 73. + shift, title_top + 36., width - 98., 26.],
+                18.,
+                paper::ROMAN,
+                if selected || ink == [255; 4] {
+                    [ink[0], ink[1], ink[2]]
+                } else {
+                    paper::MUTED_GREEN
+                },
+                0.92,
+            );
+            let scale = self.touch_press_scale(&action, width);
+            touch::shrink_drawn(
+                frame,
                 drawn_at,
-                [tx + tw * 0.5, ty + th * 0.5],
+                [left + width * 0.5, top + height * 0.5],
                 scale,
             );
+            self.buttons.push(Button { rect, action });
         }
-        f.text(
-            "pause_hint",
-            "方向键移动 · A 确认 · B 返回",
-            [x + 28., y + height - 40., 460., 28.],
-            17.,
-            [76, 96, 87, 255],
+        if !grid {
+            self.menu.stationary_start = Some((frame.quads.len(), frame.text.len()));
+        }
+        frame.vertical_gradient(
+            [0., 520., panel[0], 200.],
+            paper::color([21, 57, 52], 0.),
+            paper::color([21, 57, 52], 0.75),
         );
-        self.arm_sheet_portrait();
-        // Ring first, so the portrait covers its middle and the gold line frames her.
-        super::settings_design::ornament_ring(f, [940., 150., 320., 320.], 0.55);
-        // Visible bottom on the screen edge, to the right of the card. The sheet
-        // slides this quad with the rest of the pause layer, so the feet travel
-        // up and rest flush once the sheet is open. 360×620 stays clear of the card.
-        self.paint_sheet_portrait(f, 1072., 720., 360., 620.);
-        for (rect, cell, alpha) in [
-            ([1188., 24., 84., 84.], 1usize, 0.62),
-            ([900., 80., 56., 56.], 4, 0.45),
-            ([1236., 220., 48., 48.], 6, 0.4),
-            ([880., 420., 70., 70.], 9, 0.38),
-            ([1180., 560., 60., 60.], 2, 0.42),
-            ([980., 640., 44., 44.], 11, 0.3),
+        let (date, chapter) = self
+            .director
+            .state
+            .date
+            .split_once('·')
+            .unwrap_or((&self.director.state.date, ""));
+        for (id, value, top, size) in [
+            ("pause_scene_date", date, 594., 27.),
+            ("pause_scene_chapter", chapter, 642., 20.),
         ] {
-            super::settings_design::title_light(f, rect, cell, alpha);
-        }
-        for (center, width, turn, alpha) in [
-            ([12., 180.], 26., 0.5, 0.85),
-            ([18., 460.], 20., -0.7, 0.75),
-            ([872., 200.], 24., 0.9, 0.8),
-            ([876., 540.], 18., -1.1, 0.7),
-            ([1248., 96.], 22., 0.3, 0.72),
-            ([1210., 680.], 16., -0.4, 0.65),
-            ([14., 690.], 14., 1.2, 0.55),
-        ] {
-            super::settings_design::cherry_petal(f, center, width, turn, alpha);
+            if !value.trim().is_empty() {
+                frame.text(
+                    id,
+                    value.trim(),
+                    [48., top, panel[0] - 96., 42.],
+                    size,
+                    [255; 4],
+                );
+            }
         }
     }
 
@@ -1306,96 +919,13 @@ impl Ui {
             return;
         }
         let local = self.menu.local_point(true, pointer);
-        if cfg!(target_os = "horizon") {
-            if let Some(index) = (0..8).find(|&index| contains(switch_pause_tile(index), local)) {
-                if self.menu.select(index) {
-                    self.audio.play_menu_hover();
-                }
-            }
-            return;
-        }
-        if let Some(index) = ROWS
-            .iter()
-            .position(|y| contains([48., *y, 286., 53.], local))
+        let grid = cfg!(target_os = "horizon");
+        if let Some(index) =
+            (0..pause_count(grid)).find(|&index| contains(pause_slot(grid, index).rect, local))
+            && self.menu.select(index)
         {
-            if self.menu.select(index) {
-                self.audio.play_menu_hover();
-            }
+            self.audio.play_menu_hover();
         }
-    }
-}
-
-/// One step on the Switch pause grid. Tiles are stored left to right, then
-/// the next row, so a vertical step adds `columns` rather than 1.
-#[derive(Clone, Copy)]
-enum GridDir {
-    Up,
-    Down,
-    Left,
-    Right,
-}
-
-const SWITCH_PAUSE_CARD: Rect = [24., 8., 836., 704.];
-
-struct SwitchPauseSlot {
-    rect: Rect,
-    up: usize,
-    down: usize,
-    left: usize,
-    right: usize,
-}
-
-fn slot(rect: Rect, up: usize, down: usize, left: usize, right: usize) -> SwitchPauseSlot {
-    SwitchPauseSlot {
-        rect,
-        up,
-        down,
-        left,
-        right,
-    }
-}
-
-/// Continue is a full-width row. Three pairs follow (save/load, history/settings,
-/// quick save/quick load), then return-to-title on its own row. Down steps to the
-/// next row, never along the row.
-fn switch_pause_slots() -> [SwitchPauseSlot; 8] {
-    let x = 48.;
-    let full = 788.;
-    let continue_y = 132.;
-    let continue_h = 100.;
-    let h = 96.;
-    let col_gap = 12.;
-    let col = (full - col_gap) / 2.;
-    let row_gap = 8.;
-    let row0 = continue_y + continue_h + 12.;
-    let y = |row: usize| row0 + row as f32 * (h + row_gap);
-    let left = |row: usize| [x, y(row), col, h];
-    let right = |row: usize| [x + col + col_gap, y(row), col, h];
-    let title_y = y(2) + h + 12.;
-    [
-        slot([x, continue_y, full, continue_h], 7, 1, 0, 0),
-        slot(left(0), 0, 3, 2, 2),
-        slot(right(0), 0, 4, 1, 1),
-        slot(left(1), 1, 5, 4, 4),
-        slot(right(1), 2, 6, 3, 3),
-        slot(left(2), 3, 7, 6, 6),
-        slot(right(2), 4, 7, 5, 5),
-        slot([x, title_y, full, h], 5, 0, 7, 7),
-    ]
-}
-
-fn switch_pause_tile(index: usize) -> Rect {
-    switch_pause_slots()[index.min(7)].rect
-}
-
-fn switch_pause_step(selection: usize, dir: GridDir) -> usize {
-    let slots = switch_pause_slots();
-    let slot = &slots[selection % slots.len()];
-    match dir {
-        GridDir::Up => slot.up,
-        GridDir::Down => slot.down,
-        GridDir::Left => slot.left,
-        GridDir::Right => slot.right,
     }
 }
 
@@ -1413,31 +943,15 @@ impl Ui {
                 | NamedKey::Tab,
             ) => {
                 self.menu.keyboard = true;
-                let index = if cfg!(target_os = "horizon") {
-                    // Four tiles per row. Down used to mean "next tile", which
-                    // walked right along the row. Tab still visits every tile.
-                    if matches!(key, Key::Named(NamedKey::Tab)) {
-                        (self.menu.selection + 1) % 8
-                    } else {
-                        let dir = match key {
-                            Key::Named(NamedKey::ArrowUp) => GridDir::Up,
-                            Key::Named(NamedKey::ArrowLeft) => GridDir::Left,
-                            Key::Named(NamedKey::ArrowRight) => GridDir::Right,
-                            _ => GridDir::Down,
-                        };
-                        switch_pause_step(self.menu.selection, dir)
-                    }
-                } else if matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)) {
-                    return None;
-                } else {
-                    let count = 6;
-                    (self.menu.selection
-                        + if matches!(key, Key::Named(NamedKey::ArrowUp)) {
-                            count - 1
-                        } else {
-                            1
-                        })
-                        % count
+                let grid = cfg!(target_os = "horizon");
+                let slot = pause_slot(grid, self.menu.selection);
+                let index = match key {
+                    Key::Named(NamedKey::Tab) => (self.menu.selection + 1) % pause_count(grid),
+                    Key::Named(NamedKey::ArrowUp) => slot.step(GridDir::Up),
+                    Key::Named(NamedKey::ArrowDown) => slot.step(GridDir::Down),
+                    Key::Named(NamedKey::ArrowLeft) if grid => slot.step(GridDir::Left),
+                    Key::Named(NamedKey::ArrowRight) if grid => slot.step(GridDir::Right),
+                    _ => return None,
                 };
                 if self.menu.select(index) {
                     self.audio.play_menu_hover();
@@ -1445,11 +959,8 @@ impl Ui {
                 Some(Signal::None)
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
-                let action = if cfg!(target_os = "horizon") {
-                    switch_pause_action(self.menu.selection)
-                } else {
-                    pause_action(self.menu.selection)
-                };
+                let slot = pause_slot(cfg!(target_os = "horizon"), self.menu.selection);
+                let action = pause_item(slot.action).3;
                 Some(self.perform(action))
             }
             _ => None,
@@ -1464,7 +975,8 @@ impl Ui {
             for (index, text) in f.text[start.1..].iter_mut().enumerate() {
                 if matches!(
                     self.view,
-                    View::Save
+                    View::Pause
+                        | View::Save
                         | View::Load
                         | View::Continue
                         | View::Credits
@@ -1492,9 +1004,9 @@ impl Ui {
                 if matches!(self.view, View::Settings | View::Fonts) {
                     let [r, g, b, alpha] = text.color;
                     let rgb = match [r, g, b] {
-                        [35, 51, 57] => super::settings_design::INK,
-                        [95, 109, 108] => super::settings_design::MUTED,
-                        [151, 65, 84] => super::settings_design::ACCENT,
+                        [35, 51, 57] => super::paper::INK,
+                        [95, 109, 108] => super::paper::MUTED,
+                        [151, 65, 84] => super::paper::ACCENT,
                         _ => text.color,
                     };
                     text.color = [rgb[0], rgb[1], rgb[2], alpha];
@@ -1519,7 +1031,9 @@ impl Ui {
                 stationary: self
                     .menu
                     .stationary_start
-                    .map(|(q, t)| (q - start.0, t - start.1)),
+                    .take()
+                    .filter(|_| self.view == View::Pause)
+                    .map(|(quads, text)| (quads - start.0, text - start.1)),
             };
             f.overlay_start = None;
             if layer.pause {
@@ -1703,27 +1217,21 @@ impl Layer {
     }
 }
 
-fn switch_pause_action(index: usize) -> Action {
+fn pause_item(index: usize) -> (&'static str, &'static str, &'static str, Action) {
     match index {
-        0 => Action::Back,
-        1 => Action::Open(View::Save),
-        2 => Action::Open(View::Load),
-        3 => Action::Open(View::History),
-        4 => Action::Open(View::Settings),
-        5 => Action::Save(0),
-        6 => Action::Load(0),
-        7 => Action::Open(View::TitleConfirm),
-        _ => Action::Back,
-    }
-}
-fn pause_action(index: usize) -> Action {
-    match index {
-        0 => Action::Back,
-        1 => Action::Open(View::Save),
-        2 => Action::Open(View::Load),
-        3 => Action::Open(View::History),
-        4 => Action::Open(View::Settings),
-        _ => Action::Open(View::TitleConfirm),
+        0 => ("继续阅读", "Resume", "flower", Action::Back),
+        1 => ("保存故事", "Save", "book", Action::Open(View::Save)),
+        2 => ("读取存档", "Load", "ribbon", Action::Open(View::Load)),
+        3 => ("历史记录", "History", "star", Action::Open(View::History)),
+        4 => ("环境设置", "Settings", "leaf", Action::Open(View::Settings)),
+        5 => ("快速保存", "Quick Save", "book", Action::Save(0)),
+        6 => ("快速读取", "Quick Load", "ribbon", Action::Load(0)),
+        _ => (
+            "返回标题",
+            "Title",
+            "home",
+            Action::Open(View::TitleConfirm),
+        ),
     }
 }
 #[cfg(test)]
@@ -1777,105 +1285,73 @@ mod tests {
     }
 
     #[test]
-    fn switch_pause_selection_keeps_white_labels_on_a_filled_green_tile() {
+    fn pause_layout_keeps_actions_and_labels_in_the_same_touch_targets() {
         let (mut ui, path) = super::super::tests::temporary_ui("pause-grid-contrast");
-        for selection in 0..8 {
-            ui.menu.selection = selection;
-            ui.buttons.clear();
-            let mut frame = Frame::default();
-            ui.switch_pause_grid(&mut frame);
-            assert_eq!(ui.buttons.len(), 8);
-            for (index, button) in ui.buttons.iter().enumerate() {
-                let tile = frame
-                    .quads
-                    .iter()
-                    .find(|quad| quad.rect == button.rect)
-                    .unwrap();
-                let label = frame
-                    .text
-                    .iter()
-                    .find(|text| text.id == format!("pause_grid{index}"))
-                    .unwrap();
-                assert_eq!(tile.rounding[1], 0., "tile must be filled, not outlined");
-                if index == selection {
-                    assert!(tile.tint[0] < 0.2 && tile.tint[1] < 0.5);
-                    assert_eq!(label.color, [255, 255, 255, 255]);
-                } else {
-                    assert_eq!(&tile.tint[..3], &[1., 1., 1.]);
-                    assert!(label.color[0] < 90);
-                }
-                assert!(button.rect[3] >= 96., "pause actions are large buttons");
-                assert!(label.size >= 22.);
-            }
-            let hint = frame
-                .text
-                .iter()
-                .find(|text| text.id == "pause_hint")
-                .unwrap();
-            assert!(hint.value.contains('A') && hint.value.contains('B'));
-            assert!(hint.size >= 17.);
-            assert!(
-                frame
-                    .text
-                    .iter()
-                    .all(|text| !text.id.contains("dialogue") && text.id != "pause_speaker"),
-                "the story line is not drawn on the pause sheet"
-            );
-            if selection == 0 {
-                let ornaments = frame
-                    .quads
-                    .iter()
-                    .filter(|quad| quad.texture == crate::render::STAFF_ORNAMENTS_TEXTURE)
-                    .count();
-                let lights = frame
-                    .quads
-                    .iter()
-                    .filter(|quad| quad.texture == crate::render::TITLE_LIGHTS_TEXTURE)
-                    .count();
-                assert!(
-                    ornaments >= 6,
-                    "pause sheet uses the ornament atlas ({ornaments})"
-                );
-                assert!(lights >= 4, "pause sheet uses the title lights ({lights})");
-                assert!(
-                    frame.quads.iter().all(|quad| {
-                        quad.texture != crate::render::STAFF_DEDICATION_TEXTURE
-                    }),
-                    "the dedication line is not drawn on the pause sheet"
-                );
-                for quad in frame.quads.iter().filter(|quad| {
-                    quad.rect[2] < 500.
-                        && quad.rect[3] > 400.
-                        && quad.texture != 0
-                        && quad.texture != crate::render::STAFF_ORNAMENTS_TEXTURE
-                        && quad.texture != crate::render::TITLE_LIGHTS_TEXTURE
-                        && quad.texture != crate::render::ACHIEVEMENT_ICONS_TEXTURE
-                }) {
-                    let bottom = quad.rect[1] + quad.rect[3];
-                    assert!(
-                        (bottom - 720.).abs() < 1.,
-                        "portrait bottom {bottom} meets the screen"
+        for grid in [false, true] {
+            for selection in 0..pause_count(grid) {
+                ui.menu.selection = selection;
+                ui.menu.tick(0, false);
+                ui.buttons.clear();
+                let mut frame = Frame::default();
+                ui.draw_pause_panel(&mut frame, grid);
+                assert_eq!(ui.buttons.len(), pause_count(grid));
+                for (index, button) in ui.buttons.iter().enumerate() {
+                    let slot = pause_slot(grid, index);
+                    assert_eq!(button.rect, slot.rect);
+                    assert_eq!(
+                        format!("{:?}", button.action),
+                        format!("{:?}", pause_item(slot.action).3)
                     );
+                    let label = frame
+                        .text
+                        .iter()
+                        .find(|text| text.id == format!("pause{index}"))
+                        .unwrap();
+                    assert!(label.size >= 22.);
+                    assert!(
+                        label.rect[0] >= slot.rect[0]
+                            && label.rect[0] + label.rect[2] <= slot.rect[0] + slot.rect[2]
+                    );
+                    assert!(
+                        label.rect[1] >= slot.rect[1]
+                            && label.rect[1] + label.rect[3] <= slot.rect[1] + slot.rect[3]
+                    );
+                    if index == selection {
+                        assert_eq!(label.color, [255; 4]);
+                        assert!(frame.quads.iter().any(|quad| quad.rect == slot.rect
+                            && quad.tint[0] < 0.2
+                            && quad.tint[3] == 1.));
+                    } else {
+                        assert_eq!(label.color, paper::INK);
+                    }
                 }
+                assert!(
+                    frame
+                        .text
+                        .iter()
+                        .all(|text| !text.id.contains("dialogue") && text.id != "pause_speaker")
+                );
                 assert!(
                     frame
                         .quads
                         .iter()
                         .any(|quad| quad.texture == crate::render::ACHIEVEMENT_ICONS_TEXTURE)
                 );
+                assert!(frame.quads.iter().any(|quad| quad.rect == pause_panel(grid)
+                    && quad.tint[..3] != quad.bottom_tint[..3]));
             }
         }
         std::fs::remove_dir_all(path).ok();
     }
 
     #[test]
-    fn sheet_pictures_show_the_quit_card_on_pause_and_settings() {
+    fn paper_surfaces_render_alongside_quit_confirmation() {
         let (mut ui, path) = super::super::tests::temporary_ui("sheet-pictures");
         ui.perform(Action::Jump("hill.question".into()));
         let mut pause = Frame::default();
-        ui.switch_pause_grid(&mut pause);
+        ui.draw_pause_panel(&mut pause, true);
         let mut settings = Frame::default();
-        ui.paint_switch_settings_preview(&mut settings);
+        ui.draw_settings(&mut settings);
         ui.perform(Action::Open(View::QuitConfirm));
         ui.menu.tick(1000, true);
         let quit = ui.frame();
@@ -1899,7 +1375,7 @@ mod tests {
         ui.menu.tick(440, true);
         ui.frame();
         let before = ui.director.snapshot();
-        ui.pointer_moved((900., 360.));
+        ui.pointer_moved((300., 360.));
         ui.mouse_released(winit::event::MouseButton::Left, &[]);
         assert_eq!(ui.view, View::Play);
         assert!(ui.menu.closing());
@@ -1925,30 +1401,17 @@ mod tests {
         let mut selection = 0;
         let mut steps = Vec::new();
         for _ in 0..6 {
-            selection = switch_pause_step(selection, GridDir::Down);
+            selection = pause_slot(true, selection).step(GridDir::Down);
             steps.push(selection);
             assert!(selection < 8);
         }
         assert_eq!(steps, vec![1, 3, 5, 7, 0, 1]);
-        let first = switch_pause_tile(steps[0]);
-        let start = switch_pause_tile(0);
-        assert!(first[1] > start[1], "the first down must leave the row");
-        assert_eq!(switch_pause_step(1, GridDir::Right), 2);
-        assert_eq!(switch_pause_step(2, GridDir::Left), 1);
-        assert_eq!(switch_pause_step(0, GridDir::Right), 0);
-        assert_eq!(switch_pause_step(4, GridDir::Up), 2);
-        assert_eq!(switch_pause_step(7, GridDir::Down), 0);
-        let card = SWITCH_PAUSE_CARD;
-        for index in 0..8 {
-            let tile = switch_pause_tile(index);
-            assert!(tile[3] >= 96., "pause actions are large buttons");
-            assert!(tile[0] >= card[0] && tile[0] + tile[2] <= card[0] + card[2]);
-            assert!(tile[1] >= card[1] && tile[1] + tile[3] <= card[1] + card[3]);
+        let start = pause_slot(true, 0).rect;
+        let first = pause_slot(true, steps[0]).rect;
+        assert!(first[1] > start[1] && start[2] > first[2]);
+        for index in 0..PAUSE_ACTIONS {
+            assert!(pause_slot(true, index).rect[3] >= 96.);
         }
-        assert!(switch_pause_tile(0)[2] > switch_pause_tile(1)[2]);
-        // Portrait box stays to the right of the card.
-        let portrait_left = 1072. - 360. / 2.;
-        assert!(portrait_left >= card[0] + card[2]);
 
         let (mut ui, path) = super::super::tests::temporary_ui("pause-dpad-down");
         ui.perform(Action::Jump("hill.question".into()));
@@ -1962,7 +1425,7 @@ mod tests {
         std::fs::remove_dir_all(path).ok();
     }
     #[test]
-    fn night_menu_uses_original_background_and_clean_bold_white_type() {
+    fn night_menu_preserves_the_scene_and_uses_dark_ink_on_paper() {
         let (mut ui, path) = super::super::tests::temporary_ui("night-menu");
         ui.perform(Action::Jump("hill.question".into()));
         ui.director.state.resource = "BG031N".into();
@@ -1974,15 +1437,15 @@ mod tests {
             .iter()
             .find(|text| text.id == "panel_heading")
             .unwrap();
-        assert_eq!(heading.color, [255; 4]);
+        assert_eq!(heading.color, paper::INK);
         assert!(heading.style.outline.is_none());
         assert_eq!(heading.style.weight, Weight::SEMIBOLD);
         let (stage_end, _, _) = frame.frost.unwrap();
-        let texture = clannad_remake::assets::art("BG031N").unwrap().texture;
         assert!(
             frame.quads[stage_end..]
                 .iter()
-                .any(|q| q.texture == texture && q.rounding[0] > 0.)
+                .any(|quad| quad.tint[..3] != quad.bottom_tint[..3]
+                    && quad.rect == pause_panel(false))
         );
         std::fs::remove_dir_all(path).ok();
     }
@@ -2025,21 +1488,22 @@ mod tests {
         ui.perform(Action::Jump("hill.question".into()));
         ui.perform(Action::Open(View::Pause));
         ui.menu.tick(440, true);
-        ui.pointer_moved((150., 365.));
+        let load = pause_slot(false, 2).rect;
+        ui.pointer_moved((load[0] + 40., load[1] + 24.));
         assert_eq!(ui.menu.selection, 2);
-        let start = ui.menu.selection_y;
         ui.menu.tick(32, true);
-        assert!(ui.menu.selection_y > start && ui.menu.selection_y < ROWS[2]);
-        let intermediate = ui.menu.selection_y;
-        ui.pointer_moved((150., 395.)); // Gap before History.
+        let intermediate = ui.menu.emphasis[2];
+        assert!(intermediate > 0. && intermediate < 1.);
+        ui.pointer_moved((load[0] + 40., load[1] + load[3] + 2.));
         assert_eq!(ui.menu.selection, 2);
-        ui.pointer_moved((900., 400.));
+        ui.pointer_moved((300., 400.));
         assert_eq!(ui.menu.selection, 2);
-        ui.pointer_moved((150., 310.));
-        assert_eq!(ui.menu.selection_y, intermediate);
-        assert!(!ui.menu.select(1)); // No repeated focus sound on the same row.
+        let save = pause_slot(false, 1).rect;
+        ui.pointer_moved((save[0] + 40., save[1] + 24.));
+        assert_eq!(ui.menu.emphasis[2], intermediate);
+        assert!(!ui.menu.select(1));
         ui.menu.tick(500, false);
-        assert_eq!(ui.menu.selection_y, ROWS[1]);
+        assert_eq!(ui.menu.emphasis[1], 1.);
         ui.perform(Action::Open(View::Save));
         ui.perform(Action::Back);
         assert_eq!(ui.menu.selection, 1);
@@ -2059,10 +1523,9 @@ mod tests {
             .find(|t| t.id == "pause_scene_chapter")
             .unwrap();
         assert_eq!(chapter.value, "第二章 · 章节名称");
-        assert!(chapter.style.right_aligned);
-        assert_eq!(chapter.rect[0], 810.);
+        assert!(chapter.rect[0] + chapter.rect[2] <= pause_panel(false)[0]);
         ui.perform(Action::Back);
-        ui.menu.tick(180, true); // Fade follows the initial 110 ms shrink.
+        ui.menu.tick(180, true);
         let closing = ui.frame();
         let fading = closing
             .text
@@ -2082,7 +1545,7 @@ mod tests {
     }
 
     #[test]
-    fn pause_subpages_shrink_then_depart_before_the_next_surface_grows() {
+    fn pause_subpages_leave_before_the_next_surface_opens() {
         let (mut ui, path) = super::super::tests::temporary_ui("menu-subpages");
         ui.perform(Action::Jump("hill.question".into()));
         ui.perform(Action::Open(View::Pause));
@@ -2099,7 +1562,7 @@ mod tests {
             ui.perform(Action::Open(view));
             ui.menu.tick(80, true);
             let shrinking = ui.frame();
-            assert_eq!(ui.menu.drawer.amount, 1.); // Shrink before travelling.
+            assert!(ui.menu.drawer.amount < 1. && ui.menu.drawer.amount > 0.);
             assert!(ui.menu.drawer.scale < 1. && ui.menu.drawer.scale > 0.94);
             assert_eq!(ui.menu.sheet.amount, 0.);
             assert!(!ui.menu.pointer_ready());
@@ -2219,7 +1682,9 @@ mod tests {
                 let original = paused
                     .quads
                     .iter()
-                    .find(|q| q.rect == PANEL && q.overlay_tint[3] > 0.)
+                    .find(|quad| {
+                        quad.rect == pause_panel(false) && quad.tint[..3] != quad.bottom_tint[..3]
+                    })
                     .unwrap();
                 let button = ui
                     .buttons
@@ -2229,28 +1694,28 @@ mod tests {
                 ui.pointer_moved((button.rect[0] + 40., button.rect[1] + 20.));
                 ui.mouse_released(winit::event::MouseButton::Left, &[]);
                 assert_eq!(ui.view, view);
-                let mut previous_right = PANEL[0] + PANEL[2];
+                let mut previous_left = pause_panel(false)[0];
                 let mut previous_alpha = 1.;
                 let mut disappeared = false;
                 for _ in 0..35 {
                     ui.menu.tick(16, true);
                     let frame = ui.frame();
                     assert_eq!(frame.frost.unwrap().2, 1.);
-                    let drawer = frame
-                        .quads
-                        .iter()
-                        .find(|q| q.rect[2] <= PANEL[2] && q.overlay_tint[3] > 0.);
+                    let drawer = frame.quads.iter().find(|quad| {
+                        quad.tint[..3] != quad.bottom_tint[..3]
+                            && quad.rect[3] > 650.
+                            && quad.rect[2] < 600.
+                    });
                     if let Some(drawer) = drawer {
                         assert!(!disappeared, "drawer reappeared in {view:?}");
                         assert!(
-                            drawer.rect[0] + drawer.rect[2] <= previous_right + 0.01,
+                            drawer.rect[0] >= previous_left - 0.01,
                             "drawer reversed in {view:?}"
                         );
                         assert!(drawer.tint[3] <= previous_alpha);
-                        // Fading must never thin the veil and expose the raw scene.
-                        assert_eq!(drawer.overlay_tint, original.overlay_tint);
-                        assert_eq!(drawer.bottom_overlay_tint, original.bottom_overlay_tint);
-                        previous_right = drawer.rect[0] + drawer.rect[2];
+                        assert_eq!(&drawer.tint[..3], &original.tint[..3]);
+                        assert_eq!(&drawer.bottom_tint[..3], &original.bottom_tint[..3]);
+                        previous_left = drawer.rect[0];
                         previous_alpha = drawer.tint[3];
                     } else {
                         disappeared = true;

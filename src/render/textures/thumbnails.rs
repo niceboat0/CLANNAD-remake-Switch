@@ -44,6 +44,8 @@ impl Cache {
         std::thread::Builder::new()
             .name("timeline-thumbnails".into())
             .spawn(move || {
+                #[cfg(target_os = "horizon")]
+                clannad_remake::switch::pin_current_thread(1);
                 while let Ok(Request { index, bytes }) = work.recv() {
                     if completed.send((index, decode(&clannad_remake::asset_data::load(bytes)))).is_err() {
                         break;

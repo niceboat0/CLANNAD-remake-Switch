@@ -157,6 +157,7 @@ mod tv_stream {
     }
 
     fn worker(stream: &'static Stream) {
+        crate::switch::pin_current_thread(1);
         let count = super::TV_FILM.pictures.len();
         loop {
             let next = {
