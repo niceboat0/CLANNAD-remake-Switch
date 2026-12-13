@@ -1,8 +1,8 @@
 //! The title and the collection share one grove throughout the paper transition.
 use super::settings_design::{
-    cherry_petal, color, dandelion_seal, line, ornament_ring, rounded_all_corners,
-    title_light,
+    cherry_petal, dandelion_seal, line, ornament_ring, rounded_all_corners, title_light,
 };
+use super::{design, motion};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
@@ -15,11 +15,15 @@ pub(super) const ROMAN: &str = "EB Garamond";
 pub(super) const GREEN: [u8; 3] = [38, 72, 62];
 pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
 const EDGE: f32 = 716.8;
-const ROW_HEIGHT: f32 = 60.;
-/// Paper spacing step between rows. The old list stacked rows with no gap.
-const ROW_GAP: f32 = 2.;
-/// Clears the "特别收录" line and seal, which end at y=328; six rows end at y=704.
-const ROW_TOP: f32 = 334.;
+/// Row geometry from the shared design language, so this list matches the
+/// pause/settings rows. Six entries (upstream added After Story and the
+/// legacy-save import) need a tighter fit than the five-row redesign:
+/// the gap is compressed from `design::ROW_GAP` (6) to 4 and the list
+/// starts at y=338, just under the "特别收录" line and seal (ending at
+/// y=328), so the last row ends at y=694 with a bottom margin.
+const ROW_HEIGHT: f32 = design::ROW_H;
+const ROW_GAP: f32 = 4.;
+const ROW_TOP: f32 = 338.;
 const ENTRIES: [(Action, Option<&str>, &str, &str); 6] = [
     (Action::Open(View::MusicRoom), Some("音乐鉴赏"), "Music Room", "BG303"),
     (Action::Open(View::CgGallery), Some("CG 鉴赏"), "CG Gallery", "FGKT01A"),
@@ -38,6 +42,27 @@ fn row(index: usize) -> Rect {
     ]
 }
 
+/// Row `index`'s entrance amount (0 hidden, 1 settled), derived from the page
+/// `progress` clock — no per-row state. The stagger span is scaled onto the
+/// progress left after the paper has mostly arrived, so the last row settles
+/// exactly when progress reaches 1. Leaving runs the same stagger in reverse:
+/// the bottom row goes first.
+fn row_amount(progress: f32, index: usize, opening: bool) -> f32 {
+    let span = motion::page::row_ms() + (ENTRIES.len() - 1) as f32 * motion::page::STAGGER_MS;
+    if opening {
+        let elapsed = ((progress - 0.22) / 0.78).clamp(0., 1.) * span;
+        motion::stagger(elapsed, index)
+    } else {
+        let elapsed = (1. - progress).clamp(0., 1.) * span;
+        1. - motion::stagger(elapsed, ENTRIES.len() - 1 - index)
+    }
+}
+
+/// The RGB part of a design ink colour, for `label`.
+fn ink_rgb(ink: [u8; 4]) -> [u8; 3] {
+    [ink[0], ink[1], ink[2]]
+}
+
 #[derive(Default)]
 pub(super) struct State {
     pub progress: f32,
@@ -53,8 +78,6 @@ pub(super) fn fades_page(view: View) -> bool {
         View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline
     )
 }
-const PAGE_OPEN_MS: f32 = 260.;
-const PAGE_CLOSE_MS: f32 = 220.;
 
 pub(super) struct PageMotion {
     view: View,
@@ -87,21 +110,16 @@ impl PageMotion {
             self.amount = self.target;
             return self.pending.take();
         }
+        // One clock and curve on both platforms, shared with every other page.
         let nominal = if self.target >= self.from {
-            super::motion::paced(PAGE_OPEN_MS, 400.)
+            motion::page::enter_ms()
         } else {
-            super::motion::paced(PAGE_CLOSE_MS, 360.)
+            motion::page::leave_ms()
         };
         let duration = if self.coast > 0. { self.coast } else { nominal };
         self.elapsed += delta;
         let t = (self.elapsed / duration).min(1.);
-        let ease = if super::motion::console_motion() {
-            super::motion::ease_in_out(t)
-        } else if self.target >= self.from {
-            1. - (1. - t).powi(3)
-        } else {
-            t * t * (3. - 2. * t)
-        };
+        let ease = motion::ease_in_out(t);
         self.amount = self.from + (self.target - self.from) * ease;
         if t >= 1. {
             self.coast = 0.;
@@ -346,11 +364,11 @@ impl Ui {
         self.page.target = goal.clamp(0., 1.);
         self.page.elapsed = 0.;
         let nominal = if self.page.target >= self.page.from {
-            super::motion::paced(PAGE_OPEN_MS, 400.)
+            motion::page::enter_ms()
         } else {
-            super::motion::paced(PAGE_CLOSE_MS, 360.)
+            motion::page::leave_ms()
         };
-        self.page.coast = super::motion::settle_ms(nominal, self.page.from, self.page.target, rate);
+        self.page.coast = motion::settle_ms(nominal, self.page.from, self.page.target, rate);
     }
     pub(super) fn tick_page(&mut self, delta: u64) {
         self.sync_page_motion();
@@ -476,23 +494,24 @@ impl Ui {
         }
         let step = if self.settings.no_window_animation {
             1.
+        } else if opening {
+            elapsed as f32 / motion::page::enter_ms()
         } else {
-            elapsed as f32
-                / super::motion::paced(
-                    if opening { 600. } else { 350. },
-                    if opening { 720. } else { 480. },
-                )
+            elapsed as f32 / motion::page::leave_ms()
         };
         self.extras.progress =
             (self.extras.progress + if opening { step } else { -step }).clamp(0., 1.);
+        // Scenery doubles as the focus blend: cover crossfade, focus wash,
+        // label shift and accent travel all read the same amount, moving with
+        // the shared focus time constant (snapping when animation is off).
         for (i, alpha) in self.extras.scenery.iter_mut().enumerate() {
             let target = f32::from(opening && self.extras.focus == Some(i));
-            let delta = if self.settings.no_window_animation {
-                1.
-            } else {
-                super::motion::paced(elapsed as f32 / 550., elapsed as f32 / 800.)
-            };
-            *alpha += (target - *alpha).clamp(-delta, delta);
+            *alpha = motion::focus_blend(
+                *alpha,
+                target,
+                elapsed as f32,
+                !self.settings.no_window_animation,
+            );
         }
     }
     pub(super) fn collection_pointer(&mut self, pointer: (f32, f32)) {
@@ -542,38 +561,41 @@ impl Ui {
     pub(super) fn draw_extras(&mut self, f: &mut Frame) {
         let t = self.extras.progress;
         let opening = self.view == View::Extras;
-        let pan = smooth(t);
+        let pan = motion::ease_in_out(t);
         let edge = 1280. - (1280. - EDGE) * pan;
         self.draw_title_background(f);
         for q in &mut f.quads {
             q.rect[0] -= 0.35 * (1280. - edge);
         }
-        for (i, &(_, _, _, resource)) in ENTRIES.iter().enumerate() {
-            cover(
-                f,
-                resource,
-                [0., 0., edge, 720.],
-                0.5,
-                self.extras.scenery[i] * pan,
-            );
+        // Cover crossfade: at most the two strongest covers are drawn (the
+        // incoming focus over the outgoing one), however fast focus cycles.
+        let mut covers = [(0f32, 0usize); ENTRIES.len()];
+        for (i, slot) in covers.iter_mut().enumerate() {
+            *slot = (self.extras.scenery[i] * pan, i);
+        }
+        covers.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for &(alpha, i) in covers.iter().skip(ENTRIES.len() - 2) {
+            if alpha > 0.01 {
+                cover(f, ENTRIES[i].3, [0., 0., edge, 720.], 0.5, alpha);
+            }
         }
         f.vertical_gradient(
             [0., 525., edge, 195.],
-            color([21, 57, 52], 0.),
-            color([21, 57, 52], 0.55 * pan),
+            design::tint(ink_rgb(design::INK), 0.),
+            design::tint(ink_rgb(design::INK), 0.55 * pan),
         );
         f.image([53., 642., 163., 37.], TITLE_WORDMARK_TEXTURE, pan);
         let logo = f.quads.last_mut().unwrap();
-        logo.overlay_tint = color([251, 248, 231], 1.);
+        logo.overlay_tint = design::tint(design::PAPER, 1.);
         logo.bottom_overlay_tint = logo.overlay_tint;
         if t < 1. {
             let chrome = if opening {
-                1. - smooth(t / 0.25)
+                1. - motion::ease_in_out(t / 0.25)
             } else {
-                1. - smooth(t / 0.47)
+                1. - motion::ease_in_out(t / 0.47)
             };
             let choice = if opening {
-                1. - smooth((t - 0.1) / 0.25)
+                1. - motion::ease_in_out((t - 0.1) / 0.25)
             } else {
                 chrome
             };
@@ -582,21 +604,21 @@ impl Ui {
         let x = edge - EDGE;
         f.horizontal_gradient(
             [edge, 0., 1280. - EDGE, 720.],
-            color([228, 234, 216], 1.),
-            color([250, 249, 239], 1.),
+            design::tint(design::PAPER_DEEP, 1.),
+            design::tint(design::PAPER, 1.),
         );
-        f.rect([edge, 0., 4., 720.], color([66, 91, 73], 1.));
-        f.rect([edge + 5., 0., 1., 720.], color([181, 157, 105], 1.));
-        f.rect([782. + x, 0., 21., 36.], color([112, 136, 118], 1.));
+        f.rect([edge, 0., 4., 720.], design::tint(design::PINE, 1.));
+        f.rect([edge + 5., 0., 1., 720.], design::tint(design::ACCENT, 1.));
+        f.rect([782. + x, 0., 21., 36.], design::tint(design::ACCENT, 1.));
         let ink = if opening {
-            smooth((t - 0.58) / 0.42)
+            motion::ease_in_out((t - 0.18) / 0.62)
         } else {
-            smooth((t - 0.72) / 0.28)
+            motion::ease_in_out(t / 0.45)
         };
         if ink <= 0. {
             return;
         }
-        let dx = x + 9. * (1. - ink);
+        let dx = x + motion::page::RISE_PX * (1. - ink);
         if super::touch::ENABLED && opening && t >= 1. {
             // On the Switch, tapping the artwork beside the panel closes it, like B. Pushed
             // first so every panel control keeps priority; it shows no press feedback.
@@ -610,8 +632,8 @@ impl Ui {
             "extras.back",
             "←  返回标题",
             [1128. + x, 38., 132., 40.],
-            16.,
-            MUTED_GREEN,
+            design::CAPTION_SIZE,
+            ink_rgb(design::MUTED),
             ink,
         );
         ornament_ring(f, [760. + dx, 120., 220., 220.], 0.22 * ink);
@@ -622,19 +644,19 @@ impl Ui {
             [781. + dx, 141., 450., 142.],
             99.,
             TITLE_MENU_FACE,
-            GREEN,
+            ink_rgb(design::INK),
             ink,
         );
         ui_label(
             f,
             "extras.cn",
             "特别收录",
-            [785. + dx, 268., 170., 40.],
-            24.,
-            GREEN,
+            [785. + dx, 280., 170., 48.],
+            design::LABEL_SIZE,
+            ink_rgb(design::INK),
             ink,
         );
-        f.rect([902. + dx, 302., 45., 1.], color([155, 129, 76], ink));
+        f.rect([902. + dx, 302., 45., 2.], design::tint(design::ACCENT, ink));
         dandelion_seal(f, [968. + dx, 284., 44., 44.], ink);
         title_light(f, [1032. + dx, 276., 56., 56.], 0, 0.35 * ink);
         title_light(f, [1188. + dx, 250., 40., 40.], 4, 0.28 * ink);
@@ -649,103 +671,117 @@ impl Ui {
         }
         for (i, (action, cn, en, _)) in ENTRIES.into_iter().enumerate() {
             let r = row(i);
-            let y = r[1] - 4.;
-            let tint = color(MUTED_GREEN, ink);
-            // Top and bottom rules, with ROW_GAP of the panel showing between rows.
-            f.rect([r[0] + dx, r[1], r[2], 1.], color([197, 207, 185], ink));
-            f.rect(
-                [r[0] + dx, r[1] + r[3] - 1., r[2], 1.],
-                color([197, 207, 185], ink),
-            );
-            if i == 0 {
-                for diameter in [31., 12., 3.] {
-                    rounded_all_corners(
-                        f,
-                        [
-                            802. + dx - diameter / 2.,
-                            y + 39. - diameter / 2.,
-                            diameter,
-                            diameter,
-                        ],
-                        tint,
-                        diameter / 2.,
-                        1.4,
-                    );
-                }
-            } else if matches!(action, Action::Open(View::CgGallery)) {
-                let x = 786. + dx;
-                f.rect([x, y + 27., 32., 1.], tint);
-                f.rect([x, y + 27., 1., 23.], tint);
-                f.rect([x, y + 50., 32., 1.], tint);
-                f.rect([x + 32., y + 27., 1., 24.], tint);
-                line(f, [x + 3., y + 46.], [x + 13., y + 36.], tint);
-                line(f, [x + 13., y + 36.], [x + 22., y + 45.], tint);
-            } else if matches!(action, Action::Open(View::Timeline)) {
-                let x = 786. + dx;
-                line(f, [x + 4., y + 44.], [x + 28., y + 44.], tint);
-                line(f, [x + 12., y + 44.], [x + 22., y + 32.], tint);
-                line(f, [x + 22., y + 32.], [x + 28., y + 32.], tint);
-                for (cx, cy) in [(2., 44.), (30., 44.), (30., 32.)] {
-                    rounded_all_corners(f, [x + cx - 2., y + cy - 2., 4., 4.], tint, 2., 1.2);
-                }
-            } else if matches!(action, Action::StartAfterStory) {
-                let x = 791. + dx;
-                line(f, [x, y + 25.], [x, y + 51.], tint);
-                line(f, [x, y + 25.], [x + 23., y + 38.], tint);
-                line(f, [x + 23., y + 38.], [x, y + 51.], tint);
-            } else if matches!(action, Action::Open(View::Achievements)) {
-                achievements::icon(f, "light", [785. + dx, y + 22., 34., 34.], tint);
-            } else if matches!(action, Action::Open(View::LegacyImport)) {
-                f.icon([783. + dx, y + 20., 38., 38.], UiIcon::ImportSaves, tint);
-            } else {
-                for side in [0., 1.] {
-                    let left = 786. + dx + side * 15.;
-                    for (a, b) in [
-                        ([left, y + 27.], [left + 15., y + 28.]),
-                        ([left, y + 46.], [left + 15., y + 47.]),
-                        ([left, y + 27.], [left, y + 46.]),
-                        ([left + 15., y + 28.], [left + 15., y + 47.]),
-                    ] {
-                        line(f, a, b, tint);
+            // Staggered entrance: fade in while rising RISE_PX into place;
+            // leaving reverses the order (see row_amount).
+            let amount = row_amount(t, i, opening);
+            if amount > 0.001 {
+                let alpha = ink * amount;
+                let y = r[1] + (1. - amount) * motion::page::RISE_PX;
+                let focus = self.extras.scenery[i];
+                // Shared focus language: accent wash + bar, label shift, and
+                // icon/arrow colour travelling from muted to accent.
+                design::focus_wash(
+                    f,
+                    [r[0] + dx - 10., y + 3., r[2] + 20., r[3] - 6.],
+                    focus,
+                    alpha,
+                );
+                let tint = design::tint(
+                    design::mix(ink_rgb(design::MUTED), design::ACCENT, focus),
+                    alpha,
+                );
+                // Top and bottom rules, with ROW_GAP of the panel showing between rows.
+                f.rect([r[0] + dx, y, r[2], 1.], design::tint(design::RULE, alpha));
+                f.rect(
+                    [r[0] + dx, y + r[3] - 1., r[2], 1.],
+                    design::tint(design::RULE, alpha),
+                );
+                if i == 0 {
+                    for diameter in [31., 12., 3.] {
+                        rounded_all_corners(
+                            f,
+                            [
+                                802. + dx - diameter / 2.,
+                                y + 28. - diameter / 2.,
+                                diameter,
+                                diameter,
+                            ],
+                            tint,
+                            diameter / 2.,
+                            1.4,
+                        );
+                    }
+                } else if matches!(action, Action::Open(View::CgGallery)) {
+                    let x = 786. + dx;
+                    f.rect([x, y + 17., 32., 1.], tint);
+                    f.rect([x, y + 17., 1., 23.], tint);
+                    f.rect([x, y + 40., 32., 1.], tint);
+                    f.rect([x + 32., y + 17., 1., 24.], tint);
+                    line(f, [x + 3., y + 36.], [x + 13., y + 26.], tint);
+                    line(f, [x + 13., y + 26.], [x + 22., y + 35.], tint);
+                } else if matches!(action, Action::StartAfterStory) {
+                    let x = 791. + dx;
+                    line(f, [x, y + 15.], [x, y + 41.], tint);
+                    line(f, [x, y + 15.], [x + 23., y + 28.], tint);
+                    line(f, [x + 23., y + 28.], [x, y + 41.], tint);
+                } else if matches!(action, Action::Open(View::LegacyImport)) {
+                    f.icon([783. + dx, y + 9., 38., 38.], UiIcon::ImportSaves, tint);
+                } else if matches!(action, Action::Open(View::Achievements)) {
+                    achievements::icon(f, "light", [785. + dx, y + 11., 34., 34.], tint);
+                } else {
+                    for side in [0., 1.] {
+                        let left = 786. + dx + side * 15.;
+                        for (a, b) in [
+                            ([left, y + 18.], [left + 15., y + 19.]),
+                            ([left, y + 37.], [left + 15., y + 38.]),
+                            ([left, y + 18.], [left, y + 37.]),
+                            ([left + 15., y + 19.], [left + 15., y + 38.]),
+                        ] {
+                            line(f, a, b, tint);
+                        }
                     }
                 }
+                let tx = 843. + dx + motion::page::FOCUS_SHIFT_PX * focus;
+                if let Some(cn) = cn {
+                    // Localized labels follow the UI font preference (upstream
+                    // ui_label), at the redesign sizes and colours.
+                    ui_label(
+                        f,
+                        &format!("extras.cn{i}"),
+                        cn,
+                        [tx, y + 4., 300., 32.],
+                        design::LABEL_SIZE,
+                        design::mix(ink_rgb(design::MUTED), ink_rgb(design::INK), focus),
+                        alpha,
+                    );
+                    ui_label(
+                        f,
+                        &format!("extras.en{i}"),
+                        en,
+                        [tx, y + 35., 300., 22.],
+                        design::CAPTION_SIZE,
+                        ink_rgb(design::MUTED),
+                        alpha,
+                    );
+                } else {
+                    // After Story has no Chinese label: one larger title,
+                    // centred in the row (upstream), in the redesign ink.
+                    let size = 32.;
+                    let height = size * 1.5;
+                    label(
+                        f,
+                        &format!("extras.title{i}"),
+                        en,
+                        [tx, y + (r[3] - height) / 2., 300., height],
+                        size,
+                        design::ROMAN,
+                        design::mix(ink_rgb(design::MUTED), ink_rgb(design::INK), focus),
+                        alpha,
+                    );
+                }
+                line(f, [1200. + dx, y + 23.], [1205. + dx, y + 28.], tint);
+                line(f, [1205. + dx, y + 28.], [1200. + dx, y + 33.], tint);
             }
-            let tx = 843. + dx + 4. * self.extras.scenery[i];
-            if let Some(cn) = cn {
-                ui_label(
-                    f,
-                    &format!("extras.cn{i}"),
-                    cn,
-                    [tx, y + 8., 300., 41.],
-                    25.,
-                    GREEN,
-                    ink,
-                );
-                ui_label(
-                    f,
-                    &format!("extras.en{i}"),
-                    en,
-                    [tx, y + 40., 300., 23.],
-                    18.,
-                    MUTED_GREEN,
-                    ink,
-                );
-            } else {
-                let size = 32.;
-                let height = size * 1.5;
-                label(
-                    f,
-                    &format!("extras.title{i}"),
-                    en,
-                    [tx, r[1] + (r[3] - height) / 2., 300., height],
-                    size,
-                    ROMAN,
-                    GREEN,
-                    ink,
-                );
-            }
-            line(f, [1200. + dx, y + 34.], [1205. + dx, y + 39.], tint);
-            line(f, [1205. + dx, y + 39.], [1200. + dx, y + 44.], tint);
             if opening && t >= 1. {
                 self.buttons.push(Button { rect: r, action });
             }
@@ -833,5 +869,40 @@ mod tests {
         assert!(frame.quads.iter().any(|quad| quad.texture == icon.quads[0].texture && quad.uv == icon.quads[0].uv));
         assert!(ui.buttons.iter().any(|button| matches!(button.action, Action::Open(View::LegacyImport))));
         let _ = std::fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn rows_stagger_in_top_first_and_leave_bottom_first() {
+        for i in 0..ENTRIES.len() {
+            assert_eq!(row_amount(0., i, true), 0.);
+            assert_eq!(row_amount(1., i, true), 1.);
+            assert_eq!(row_amount(1., i, false), 1.);
+            assert_eq!(row_amount(0., i, false), 0.);
+        }
+        // Mid-entrance the top row is ahead of the bottom row…
+        assert!(row_amount(0.55, 0, true) > row_amount(0.55, ENTRIES.len() - 1, true));
+        assert!(row_amount(0.55, 0, true) > 0.);
+        // …and mid-leave the bottom row has already faded further.
+        assert!(row_amount(0.55, ENTRIES.len() - 1, false) < row_amount(0.55, 0, false));
+    }
+
+    #[test]
+    fn page_motion_uses_the_shared_enter_and_leave_clocks() {
+        let mut page = PageMotion {
+            amount: 0.,
+            from: 0.,
+            target: 1.,
+            ..Default::default()
+        };
+        // Half the shared enter clock lands on the ease-in-out midpoint.
+        assert!(page.tick(motion::page::enter_ms() / 2.).is_none());
+        assert!((page.amount - 0.5).abs() < 0.01, "{}", page.amount);
+        assert!(page.tick(motion::page::enter_ms() / 2.).is_none());
+        assert_eq!(page.amount, 1.);
+        page.from = 1.;
+        page.target = 0.;
+        page.elapsed = 0.;
+        assert!(page.tick(motion::page::leave_ms()).is_none());
+        assert_eq!(page.amount, 0.);
     }
 }

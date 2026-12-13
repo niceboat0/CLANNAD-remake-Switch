@@ -1,4 +1,5 @@
 //! Pointer capture, keyboard focus and scoped resets for settings surfaces.
+use super::motion;
 use super::settings::SettingChange;
 use super::{Action, Button, Frame, Rect, Signal, Ui, View, contains};
 use crate::{audio::AudioBus, settings::Settings};
@@ -44,29 +45,20 @@ pub(super) struct PanelState {
     /// Fade of the focus highlight, 0..1.
     focus_amount: f32,
 }
-/// Controller focus is a halo around the control, not a fill behind its label.
-/// A dark ring reads on the paper; a warm ring reads on the green selection.
+/// Controller/keyboard focus in the shared language: accent wash + left bar
+/// (design::focus_wash) with a hairline accent rim so it also reads on a chip.
 pub(super) fn focus_highlight(f: &mut Frame, rect: Rect, amount: f32, _row: bool) {
-    use super::settings_design::{color, rounded_all_corners};
+    use super::design;
     if amount <= 0. || rect[2] < 2. || rect[3] < 2. {
         return;
     }
-    let [x, y, w, h] = rect;
-    let pad = 4.;
-    let radius = (h * 0.28).clamp(8., 18.);
-    rounded_all_corners(
+    design::focus_wash(f, rect, amount, 1.);
+    design::rounded(
         f,
-        [x - pad, y - pad, w + pad * 2., h + pad * 2.],
-        color([20, 48, 40], 0.95 * amount),
-        radius + pad,
-        2.5,
-    );
-    rounded_all_corners(
-        f,
-        [x - 1.5, y - 1.5, w + 3., h + 3.],
-        color([255, 214, 120], amount),
-        radius,
-        2.5,
+        rect,
+        design::tint(design::ACCENT, amount),
+        design::RADIUS.min(rect[3] * 0.5),
+        1.5,
     );
 }
 fn same_rect(a: Rect, b: Rect) -> bool {
@@ -74,6 +66,18 @@ fn same_rect(a: Rect, b: Rect) -> bool {
 }
 
 impl Ui {
+    /// Older callers still focus a tab by its pre-redesign horizontal rail rect;
+    /// translate that to the vertical rail so focus, highlight and keys agree.
+    fn remap_tab_focus(&mut self) {
+        if let Some(focus) = self.panel.focus {
+            for (tab, _) in super::settings::SETTINGS_TABS {
+                if same_rect(focus, Self::settings_tab_hit_rect(tab)) {
+                    self.panel.focus = Some(super::settings_design::settings_nav_hit_rect(tab));
+                    return;
+                }
+            }
+        }
+    }
     pub fn set_settings_shift(&mut self, value: bool) {
         self.panel.shift = value;
     }
@@ -166,8 +170,15 @@ impl Ui {
     pub(super) fn drag_slider(&mut self) {
         if let Some(slider) = self.panel.dragging {
             let (min, max, step) = Self::slider_range(slider.target);
-            let fraction = ((self.cursor.0 - slider.rect[0] - SLIDER_END_INSET)
-                / (slider.rect[2] - 2. * SLIDER_END_INSET))
+            // Inside the settings column the track was mapped by CONTENT_SX, so
+            // its end inset shrank with it; the standalone fonts page is unmapped.
+            let inset = if self.view == View::Settings {
+                SLIDER_END_INSET * super::settings_design::CONTENT_SX
+            } else {
+                SLIDER_END_INSET
+            };
+            let fraction = ((self.cursor.0 - slider.rect[0] - inset)
+                / (slider.rect[2] - 2. * inset))
                 .clamp(0., 1.);
             let value = ((min + fraction * (max - min)) / step).round() * step;
             if (value - self.slider_value(slider.target)).abs() > 0.0001 {
@@ -234,6 +245,7 @@ impl Ui {
                 return Some(Signal::None);
             }
         }
+        self.remap_tab_focus();
         // A fresh frame makes focus/hit targets agree even with rapid key events.
         self.frame();
         let mut controls = self.buttons.clone();
@@ -245,9 +257,19 @@ impl Ui {
         controls.retain(|button| {
             !(matches!(button.action, Action::CloseFontColor) && button.rect[2] > 1200.)
         });
+        // Tab rail first (in rail order), then the content column top-to-bottom:
+        // geometric sorting alone would zigzag between rail and rows.
+        let tab_order = |button: &Button| match button.action {
+            Action::SettingsTab(tab) => super::settings::SETTINGS_TABS
+                .iter()
+                .position(|&(id, _)| id == tab)
+                .unwrap_or(usize::MAX),
+            _ => usize::MAX,
+        };
         controls.sort_by(|a, b| {
-            a.rect[1]
-                .total_cmp(&b.rect[1])
+            tab_order(a)
+                .cmp(&tab_order(b))
+                .then(a.rect[1].total_cmp(&b.rect[1]))
                 .then(a.rect[0].total_cmp(&b.rect[0]))
         });
         controls.dedup_by(|a, b| a.rect == b.rect);
@@ -362,23 +384,17 @@ impl Ui {
         if !matches!(self.view, View::Settings | View::Fonts) || self.panel.reset.is_some() {
             return None;
         }
-        self.panel
-            .focus
-            .filter(|&rect| self.buttons.iter().any(|b| same_rect(b.rect, rect)))
+        let focus = self.panel.focus?;
+        let mapped = super::settings::SETTINGS_TABS
+            .iter()
+            .find(|&&(tab, _)| same_rect(focus, Self::settings_tab_hit_rect(tab)))
+            .map(|&(tab, _)| super::settings_design::settings_nav_hit_rect(tab))
+            .unwrap_or(focus);
+        Some(mapped).filter(|&rect| self.buttons.iter().any(|b| same_rect(b.rect, rect)))
     }
     /// Eases the focus highlight toward its target (position and fade).
     pub(super) fn tick_settings_focus(&mut self, delta: u64) {
         let animated = !self.settings.no_window_animation;
-        let blend = if animated {
-            1. - (-(delta as f32) / 50.).exp()
-        } else {
-            1.
-        };
-        let fade = if animated {
-            1. - (-(delta as f32) / 70.).exp()
-        } else {
-            1.
-        };
         match self.settings_focus_target() {
             Some(target) => {
                 let shown = self.panel.focus_shown.get_or_insert(target);
@@ -387,18 +403,14 @@ impl Ui {
                     *shown = target;
                 }
                 for (value, goal) in shown.iter_mut().zip(target) {
-                    *value += (goal - *value) * blend;
-                    if (goal - *value).abs() < 0.2 {
-                        *value = goal;
-                    }
+                    *value = motion::focus_blend(*value, goal, delta as f32, animated);
                 }
-                self.panel.focus_amount += (1. - self.panel.focus_amount) * fade;
-                if self.panel.focus_amount > 0.995 {
-                    self.panel.focus_amount = 1.;
-                }
+                self.panel.focus_amount =
+                    motion::focus_blend(self.panel.focus_amount, 1., delta as f32, animated);
             }
             None => {
-                self.panel.focus_amount -= self.panel.focus_amount * fade;
+                self.panel.focus_amount =
+                    motion::focus_blend(self.panel.focus_amount, 0., delta as f32, animated);
                 if self.panel.focus_amount < 0.01 {
                     self.panel.focus_amount = 0.;
                     self.panel.focus_shown = None;
@@ -590,7 +602,7 @@ mod tests {
             if ui
                 .panel
                 .focus
-                .is_some_and(|r| same_rect(r, Ui::settings_tab_hit_rect(1)))
+                .is_some_and(|r| same_rect(r, super::settings_design::settings_nav_hit_rect(1)))
             {
                 break;
             }
@@ -640,7 +652,8 @@ mod tests {
         ui.perform(Action::Open(View::Settings));
         ui.menu.tick(440, true);
         let frame = ui.frame();
-        assert!(frame.quads.iter().any(|q| q.rect[0] == 835.
+        // Preview sits in the content column (authored x=835, mapped right).
+        assert!(frame.quads.iter().any(|q| q.rect[0] > 900.
             && q.texture == crate::render::scene_texture(clannad_remake::story::Scene::NagisaC)));
         for scope in [ResetScope::Page(1), ResetScope::All] {
             ui.reveal_all = false;
@@ -715,12 +728,14 @@ mod tests {
             focused
                 .quads
                 .iter()
-                .any(|quad| quad.rounding[1] >= 2. && quad.shape == 4.),
-            "focus is a ring around the control"
+                .any(|quad| quad.rounding[1] == 1.5),
+            "focus is an accent rim plus wash around the control"
         );
         assert!(
             focused.quads.iter().all(|quad| {
-                !(quad.tint[0] > 0.85
+                // (The segmented well is PAPER_DEEP, tint[0] ~0.855; a focus
+                // band would be paper-white, tint[0] > 0.9.)
+                !(quad.tint[0] > 0.9
                     && quad.tint[3] > 0.5
                     && quad.rect[2] > 600.
                     && quad.rect[3] < 80.)
@@ -819,15 +834,15 @@ mod tests {
         ui.menu.tick(440, true);
         ui.settings_design.tick(400, true);
         ui.frame();
-        let first = Ui::settings_tab_hit_rect(0);
-        let second = Ui::settings_tab_hit_rect(5);
+        let first = super::settings_design::settings_nav_hit_rect(0);
+        let second = super::settings_design::settings_nav_hit_rect(5);
         ui.panel.focus = Some(first);
         ui.tick_settings_focus(16);
         assert_eq!(ui.panel.focus_shown, Some(first));
         ui.panel.focus = Some(second);
         ui.tick_settings_focus(16);
         let shown = ui.panel.focus_shown.unwrap();
-        assert!(shown[0] > first[0] && shown[0] < second[0]);
+        assert!(shown[1] > first[1] && shown[1] < second[1]);
         for _ in 0..60 {
             ui.tick_settings_focus(16);
         }

@@ -26,6 +26,7 @@ mod choices;
 mod confirm;
 mod continuation;
 mod credits;
+mod design;
 mod diagnostics;
 mod extras;
 mod fonts;

@@ -67,6 +67,64 @@ pub(super) fn menu_fade_ms(opening: bool) -> f32 {
 /// How long a chosen title row waits before the next screen opens.
 /// On the Switch, with motion on, this is nearly the 2.0 s title-select sting
 /// so the sound and the departure finish together. Motion off keeps the short wait.
+/// Unified motion language for the pause menu, settings, archive and extras
+/// pages. One set of clocks and curves everywhere: pages enter with the same
+/// rise-and-fade, rows stagger by the same step, focus travels with the same
+/// blend. Only transform/opacity animate — nothing here needs blur or other
+/// per-pixel work, so the Switch and desktop share the exact same motion.
+pub(super) mod page {
+    use super::paced;
+
+    /// Whole-page enter (panel rise + fade).
+    pub(crate) fn enter_ms() -> f32 {
+        paced(340., 460.)
+    }
+    /// Whole-page leave.
+    pub(crate) fn leave_ms() -> f32 {
+        paced(280., 400.)
+    }
+    /// Per-row stagger step inside a page enter.
+    pub(crate) const STAGGER_MS: f32 = 36.;
+    /// One row's own fade/slide length within the stagger.
+    pub(crate) fn row_ms() -> f32 {
+        paced(240., 320.)
+    }
+    /// Focus highlight travel (wash/bar/label shift) time constant.
+    pub(crate) fn focus_tau_ms() -> f32 {
+        paced(70., 95.)
+    }
+    /// Tab/page-content crossfade when switching inside a page.
+    pub(crate) fn content_ms() -> f32 {
+        paced(220., 300.)
+    }
+    /// Vertical rise distance for entering rows, in authoring pixels.
+    pub(crate) const RISE_PX: f32 = 14.;
+    /// Horizontal label shift for the focused row.
+    pub(crate) const FOCUS_SHIFT_PX: f32 = 6.;
+}
+
+/// Row `index`'s local 0..1 progress within a page enter that has been running
+/// for `elapsed_ms`. Pure derivation from the page clock — no per-row state.
+pub(super) fn stagger(elapsed_ms: f32, index: usize) -> f32 {
+    let local = (elapsed_ms - index as f32 * page::STAGGER_MS) / page::row_ms();
+    ease_in_out(local)
+}
+
+/// Frame-rate independent focus blend: move `current` toward `target` with the
+/// shared focus time constant. `animated == false` (no_window_animation) snaps.
+pub(super) fn focus_blend(current: f32, target: f32, delta_ms: f32, animated: bool) -> f32 {
+    if !animated {
+        return target;
+    }
+    let k = 1. - (-delta_ms.max(0.) / page::focus_tau_ms()).exp();
+    let next = current + (target - current) * k;
+    if (target - next).abs() < 0.002 {
+        target
+    } else {
+        next
+    }
+}
+
 pub(super) fn title_depart_ms(animated: bool) -> u64 {
     title_depart_ms_for(console_motion(), animated)
 }
