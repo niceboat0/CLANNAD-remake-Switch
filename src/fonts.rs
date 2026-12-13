@@ -303,7 +303,7 @@ impl FontPreferences {
     }
 }
 
-/// The Switch reads the fonts and the title theme from the SD card. Reading them on core 2 at
+/// The Switch reads the fonts from the SD card. Reading them on core 2 at
 /// start-up lets the renderer and the audio decoder find them in memory instead of waiting on
 /// the card later. This does not open the story gate: main opens it once audio is up, after
 /// the first frame has loaded the title pictures.
@@ -316,21 +316,19 @@ impl FontPreferences {
 /// `prefetch_serif` reads them once the intro is over.
 #[cfg(target_os = "horizon")]
 pub fn prefetch() {
-    let files: [fn() -> &'static [u8]; 6] = [
+    let files: [fn() -> &'static [u8]; 5] = [
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
-        // Same key audio.rs's music_bytes("title") asks for, so the decode finds it in memory.
-        || clannad_remake::bundled_bytes!("assets/audio/title.ogg"),
     ];
     let spawned = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
         clannad_remake::switch::pin_current_thread(2);
         for read in files {
             read();
         }
-        clannad_remake::startup_mark("字体与标题音乐已读入内存");
+        clannad_remake::startup_mark("字体已读入内存");
     });
     if spawned.is_err() {
         // No prefetch thread: nothing would ever open the gate.

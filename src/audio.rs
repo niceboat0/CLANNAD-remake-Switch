@@ -1031,17 +1031,15 @@ impl Audio {
 /// local files or the player's original game (see `music_bytes` below), never from here.
 /// The Switch reads music from the asset banks; the aliases match build.rs's bindings.
 /// Owned on the Switch (`load`), so the compressed file is dropped once `MusicSource` has
-/// decoded it. Title music is the one exception: start-up already keeps that file in the
-/// font prefetch cache, and borrowing it avoids a second copy.
+/// decoded it.
 fn embedded_music_bytes(theme: &str) -> Option<Cow<'static, [u8]>> {
     #[cfg(target_os = "horizon")]
     {
         let resource = match theme {
-            "title" => {
-                return Some(Cow::Borrowed(clannad_remake::bundled_bytes!(
-                    "assets/audio/title.ogg"
-                )));
-            }
+            // BGM30 is the title theme (ui.rs music_theme). It used to be read whole
+            // from the data folder as title.ogg, but upstream removed that file when
+            // original-game audio became external; the bank slot is the same track.
+            "title" => "BGM30",
             "fantasy" => "BGM26A",
             "town" => "BGM01",
             "nagisa" => "BGM02A",
