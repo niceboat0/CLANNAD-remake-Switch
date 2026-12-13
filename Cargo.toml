@@ -52,7 +52,9 @@ rfd = "0.18"
 rustix = { version = "1", features = ["fs", "process"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
-sdl3 = { version = "0.20", features = ["build-from-source-static"] }
+# SDL is only used for gamepads; unix-console skips the X11/Wayland dev-library
+# requirement when building SDL from source on Linux CI.
+sdl3 = { version = "0.20", features = ["build-from-source-static", "build-from-source-unix-console"] }
 
 [build-dependencies]
 sha2 = "0.10"
