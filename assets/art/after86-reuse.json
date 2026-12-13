@@ -88,13 +88,13 @@
     {
       "resource": "CGSN15",
       "output": "assets/art/april16-18/CGSN15.png",
-      "sha256": "b91cf2b3e8171bb72f21d175c70765f5ce2457c99e4930087e830b9856805734",
+      "sha256": "72ed5f47e6053f4692ab66f011045fc5fb389377a9b5434b6273f6b62698c27a",
       "new": false
     },
     {
       "resource": "CGSN18",
       "output": "assets/art/april19-21/CGSN18.png",
-      "sha256": "aa90e39f50a001bb807fbdb95c27cc0e6fa5d29b40aaddb558bbd116760b5e95",
+      "sha256": "ee5bf21aee32f9a95c8b549dbe5738de36f4142bd40211ae0fc540a219e51ac7",
       "new": false
     },
     {

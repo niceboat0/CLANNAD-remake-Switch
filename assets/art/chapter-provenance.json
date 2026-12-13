@@ -5910,21 +5910,21 @@
   },
   {
     "resource": "CGSN10",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN10 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn10/cgsn10.png",
     "references": [
       "reference/original/images/cgsn10/cgsn10.png",
-      "assets/art/april16-18/CGSN10H.png"
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN10.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN10.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "b855ac8648903c3b05931ba2a6934c5729125109da0c3430a4c683ed385ad1b0",
+    "sha256": "0c8de4b33536633a5fb3b8f9ccb94c4ef6bbe4945da0a623e177460647de2499",
     "source_opaque_bounds": [
       297,
       35,
@@ -5932,16 +5932,16 @@
       960
     ],
     "opaque_bounds": [
-      325,
-      26,
-      1102,
+      324,
+      24,
+      1099,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "875a5be0c5134450e9c7f3c5f41442ce6e06069ac1e29334d88bfad31f690e40",
+    "previous_sha256": "b855ac8648903c3b05931ba2a6934c5729125109da0c3430a4c683ed385ad1b0",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-cgsn10-matched-cgsn10h-linework",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -5951,9 +5951,9 @@
         "role": "原图表情、姿势、着装与取景"
       },
       {
-        "path": "assets/art/april16-18/CGSN10H.png",
-        "sha256": "fa9a995b121fdff392f5f76c7397cdc794a47eb112c11ac1bd546e037d2d4c67",
-        "role": "同角色发色、线条或服装画法参考"
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
@@ -10772,20 +10772,21 @@
   },
   {
     "resource": "CGSN10E",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN10E 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn10e/cgsn10e.png",
     "references": [
-      "reference/original/images/cgsn10e/cgsn10e.png"
+      "reference/original/images/cgsn10e/cgsn10e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN10E.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN10E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "fdb864c6f9c3d7aa59e4841b22e24fef5fcb73061eccf10aaccb347a02f7426c",
+    "sha256": "235213f34a6a20adda65556e0fc4fcca8a48f30aa3757850a0c0c48dcf7cfa3f",
     "source_opaque_bounds": [
       297,
       35,
@@ -10793,16 +10794,16 @@
       960
     ],
     "opaque_bounds": [
-      324,
-      25,
-      1106,
+      322,
+      22,
+      1111,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "c38fb1f438d35964f1c33f32960f0095e3ccc1c198fbd55c22a251463f95d253",
+    "previous_sha256": "fdb864c6f9c3d7aa59e4841b22e24fef5fcb73061eccf10aaccb347a02f7426c",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-cgsn10e-argyle-apron-linework",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -10810,25 +10811,32 @@
         "path": "reference/original/images/cgsn10e/cgsn10e.png",
         "sha256": "7cd070a083bc6be9d10f43bc9039d2c68256bb6e1a4b72e3e374773d9ba807b8",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN10H",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "保留 CGSN10H 的合手姿态、表情和发型，参照 CGSN12 调整发色。",
     "reference": "reference/original/images/cgsn10h/cgsn10h.png",
     "references": [
-      "reference/original/images/cgsn10h/cgsn10h.png"
+      "reference/original/images/cgsn10h/cgsn10h.png",
+      "assets/art/style-trials/sanae-before-expression-v1/CGSN10H.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN10H.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN10H.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "fa9a995b121fdff392f5f76c7397cdc794a47eb112c11ac1bd546e037d2d4c67",
+    "sha256": "41b04e7e2875bc071bc1df76ec126c2f8b0ee599c3cd6e27e78453973d52f319",
     "source_opaque_bounds": [
       297,
       35,
@@ -10842,10 +10850,10 @@
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "f49fcb9588a94358e194b4a563d749af010d7da4a544d152d615d43dc5f67750",
+    "previous_sha256": "fa9a995b121fdff392f5f76c7397cdc794a47eb112c11ac1bd546e037d2d4c67",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-cgsn10h-chestnut-strand-linework",
+    "revision": "sanae-argyle-10h-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -10853,25 +10861,36 @@
         "path": "reference/original/images/cgsn10h/cgsn10h.png",
         "sha256": "3c4b9e14a1b50a09a4c00aaed8a3758e69e560eebbf109234645373051e95271",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN10H.png",
+        "sha256": "fa9a995b121fdff392f5f76c7397cdc794a47eb112c11ac1bd546e037d2d4c67",
+        "role": "调色前合手母本"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "米黄菱格高领衫发色参考"
       }
     ]
   },
   {
     "resource": "CGSN11",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN11 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn11/cgsn11.png",
     "references": [
-      "reference/original/images/cgsn11/cgsn11.png"
+      "reference/original/images/cgsn11/cgsn11.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN11.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN11.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "91cae9edd9206918bc88b0b5e9f918777ce4ee0f4a4156931639868abb8375bb",
+    "sha256": "8f18388e582d7a8277db05652637274ed3caebbb361f1403b9f4ecdfbde1bc39",
     "source_opaque_bounds": [
       297,
       35,
@@ -10880,15 +10899,15 @@
     ],
     "opaque_bounds": [
       324,
-      25,
-      1107,
+      24,
+      1099,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "baae4a543dd71e91266e47e544573d71932bedf55b5094f7f7f5b40d7804b755",
+    "previous_sha256": "91cae9edd9206918bc88b0b5e9f918777ce4ee0f4a4156931639868abb8375bb",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -10896,6 +10915,11 @@
         "path": "reference/original/images/cgsn11/cgsn11.png",
         "sha256": "551cba3b3408a61efceae639892686fb53006ee894371fb0baaeba31bf80adb5",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
@@ -10944,20 +10968,22 @@
   },
   {
     "resource": "CGSN11H",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN10H 的发型、服装、姿态和取景，按 CGSN11H 原图保留眉眼、脸红及口型差分。发色对照 CGSN12。",
     "reference": "reference/original/images/cgsn11h/cgsn11h.png",
     "references": [
-      "reference/original/images/cgsn11h/cgsn11h.png"
+      "reference/original/images/cgsn11h/cgsn11h.png",
+      "assets/art/april16-18/CGSN10H.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN11H.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN11H.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "a1b029684363632fa6320a375581ff0b86a7540d7fbd612111d7c7bcb0235255",
+    "sha256": "4234afe22e1e7b190897205ec3a3be901e70dcf82b41f8e8476507e2f9bef370",
     "source_opaque_bounds": [
       297,
       35,
@@ -10965,16 +10991,16 @@
       960
     ],
     "opaque_bounds": [
-      328,
-      30,
-      1103,
+      336,
+      32,
+      1102,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "364bb88e8057cafe0254ca934a9f21758971a83f46033a0ed8d616cdcf025865",
+    "previous_sha256": "a1b029684363632fa6320a375581ff0b86a7540d7fbd612111d7c7bcb0235255",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-10h-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -10982,25 +11008,36 @@
         "path": "reference/original/images/cgsn11h/cgsn11h.png",
         "sha256": "629cc08a9854f5cef116522d23f713c3ea305efbba743101e2c5b0747c866cbe",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN10H.png",
+        "sha256": "41b04e7e2875bc071bc1df76ec126c2f8b0ee599c3cd6e27e78453973d52f319",
+        "role": "同组表情差分母本"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "米黄菱格高领衫发色参考"
       }
     ]
   },
   {
     "resource": "CGSN11HE",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN10HE 的发型、服装、姿态和取景，按 CGSN11HE 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn11he/cgsn11he.png",
     "references": [
-      "reference/original/images/cgsn11he/cgsn11he.png"
+      "reference/original/images/cgsn11he/cgsn11he.png",
+      "assets/art/april26/CGSN10HE.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN11HE.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN11HE.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "b582656b0d56d7334ce573975c233b5ec32a1fb490496c3543daff7c1cb13298",
+    "sha256": "08993622bedbcad3cecbf5ece61bff82aa10de83102a3d0e100e8c4be6fe4e8d",
     "source_opaque_bounds": [
       297,
       35,
@@ -11008,16 +11045,16 @@
       960
     ],
     "opaque_bounds": [
-      334,
-      20,
-      1130,
+      325,
+      26,
+      1104,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "6d759bc25cfa8a78b35915bc5775cd2b8fdbdf63c42e0e73be34a789188769b7",
+    "previous_sha256": "b582656b0d56d7334ce573975c233b5ec32a1fb490496c3543daff7c1cb13298",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-10he-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11025,6 +11062,11 @@
         "path": "reference/original/images/cgsn11he/cgsn11he.png",
         "sha256": "30a81b80365bb7da15f9b3a69eee041eea1551dc5c183b3c17b9d90c7bfda227",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april26/CGSN10HE.png",
+        "sha256": "f72c3d6ceee5e00c89ac7ae2843fd40695ba26ca1e3c08de70f49020d7e06998",
+        "role": "同组表情差分母本"
       }
     ]
   },
@@ -11073,20 +11115,21 @@
   },
   {
     "resource": "CGSN12E",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN12E 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn12e/cgsn12e.png",
     "references": [
-      "reference/original/images/cgsn12e/cgsn12e.png"
+      "reference/original/images/cgsn12e/cgsn12e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN12E.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN12E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "5611f7ddeed435d08536a910de6197f8342b24ce6fdc737773304dc3ea7f96f2",
+    "sha256": "436fa6d8755f95ec8ba4904af1750752f22d33e28ae2ee2be1751200c824b799",
     "source_opaque_bounds": [
       297,
       35,
@@ -11094,16 +11137,16 @@
       960
     ],
     "opaque_bounds": [
-      321,
-      23,
-      1105,
+      322,
+      22,
+      1111,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "fcaa16d4d115a82cf305c40f593134ccc6b2c6dd0ae344ddd2f4c6a9fe5c92bd",
+    "previous_sha256": "5611f7ddeed435d08536a910de6197f8342b24ce6fdc737773304dc3ea7f96f2",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11111,25 +11154,86 @@
         "path": "reference/original/images/cgsn12e/cgsn12e.png",
         "sha256": "e8e2082130244ef76c0c805220ba7614db72691d402a7f6f7f813477980852cd",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN12H",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN10H 的发型、服装、姿态和取景，按 CGSN12H 原图保留眉眼、脸红及口型差分。发色对照 CGSN12。",
     "reference": "reference/original/images/cgsn12h/cgsn12h.png",
     "references": [
-      "reference/original/images/cgsn12h/cgsn12h.png"
+      "reference/original/images/cgsn12h/cgsn12h.png",
+      "assets/art/april16-18/CGSN10H.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN12H.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN12H.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "7b33eaf62ecc92c2a7e249a344057161c849b1626b306da5678a600610676abf",
+    "sha256": "d2a6c04e03098092f85b8fb05e90e5ce249adfb6c6c48d4243364a60349c6d9e",
+    "source_opaque_bounds": [
+      297,
+      35,
+      963,
+      960
+    ],
+    "opaque_bounds": [
+      336,
+      32,
+      1102,
+      1086
+    ],
+    "mode": "RGBA",
+    "previous_sha256": "7b33eaf62ecc92c2a7e249a344057161c849b1626b306da5678a600610676abf",
+    "screen_top": 26.25,
+    "screen_bottom": 720.0,
+    "revision": "sanae-argyle-10h-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true,
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgsn12h/cgsn12h.png",
+        "sha256": "48128ac31839921d25ece7fd75c5c4034114d8f78a4d587d13d4b57f6d9500a2",
+        "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN10H.png",
+        "sha256": "41b04e7e2875bc071bc1df76ec126c2f8b0ee599c3cd6e27e78453973d52f319",
+        "role": "同组表情差分母本"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "米黄菱格高领衫发色参考"
+      }
+    ]
+  },
+  {
+    "resource": "CGSN12HE",
+    "prompt": "沿用 CGSN10HE 的发型、服装、姿态和取景，按 CGSN12HE 原图保留眉眼、脸红及口型差分。",
+    "reference": "reference/original/images/cgsn12he/cgsn12he.png",
+    "references": [
+      "reference/original/images/cgsn12he/cgsn12he.png",
+      "assets/art/april26/CGSN10HE.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGSN12HE.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGSN12HE.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "d9f306ed5325c6003d6afb9459b550f702f0489c82344aefe311d63778b81a69",
     "source_opaque_bounds": [
       297,
       35,
@@ -11138,41 +11242,47 @@
     ],
     "opaque_bounds": [
       325,
-      25,
-      1098,
+      26,
+      1104,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "b4825e9d309e1ee25ddb4ed3a0d38c37e4bb9b8c9f371b411b860d6fc99722b2",
+    "previous_sha256": "87db0a5e417f92d77a1dc1baad4b00092496e8ec7f6fa90683296b1fe94fc013",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-apron-10he-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
       {
-        "path": "reference/original/images/cgsn12h/cgsn12h.png",
-        "sha256": "48128ac31839921d25ece7fd75c5c4034114d8f78a4d587d13d4b57f6d9500a2",
+        "path": "reference/original/images/cgsn12he/cgsn12he.png",
+        "sha256": "14a571163cd38fae2b597af34ff15732ded4a314c50567c2e79f1ba322404bc5",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april26/CGSN10HE.png",
+        "sha256": "f72c3d6ceee5e00c89ac7ae2843fd40695ba26ca1e3c08de70f49020d7e06998",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
-    "resource": "CGSN12HE",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
-    "reference": "reference/original/images/cgsn12he/cgsn12he.png",
+    "resource": "CGSN13",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN13 原图保留眉眼、脸红及口型差分。",
+    "reference": "reference/original/images/cgsn13/cgsn13.png",
     "references": [
-      "reference/original/images/cgsn12he/cgsn12he.png"
+      "reference/original/images/cgsn13/cgsn13.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
-    "output": "assets/art/april16-18/CGSN12HE.png",
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/april16-18/CGSN12HE.png",
+    "output": "assets/art/april16-18/CGSN13.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGSN13.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "87db0a5e417f92d77a1dc1baad4b00092496e8ec7f6fa90683296b1fe94fc013",
+    "sha256": "ac3db70eeea7b3f6c074ab1013c6151f6b0ca8bfd27f7eb202a25cff57203f5c",
     "source_opaque_bounds": [
       297,
       35,
@@ -11181,58 +11291,15 @@
     ],
     "opaque_bounds": [
       324,
-      23,
-      1112,
+      24,
+      1099,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "72c5f668040a23864910fab3dd8ae9d9af2fa8265454f95afcf1ba80d4e93758",
+    "previous_sha256": "26ba33ffe838f29344030a2eec1847f048702e60d3afaad800262627a4a486b9",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
-    "status": "adopted",
-    "raw_generated_png_preserved": true,
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgsn12he/cgsn12he.png",
-        "sha256": "14a571163cd38fae2b597af34ff15732ded4a314c50567c2e79f1ba322404bc5",
-        "role": "原图表情、姿势、着装与取景"
-      }
-    ]
-  },
-  {
-    "resource": "CGSN13",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
-    "reference": "reference/original/images/cgsn13/cgsn13.png",
-    "references": [
-      "reference/original/images/cgsn13/cgsn13.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGSN13.png",
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/april16-18/CGSN13.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "26ba33ffe838f29344030a2eec1847f048702e60d3afaad800262627a4a486b9",
-    "source_opaque_bounds": [
-      297,
-      35,
-      963,
-      960
-    ],
-    "opaque_bounds": [
-      321,
-      21,
-      1107,
-      1086
-    ],
-    "mode": "RGBA",
-    "previous_sha256": "115272839d475ad3d0c83fd3689a599a1fd3c0620053df0088742fe0c0386ed3",
-    "screen_top": 26.25,
-    "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11240,25 +11307,31 @@
         "path": "reference/original/images/cgsn13/cgsn13.png",
         "sha256": "2578ea23cc5af9901047b60648daa91276b51a11aa65c98a6f27b4d75680f89d",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN14",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN14 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn14/cgsn14.png",
     "references": [
-      "reference/original/images/cgsn14/cgsn14.png"
+      "reference/original/images/cgsn14/cgsn14.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN14.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN14.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "4c3e51cfa9c427c59cbf30c7ca75e2606d033f5bfef695812a4f6a3c64aa212b",
+    "sha256": "319fd614ba743c755a90735b74576bad6ee381ce5d81f98f3a9c5b10cc9e3bb2",
     "source_opaque_bounds": [
       297,
       35,
@@ -11266,16 +11339,16 @@
       960
     ],
     "opaque_bounds": [
-      321,
+      324,
       24,
-      1105,
+      1099,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "3c184221e5e73bfcbe708c6f1bf80f6c8a95dd0dd3af5afea656271ca3a04037",
+    "previous_sha256": "4c3e51cfa9c427c59cbf30c7ca75e2606d033f5bfef695812a4f6a3c64aa212b",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11283,25 +11356,31 @@
         "path": "reference/original/images/cgsn14/cgsn14.png",
         "sha256": "1a27b8036ba372c9f0f5958dee0442d997756fde337a5f467d95f25c4ceb87aa",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN14E",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN14E 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn14e/cgsn14e.png",
     "references": [
-      "reference/original/images/cgsn14e/cgsn14e.png"
+      "reference/original/images/cgsn14e/cgsn14e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN14E.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN14E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "9c02cb35ce4bca5216dc81498ff7f2497267a57e70ca5595816433b08e71f228",
+    "sha256": "2ab0082c8a04c1f6e6310eeae05adf011034e39cb7b3c77b94f41c125997e215",
     "source_opaque_bounds": [
       297,
       35,
@@ -11309,16 +11388,16 @@
       960
     ],
     "opaque_bounds": [
-      319,
-      20,
-      1108,
+      322,
+      22,
+      1111,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "7dfeb485010f9de7d51553398c76c83a08567d9671adf1cf0884d3903ee330e1",
+    "previous_sha256": "9c02cb35ce4bca5216dc81498ff7f2497267a57e70ca5595816433b08e71f228",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11326,25 +11405,31 @@
         "path": "reference/original/images/cgsn14e/cgsn14e.png",
         "sha256": "41d8f32e21aa63d53de1917a20ade6985f8ed69820fe4223f052047b83a6cd18",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN15",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN15 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn15/cgsn15.png",
     "references": [
-      "reference/original/images/cgsn15/cgsn15.png"
+      "reference/original/images/cgsn15/cgsn15.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN15.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN15.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "b91cf2b3e8171bb72f21d175c70765f5ce2457c99e4930087e830b9856805734",
+    "sha256": "72ed5f47e6053f4692ab66f011045fc5fb389377a9b5434b6273f6b62698c27a",
     "source_opaque_bounds": [
       297,
       35,
@@ -11352,16 +11437,16 @@
       960
     ],
     "opaque_bounds": [
-      326,
-      31,
-      1103,
+      324,
+      24,
+      1099,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "795247581c5b283980156f49bccc353f1cebf9cae8a86f0530b71cd0fb794d78",
+    "previous_sha256": "b91cf2b3e8171bb72f21d175c70765f5ce2457c99e4930087e830b9856805734",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11369,25 +11454,31 @@
         "path": "reference/original/images/cgsn15/cgsn15.png",
         "sha256": "53277ea79ea5c8ed392dc466cb9e611fd52f7a7209c8e173e71acb4d6e47ae94",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN18E",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN18E 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn18e/cgsn18e.png",
     "references": [
-      "reference/original/images/cgsn18e/cgsn18e.png"
+      "reference/original/images/cgsn18e/cgsn18e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN18E.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN18E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "43fa31db9fb0e8d40b33038e61ff40c5ed6e65dac0a54c1488d73e7d59c6f56e",
+    "sha256": "094773dcd86bc9490beedc4983c8dc13b008f3f72384045541a5b49027872833",
     "source_opaque_bounds": [
       297,
       35,
@@ -11395,16 +11486,16 @@
       960
     ],
     "opaque_bounds": [
-      323,
-      23,
-      1119,
+      322,
+      22,
+      1111,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "51e84c89e9578683d632b41e22e78b6d2498970084a8e31fd8e612c31874371b",
+    "previous_sha256": "43fa31db9fb0e8d40b33038e61ff40c5ed6e65dac0a54c1488d73e7d59c6f56e",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11412,25 +11503,31 @@
         "path": "reference/original/images/cgsn18e/cgsn18e.png",
         "sha256": "ceece1bfa165e890b34787ed7c777a934de8f14e75169b3ac62ccb6bd26983df",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN20E",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN20E 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn20e/cgsn20e.png",
     "references": [
-      "reference/original/images/cgsn20e/cgsn20e.png"
+      "reference/original/images/cgsn20e/cgsn20e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN20E.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN20E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "7eed509c00d40f4608a978446e1592e8cd254861af4c731f1fe0a557c2f8ba60",
+    "sha256": "38afbe52369720b7f78cff42306dbf609fcc2c9a4dd678c1fa7afb66429eaf9e",
     "source_opaque_bounds": [
       297,
       35,
@@ -11438,16 +11535,16 @@
       960
     ],
     "opaque_bounds": [
-      335,
+      322,
       22,
-      1121,
+      1111,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "a213a0d2e4196823c1fad8fa7189a2e5a092034d645667113009770a69532bbc",
+    "previous_sha256": "7eed509c00d40f4608a978446e1592e8cd254861af4c731f1fe0a557c2f8ba60",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11455,25 +11552,31 @@
         "path": "reference/original/images/cgsn20e/cgsn20e.png",
         "sha256": "edc663e2a8ef5a551852d20c6ab3ce7a2e98d5a99bdaff62d0f5013b4525252f",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN21",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN21 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn21/cgsn21.png",
     "references": [
-      "reference/original/images/cgsn21/cgsn21.png"
+      "reference/original/images/cgsn21/cgsn21.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN21.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN21.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "46d81cddd8c2e51f02644db0faeefd5bc2287ec2b83f928417bb634dbfc2cc99",
+    "sha256": "85f85b2f47d79618a816e25449531f7e2c631e39f44f86dcbaa758c2b76cae1d",
     "source_opaque_bounds": [
       297,
       35,
@@ -11481,16 +11584,16 @@
       960
     ],
     "opaque_bounds": [
-      322,
-      26,
-      1096,
+      324,
+      24,
+      1099,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "b6a793ac11d04a2e61e24a0c5dc0235d3c1b029f655d2f5ba6466ef33443c688",
+    "previous_sha256": "46d81cddd8c2e51f02644db0faeefd5bc2287ec2b83f928417bb634dbfc2cc99",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11498,68 +11601,31 @@
         "path": "reference/original/images/cgsn21/cgsn21.png",
         "sha256": "2222825e50bf061093cf89d231a2ba6af115e728bf32fc82056512a4cd3bcd6c",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
     "resource": "CGSN21E",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN21E 原图保留眉眼、脸红及口型差分。",
     "reference": "reference/original/images/cgsn21e/cgsn21e.png",
     "references": [
-      "reference/original/images/cgsn21e/cgsn21e.png"
+      "reference/original/images/cgsn21e/cgsn21e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGSN21E.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april16-18/CGSN21E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "d2d98c5610104400d1b303820696f0c35ec772f1c9a32cf7ba05760b0380dbcb",
-    "source_opaque_bounds": [
-      297,
-      35,
-      963,
-      960
-    ],
-    "opaque_bounds": [
-      319,
-      19,
-      1105,
-      1086
-    ],
-    "mode": "RGBA",
-    "previous_sha256": "7450480f802c3d0875a97647e51ba441bfce5b79397418493057cadc3b8107a5",
-    "screen_top": 26.25,
-    "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
-    "status": "adopted",
-    "raw_generated_png_preserved": true,
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgsn21e/cgsn21e.png",
-        "sha256": "ddebdcacdd0ea0cb21991fb443536e1fa1203f69186dcb32e2a9de218b6a80b4",
-        "role": "原图表情、姿势、着装与取景"
-      }
-    ]
-  },
-  {
-    "resource": "CGSN22E",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
-    "reference": "reference/original/images/cgsn22e/cgsn22e.png",
-    "references": [
-      "reference/original/images/cgsn22e/cgsn22e.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGSN22E.png",
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/april16-18/CGSN22E.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "38b2216ede518c93f0ede11395bf2ecf3b21002cad95a7bf92754af0bd4fcca0",
+    "sha256": "9a9fcaa6d71819b2f6f901b429b9759064d283794d093332f3c13f70294e4592",
     "source_opaque_bounds": [
       297,
       35,
@@ -11568,41 +11634,47 @@
     ],
     "opaque_bounds": [
       322,
-      28,
-      1116,
+      22,
+      1111,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "4076296f376eaba5f1be44615a60f9a12d52a573fd475e4e41b3f3f24de7ef50",
+    "previous_sha256": "d2d98c5610104400d1b303820696f0c35ec772f1c9a32cf7ba05760b0380dbcb",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
       {
-        "path": "reference/original/images/cgsn22e/cgsn22e.png",
-        "sha256": "3a86393edae5e2ac7010323debafe3e59dcc02962252ca7ed321b7eb092dc68b",
+        "path": "reference/original/images/cgsn21e/cgsn21e.png",
+        "sha256": "ddebdcacdd0ea0cb21991fb443536e1fa1203f69186dcb32e2a9de218b6a80b4",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ]
   },
   {
-    "resource": "CGSN23",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
-    "reference": "reference/original/images/cgsn23/cgsn23.png",
+    "resource": "CGSN22E",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN22E 原图保留眉眼、脸红及口型差分。",
+    "reference": "reference/original/images/cgsn22e/cgsn22e.png",
     "references": [
-      "reference/original/images/cgsn23/cgsn23.png"
+      "reference/original/images/cgsn22e/cgsn22e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "alpha": true,
-    "output": "assets/art/april16-18/CGSN23.png",
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/april16-18/CGSN23.png",
+    "output": "assets/art/april16-18/CGSN22E.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGSN22E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "e49709b8954b64ca1521c71c34e933416d4ab7d8917f9074f519a9f864f9df56",
+    "sha256": "57e1d526fad30d1611f93ee3717a76bfd1bfb34730b76dcae1d7748048ee8676",
     "source_opaque_bounds": [
       297,
       35,
@@ -11610,16 +11682,65 @@
       960
     ],
     "opaque_bounds": [
-      321,
-      24,
-      1102,
+      322,
+      22,
+      1111,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "84db37b0d70b3546348d74d2042dd020a1a88e188f7d60379fdc0b5b58937cef",
+    "previous_sha256": "38b2216ede518c93f0ede11395bf2ecf3b21002cad95a7bf92754af0bd4fcca0",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true,
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgsn22e/cgsn22e.png",
+        "sha256": "3a86393edae5e2ac7010323debafe3e59dcc02962252ca7ed321b7eb092dc68b",
+        "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
+      }
+    ]
+  },
+  {
+    "resource": "CGSN23",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN23 原图保留眉眼、脸红及口型差分。",
+    "reference": "reference/original/images/cgsn23/cgsn23.png",
+    "references": [
+      "reference/original/images/cgsn23/cgsn23.png",
+      "assets/art/april16-18/CGSN12.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGSN23.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGSN23.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "5ae6c2e8fbabce7bb630ca9cf1f4500759741a3e716250b879d1d0d8c5a10d61",
+    "source_opaque_bounds": [
+      297,
+      35,
+      963,
+      960
+    ],
+    "opaque_bounds": [
+      324,
+      24,
+      1099,
+      1086
+    ],
+    "mode": "RGBA",
+    "previous_sha256": "e49709b8954b64ca1521c71c34e933416d4ab7d8917f9074f519a9f864f9df56",
+    "screen_top": 26.25,
+    "screen_bottom": 720.0,
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -11627,6 +11748,11 @@
         "path": "reference/original/images/cgsn23/cgsn23.png",
         "sha256": "776fbcf1fd3d489a887f483ce6a13b653b3f76eb20716c9fc4db6d3e71b6b91b",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
@@ -16811,30 +16937,19 @@
     "resource": "CGSN18",
     "reference": "reference/original/images/cgsn18/cgsn18.png",
     "references": [
-      "reference/original/images/cgsn18/cgsn18.png"
+      "reference/original/images/cgsn18/cgsn18.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgsn18/cgsn18.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "3d3e69e2634a29216fe7542b6fab944831c0292b99e596f440b24ed9b43cb15b"
-      },
-      {
-        "path": "assets/art/april16-18/CGSN10.png",
-        "role": "approved remake rendering reference",
-        "sha256": "875a5be0c5134450e9c7f3c5f41442ce6e06069ac1e29334d88bfad31f690e40"
-      }
-    ],
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN18 原图保留眉眼、脸红及口型差分。",
     "alpha": true,
     "output": "assets/art/april19-21/CGSN18.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april19-21/CGSN18.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "aa90e39f50a001bb807fbdb95c27cc0e6fa5d29b40aaddb558bbd116760b5e95",
+    "sha256": "ee5bf21aee32f9a95c8b549dbe5738de36f4142bd40211ae0fc540a219e51ac7",
     "mode": "RGBA",
     "source_opaque_bounds": [
       297,
@@ -16843,15 +16958,15 @@
       960
     ],
     "opaque_bounds": [
-      318,
-      19,
-      1098,
+      324,
+      24,
+      1099,
       1086
     ],
-    "previous_sha256": "7b0c86dc21b1b20fd69dbd503bd7bc04d364760c665936c6aad2c9f37533c7e0",
+    "previous_sha256": "aa90e39f50a001bb807fbdb95c27cc0e6fa5d29b40aaddb558bbd116760b5e95",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -16859,6 +16974,11 @@
         "path": "reference/original/images/cgsn18/cgsn18.png",
         "sha256": "3d3e69e2634a29216fe7542b6fab944831c0292b99e596f440b24ed9b43cb15b",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
@@ -16866,30 +16986,19 @@
     "resource": "CGSN19E",
     "reference": "reference/original/images/cgsn19e/cgsn19e.png",
     "references": [
-      "reference/original/images/cgsn19e/cgsn19e.png"
+      "reference/original/images/cgsn19e/cgsn19e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgsn19e/cgsn19e.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "4452624244cc0f62a1c66109f29171c80f0b340bc2560212dee632ca01355464"
-      },
-      {
-        "path": "assets/art/april16-18/CGSN10.png",
-        "role": "approved remake rendering reference",
-        "sha256": "875a5be0c5134450e9c7f3c5f41442ce6e06069ac1e29334d88bfad31f690e40"
-      }
-    ],
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN19E 原图保留眉眼、脸红及口型差分。",
     "alpha": true,
     "output": "assets/art/april19-21/CGSN19E.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april19-21/CGSN19E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "d2005f68b36965cbf967d80af00b1020a391d8684210674ee4f4afe43c78b45d",
+    "sha256": "dbd09c23043a18a8af50b40fc3a06edbf14b7807b5cfcd292153d44800472aa2",
     "mode": "RGBA",
     "source_opaque_bounds": [
       297,
@@ -16898,15 +17007,15 @@
       960
     ],
     "opaque_bounds": [
-      317,
+      322,
       22,
-      1104,
+      1111,
       1086
     ],
-    "previous_sha256": "b425aa204c21f1317384da9c289549fdf7e519831a3d123bc5a9b0ab466ffe73",
+    "previous_sha256": "d2005f68b36965cbf967d80af00b1020a391d8684210674ee4f4afe43c78b45d",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -16914,6 +17023,11 @@
         "path": "reference/original/images/cgsn19e/cgsn19e.png",
         "sha256": "4452624244cc0f62a1c66109f29171c80f0b340bc2560212dee632ca01355464",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ]
   },
@@ -16921,30 +17035,19 @@
     "resource": "CGSN20",
     "reference": "reference/original/images/cgsn20/cgsn20.png",
     "references": [
-      "reference/original/images/cgsn20/cgsn20.png"
+      "reference/original/images/cgsn20/cgsn20.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgsn20/cgsn20.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "08ab9542766524b37ce3a94620def991e184c937479a09c09508fd01e7189190"
-      },
-      {
-        "path": "assets/art/april16-18/CGSN10.png",
-        "role": "approved remake rendering reference",
-        "sha256": "875a5be0c5134450e9c7f3c5f41442ce6e06069ac1e29334d88bfad31f690e40"
-      }
-    ],
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN20 原图保留眉眼、脸红及口型差分。",
     "alpha": true,
     "output": "assets/art/april19-21/CGSN20.png",
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april19-21/CGSN20.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "8363c078818bccd1911053a4b3ee9a21ae70009523c1b0f983e88223f159aab7",
+    "sha256": "a70ede1a6698ea033749fa6d208dc3de57d54b598607f52b12691257f2e63aa0",
     "mode": "RGBA",
     "source_opaque_bounds": [
       297,
@@ -16953,15 +17056,15 @@
       960
     ],
     "opaque_bounds": [
-      321,
-      19,
-      1100,
+      324,
+      24,
+      1099,
       1086
     ],
-    "previous_sha256": "16aa343fcd0768bfe7466f09a7b6c359f2405e23b1233e343731b608c7c34b45",
+    "previous_sha256": "8363c078818bccd1911053a4b3ee9a21ae70009523c1b0f983e88223f159aab7",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true,
     "reference_inputs": [
@@ -16969,6 +17072,11 @@
         "path": "reference/original/images/cgsn20/cgsn20.png",
         "sha256": "08ab9542766524b37ce3a94620def991e184c937479a09c09508fd01e7189190",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ]
   },
@@ -22996,13 +23104,25 @@
     "output": "assets/art/april23-25/CGSN13H.png",
     "reference": "reference/original/images/cgsn13h/cgsn13h.png",
     "references": [
-      "reference/original/images/cgsn13h/cgsn13h.png"
+      "reference/original/images/cgsn13h/cgsn13h.png",
+      "assets/art/april16-18/CGSN10H.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn13h/cgsn13h.png",
         "sha256": "9aec09b3d1cf5c58c2a661ef02c7611db70ba701f3b538619aec9f4c76ae83cb",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN10H.png",
+        "sha256": "41b04e7e2875bc071bc1df76ec126c2f8b0ee599c3cd6e27e78453973d52f319",
+        "role": "同组表情差分母本"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "米黄菱格高领衫发色参考"
       }
     ],
     "alpha": true,
@@ -23010,14 +23130,14 @@
       "Sanae Furukawa"
     ],
     "variant": "eyes squeezed closed smiling warmly, hands clasped up at chest",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
-    "generator": "built-in image_gen",
+    "prompt": "沿用 CGSN10H 的发型、服装、姿态和取景，按 CGSN13H 原图保留眉眼、脸红及口型差分。发色对照 CGSN12。",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april23-25/CGSN13H.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "584b4eb7112d6f7ba04f9d87e1e640f8ef70addca98cf400ad8361b0f5e9d1b5",
+    "sha256": "b8d714edd152ff71a174ce87fa30041511e9028b3ddb97a3fe711a74e2f8dc9d",
     "source_opaque_bounds": [
       297,
       35,
@@ -23025,16 +23145,16 @@
       960
     ],
     "opaque_bounds": [
-      326,
-      26,
-      1110,
+      336,
+      32,
+      1102,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "0b5f440952e85701569af609092f746fc9f0229fce05187574f50d4eea2d558c",
+    "previous_sha256": "584b4eb7112d6f7ba04f9d87e1e640f8ef70addca98cf400ad8361b0f5e9d1b5",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-10h-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -23043,13 +23163,19 @@
     "output": "assets/art/april23-25/CGSN22.png",
     "reference": "reference/original/images/cgsn22/cgsn22.png",
     "references": [
-      "reference/original/images/cgsn22/cgsn22.png"
+      "reference/original/images/cgsn22/cgsn22.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn22/cgsn22.png",
         "sha256": "b1a4e78a5c8ead3c1bde9b05721cb586319e3e35643928fa1668975ec0af7a90",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ],
     "alpha": true,
@@ -23057,14 +23183,14 @@
       "Sanae Furukawa"
     ],
     "variant": "eyes open and small bright talking mouth, arms below crop",
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
-    "generator": "built-in image_gen",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN22 原图保留眉眼、脸红及口型差分。",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april23-25/CGSN22.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "e8c075f575a8e5f197bb38ad816958c31d62f9579cc4e07aebc0054ca9063dff",
+    "sha256": "fff97a874f00da4c31516f4217555097e6434074c2ba4a9f28a5d4a4d6052724",
     "source_opaque_bounds": [
       297,
       35,
@@ -23072,16 +23198,16 @@
       960
     ],
     "opaque_bounds": [
-      321,
+      324,
       24,
-      1102,
+      1099,
       1086
     ],
     "mode": "RGBA",
-    "previous_sha256": "42b8107465eea25a4fe9a5e7e1319b0ae9eaa68c36593254e8665d971a968fd5",
+    "previous_sha256": "e8c075f575a8e5f197bb38ad816958c31d62f9579cc4e07aebc0054ca9063dff",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -26122,19 +26248,24 @@
         "path": "reference/original/images/cgsn15e/cgsn15e.png",
         "sha256": "e5fc83ed16f83ff8d1c1be02b61cc0ef120bdaf4fd3ec8909d8ca8d438021bd7",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ],
     "output": "assets/art/april26/CGSN15E.png",
     "alpha": true,
     "variant": "open amber eyes, small rounded open mouth and worried raised inner brows; arms lowered below crop",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
-    "generator": "built-in image_gen",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN15E 原图保留眉眼、脸红及口型差分。",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april26/CGSN15E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "37b6df64a04055100ea0a10a1e884596fbf0eafffb23c3f011a1ac2bb46ca071",
+    "sha256": "3cbcf1d50437c5bb092073fac241d388fbe9fcb4bf242087514b5d0c9706a440",
     "source_opaque_bounds": [
       297,
       35,
@@ -26143,18 +26274,19 @@
     ],
     "opaque_bounds": [
       322,
-      20,
-      1104,
+      22,
+      1111,
       1086
     ],
     "references": [
-      "reference/original/images/cgsn15e/cgsn15e.png"
+      "reference/original/images/cgsn15e/cgsn15e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "mode": "RGBA",
-    "previous_sha256": "dd1c034e4c9e05b099ca2ac5b684655d1369b63a81de15d36aafe64fe4b5ebbd",
+    "previous_sha256": "37b6df64a04055100ea0a10a1e884596fbf0eafffb23c3f011a1ac2bb46ca071",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -26167,19 +26299,24 @@
         "path": "reference/original/images/cgsn16e/cgsn16e.png",
         "sha256": "f0d8fe41dc4071009abe9ee3226733e4ab3e3f833900227ea323114720ad6222",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ],
     "output": "assets/art/april26/CGSN16E.png",
     "alpha": true,
     "variant": "open amber eyes, slight head tilt and a tiny serious closed mouth; arms lowered below crop",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
-    "generator": "built-in image_gen",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN16E 原图保留眉眼、脸红及口型差分。",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april26/CGSN16E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "82799ed5f5a1cfb88e6111a773ac9a00e381773382ea50263800c629afc8a5ef",
+    "sha256": "c52711e6fd4a59d1dd38d4b86e7e2f7afb045e1b1458c1e66aa5e01992d7aa96",
     "source_opaque_bounds": [
       297,
       35,
@@ -26187,19 +26324,20 @@
       960
     ],
     "opaque_bounds": [
-      318,
-      21,
-      1105,
+      322,
+      22,
+      1111,
       1086
     ],
     "references": [
-      "reference/original/images/cgsn16e/cgsn16e.png"
+      "reference/original/images/cgsn16e/cgsn16e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
     "mode": "RGBA",
-    "previous_sha256": "4116ba520ffdb9ff55b4701d42a3a6678e2e86dd2480b917670d7f4c96fd2af1",
+    "previous_sha256": "82799ed5f5a1cfb88e6111a773ac9a00e381773382ea50263800c629afc8a5ef",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -27385,22 +27523,32 @@
     "character": "Sanae Furukawa",
     "variant": "open eyes with concerned raised inner brows, small round open mouth, hands delicately clasped over chest with original finger overlap",
     "alpha": true,
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN10H 的发型、服装、姿态和取景，按 CGSN15H 原图保留眉眼、脸红及口型差分。发色对照 CGSN12。",
     "output": "assets/art/april27/CGSN15H.png",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn15h/cgsn15h.png",
         "sha256": "8f2fc7e3376291df35f01d65b4eefee9c3198b0929f7a8425e28d0ba3f7a1b96",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN10H.png",
+        "sha256": "41b04e7e2875bc071bc1df76ec126c2f8b0ee599c3cd6e27e78453973d52f319",
+        "role": "同组表情差分母本"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "米黄菱格高领衫发色参考"
       }
     ],
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april27/CGSN15H.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "9c095c7efc28047b0209cf3b6b2316a3fea400075c03f9bf6a1b19413461cd86",
+    "sha256": "28589187cbdec2e575b288afee6b2bebe88ae8b6014ee9cc4afb211cb0f919b2",
     "source_opaque_bounds": [
       297,
       35,
@@ -27408,24 +27556,21 @@
       960
     ],
     "opaque_bounds": [
-      331,
-      26,
-      1104,
+      336,
+      32,
+      1102,
       1086
     ],
     "references": [
-      "reference/original/images/cgsn15h/cgsn15h.png"
+      "reference/original/images/cgsn15h/cgsn15h.png",
+      "assets/art/april16-18/CGSN10H.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
-    "generation_inputs": [
-      "artifacts/april27/inputs/CGSN15H-edit-target.png",
-      "reference/original/images/cgsn15h/cgsn15h.png"
-    ],
-    "review_followup": "原生对照后移除原图没有的项链；CGSN19恢复睁大眼睛和小圆口疑问表情。",
     "mode": "RGBA",
-    "previous_sha256": "ef55ba201752102413c4445f07e2a36b238834cff8ffbda93ed2ae412c774cbd",
+    "previous_sha256": "9c095c7efc28047b0209cf3b6b2316a3fea400075c03f9bf6a1b19413461cd86",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-10h-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -27435,22 +27580,27 @@
     "character": "Sanae Furukawa",
     "variant": "open eyes, slightly inclined head, serious straight small closed mouth, arms lowered",
     "alpha": true,
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN16 原图保留眉眼、脸红及口型差分。",
     "output": "assets/art/april27/CGSN16.png",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn16/cgsn16.png",
         "sha256": "6ae30b0b06b3367aabbc428432d60ce8bf4a1b0b30e90d9ba87c1622ef425002",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ],
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april27/CGSN16.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "1c78a7d63bac5beefb34ba7037705e054a43efd07d1a5ede93bb7c1a238aec4a",
+    "sha256": "52700c1818145a9f62ca6bea5036e741e51e4fb9e3356523abfbaa295a64c30d",
     "source_opaque_bounds": [
       297,
       35,
@@ -27459,23 +27609,19 @@
     ],
     "opaque_bounds": [
       324,
-      29,
-      1104,
+      24,
+      1099,
       1086
     ],
     "references": [
-      "reference/original/images/cgsn16/cgsn16.png"
+      "reference/original/images/cgsn16/cgsn16.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
-    "generation_inputs": [
-      "artifacts/april27/inputs/CGSN16-edit-target.png",
-      "reference/original/images/cgsn16/cgsn16.png"
-    ],
-    "review_followup": "原生对照后移除原图没有的项链；CGSN19恢复睁大眼睛和小圆口疑问表情。",
     "mode": "RGBA",
-    "previous_sha256": "68d74d2579cc7e8b44d473190de81ab19c9a5629ff36a4e64be46defd8e2414a",
+    "previous_sha256": "1c78a7d63bac5beefb34ba7037705e054a43efd07d1a5ede93bb7c1a238aec4a",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -27485,22 +27631,27 @@
     "character": "Sanae Furukawa",
     "variant": "wide rounded open amber eyes and small open round O mouth, questioning/surprised expression, slight head tilt, arms lowered; plain neckline without jewelry",
     "alpha": true,
-    "prompt": "保持原图姿态与表情，统一浅栗棕发色、细发束和片状高光，调整两侧及最外侧的呆毛。",
+    "prompt": "沿用 CGSN12 的发型、服装、姿态和取景，按 CGSN19 原图保留眉眼、脸红及口型差分。",
     "output": "assets/art/april27/CGSN19.png",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn19/cgsn19.png",
         "sha256": "23a4b65dac4646ccdf612586a33c307af3c2feabe4baeaad0d568e8b0dff55e4",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN12.png",
+        "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+        "role": "同组表情差分母本"
       }
     ],
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/april27/CGSN19.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "f8283fbc2fee01d0b145ea9dcd6c9ba013ba52a62aebf02720c531d44e1361eb",
+    "sha256": "ea6320f88f4db9bbfe295829348d2bce7d2dbd3fd018c387f55659d27f4f5c52",
     "source_opaque_bounds": [
       297,
       35,
@@ -27508,24 +27659,20 @@
       960
     ],
     "opaque_bounds": [
-      323,
-      22,
-      1104,
+      324,
+      24,
+      1099,
       1086
     ],
     "references": [
-      "reference/original/images/cgsn19/cgsn19.png"
+      "reference/original/images/cgsn19/cgsn19.png",
+      "assets/art/april16-18/CGSN12.png"
     ],
-    "generation_inputs": [
-      "artifacts/april27/inputs/CGSN19-edit-target.png",
-      "reference/original/images/cgsn19/cgsn19.png"
-    ],
-    "review_followup": "原生对照后移除原图没有的项链；CGSN19恢复睁大眼睛和小圆口疑问表情。",
     "mode": "RGBA",
-    "previous_sha256": "be29b2f1c35424d39ba6854047206428524a3780cac2294bd0a612b294410675",
+    "previous_sha256": "f8283fbc2fee01d0b145ea9dcd6c9ba013ba52a62aebf02720c531d44e1361eb",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-linework-batch-v1",
+    "revision": "sanae-argyle-12-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -34150,29 +34297,35 @@
     "output": "assets/art/may01-02/CGSN15HE.png",
     "reference": "reference/original/images/cgsn15he/cgsn15he.png",
     "references": [
-      "reference/original/images/cgsn15he/cgsn15he.png"
+      "reference/original/images/cgsn15he/cgsn15he.png",
+      "assets/art/april26/CGSN10HE.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn15he/cgsn15he.png",
         "sha256": "af5d70e14156e09070d650b9b98f3411d844b0c8d12da1a6ed4f4eb4a1354ea1",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april26/CGSN10HE.png",
+        "sha256": "f72c3d6ceee5e00c89ac7ae2843fd40695ba26ca1e3c08de70f49020d7e06998",
+        "role": "同组表情差分母本"
       }
     ],
     "alpha": true,
     "variant": "Sanae Furukawa, long warm brown hair with two curved antenna locks and lavender side bow, brown eyes OPEN, small OPEN speaking mouth, shy concerned brows; fingers softly joined at chest. Soft pink apron over beige argyle high-neck top with cream sleeves.",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
-    "generator": "built-in image_gen",
+    "prompt": "沿用 CGSN10HE 的发型、服装、姿态和取景，按 CGSN15HE 原图保留眉眼、脸红及口型差分。",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/may01-02/CGSN15HE.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "79b478500b7576819150dc2a96dcde8a62a6036dc3965434455e1135bb7de7af",
+    "sha256": "f08ecf202d8e102f984ea77657e2fb3fae47a90817c8faede1dddd97ff83858b",
     "opaque_bounds": [
-      319,
-      20,
-      1107,
+      325,
+      26,
+      1104,
       1086
     ],
     "source_opaque_bounds": [
@@ -34182,10 +34335,10 @@
       960
     ],
     "mode": "RGBA",
-    "previous_sha256": "ff7d95e18eee3a3874eff723f7bd82cb34afbd9371ec7e2ef1c4670896764fdb",
+    "previous_sha256": "79b478500b7576819150dc2a96dcde8a62a6036dc3965434455e1135bb7de7af",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-10he-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -52320,28 +52473,34 @@
     "output": "assets/art/after24/CGSN25E.png",
     "reference": "reference/original/images/cgsn25e/cgsn25e.png",
     "alpha": true,
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN25E 原图保留眉眼、脸红及口型差分。",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn25e/cgsn25e.png",
         "sha256": "44ef0370d2f52082d27d601ef6b68022f2214f46329879c973a871ef9507806e",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ],
     "references": [
-      "reference/original/images/cgsn25e/cgsn25e.png"
+      "reference/original/images/cgsn25e/cgsn25e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/after24/CGSN25E.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "db75eaf4bc6f4fd0e292eb08724e7913ce688134c1de273d15205ab378978430",
+    "sha256": "e0f345c95c837677a9ba0312a6d5ebc5f0a14ee24a33c170d8898471d3c6fc02",
     "opaque_bounds": [
-      324,
-      24,
-      1113,
+      322,
+      22,
+      1111,
       1086
     ],
     "source_opaque_bounds": [
@@ -52356,10 +52515,10 @@
     "visual_intent": "Open questioning eyes, raised inner brows, small open mouth and slight head tilt; existing argyle/gingham apron costume",
     "layout_reference": "CGSN12E",
     "mode": "RGBA",
-    "previous_sha256": "f9c19f9134500f2c9c3a0b039ad23e8fe50b1317b2f97e5caef4b0c043853c7f",
+    "previous_sha256": "db75eaf4bc6f4fd0e292eb08724e7913ce688134c1de273d15205ab378978430",
     "screen_top": 26.25,
     "screen_bottom": 720.0,
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted",
     "raw_generated_png_preserved": true
   },
@@ -52669,30 +52828,36 @@
     "alpha": true,
     "kind": "sprite",
     "presentation": "portrait",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN10HE 的发型、服装、姿态和取景，按 CGSN13HE 原图保留眉眼、脸红及口型差分。",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn13he/cgsn13he.png",
         "sha256": "3b7156fdb64f2a1416d41d6d5cf14c77f10d0ff7e314405cdbc2bcbdf89ced09",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april26/CGSN10HE.png",
+        "sha256": "f72c3d6ceee5e00c89ac7ae2843fd40695ba26ca1e3c08de70f49020d7e06998",
+        "role": "同组表情差分母本"
       }
     ],
     "references": [
-      "reference/original/images/cgsn13he/cgsn13he.png"
+      "reference/original/images/cgsn13he/cgsn13he.png",
+      "assets/art/april26/CGSN10HE.png"
     ],
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/after34/CGSN13HE.png",
     "size": [
       1448,
       1086
     ],
     "opaque_bounds": [
-      318,
-      23,
-      1110,
+      325,
+      26,
+      1104,
       1086
     ],
-    "sha256": "90721beac8dfc460ce519c4d2ae4b24e56f8b8fa6e889d088df1e32a23037504",
+    "sha256": "6b01e741d5b058f71459587358060c403e44a4cb3e97c304df12992a19d6ec8c",
     "actual_people": [
       "古河早苗"
     ],
@@ -52708,8 +52873,8 @@
     "screen_top": 26.25,
     "screen_bottom": 720.0,
     "mode": "RGBA",
-    "previous_sha256": "ac4add69cbbc9beebc7fefeff1c2b300659f0597c7756632dea4618a7730bce3",
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "previous_sha256": "90721beac8dfc460ce519c4d2ae4b24e56f8b8fa6e889d088df1e32a23037504",
+    "revision": "sanae-apron-10he-v1",
     "status": "adopted"
   },
   {
@@ -52719,18 +52884,24 @@
     "alpha": true,
     "kind": "sprite",
     "presentation": "portrait",
-    "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+    "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN17E 原图保留眉眼、脸红及口型差分。",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsn17e/cgsn17e.png",
         "sha256": "4ba826daed5d099cca91ff2a5098e453fe4bf4a0df95100c156400bafe5883a0",
         "role": "原图表情、姿势、着装与取景"
+      },
+      {
+        "path": "assets/art/april16-18/CGSN11E.png",
+        "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+        "role": "同组表情差分母本"
       }
     ],
     "references": [
-      "reference/original/images/cgsn17e/cgsn17e.png"
+      "reference/original/images/cgsn17e/cgsn17e.png",
+      "assets/art/april16-18/CGSN11E.png"
     ],
-    "generator": "built-in image_gen",
+    "generator": "built-in image_gen + expression compositing",
     "generated_source": "assets/art/after34/CGSN17E.png",
     "size": [
       1448,
@@ -52738,11 +52909,11 @@
     ],
     "opaque_bounds": [
       322,
-      23,
-      1100,
+      22,
+      1111,
       1086
     ],
-    "sha256": "31422f182c1667a921c25041dcdd4a66607cc1915be8b0a79d2fee9aaf40c47d",
+    "sha256": "bb3abd26c7086ef40041286027d34aec78323ea148566cc723fc8dbec7589d12",
     "actual_people": [
       "古河早苗"
     ],
@@ -52758,8 +52929,8 @@
     "screen_top": 26.25,
     "screen_bottom": 720.0,
     "mode": "RGBA",
-    "previous_sha256": "50a987ad1935ae587fa14ab239abcac64bb3af42116b8ce00566ca1db8ac1982",
-    "revision": "sanae-argyle-apron-linework-batch-v1",
+    "previous_sha256": "31422f182c1667a921c25041dcdd4a66607cc1915be8b0a79d2fee9aaf40c47d",
+    "revision": "sanae-apron-11e-v1",
     "status": "adopted"
   },
   {

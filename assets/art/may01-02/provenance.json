@@ -767,29 +767,35 @@
       "output": "assets/art/may01-02/CGSN15HE.png",
       "reference": "reference/original/images/cgsn15he/cgsn15he.png",
       "references": [
-        "reference/original/images/cgsn15he/cgsn15he.png"
+        "reference/original/images/cgsn15he/cgsn15he.png",
+        "assets/art/april26/CGSN10HE.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn15he/cgsn15he.png",
           "sha256": "af5d70e14156e09070d650b9b98f3411d844b0c8d12da1a6ed4f4eb4a1354ea1",
           "role": "原图表情、姿势、着装与取景"
+        },
+        {
+          "path": "assets/art/april26/CGSN10HE.png",
+          "sha256": "f72c3d6ceee5e00c89ac7ae2843fd40695ba26ca1e3c08de70f49020d7e06998",
+          "role": "同组表情差分母本"
         }
       ],
       "alpha": true,
       "variant": "Sanae Furukawa, long warm brown hair with two curved antenna locks and lavender side bow, brown eyes OPEN, small OPEN speaking mouth, shy concerned brows; fingers softly joined at chest. Soft pink apron over beige argyle high-neck top with cream sleeves.",
-      "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
-      "generator": "built-in image_gen",
+      "prompt": "沿用 CGSN10HE 的发型、服装、姿态和取景，按 CGSN15HE 原图保留眉眼、脸红及口型差分。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/may01-02/CGSN15HE.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "79b478500b7576819150dc2a96dcde8a62a6036dc3965434455e1135bb7de7af",
+      "sha256": "f08ecf202d8e102f984ea77657e2fb3fae47a90817c8faede1dddd97ff83858b",
       "opaque_bounds": [
-        319,
-        20,
-        1107,
+        325,
+        26,
+        1104,
         1086
       ],
       "source_opaque_bounds": [
@@ -799,10 +805,10 @@
         960
       ],
       "mode": "RGBA",
-      "previous_sha256": "ff7d95e18eee3a3874eff723f7bd82cb34afbd9371ec7e2ef1c4670896764fdb",
+      "previous_sha256": "79b478500b7576819150dc2a96dcde8a62a6036dc3965434455e1135bb7de7af",
       "screen_top": 26.25,
       "screen_bottom": 720.0,
-      "revision": "sanae-argyle-apron-linework-batch-v1",
+      "revision": "sanae-apron-10he-v1",
       "status": "adopted",
       "raw_generated_png_preserved": true
     },

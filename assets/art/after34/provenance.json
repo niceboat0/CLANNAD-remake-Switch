@@ -139,30 +139,36 @@
       "alpha": true,
       "kind": "sprite",
       "presentation": "portrait",
-      "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+      "prompt": "沿用 CGSN10HE 的发型、服装、姿态和取景，按 CGSN13HE 原图保留眉眼、脸红及口型差分。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn13he/cgsn13he.png",
           "sha256": "3b7156fdb64f2a1416d41d6d5cf14c77f10d0ff7e314405cdbc2bcbdf89ced09",
           "role": "原图表情、姿势、着装与取景"
+        },
+        {
+          "path": "assets/art/april26/CGSN10HE.png",
+          "sha256": "f72c3d6ceee5e00c89ac7ae2843fd40695ba26ca1e3c08de70f49020d7e06998",
+          "role": "同组表情差分母本"
         }
       ],
       "references": [
-        "reference/original/images/cgsn13he/cgsn13he.png"
+        "reference/original/images/cgsn13he/cgsn13he.png",
+        "assets/art/april26/CGSN10HE.png"
       ],
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after34/CGSN13HE.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        318,
-        23,
-        1110,
+        325,
+        26,
+        1104,
         1086
       ],
-      "sha256": "90721beac8dfc460ce519c4d2ae4b24e56f8b8fa6e889d088df1e32a23037504",
+      "sha256": "6b01e741d5b058f71459587358060c403e44a4cb3e97c304df12992a19d6ec8c",
       "actual_people": [
         "古河早苗"
       ],
@@ -178,8 +184,8 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "ac4add69cbbc9beebc7fefeff1c2b300659f0597c7756632dea4618a7730bce3",
-      "revision": "sanae-argyle-apron-linework-batch-v1",
+      "previous_sha256": "90721beac8dfc460ce519c4d2ae4b24e56f8b8fa6e889d088df1e32a23037504",
+      "revision": "sanae-apron-10he-v1",
       "status": "adopted"
     },
     {
@@ -189,18 +195,24 @@
       "alpha": true,
       "kind": "sprite",
       "presentation": "portrait",
-      "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+      "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN17E 原图保留眉眼、脸红及口型差分。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn17e/cgsn17e.png",
           "sha256": "4ba826daed5d099cca91ff2a5098e453fe4bf4a0df95100c156400bafe5883a0",
           "role": "原图表情、姿势、着装与取景"
+        },
+        {
+          "path": "assets/art/april16-18/CGSN11E.png",
+          "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+          "role": "同组表情差分母本"
         }
       ],
       "references": [
-        "reference/original/images/cgsn17e/cgsn17e.png"
+        "reference/original/images/cgsn17e/cgsn17e.png",
+        "assets/art/april16-18/CGSN11E.png"
       ],
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after34/CGSN17E.png",
       "size": [
         1448,
@@ -208,11 +220,11 @@
       ],
       "opaque_bounds": [
         322,
-        23,
-        1100,
+        22,
+        1111,
         1086
       ],
-      "sha256": "31422f182c1667a921c25041dcdd4a66607cc1915be8b0a79d2fee9aaf40c47d",
+      "sha256": "bb3abd26c7086ef40041286027d34aec78323ea148566cc723fc8dbec7589d12",
       "actual_people": [
         "古河早苗"
       ],
@@ -228,8 +240,8 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "50a987ad1935ae587fa14ab239abcac64bb3af42116b8ce00566ca1db8ac1982",
-      "revision": "sanae-argyle-apron-linework-batch-v1",
+      "previous_sha256": "31422f182c1667a921c25041dcdd4a66607cc1915be8b0a79d2fee9aaf40c47d",
+      "revision": "sanae-apron-11e-v1",
       "status": "adopted"
     },
     {

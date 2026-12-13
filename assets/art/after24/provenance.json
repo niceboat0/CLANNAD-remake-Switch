@@ -55,28 +55,34 @@
       "output": "assets/art/after24/CGSN25E.png",
       "reference": "reference/original/images/cgsn25e/cgsn25e.png",
       "alpha": true,
-      "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
+      "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN25E 原图保留眉眼、脸红及口型差分。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn25e/cgsn25e.png",
           "sha256": "44ef0370d2f52082d27d601ef6b68022f2214f46329879c973a871ef9507806e",
           "role": "原图表情、姿势、着装与取景"
+        },
+        {
+          "path": "assets/art/april16-18/CGSN11E.png",
+          "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+          "role": "同组表情差分母本"
         }
       ],
       "references": [
-        "reference/original/images/cgsn25e/cgsn25e.png"
+        "reference/original/images/cgsn25e/cgsn25e.png",
+        "assets/art/april16-18/CGSN11E.png"
       ],
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after24/CGSN25E.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "db75eaf4bc6f4fd0e292eb08724e7913ce688134c1de273d15205ab378978430",
+      "sha256": "e0f345c95c837677a9ba0312a6d5ebc5f0a14ee24a33c170d8898471d3c6fc02",
       "opaque_bounds": [
-        324,
-        24,
-        1113,
+        322,
+        22,
+        1111,
         1086
       ],
       "source_opaque_bounds": [
@@ -91,10 +97,10 @@
       "visual_intent": "Open questioning eyes, raised inner brows, small open mouth and slight head tilt; existing argyle/gingham apron costume",
       "layout_reference": "CGSN12E",
       "mode": "RGBA",
-      "previous_sha256": "f9c19f9134500f2c9c3a0b039ad23e8fe50b1317b2f97e5caef4b0c043853c7f",
+      "previous_sha256": "db75eaf4bc6f4fd0e292eb08724e7913ce688134c1de273d15205ab378978430",
       "screen_top": 26.25,
       "screen_bottom": 720.0,
-      "revision": "sanae-argyle-apron-linework-batch-v1",
+      "revision": "sanae-apron-11e-v1",
       "status": "adopted",
       "raw_generated_png_preserved": true
     }
