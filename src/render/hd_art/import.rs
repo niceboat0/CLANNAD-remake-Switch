@@ -2,6 +2,7 @@
 //! destination paths. Old layers stay usable until the entire batch is verified.
 use super::*;
 use std::{fs::File, io::Write, sync::mpsc::Sender};
+#[cfg(not(target_os = "horizon"))]
 use zip::{ZipArchive, result::ZipError};
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -34,6 +35,7 @@ pub(super) fn read_index(root: &Path) -> Result<Vec<Entry>> {
     Ok(serde_json::from_reader(std::io::BufReader::new(file))?)
 }
 
+#[cfg(not(target_os = "horizon"))]
 struct Task {
     part: usize,
     member: String,
@@ -41,12 +43,14 @@ struct Task {
 }
 
 #[derive(Default)]
+#[cfg(not(target_os = "horizon"))]
 struct Batch {
     archives: Vec<ZipArchive<File>>,
     tasks: BTreeMap<(usize, u32), Task>,
     outdated: usize,
 }
 
+#[cfg(not(target_os = "horizon"))]
 impl Batch {
     fn add(&mut self, file: File, catalogue: &Catalogue) -> Result<()> {
         let mut zip = ZipArchive::new(file).context("无法打开 ZIP")?;
@@ -118,13 +122,16 @@ impl Batch {
 
 // Files in this private staging directory can be discarded on cancellation or
 // error. Never remove user-selected ZIPs or files in manual install directories.
+#[cfg(not(target_os = "horizon"))]
 struct Stage(PathBuf);
+#[cfg(not(target_os = "horizon"))]
 impl Drop for Stage {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
 
+#[cfg(not(target_os = "horizon"))]
 fn install(
     paths: &[PathBuf],
     catalogue: &Catalogue,
@@ -245,6 +252,7 @@ fn install(
     Ok((Pack::load(catalogue, &entries, &root, manual), report))
 }
 
+#[cfg(not(target_os = "horizon"))]
 pub(crate) fn import_zips(
     paths: &[PathBuf],
     cancel: &AtomicBool,
@@ -261,6 +269,17 @@ pub(crate) fn import_zips(
     )?;
     *INSTALLED.write().unwrap() = Arc::new(pack);
     Ok(report)
+}
+
+/// The Switch has no ZIP importer (see Cargo.toml); HD art arrives in the data
+/// package instead. The settings page hides the import row there.
+#[cfg(target_os = "horizon")]
+pub(crate) fn import_zips(
+    _paths: &[PathBuf],
+    _cancel: &AtomicBool,
+    _progress: &Sender<Progress>,
+) -> Result<Report> {
+    anyhow::bail!("Switch 不支持导入高清 ZIP")
 }
 
 #[cfg(test)]

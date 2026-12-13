@@ -21,12 +21,14 @@ pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 sha2 = "0.10"
-zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 clannad-legacy = { path = "src/legacy" }
 unicode-segmentation = "1"
 winit = "0.30.13"
 
 [target.'cfg(not(target_os = "horizon"))'.dependencies]
+# HD ZIP import is desktop-only: zip pulls rand/getrandom 0.4, which has no
+# Horizon backend (switch/patches only covers getrandom 0.3).
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 directories = "6"
 rodio = "0.23"
 wgpu = "30"
