@@ -257,6 +257,11 @@ impl Ui {
                 }
                 self.panel.focus = None;
                 self.buttons.clear();
+                // No file dialog (or ZIP importer) on the Switch; the settings
+                // page does not offer HD import there.
+                #[cfg(target_os = "horizon")]
+                return;
+                #[allow(unreachable_code)]
                 let Some(paths) = rfd::FileDialog::new()
                     .set_title("选择一个或多个高清素材 ZIP")
                     .add_filter("高清素材包", &["zip"])

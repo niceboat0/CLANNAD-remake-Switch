@@ -203,10 +203,17 @@ impl Coverage {
     }
 }
 
+#[cfg(not(target_os = "horizon"))]
 fn managed_root() -> Result<PathBuf> {
     let dirs = directories::ProjectDirs::from("org", "springhill", "clannad-remake")
         .context("无法定位用户数据目录")?;
     Ok(dirs.data_local_dir().join("assets/art-upscaled/imported"))
+}
+
+/// No HD import library on the Switch (see INSTALLED below).
+#[cfg(target_os = "horizon")]
+fn managed_root() -> Result<PathBuf> {
+    anyhow::bail!("Switch 没有高清导入库")
 }
 
 fn manual_roots() -> Vec<PathBuf> {
