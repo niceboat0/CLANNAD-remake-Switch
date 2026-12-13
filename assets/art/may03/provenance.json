@@ -914,37 +914,48 @@
       "output": "assets/art/may03/CGKY11D.png",
       "reference": "reference/original/images/cgky11d/cgky11d.png",
       "references": [
-        "assets/art/may03/CGKY11D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky11d/cgky11d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY11D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "489dc6d93a8a41c1b49418498479d60db3606b0c7b81dcca5a457a8d09537a58"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky11d/cgky11d.png",
+          "sha256": "de7faf0b09e4da47a1318d431eb93f4004dd61bed6326bfd10fa8de8eaf72673",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY11D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY11D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
-      "storage": "One project source PNG; generator location is a symbolic link to it, no staged or page copy.",
+      "sha256": "c0ca268d8cdd609c3de1e6ed88374a6077de57e1b2e21b13b55596d68f6d0ea8",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY11D.png",
       "opaque_bounds": [
-        278,
-        71,
-        1251,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -953,46 +964,58 @@
         1100,
         960
       ],
-      "previous_sha256": "489dc6d93a8a41c1b49418498479d60db3606b0c7b81dcca5a457a8d09537a58",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY21D",
       "output": "assets/art/may03/CGKY21D.png",
       "reference": "reference/original/images/cgky21d/cgky21d.png",
       "references": [
-        "assets/art/may03/CGKY21D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky21d/cgky21d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY21D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "58d2f243c25fcd55cbec517a38c1478368a6311f20e2c279a6a9276aea996490"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky21d/cgky21d.png",
+          "sha256": "d72e6e7cdf1137595202c157d7e77c834b273623e2448c9bb70e2d2336e26686",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY21D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY21D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "be3653b4fc5eb4ecb28a85c4f655f8b79b4c73c48cacbadf1b6781dce81978ad",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY21D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "6cdeeb41a76098d9e7248c86de210c00cf9cf43e39724986301d08b15cb74d27",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY21D.png",
       "opaque_bounds": [
-        279,
-        72,
-        1249,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1001,46 +1024,52 @@
         1100,
         960
       ],
-      "previous_sha256": "58d2f243c25fcd55cbec517a38c1478368a6311f20e2c279a6a9276aea996490",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "be3653b4fc5eb4ecb28a85c4f655f8b79b4c73c48cacbadf1b6781dce81978ad",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY20C",
       "output": "assets/art/may03/CGKY20C.png",
       "reference": "reference/original/images/cgky20c/cgky20c.png",
       "references": [
-        "assets/art/may03/CGKY20C.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "reference/original/images/cgky20c/cgky20c.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY20C.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "bd96c2cd55e6cc146384309f73eca78c707d0e1286a4455fb89c5df6bb3dbfcd"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky20c/cgky20c.png",
+          "sha256": "bfccb6710170cd5d04eb03715e5e178e64193d3a1c4e5d51b92a31a2513a3643",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫常规 · CGKY20C 表情",
+      "prompt": "藤林杏 · 连帽衫常规。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。沿用红色连帽衫、帽领和抽绳。按原版 CGKY20C 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "c9853cc7af0e725ee564dd7f4edddf23a3cdad7735298216d2fa2d3a4ccb5a32",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY20C.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "21337aae3adaf0254388ff65557958f96ce970ed49a6679aad906e8ac007b6c8",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY20C.png",
       "opaque_bounds": [
-        268,
-        76,
-        1262,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1049,45 +1078,51 @@
         1100,
         960
       ],
-      "previous_sha256": "bd96c2cd55e6cc146384309f73eca78c707d0e1286a4455fb89c5df6bb3dbfcd",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "c9853cc7af0e725ee564dd7f4edddf23a3cdad7735298216d2fa2d3a4ccb5a32",
+      "revision": "kyou-hoodie-ky11c-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY31C",
       "output": "assets/art/may03/CGKY31C.png",
       "reference": "reference/original/images/cgky31c/cgky31c.png",
       "references": [
-        "assets/art/may03/CGKY31C.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY31.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY31C.png",
+        "reference/original/images/cgky31c/cgky31c.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY31C.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "268daef3c5d0b1a849b10a2d36e05d2e17c14162ffe4df9d8611725a041d97ac"
+          "path": "assets/art/april16-18/CGKY31.png",
+          "sha256": "566c738efb439ad674171ee45429822044886faee33b3b16045468a72e53e80f",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY31C.png",
+          "sha256": "f53d41c0326ea8926a8763dabd697dbf5e46d8c7ce48779791acf158d40bade2",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky31c/cgky31c.png",
+          "sha256": "a322cdb59cb180b4350db602e9b4d2eccb82b972cf90930a2dbff8a652aca880",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 正面连帽衫常规 · CGKY31C 表情",
+      "prompt": "藤林杏 · 正面连帽衫常规。以 CGKY31 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定正面连帽衫的帽领、发梢和抽绳。按原版 CGKY31C 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "f53d41c0326ea8926a8763dabd697dbf5e46d8c7ce48779791acf158d40bade2",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY31C.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "32f0c491038a0d3a325ffb53a730f245c04dab13b82ef4122361ac3524f8af27",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY31C.png",
       "opaque_bounds": [
         286,
-        91,
+        73,
         1267,
         1086
       ],
@@ -1097,46 +1132,58 @@
         1115,
         960
       ],
-      "previous_sha256": "268daef3c5d0b1a849b10a2d36e05d2e17c14162ffe4df9d8611725a041d97ac",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "f53d41c0326ea8926a8763dabd697dbf5e46d8c7ce48779791acf158d40bade2",
+      "revision": "kyou-front-ky31c-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY31",
+      "layout_bounds": [
+        254,
+        73,
+        1296,
+        1086
+      ]
     },
     {
       "resource": "CGKY25C",
       "output": "assets/art/may03/CGKY25C.png",
       "reference": "reference/original/images/cgky25c/cgky25c.png",
       "references": [
-        "assets/art/may03/CGKY25C.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "reference/original/images/cgky25c/cgky25c.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY25C.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "516a74dd1d07c32569265e3007aaa42ccfe3300201b622c8b1a45835c0938571"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky25c/cgky25c.png",
+          "sha256": "d1745c3f5f85509b939a54d5ce5a51a1298df16df452c5e4c4941d62b04b3f54",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫常规 · CGKY25C 表情",
+      "prompt": "藤林杏 · 连帽衫常规。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。沿用红色连帽衫、帽领和抽绳。按原版 CGKY25C 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "77c4d937dc0fe143560a8da99463c0ff0a387bf6f72850eb06c158121cbda750",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY25C.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "195372921e96bec0ab40da0bda5fd0f5c50ca1f4102e02dc0c09b203c5c8d070",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY25C.png",
       "opaque_bounds": [
-        275,
-        73,
-        1252,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1145,46 +1192,58 @@
         1100,
         960
       ],
-      "previous_sha256": "516a74dd1d07c32569265e3007aaa42ccfe3300201b622c8b1a45835c0938571",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "77c4d937dc0fe143560a8da99463c0ff0a387bf6f72850eb06c158121cbda750",
+      "revision": "kyou-hoodie-ky11c-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY25D",
       "output": "assets/art/may03/CGKY25D.png",
       "reference": "reference/original/images/cgky25d/cgky25d.png",
       "references": [
-        "assets/art/may03/CGKY25D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky25d/cgky25d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY25D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "03e6d877c99829e2b8d29b1f7afb89548c9e6ce604197465ee1ee848e9b0c1ff"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky25d/cgky25d.png",
+          "sha256": "885b4a28418276b1dbeba41a994e4d7bae961d5e8ae3014b6596cf5127b94254",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY25D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY25D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "3c3dc6ac2052114e94750393a317cb2002f286478e5d790d4884319c1b2c48c9",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY25D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "421cb5418643b788f28b904d8ed821efa5e7d66ccb750ba7ca56d0cb2d335f30",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY25D.png",
       "opaque_bounds": [
-        260,
-        69,
-        1264,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1193,9 +1252,10 @@
         1100,
         960
       ],
-      "previous_sha256": "03e6d877c99829e2b8d29b1f7afb89548c9e6ce604197465ee1ee848e9b0c1ff",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "3c3dc6ac2052114e94750393a317cb2002f286478e5d790d4884319c1b2c48c9",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "BG039",
@@ -1229,37 +1289,48 @@
       "output": "assets/art/may03/CGKY17D.png",
       "reference": "reference/original/images/cgky17d/cgky17d.png",
       "references": [
-        "assets/art/may03/CGKY17D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky17d/cgky17d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY17D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "2b2d369dc3f58baa87440e2165b7dbb103d37b3a6f4a0d628a384580c7c825f4"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky17d/cgky17d.png",
+          "sha256": "1eadec71cda7ae2f2f4c844ca700204eeec8cfcd4888e3ea4c725db29cfa3dcb",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY17D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY17D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "633d60cddc3338b3abf7d7c448d35db392d795bda56cdaaf3ed305fda5bbc31a",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY17D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "c695a47577f551075b1c7720fd3099232d6dfb79773928e23f44aeb40fdb74d0",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY17D.png",
       "opaque_bounds": [
-        266,
-        72,
-        1257,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1268,46 +1339,58 @@
         1100,
         960
       ],
-      "previous_sha256": "2b2d369dc3f58baa87440e2165b7dbb103d37b3a6f4a0d628a384580c7c825f4",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "633d60cddc3338b3abf7d7c448d35db392d795bda56cdaaf3ed305fda5bbc31a",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY26D",
       "output": "assets/art/may03/CGKY26D.png",
       "reference": "reference/original/images/cgky26d/cgky26d.png",
       "references": [
-        "assets/art/may03/CGKY26D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky26d/cgky26d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY26D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "e4972d5fd9a77cd735f996ae9018e5d490a384cc343b2ef3e0417717124dec09"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky26d/cgky26d.png",
+          "sha256": "49da3e7b7496fb8981ce728683015a7d744660d93cc5d9125e6c3d6e84a8a2f4",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY26D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY26D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "7241fb6a70b721eed375fa0402600e2e6122a10f6c2f24045a034fea82b3df31",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY26D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "226b42e9823f1170d8f540416dd9987ed115d54299e5751145faea8d0b1c6ae4",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY26D.png",
       "opaque_bounds": [
-        279,
-        74,
-        1251,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1316,46 +1399,58 @@
         1100,
         960
       ],
-      "previous_sha256": "e4972d5fd9a77cd735f996ae9018e5d490a384cc343b2ef3e0417717124dec09",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "7241fb6a70b721eed375fa0402600e2e6122a10f6c2f24045a034fea82b3df31",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY22D",
       "output": "assets/art/may03/CGKY22D.png",
       "reference": "reference/original/images/cgky22d/cgky22d.png",
       "references": [
-        "assets/art/may03/CGKY22D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky22d/cgky22d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY22D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "c3201215d9610ff2f7bd759bb8262991a7a412c0c3616eae5ccdb2a63b07c76c"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky22d/cgky22d.png",
+          "sha256": "73bb1f5dff7ebb3912bb961e3cb84100e57ded1d6c5b37218b2f614f13f9b5ac",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY22D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY22D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "e85339b0b759428b4d91c42ac5a8c106ac517b9241d218c9efb8b2aabd8f70dc",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY22D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "2e2e4c223494b4e94f1f9f0478572f3a7859553dcfe6aaae6093b8bbd6454362",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY22D.png",
       "opaque_bounds": [
-        276,
-        71,
-        1249,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1364,46 +1459,58 @@
         1100,
         960
       ],
-      "previous_sha256": "c3201215d9610ff2f7bd759bb8262991a7a412c0c3616eae5ccdb2a63b07c76c",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "e85339b0b759428b4d91c42ac5a8c106ac517b9241d218c9efb8b2aabd8f70dc",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY23D",
       "output": "assets/art/may03/CGKY23D.png",
       "reference": "reference/original/images/cgky23d/cgky23d.png",
       "references": [
-        "assets/art/may03/CGKY23D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky23d/cgky23d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY23D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "b8cde48c3f344a43c772df6e23394fab885a8acbfe8667a63fe7cf8a02b63731"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky23d/cgky23d.png",
+          "sha256": "50c57cf1028d6b6aea1b0654d62929060ff1b8331a2b1420d7a8b80dc5ed0f41",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY23D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY23D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "ed64af32b0c7e76b3c6e7e7cb0fbba3f43f70db01045590e10ad2a422f6786c3",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY23D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "206014b3dfcce3280575425a5095a09fe345c76e831df9c877e11eb7828aec54",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY23D.png",
       "opaque_bounds": [
-        277,
-        72,
-        1252,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1412,46 +1519,58 @@
         1100,
         960
       ],
-      "previous_sha256": "b8cde48c3f344a43c772df6e23394fab885a8acbfe8667a63fe7cf8a02b63731",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "ed64af32b0c7e76b3c6e7e7cb0fbba3f43f70db01045590e10ad2a422f6786c3",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY10D",
       "output": "assets/art/may03/CGKY10D.png",
       "reference": "reference/original/images/cgky10d/cgky10d.png",
       "references": [
-        "assets/art/may03/CGKY10D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky10d/cgky10d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY10D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "4f8ffef323cd2cc3cbe58ad7c2ee4a4474be9876c1e27ee872063ab2082aaf19"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky10d/cgky10d.png",
+          "sha256": "f990e3c0521900d4f530b23bd2088557a3d49ac4704193acfc0bc8c368b31f64",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY10D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY10D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "57bf614f681404a9a12e09276c24b82f2de5c08844dd5a8113cb80e696f93443",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY10D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "ff857c8385974303f1f1e55f514ba04caabe4dbdb29f5f7c7ca5de88d0bdeffc",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY10D.png",
       "opaque_bounds": [
-        277,
-        70,
-        1254,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1460,46 +1579,58 @@
         1100,
         960
       ],
-      "previous_sha256": "4f8ffef323cd2cc3cbe58ad7c2ee4a4474be9876c1e27ee872063ab2082aaf19",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "57bf614f681404a9a12e09276c24b82f2de5c08844dd5a8113cb80e696f93443",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY15D",
       "output": "assets/art/may03/CGKY15D.png",
       "reference": "reference/original/images/cgky15d/cgky15d.png",
       "references": [
-        "assets/art/may03/CGKY15D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky15d/cgky15d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY15D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "6b0835ad2dd3c70dce1b3dc5908115bd503e834896d51e30bf622b3af7b9160e"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky15d/cgky15d.png",
+          "sha256": "e71d3de37723148f90610fb187391e24d80d0eaad60d3dfb32e1bc4a3b96257b",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY15D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY15D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "fc999b2ff0d4c748b0cfa2837e75f0a08c2317778ecbaa671a38dc3a3ca8182d",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY15D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "a53573d16c2df4cbf33492958eb6d7ca9c2cffbd1c110ceed9f5c7c36ad0e5ed",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY15D.png",
       "opaque_bounds": [
-        268,
-        71,
-        1253,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1508,46 +1639,58 @@
         1100,
         960
       ],
-      "previous_sha256": "6b0835ad2dd3c70dce1b3dc5908115bd503e834896d51e30bf622b3af7b9160e",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "fc999b2ff0d4c748b0cfa2837e75f0a08c2317778ecbaa671a38dc3a3ca8182d",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY19D",
       "output": "assets/art/may03/CGKY19D.png",
       "reference": "reference/original/images/cgky19d/cgky19d.png",
       "references": [
-        "assets/art/may03/CGKY19D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky19d/cgky19d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY19D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "b727818aa0fe5d50d603240014b78738e86336f7c0499a7a3c0ade8d0b305397"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky19d/cgky19d.png",
+          "sha256": "e745a2d78f421a1b56173e646090b108944f8f3ff0067f21a205d3935390520e",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY19D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY19D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "d76a144a41b9fefc7019410ff392c5f96e2c0c01b201b27753ed8c216f6c07c6",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY19D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "27eddaf3d081028a8a1f1b87670ad23a2d7fd25ae078c8d6f76cadb7545434ab",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY19D.png",
       "opaque_bounds": [
-        276,
-        74,
-        1255,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1556,46 +1699,58 @@
         1100,
         960
       ],
-      "previous_sha256": "b727818aa0fe5d50d603240014b78738e86336f7c0499a7a3c0ade8d0b305397",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "d76a144a41b9fefc7019410ff392c5f96e2c0c01b201b27753ed8c216f6c07c6",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY18D",
       "output": "assets/art/may03/CGKY18D.png",
       "reference": "reference/original/images/cgky18d/cgky18d.png",
       "references": [
-        "assets/art/may03/CGKY18D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky18d/cgky18d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY18D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "6723bf8b4864a989c472f4b4979fc58114b814db008067411e622f6f8287ca51"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky18d/cgky18d.png",
+          "sha256": "14e6a304890ac656ce418c87ac6b07bd749cebfdbfb1b89cf018747143ad6063",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY18D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY18D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "fac30f76cf5cc4061bfe0649c81798ce1199366f620622667d816d3df4d42c5f",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY18D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "8c6221ed212c509fc10c4fc773f927698d705ee8ecd63c6173c5959d3ae1ba0b",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY18D.png",
       "opaque_bounds": [
-        278,
-        73,
-        1256,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1604,46 +1759,58 @@
         1100,
         960
       ],
-      "previous_sha256": "6723bf8b4864a989c472f4b4979fc58114b814db008067411e622f6f8287ca51",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "fac30f76cf5cc4061bfe0649c81798ce1199366f620622667d816d3df4d42c5f",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY13D",
       "output": "assets/art/may03/CGKY13D.png",
       "reference": "reference/original/images/cgky13d/cgky13d.png",
       "references": [
-        "assets/art/may03/CGKY13D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky13d/cgky13d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY13D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "c946edb5fb6b28f554fb52d53facd0744e880b4d8caac3564a3888eade6b0493"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky13d/cgky13d.png",
+          "sha256": "0e2ba73b503fce1f889ed7042906bcb117cc0f980deb485f7067485bb01d856c",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY13D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY13D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "e185ed991b1cc2e8784095523a6e006e7f85214c3361bd11e2c5bbf93a5f2fa4",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY13D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "fb4c95b320ca3f342b9975f58069a8dbf179ce81155bac1c48fae605312c367d",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY13D.png",
       "opaque_bounds": [
-        274,
-        73,
-        1252,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1652,46 +1819,58 @@
         1100,
         960
       ],
-      "previous_sha256": "c946edb5fb6b28f554fb52d53facd0744e880b4d8caac3564a3888eade6b0493",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "e185ed991b1cc2e8784095523a6e006e7f85214c3361bd11e2c5bbf93a5f2fa4",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY16D",
       "output": "assets/art/may03/CGKY16D.png",
       "reference": "reference/original/images/cgky16d/cgky16d.png",
       "references": [
-        "assets/art/may03/CGKY16D.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "reference/original/images/cgky16d/cgky16d.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY16D.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "f07bdf5917c1827eff470057fc99196228b185875fae6c7d0035f47ad125368e"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky16d/cgky16d.png",
+          "sha256": "b3fc3dcaf74fa4fc57419cfcffe395c8a58dd95c68f0e56aba47c00947912766",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫抱臂 · CGKY16D 表情",
+      "prompt": "藤林杏 · 连帽衫抱臂。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫的抱臂姿势与衣袖。按原版 CGKY16D 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "ee735396490c3145ecefcb06f497cc1845b70b06da85e819d8f4a793b64a261f",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY16D.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "c382553328448540210ae92b2d24ee871808aa7a74d232cb9fb71d69bb00c6f3",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY16D.png",
       "opaque_bounds": [
-        278,
-        71,
-        1250,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1700,46 +1879,64 @@
         1100,
         960
       ],
-      "previous_sha256": "f07bdf5917c1827eff470057fc99196228b185875fae6c7d0035f47ad125368e",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "ee735396490c3145ecefcb06f497cc1845b70b06da85e819d8f4a793b64a261f",
+      "revision": "kyou-hoodie-ky11d-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY19E",
       "output": "assets/art/may03/CGKY19E.png",
       "reference": "reference/original/images/cgky19e/cgky19e.png",
       "references": [
-        "assets/art/may03/CGKY19E.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11E.png",
+        "reference/original/images/cgky19e/cgky19e.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY19E.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "4cc5381f5c6623897f1091f3fa75e935fdd1ca80f1c20db9532d7bbd7a5ab3d4"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11E.png",
+          "sha256": "e93d5f023fbfed1be93022de92db0182724cc7eac4a5227ea7a51b81c1795c67",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky19e/cgky19e.png",
+          "sha256": "b5604d4fc69c2167788f4831193ed917997c6bac0eee768a91d9ea9743ddf22b",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫托腮 · CGKY19E 表情",
+      "prompt": "藤林杏 · 连帽衫托腮。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫与托腮时指尖和袖口的位置。按原版 CGKY19E 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "da020af0c6ef9fdfdf8cf44c85419e0e6213f35650840d9023852c455668b2b0",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY19E.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "9ee1a12e96b3973027fc65cbea219a5473451cc4b4c656fe0db8c464dbf0e740",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY19E.png",
       "opaque_bounds": [
-        276,
-        72,
-        1253,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1748,46 +1945,64 @@
         1100,
         960
       ],
-      "previous_sha256": "4cc5381f5c6623897f1091f3fa75e935fdd1ca80f1c20db9532d7bbd7a5ab3d4",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "da020af0c6ef9fdfdf8cf44c85419e0e6213f35650840d9023852c455668b2b0",
+      "revision": "kyou-hoodie-ky11e-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGKY16E",
       "output": "assets/art/may03/CGKY16E.png",
       "reference": "reference/original/images/cgky16e/cgky16e.png",
       "references": [
-        "assets/art/may03/CGKY16E.png",
-        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+        "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11E.png",
+        "reference/original/images/cgky16e/cgky16e.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/CGKY16E.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "3e05158c8acabd89cf14c762bbc07ac67ace0984dbaa4db3f5f7c41109f569a7"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11C.png",
+          "sha256": "1fcc371be1966de93084f50b98686081aa9c239c93f7a9ec4e4774b9109d334a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
+          "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11E.png",
+          "sha256": "e93d5f023fbfed1be93022de92db0182724cc7eac4a5227ea7a51b81c1795c67",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky16e/cgky16e.png",
+          "sha256": "4434540940b8731709fc96a45278c02c9af3cc39155578261fabbea7bdf1ac32",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "variant": "藤林杏 · 连帽衫托腮 · CGKY16E 表情",
+      "prompt": "藤林杏 · 连帽衫托腮。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留连帽衫与托腮时指尖和袖口的位置。按原版 CGKY16E 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "2bbcdc862a95f6a7f3f79c5a4750acbe160065b54eb9436e5f53ddc60b35d02e",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY16E.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "697bb9a12a1622c00dce0582b4c84e25e91ee3db549d6f3291b8204807efc1e6",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGKY16E.png",
       "opaque_bounds": [
-        282,
-        71,
-        1250,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -1796,9 +2011,10 @@
         1100,
         960
       ],
-      "previous_sha256": "3e05158c8acabd89cf14c762bbc07ac67ace0984dbaa4db3f5f7c41109f569a7",
-      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
-      "status": "adopted"
+      "previous_sha256": "2bbcdc862a95f6a7f3f79c5a4750acbe160065b54eb9436e5f53ddc60b35d02e",
+      "revision": "kyou-hoodie-ky11e-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "FGKY05C",

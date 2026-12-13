@@ -446,35 +446,47 @@
       "output": "assets/art/may01-02/CGKY13B.png",
       "reference": "reference/original/images/cgky13b/cgky13b.png",
       "references": [
-        "assets/art/may01-02/CGKY13B.png",
-        "output/imagegen/cgky10b-neck-shoulder-trial.png"
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-school-hair-and-shoulders/CGKY11A.png",
+        "output/imagegen/kyou-school-hair-and-shoulders/CGKY11B.png",
+        "reference/original/images/cgky13b/cgky13b.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may01-02/CGKY13B.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "215fa56934f41a778fe07b6cd7cfa13c1c1a184b0c2d507356f548b17af273ac"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10b-neck-shoulder-trial.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "9b94ee40560942f70b51cc4b4400837207ff33f368c5ebc594dc3c1ca1cb1219"
+          "path": "output/imagegen/kyou-school-hair-and-shoulders/CGKY11A.png",
+          "sha256": "0287c41073fa83b7ca737304de8bca0d730a3216a48ff3696cfc1a3980d3c63a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-school-hair-and-shoulders/CGKY11B.png",
+          "sha256": "1ee6d6714b662b62254528fa538c9d0b196452de37b05ed7b367e211f7f46615",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky13b/cgky13b.png",
+          "sha256": "6fa6088b1157246df9b63fcc9488925e18d45d4e0e1302fb52f55d50d2552e0c",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou half-lidded purple eyes, tiny CLOSED downturned pensive mouth, right hand near lips and left hand supporting the other elbow; original school uniform and blush.",
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY13B.png",
+      "variant": "藤林杏 · 校服托腮 · CGKY13B 表情",
+      "prompt": "藤林杏 · 校服托腮。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留抱臂和托腮的双手与袖口。按原版 CGKY13B 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may01-02/CGKY13B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "7d3d2a4f8d0c0a1c09dd5ea709a1d43ecb23f09df0f2e445c4aad5ceddcd6092",
+      "sha256": "6d3607255cfb7c09afc5f02adea7e13dfbc51df51362b8fcbcaf92c8aa4afe62",
       "opaque_bounds": [
-        262,
-        64,
-        1256,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -483,10 +495,11 @@
         1100,
         960
       ],
-      "previous_sha256": "215fa56934f41a778fe07b6cd7cfa13c1c1a184b0c2d507356f548b17af273ac",
+      "previous_sha256": "7d3d2a4f8d0c0a1c09dd5ea709a1d43ecb23f09df0f2e445c4aad5ceddcd6092",
       "mode": "RGBA",
-      "revision": "kyou-school-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-school-ky11b-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGME21H",

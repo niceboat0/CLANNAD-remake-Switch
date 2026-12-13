@@ -128,85 +128,85 @@
       "resource": "CGKY11A",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY11A.png",
-      "sha256": "0287c41073fa83b7ca737304de8bca0d730a3216a48ff3696cfc1a3980d3c63a"
+      "sha256": "27da6eed1b02183fef075893d1e1a446c8da5f41b25e2372b005458afbad5e0e"
     },
     {
       "resource": "CGKY12A",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY12A.png",
-      "sha256": "6feed353f0f6ce9a6f4e50dba228066612ee50599b12ce9ab4125bff91249b9f"
+      "sha256": "d61311931d85e09437a6d7832fb44b4db67cde8af805288a11378d5aa5f3de09"
     },
     {
       "resource": "CGKY15",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY15.png",
-      "sha256": "4f0e07416588460380ede632338a185191f429126912b3d27fe7edf43b29f416"
+      "sha256": "005a4c44ff3fd697618579434e70c6f833b360019c3b3695518dc055d8a24677"
     },
     {
       "resource": "CGKY16",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY16.png",
-      "sha256": "6d3cf5c5227ca18a34ee46402b872239867eda24500df8075ee40a40f4e9bc46"
+      "sha256": "38da97f04085719ca178df56170b2c3b9aa3d316aef334d3687b0cdf2a0a2d6c"
     },
     {
       "resource": "CGKY16A",
       "kind": "sprite",
       "output": "assets/art/april23-25/CGKY16A.png",
-      "sha256": "d404a00ca5cf566203e285aca8b4acbfc237ebb6d6d2f710b8dd8ef866029475"
+      "sha256": "6e708d072a9946a9a7da6f2790328bd29e88de86e9c603a3b20eca1af9a8322a"
     },
     {
       "resource": "CGKY17A",
       "kind": "sprite",
       "output": "assets/art/april22/CGKY17A.png",
-      "sha256": "0c548a46e50aa63068a48e7377be1f81b85d2d1fbe234ceb1d3661def4883a68"
+      "sha256": "57ad0a398190956f440c2654f79d0bc88efc74deaa5141a046050f0b576c781a"
     },
     {
       "resource": "CGKY18A",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY18A.png",
-      "sha256": "b8a6b28cd6bb4740228ac6915a63670c12ed4673349c2ea1e079d1267b959cda"
+      "sha256": "60062763ef737234643cdb7c50a2b468a5971616b9069eb9237ca93f494a1ada"
     },
     {
       "resource": "CGKY19A",
       "kind": "sprite",
       "output": "assets/art/april23-25/CGKY19A.png",
-      "sha256": "2f306887b0db1854892480d69821fcf65b5286a93fa4cabac1b68ebd8cf8fb58"
+      "sha256": "9695bf8e2443262fabe2e3a97aa31537ac142d9117b56f2372bbe4109dc653e0"
     },
     {
       "resource": "CGKY20",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY20.png",
-      "sha256": "1174fe5d6a375be4e3a70e4b44e8ad656bec7597df267603a61d67923804ccd2"
+      "sha256": "598ae6fda142cc148b534c172b8bd4b3f2edc8cf776f31abf3b75e42cedcd350"
     },
     {
       "resource": "CGKY21A",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY21A.png",
-      "sha256": "6aab205c0f5b2e6163a9099b3e1860f659cafd9f184abc1230634e4f4492df0c"
+      "sha256": "b8c041a285b229da5daa2fbeb81d51dcd09d56b8bdb0f9efff7b99664e16add8"
     },
     {
       "resource": "CGKY22",
       "kind": "sprite",
       "output": "assets/art/april23-25/CGKY22.png",
-      "sha256": "e3724464ce1acdf357cb8c2b9393ac00bfca8a7d56d112c0b7cacb7bb5494b32"
+      "sha256": "81040a42dd08a1df2394cd6363aed690bf7f59c3d3fbe6f7cbec0ba0212949d8"
     },
     {
       "resource": "CGKY22A",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY22A.png",
-      "sha256": "7c789d17e18ca3081a246ac326491c2947b16f6f3b100b60abcee962c29acc46"
+      "sha256": "dc9e45e86ab50d12f84faf714284e65afe6843dc81faae5475c444d82399d21c"
     },
     {
       "resource": "CGKY23",
       "kind": "sprite",
       "output": "assets/art/april19-21/CGKY23.png",
-      "sha256": "8756e0592d72258a1203c0c66b85be3c2ca32d7d9c545d129573cef5271d0a3a"
+      "sha256": "30c5b4c4d39b6441928bcbccea2417c1f5399636697c8266f06747db67b6af95"
     },
     {
       "resource": "CGKY23A",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGKY23A.png",
-      "sha256": "5dad867236d04142d76d8d7c34a771965fa81171c38a09a12b485248a5cd3df1"
+      "sha256": "a8ff3dc3a37f5a94dcf085742bd9bbde18bd6d3ba822cde5a7525c9fafb9e603"
     },
     {
       "resource": "CGNG10Z",

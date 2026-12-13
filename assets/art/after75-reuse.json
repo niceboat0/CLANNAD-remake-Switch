@@ -100,43 +100,43 @@
     {
       "resource": "CGKY12I",
       "output": "assets/art/after75/CGKY12I.png",
-      "sha256": "58b49a0d41f707e8405515ecc56ffd0b5695911a27d13897744bbab277d8d749",
+      "sha256": "5b0a549d36a0423e4d6616c7655302b2eb044e891850734603bcedfa597f8479",
       "new": true
     },
     {
       "resource": "CGKY12K",
       "output": "assets/art/after75/CGKY12K.png",
-      "sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
+      "sha256": "3a9e23702c1c80968e42bb3df2cc97fd436459318f227bdec08c8c062bb36b9f",
       "new": true
     },
     {
       "resource": "CGKY16I",
       "output": "assets/art/after75/CGKY16I.png",
-      "sha256": "44eb5d27c199b9283ed7c7914d9f4471dedfcb41404696a278c6f6c4c0fa7c68",
+      "sha256": "6d45e22aca206f7cde084f7d4f00595e0dd0d77d4abd05864c3d5d78b303e371",
       "new": true
     },
     {
       "resource": "CGKY18K",
       "output": "assets/art/after75/CGKY18K.png",
-      "sha256": "f9a65572020119b846c5d40c71982eb0bb0c5ddbc6c0dcf3053b7902025ec176",
+      "sha256": "7dae0deeeb46e74c7c3185dfc6d037085b5636d68d19a22bd163d6a04b65f65f",
       "new": true
     },
     {
       "resource": "CGKY19K",
       "output": "assets/art/after75/CGKY19K.png",
-      "sha256": "6015aaaddfb41aaf5aa61e954758ca621c1aef3f7af618c4791301361a183079",
+      "sha256": "d092489402c110bcecd45bacecc10462c272322ba39b566471541184f51f34dd",
       "new": true
     },
     {
       "resource": "CGKY20I",
       "output": "assets/art/after75/CGKY20I.png",
-      "sha256": "512058324fb4719340988210241b5adeb7ccde219837157a92e2034b0ac95f87",
+      "sha256": "8ed42a1750d449793c8fdf93fd68739217febd3ca48f215321839ffde104f192",
       "new": true
     },
     {
       "resource": "CGKY21I",
       "output": "assets/art/after75/CGKY21I.png",
-      "sha256": "a5a1b88db5a417284da44b278e3e6b9cea9b7740dac63ab5ddb0facda1336e9d",
+      "sha256": "5aa1103f03f45889ca1ed2b4d35c8021eaaeeb4e7c5b5ace8e822928f2252ba2",
       "new": true
     },
     {
@@ -148,7 +148,7 @@
     {
       "resource": "CGKY24K",
       "output": "assets/art/after75/CGKY24K.png",
-      "sha256": "b71fad27c0c386e4383d0d637fc6524829c3a43c5efb45e395a864d570d60ddb",
+      "sha256": "1f835745f6a53bc0ed5fb8f3a568037d759c3bfe7ba523726ed892b9c8f64c5f",
       "new": true
     },
     {

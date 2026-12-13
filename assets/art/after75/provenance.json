@@ -495,19 +495,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12I.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY12I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY12I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c"
+          "path": "reference/original/images/cgky12i/cgky12i.png",
+          "sha256": "d10c241f8d770f6b1643ecd263a040d531be50fa681cb463e4a29153ddb02575",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -515,12 +515,12 @@
         1448
       ],
       "opaque_bounds": [
-        2,
-        36,
-        1086,
+        5,
+        35,
+        1082,
         1448
       ],
-      "sha256": "58b49a0d41f707e8405515ecc56ffd0b5695911a27d13897744bbab277d8d749",
+      "sha256": "5b0a549d36a0423e4d6616c7655302b2eb044e891850734603bcedfa597f8479",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -533,13 +533,15 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY12I.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png"
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky12i/cgky12i.png"
       ],
-      "previous_sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237",
+      "previous_sha256": "58b49a0d41f707e8405515ecc56ffd0b5695911a27d13897744bbab277d8d749",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY12I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY12K",
@@ -550,19 +552,24 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+      "prompt": "藤林杏 · 围裙托腮。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定围裙、双手与托腮手势。按原版 CGKY12K 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY12K.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12K.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "d792c8fbe694152e45edf26a958618c5cc722f23cd94d7cd696a0d4968ed7ba2"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "89e31dc3b98fc3591c101e6260d3f2ae602dab31ced1e5cc49e2f9e50e692b02"
+          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+          "sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky12k/cgky12k.png",
+          "sha256": "28e47749f9aeb2a40de33f1a432ddf4b70f1e6bb33d07d9e528aaa1fa9b645b8",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -571,11 +578,11 @@
       ],
       "opaque_bounds": [
         2,
-        33,
+        35,
         1086,
         1448
       ],
-      "sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
+      "sha256": "3a9e23702c1c80968e42bb3df2cc97fd436459318f227bdec08c8c062bb36b9f",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -588,13 +595,22 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY12K.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png"
+        "assets/art/after75/CGKY11I.png",
+        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+        "reference/original/images/cgky12k/cgky12k.png"
       ],
-      "previous_sha256": "d792c8fbe694152e45edf26a958618c5cc722f23cd94d7cd696a0d4968ed7ba2",
+      "previous_sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky12k-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙托腮 · CGKY12K 表情",
+      "layout_reference": "CGKY11I",
+      "layout_bounds": [
+        5,
+        35,
+        1082,
+        1448
+      ]
     },
     {
       "resource": "CGKY16I",
@@ -605,19 +621,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY16I.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY16I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY16I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY16I.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "601befff99e0ea40b49246314e8f3a65e00a05a5d9e2297a44e015bbdc96541f"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c"
+          "path": "reference/original/images/cgky16i/cgky16i.png",
+          "sha256": "4e08e0665da4ef4375c694a9c9acf21356bb81a78c3eceb2f65df30670299993",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -625,12 +641,12 @@
         1448
       ],
       "opaque_bounds": [
-        2,
+        5,
         35,
-        1085,
+        1082,
         1448
       ],
-      "sha256": "44eb5d27c199b9283ed7c7914d9f4471dedfcb41404696a278c6f6c4c0fa7c68",
+      "sha256": "6d45e22aca206f7cde084f7d4f00595e0dd0d77d4abd05864c3d5d78b303e371",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -643,13 +659,15 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY16I.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png"
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky16i/cgky16i.png"
       ],
-      "previous_sha256": "601befff99e0ea40b49246314e8f3a65e00a05a5d9e2297a44e015bbdc96541f",
+      "previous_sha256": "44eb5d27c199b9283ed7c7914d9f4471dedfcb41404696a278c6f6c4c0fa7c68",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY16I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY18K",
@@ -660,19 +678,24 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY18K.png",
+      "prompt": "藤林杏 · 围裙托腮。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定围裙、双手与托腮手势。按原版 CGKY18K 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY18K.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY18K.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "7512945c158f805cee6c68a1005ea073862d530f18117f567812b9a049187bff"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "89e31dc3b98fc3591c101e6260d3f2ae602dab31ced1e5cc49e2f9e50e692b02"
+          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+          "sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky18k/cgky18k.png",
+          "sha256": "bda09541e4e513881a14078b1ae7a96bc3981be9ab4b0b269dd12eb5437bad2f",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -680,12 +703,12 @@
         1448
       ],
       "opaque_bounds": [
-        1,
-        34,
+        2,
+        35,
         1086,
         1448
       ],
-      "sha256": "f9a65572020119b846c5d40c71982eb0bb0c5ddbc6c0dcf3053b7902025ec176",
+      "sha256": "7dae0deeeb46e74c7c3185dfc6d037085b5636d68d19a22bd163d6a04b65f65f",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -698,13 +721,22 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY18K.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png"
+        "assets/art/after75/CGKY11I.png",
+        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+        "reference/original/images/cgky18k/cgky18k.png"
       ],
-      "previous_sha256": "7512945c158f805cee6c68a1005ea073862d530f18117f567812b9a049187bff",
+      "previous_sha256": "f9a65572020119b846c5d40c71982eb0bb0c5ddbc6c0dcf3053b7902025ec176",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky12k-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙托腮 · CGKY18K 表情",
+      "layout_reference": "CGKY11I",
+      "layout_bounds": [
+        5,
+        35,
+        1082,
+        1448
+      ]
     },
     {
       "resource": "CGKY19K",
@@ -715,19 +747,24 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY19K.png",
+      "prompt": "藤林杏 · 围裙托腮。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定围裙、双手与托腮手势。按原版 CGKY19K 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY19K.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY19K.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "9808c6ac9ba7face0de4cf64f7ac1693ce55971f73c37f368fd48bd4e92e3a91"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "89e31dc3b98fc3591c101e6260d3f2ae602dab31ced1e5cc49e2f9e50e692b02"
+          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+          "sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky19k/cgky19k.png",
+          "sha256": "5595c3870baa034f4fc9e28268241d2ea54c8abf77bca9a6f6d6cb3cec087820",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -735,12 +772,12 @@
         1448
       ],
       "opaque_bounds": [
-        3,
-        31,
-        1085,
+        2,
+        35,
+        1086,
         1448
       ],
-      "sha256": "6015aaaddfb41aaf5aa61e954758ca621c1aef3f7af618c4791301361a183079",
+      "sha256": "d092489402c110bcecd45bacecc10462c272322ba39b566471541184f51f34dd",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -753,13 +790,22 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY19K.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png"
+        "assets/art/after75/CGKY11I.png",
+        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+        "reference/original/images/cgky19k/cgky19k.png"
       ],
-      "previous_sha256": "9808c6ac9ba7face0de4cf64f7ac1693ce55971f73c37f368fd48bd4e92e3a91",
+      "previous_sha256": "6015aaaddfb41aaf5aa61e954758ca621c1aef3f7af618c4791301361a183079",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky12k-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙托腮 · CGKY19K 表情",
+      "layout_reference": "CGKY11I",
+      "layout_bounds": [
+        5,
+        35,
+        1082,
+        1448
+      ]
     },
     {
       "resource": "CGKY20I",
@@ -770,19 +816,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY20I.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY20I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY20I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY20I.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "f90505d30b3ddbc4ecede321dd8a58fb20e4bb45f828c2f8d7ccc048d1d3e7ae"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c"
+          "path": "reference/original/images/cgky20i/cgky20i.png",
+          "sha256": "dfdc5b97642c517d693c132b9942408595d42fb5ea7c3523aed17dbe72148430",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -790,12 +836,12 @@
         1448
       ],
       "opaque_bounds": [
-        3,
+        5,
         35,
-        1085,
+        1082,
         1448
       ],
-      "sha256": "512058324fb4719340988210241b5adeb7ccde219837157a92e2034b0ac95f87",
+      "sha256": "8ed42a1750d449793c8fdf93fd68739217febd3ca48f215321839ffde104f192",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -808,13 +854,15 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY20I.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png"
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky20i/cgky20i.png"
       ],
-      "previous_sha256": "f90505d30b3ddbc4ecede321dd8a58fb20e4bb45f828c2f8d7ccc048d1d3e7ae",
+      "previous_sha256": "512058324fb4719340988210241b5adeb7ccde219837157a92e2034b0ac95f87",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY20I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY21I",
@@ -825,19 +873,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY21I.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY21I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY21I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY21I.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "700ed339db08812ab24019739ff6d71ade68cecd336ad463bf59795ca569bbde"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c"
+          "path": "reference/original/images/cgky21i/cgky21i.png",
+          "sha256": "9bd56d52a8c493d766c60ed023e2670879c9f76ef91caeba223db311da8f193e",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -845,12 +893,12 @@
         1448
       ],
       "opaque_bounds": [
-        4,
-        36,
-        1084,
+        5,
+        35,
+        1082,
         1448
       ],
-      "sha256": "a5a1b88db5a417284da44b278e3e6b9cea9b7740dac63ab5ddb0facda1336e9d",
+      "sha256": "5aa1103f03f45889ca1ed2b4d35c8021eaaeeb4e7c5b5ace8e822928f2252ba2",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -863,13 +911,15 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY21I.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY11I.png"
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky21i/cgky21i.png"
       ],
-      "previous_sha256": "700ed339db08812ab24019739ff6d71ade68cecd336ad463bf59795ca569bbde",
+      "previous_sha256": "a5a1b88db5a417284da44b278e3e6b9cea9b7740dac63ab5ddb0facda1336e9d",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY21I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY22J",
@@ -935,19 +985,24 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY24K.png",
+      "prompt": "藤林杏 · 围裙托腮。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定围裙、双手与托腮手势。按原版 CGKY24K 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after75/CGKY24K.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY24K.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "83f7a21fcbbd9e4cfe6bee95468a7d41ccd5849e47677ef85dd30f90f131ff93"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "89e31dc3b98fc3591c101e6260d3f2ae602dab31ced1e5cc49e2f9e50e692b02"
+          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+          "sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky24k/cgky24k.png",
+          "sha256": "15eda80188d7746db664bc0d541fe8f6e1df98b51a72d90c0773c29d5315ad1c",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -955,12 +1010,12 @@
         1448
       ],
       "opaque_bounds": [
-        3,
-        31,
+        2,
+        35,
         1086,
         1448
       ],
-      "sha256": "b71fad27c0c386e4383d0d637fc6524829c3a43c5efb45e395a864d570d60ddb",
+      "sha256": "1f835745f6a53bc0ed5fb8f3a568037d759c3bfe7ba523726ed892b9c8f64c5f",
       "raw_generated_png_preserved": true,
       "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
@@ -973,13 +1028,22 @@
       "screen_bottom": 720.0,
       "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
       "references": [
-        "assets/art/after75/CGKY24K.png",
-        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY10K.png"
+        "assets/art/after75/CGKY11I.png",
+        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+        "reference/original/images/cgky24k/cgky24k.png"
       ],
-      "previous_sha256": "83f7a21fcbbd9e4cfe6bee95468a7d41ccd5849e47677ef85dd30f90f131ff93",
+      "previous_sha256": "b71fad27c0c386e4383d0d637fc6524829c3a43c5efb45e395a864d570d60ddb",
       "mode": "RGBA",
-      "revision": "kyou-apron-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-apron-ky12k-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙托腮 · CGKY24K 表情",
+      "layout_reference": "CGKY11I",
+      "layout_bounds": [
+        5,
+        35,
+        1082,
+        1448
+      ]
     },
     {
       "resource": "CGUS10C",

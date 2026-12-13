@@ -32,30 +32,35 @@
       "output": "assets/art/may07/CGKY30A.png",
       "reference": "reference/original/images/cgky30a/cgky30a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "prompt": "藤林杏 · 正面校服抱臂。以 CGKY31 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定正面抱臂手势、衣袖和校服。按原版 CGKY30A 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "assets/art/may07/CGKY30A.png",
-          "role": "本轮修改前的最新重绘",
-          "sha256": "a742bec0e8dc28b14242d05772f2531bfefda4b5a9b10eed14c4b8f747460234"
+          "path": "assets/art/april16-18/CGKY31.png",
+          "sha256": "566c738efb439ad674171ee45429822044886faee33b3b16045468a72e53e80f",
+          "role": "头部与定位母本"
         },
         {
-          "path": "output/imagegen/cgky10a-neck-shoulder-trial.png",
-          "role": "发束画法或肩线弧度参照",
-          "sha256": "0c712095e6fe0a74b0a67f992fa4b52d0d00d782a7f24932b98d75204c0492ec"
+          "path": "output/imagegen/kyou-school-hair-and-shoulders/CGKY31A.png",
+          "sha256": "57396b2ed83025a6b13c434f5ebf28c149cb27ee783a6f9c5d69f868b58f3ca8",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "reference/original/images/cgky30a/cgky30a.png",
+          "sha256": "ae580be935cd363ebf704524d8f381786c80104ce5c6272c64499e348936a853",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY30A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may07/CGKY30A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "559813fdd804f79599bd50009a4c185ba6282df16787bc46b920f094d7b33a41",
+      "sha256": "92ae22602360e613a95c8bf1ccab5e0f987c02e8012be82b76f8ac59ad409500",
       "opaque_bounds": [
-        296,
-        85,
-        1262,
+        254,
+        73,
+        1296,
         1086
       ],
       "source_opaque_bounds": [
@@ -65,13 +70,16 @@
         960
       ],
       "references": [
-        "assets/art/may07/CGKY30A.png",
-        "output/imagegen/cgky10a-neck-shoulder-trial.png"
+        "assets/art/april16-18/CGKY31.png",
+        "output/imagegen/kyou-school-hair-and-shoulders/CGKY31A.png",
+        "reference/original/images/cgky30a/cgky30a.png"
       ],
-      "previous_sha256": "a742bec0e8dc28b14242d05772f2531bfefda4b5a9b10eed14c4b8f747460234",
+      "previous_sha256": "559813fdd804f79599bd50009a4c185ba6282df16787bc46b920f094d7b33a41",
       "mode": "RGBA",
-      "revision": "kyou-school-hair-and-shoulders",
-      "status": "adopted"
+      "revision": "kyou-front-ky31a-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 正面校服抱臂 · CGKY30A 表情",
+      "layout_reference": "CGKY31"
     }
   ]
 }
