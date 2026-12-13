@@ -125,29 +125,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: original-faithful identity-preserving character repaint. Asset type: ONE transparent CLANNAD portrait sprite CGSN10C, Sanae Furukawa adult woman, original childrearing-era WHITE ribbed knit outfit. Single input ORIGINAL cgsn10c is authority for exact visible pose/head angle, identity/expression/hair/clothes/necklace/cropping, not old oily pixel highlights. Keep original frontal gently tilted head, OPEN amber-brown eyes with gentle gaze, tiny CLOSED friendly smile, faint blush, mature recognizable Sanae facial geometry with moderate eyes/cheek/chin proportions (not generic teen/Nagisa face). Coherent skull/ear/neck/shoulders and modest torso/upper arms, same head-to-lower-chest/torso crop as source; hands stay OUT of frame for this basic variant, do not add gestures. Long chestnut hair with two long thin crown antenna tufts, source asymmetric fringe/long face-framing locks and long hair flowing beyond bottom; large pale YELLOW bow tied behind neck/hair with original visible loops left/right. WHITE long-sleeved vertically ribbed soft high-neck knit top, original collar/shoulder/sleeve boundaries, small paired gold bell-shaped pendant on two thin cords at collarbone. No green cardigan or school uniform. Clean confident variable contours, refined restrained interior lines, layered broad/medium hair locks and overlap shadows, sparse tapered strands/broad soft low-contrast highlight, no dense parallel hair hatching, narrow oily white ribbons or metallic shine. Fine expressive irises, natural soft cel/painterly shading and matte knit with controlled ribs, not glossy skin or exaggerated body. Soft NEUTRAL diffuse light suitable for home day, summer outdoors and restaurant; no fixed orange rim/window stripe. Keep antennae/side bow fully inside a little transparent margin, transparent background with clean alpha, portrait3:4 canvas and original visible body pose/crop; no scenery, shadows on background, text/UI/collage, sweat/tears, extra fingers/arms, new props or open mouth.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e7e5aa07-a8d9-4184-8afd-77e5d077239e.png",
+      "prompt": "保留 CGSN10C 的黄色蝴蝶结、双铃项链和灰白罗纹高领衫及原图表情，参照 CGSN10B 的浅紫高领衫组头部统一同组差分。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN10C.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn10c/cgsn10c.png",
-          "role": "Original identity/pose/expression/costume/scene authority",
-          "sha256": "242e55a8dbd722d8a217d35eacb14b96b433fe504403465dc5a1c10a41ad969c"
+          "sha256": "242e55a8dbd722d8a217d35eacb14b96b433fe504403465dc5a1c10a41ad969c",
+          "role": "原图表情、姿势、着装与取景"
+        },
+        {
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN10C.png",
+          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "浅紫高领衫组头部"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        46,
-        27,
-        1034,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c",
+      "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Adult Sanae identity and coherent tilted skull/ear/neck/shoulders, original open amber eyes/tiny closed gentle smile, crown antenna roots/long locks/yellow bow, white ribbed high-neck knit and paired gold bell pendant retained. Transparent alpha viewed over light gray and blue-gray, no visible red halo, matte soft neutral light, no hands invented. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -156,7 +166,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
+      "revision": "sanae-ribbed-10c-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn10c/cgsn10c.png",
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN10C.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN11C",
@@ -167,34 +186,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: precise-object-edit. Asset type: one transparent CLANNAD portrait CGSN11C, adult Sanae Furukawa in original white ribbed knit. Image1 selected new CGSN10C is the EDIT TARGET. Image2 original cgsn11c is the exact expression authority only. Change ONLY face expression: Eyes gently CLOSED into the original happy narrow arcs; tiny CLOSED soft smile and faint blush. Relaxed friendly brows, not neutral sleeping lines. Keep same selected adult Sanae identity and facial/skull/ear/neck geometry, head tilt/shoulders/torso/upper arms and original head-to-chest crop; hands remain outside frame. Preserve chestnut long hair, exact connected crown antennae/fringe and face-framing locks, large pale yellow hair bow loops, white high-neck long-sleeved ribbed soft top, paired gold bells/double cords, all clothing folds/rib spacing, matte painted style, clean alpha and neutral diffuse light. No pose/camera/scale/body/hair/jewelry/light changes, added gestures, sweat/tears, green cardigan/school uniform, props/background/shadow/UI/collage or extra arms/fingers. Refined moderate adult facial proportions, hair layered not oily/densely hatched. Same portrait3:4 transparent PNG and visible crop as edit target.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-78b5593f-37c0-4efd-ac30-c2c6ecf51478.png",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN11B 的表情，对照 CGSN11C 原图。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN11C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after69/CGSN10C.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c"
+          "path": "reference/original/images/cgsn11c/cgsn11c.png",
+          "sha256": "025233c4a90785cfc261a9ab439ea374e5d368e53a19f63a41cfa55e9a009675",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11c/cgsn11c.png",
-          "role": "Original exact variant authority",
-          "sha256": "025233c4a90785cfc261a9ab439ea374e5d368e53a19f63a41cfa55e9a009675"
+          "path": "assets/art/after69/CGSN10C.png",
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN11B.png",
+          "sha256": "5131d07aabfd9d3f3c31875916fcfb45adb311ffcd2711f101cf5c639eb8bf98",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        42,
-        20,
-        1038,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "0181c8f4820afc9396d013fc10623d809c8c83fddfc299339317e99201ed21bb",
+      "sha256": "6bbfcb2900ab947d5dcdb18289211e40dd8f827ecc5e4f346699d401add6eaf0",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Eyes gently CLOSED into the original happy narrow arcs; tiny CLOSED soft smile and faint blush. Relaxed friendly brows, not neutral sleeping lines. Same selected body/hair/white knit/bow/paired bells/light/crop and clean transparent alpha, no hands invented. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -203,7 +227,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "95c3bbda0967b76df04dd81998bec56d957d524772c96c70fc4e3b5567b04d65",
+      "revision": "sanae-ribbed-10c-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11c/cgsn11c.png",
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN11B.png"
+      ]
     },
     {
       "resource": "CGSN12C",
@@ -214,34 +247,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: precise-object-edit. Asset type: one transparent CLANNAD portrait CGSN12C, adult Sanae Furukawa in original white ribbed knit. Image1 selected new CGSN10C is the EDIT TARGET. Image2 original cgsn12c is the exact expression authority only. Change ONLY face expression: Eyes gently CLOSED into the original happy narrow arcs; small OPEN cheerful speaking/laughing mouth as original, with dark interior and a little soft pink, not a huge grin. Keep same selected adult Sanae identity and facial/skull/ear/neck geometry, head tilt/shoulders/torso/upper arms and original head-to-chest crop; hands remain outside frame. Preserve chestnut long hair, exact connected crown antennae/fringe and face-framing locks, large pale yellow hair bow loops, white high-neck long-sleeved ribbed soft top, paired gold bells/double cords, all clothing folds/rib spacing, matte painted style, clean alpha and neutral diffuse light. No pose/camera/scale/body/hair/jewelry/light changes, added gestures, sweat/tears, green cardigan/school uniform, props/background/shadow/UI/collage or extra arms/fingers. Refined moderate adult facial proportions, hair layered not oily/densely hatched. Same portrait3:4 transparent PNG and visible crop as edit target.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f5bc8f7a-dd1a-45d5-861f-461bdf33f4a7.png",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN12B 的表情，对照 CGSN12C 原图。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN12C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after69/CGSN10C.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c"
+          "path": "reference/original/images/cgsn12c/cgsn12c.png",
+          "sha256": "149487bdaf0e6f393781d59ca1872f9def6cd72fa1576bcbdeafe65039960536",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn12c/cgsn12c.png",
-          "role": "Original exact variant authority",
-          "sha256": "149487bdaf0e6f393781d59ca1872f9def6cd72fa1576bcbdeafe65039960536"
+          "path": "assets/art/after69/CGSN10C.png",
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN12B.png",
+          "sha256": "4d3fc0296c769e54c586db6d29fa7e11a16b57d05612d552a8e8bf3aa369f6d5",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        45,
-        26,
-        1035,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "966b41d8f56a642e8dd2cc316dd5b7210a68820332fcf9e12774b28a0620faf7",
+      "sha256": "c290786af59f421129dea0c67f2d43f843a71623a844786de4ec86b94f3de20d",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Eyes gently CLOSED into the original happy narrow arcs; small OPEN cheerful speaking/laughing mouth as original, with dark interior and a little soft pink, not a huge grin. Same selected body/hair/white knit/bow/paired bells/light/crop and clean transparent alpha, no hands invented. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -250,7 +288,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "d720e9e404f8c8b3e3a35500980114f9c5c84806cd946d7f5f06cf098cb8b0d5",
+      "revision": "sanae-ribbed-10c-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn12c/cgsn12c.png",
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN12B.png"
+      ]
     },
     {
       "resource": "BG144N1D",
@@ -303,34 +350,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: precise-object-edit. Asset type: one transparent CLANNAD portrait CGSN14C, adult Sanae Furukawa in original white ribbed knit. Image1 selected new CGSN10C is the EDIT TARGET. Image2 original cgsn14c is the exact expression authority only. Change ONLY face expression: Original OPEN amber eyes and gentle questioning brows; tiny round OPEN uncertain speaking mouth, preserve exact mildly questioning expression of14C, no smile. Keep same selected adult Sanae identity and facial/skull/ear/neck geometry, head tilt/shoulders/torso/upper arms and original head-to-chest crop; hands remain outside frame. Preserve chestnut long hair, exact connected crown antennae/fringe and face-framing locks, large pale yellow hair bow loops, white high-neck long-sleeved ribbed soft top, paired gold bells/double cords, all clothing folds/rib spacing, matte painted style, clean alpha and neutral diffuse light. No pose/camera/scale/body/hair/jewelry/light changes, added gestures, sweat/tears, green cardigan/school uniform, props/background/shadow/UI/collage or extra arms/fingers. Refined moderate adult facial proportions, hair layered not oily/densely hatched. Same portrait3:4 transparent PNG and visible crop as edit target.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9fa30071-0aa2-4d29-b097-6358acdfcde2.png",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN14A 的表情，对照 CGSN14C 原图。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN14C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after69/CGSN10C.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c"
+          "path": "reference/original/images/cgsn14c/cgsn14c.png",
+          "sha256": "31d1e6ddc30341cf15b5ea268fe0cd14cd8ef5e8c4559decf96be2a31fb1084c",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn14c/cgsn14c.png",
-          "role": "Original exact variant authority",
-          "sha256": "31d1e6ddc30341cf15b5ea268fe0cd14cd8ef5e8c4559decf96be2a31fb1084c"
+          "path": "assets/art/after69/CGSN10C.png",
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after40/CGSN14A.png",
+          "sha256": "3373f9134b54f8d082a82debb26ff4317b8cf46939575719f5889a62e4f77853",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        46,
-        24,
-        1037,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "c0eb2087f8e092ab3ac71eef8e1ee41f2e63b326d331117e40abb7cd4c033990",
+      "sha256": "602921be6429f223aff5f74d2de87f80f1e37db3719cc4042dc705e7b022a0e4",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Original OPEN amber eyes and gentle questioning brows; tiny round OPEN uncertain speaking mouth, preserve exact mildly questioning expression of14C, no smile. Same selected body/hair/white knit/bow/paired bells/light/crop and clean transparent alpha, no hands invented. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -339,7 +391,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "e4dbf670ace09ecf8db9fbd1e940a608b1df23f57cbe7069a9f1654feab4c739",
+      "revision": "sanae-ribbed-10c-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn14c/cgsn14c.png",
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after40/CGSN14A.png"
+      ]
     },
     {
       "resource": "CGSN15C",
@@ -350,34 +411,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: precise-object-edit. Asset type: one transparent CLANNAD portrait CGSN15C, adult Sanae Furukawa in original white ribbed knit. Image1 selected new CGSN10C is the EDIT TARGET. Image2 original cgsn15c is the exact expression authority only. Change ONLY face expression: Original OPEN amber eyes and slightly firmer admonishing brows; small OPEN round speaking mouth, preserve exact gentle scolding concern of15C distinct from14C, no broad grin or anger teeth. Keep same selected adult Sanae identity and facial/skull/ear/neck geometry, head tilt/shoulders/torso/upper arms and original head-to-chest crop; hands remain outside frame. Preserve chestnut long hair, exact connected crown antennae/fringe and face-framing locks, large pale yellow hair bow loops, white high-neck long-sleeved ribbed soft top, paired gold bells/double cords, all clothing folds/rib spacing, matte painted style, clean alpha and neutral diffuse light. No pose/camera/scale/body/hair/jewelry/light changes, added gestures, sweat/tears, green cardigan/school uniform, props/background/shadow/UI/collage or extra arms/fingers. Refined moderate adult facial proportions, hair layered not oily/densely hatched. Same portrait3:4 transparent PNG and visible crop as edit target.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cc1c1f8c-426b-4855-b2f1-222547bbf0ac.png",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN15B 的表情，对照 CGSN15C 原图。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN15C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after69/CGSN10C.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c"
+          "path": "reference/original/images/cgsn15c/cgsn15c.png",
+          "sha256": "4ada503d8b5061ea1acd7a1a743c411c325973f112628377fc385d9c89c68e7e",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn15c/cgsn15c.png",
-          "role": "Original exact variant authority",
-          "sha256": "4ada503d8b5061ea1acd7a1a743c411c325973f112628377fc385d9c89c68e7e"
+          "path": "assets/art/after69/CGSN10C.png",
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN15B.png",
+          "sha256": "34349c4111f4bfc5254b214f814e96ed886809c6579d78997c471c5b39b056a3",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        45,
-        23,
-        1036,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "b9973cd5e0a4fbe727baf3f0b15b01a8315efd8d9403cbc95f860b7874178327",
+      "sha256": "af45af0fce77b55c3ea708bca6e9f71ea91e9f2e2efc67dc74de70471bb070fa",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Original OPEN amber eyes and slightly firmer admonishing brows; small OPEN round speaking mouth, preserve exact gentle scolding concern of15C distinct from14C, no broad grin or anger teeth. Same selected body/hair/white knit/bow/paired bells/light/crop and clean transparent alpha, no hands invented. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -386,7 +452,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "84827e272faa501c87bad1405f2e846d288dd5e0d467d55a3bb48dd1b4ca1b84",
+      "revision": "sanae-ribbed-10c-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn15c/cgsn15c.png",
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN15B.png"
+      ]
     },
     {
       "resource": "CGSN21C",
@@ -397,34 +472,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: precise-object-edit. Asset type: one transparent CLANNAD portrait CGSN21C, adult Sanae Furukawa in original white ribbed knit. Image1 selected new CGSN10C is the EDIT TARGET. Image2 original cgsn21c is the exact expression authority only. Change ONLY face expression: Original OPEN amber eyes, lowered nearly level serious/concerned brows and tiny CLOSED slightly downturned/neutral mouth. Preserve original quietly firm/sad expression, no smile. Keep same selected adult Sanae identity and facial/skull/ear/neck geometry, head tilt/shoulders/torso/upper arms and original head-to-chest crop; hands remain outside frame. Preserve chestnut long hair, exact connected crown antennae/fringe and face-framing locks, large pale yellow hair bow loops, white high-neck long-sleeved ribbed soft top, paired gold bells/double cords, all clothing folds/rib spacing, matte painted style, clean alpha and neutral diffuse light. No pose/camera/scale/body/hair/jewelry/light changes, added gestures, sweat/tears, green cardigan/school uniform, props/background/shadow/UI/collage or extra arms/fingers. Refined moderate adult facial proportions, hair layered not oily/densely hatched. Same portrait3:4 transparent PNG and visible crop as edit target.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7afc45d5-3d33-4463-b06b-32056ff18d99.png",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN21B 的表情，对照 CGSN21C 原图。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN21C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after69/CGSN10C.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c"
+          "path": "reference/original/images/cgsn21c/cgsn21c.png",
+          "sha256": "a966126356881cba79e5e3b1f9f02549eab44aa69e86c014d5fe990a2bf8b5a3",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn21c/cgsn21c.png",
-          "role": "Original exact variant authority",
-          "sha256": "a966126356881cba79e5e3b1f9f02549eab44aa69e86c014d5fe990a2bf8b5a3"
+          "path": "assets/art/after69/CGSN10C.png",
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN21B.png",
+          "sha256": "cca08dcec0af92fc9e88a90bc793dd5224e299efc8338bdefa2e865f34d6dc38",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        42,
-        23,
-        1036,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "1b649420ae81b7f2c2a4d8f1b096c6f2e9d66116e5f9d505b1e8af1eac48cde9",
+      "sha256": "2601693b4d294b66c029695e0e2ffe5142af1e103b331ff89a699880f590c231",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Original OPEN amber eyes, lowered nearly level serious/concerned brows and tiny CLOSED slightly downturned/neutral mouth. Preserve original quietly firm/sad expression, no smile. Same selected body/hair/white knit/bow/paired bells/light/crop and clean transparent alpha, no hands invented. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -433,7 +513,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "09133e29a665fe9a4c87436f0f8734ce630946a992ec599e2b7cc03fcb2e28b6",
+      "revision": "sanae-ribbed-10c-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn21c/cgsn21c.png",
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN21B.png"
+      ]
     },
     {
       "resource": "CGSN11CH",
@@ -444,34 +533,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: precise-object-edit. Asset type: one transparent CLANNAD portrait CGSN11CH, adult Sanae in original white ribbed high-neck knit. Image1 selected new CGSN11C is EDIT TARGET, same closed smiling eyes and tiny closed soft smile. Image2 ORIGINAL cgsn11ch is exact HAND/FOREARM POSE authority. Add ONLY the original two hands gently clasped/interlaced in front of the LOWER chest below the bell pendant, with the source diagonally overlapping fingers/fingertips pointing upward; both hands must have coherent palms/knuckles/thumbs and five fingers each including realistically occluded fingers, connected wrists and two forearms rising from below frame. Preserve source exact comfortable left/right finger overlap, not rigid prayer palms, a duplicated row of fingertips or an extra hand. IMPORTANT original visible forearms are BARE; do not invent knit cuffs at the wrists. Keep white ribbed top over original visible shoulders/upper arms and torso outside the necessary hand/forearm occlusion. Keep pendant and both cords visible above hands. Everything else unchanged: exact selected adult face/skull/ear/neck/shoulder anatomy and tilt, closed smiling eyes/tiny closed smile/faint blush, connected crown antenna roots, chestnut fringe/long face locks/yellow bow loops, white knit collar/ribs/clothing folds and moderate body proportions, matte refined painted anime style/neutral diffuse light, original crop/scale and clean alpha. H means HANDS in source, NOT zoom. No camera/size/head/body/outfit/light change, sweat/tears, props/scenery/text/UI/collage or extra arms/fingers. Same portrait3:4 transparent PNG.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ccf0d17f-3735-4be3-8841-48aed4bddc6a.png",
+      "prompt": "保留 CGSN11CH 的双手交叠、手指位置和手腕及原图表情，参照 CGSN11C 的灰白罗纹高领衫组头部与衣着统一同组差分。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN11CH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after69/CGSN11C.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "0181c8f4820afc9396d013fc10623d809c8c83fddfc299339317e99201ed21bb"
+          "path": "reference/original/images/cgsn11ch/cgsn11ch.png",
+          "sha256": "a126888eb5920add3c0b45a968d507688d54af7f45598a09109bfb099c1093b6",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11ch/cgsn11ch.png",
-          "role": "Original exact variant authority",
-          "sha256": "a126888eb5920add3c0b45a968d507688d54af7f45598a09109bfb099c1093b6"
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN11CH.png",
+          "sha256": "842a5ec3bdce6b234f4e0ec9066d7b7c678869bd71fd21fadc1ceb9da31e91ae",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
+          "path": "assets/art/after69/CGSN11C.png",
+          "sha256": "6bbfcb2900ab947d5dcdb18289211e40dd8f827ecc5e4f346699d401add6eaf0",
+          "role": "灰白罗纹高领衫组头部与衣着"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        42,
-        20,
-        1038,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "63a97291d58fac2d275d0e76bf84ab6c33fb000f59573a0b83f5cc592aec8c1f",
+      "sha256": "c724b96edbce25f06f9c9fef89852b963d26ace64ea92bfe997717992da8b911",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Original closed smiling eyes/tiny closed smile and lower-chest gently interlaced hands with bare forearms. H is hand pose, not zoom; same face/body/clothing/hair/bow/paired bells/neutral light and source crop retained. Fingers/wrists checked separately before adoption. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -480,7 +574,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "842a5ec3bdce6b234f4e0ec9066d7b7c678869bd71fd21fadc1ceb9da31e91ae",
+      "revision": "sanae-ribbed-11ch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11ch/cgsn11ch.png",
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN11CH.png",
+        "assets/art/after69/CGSN11C.png"
+      ]
     },
     {
       "resource": "CGSN12CH",
@@ -491,34 +594,39 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "Use case: precise-object-edit. Asset type: one transparent CLANNAD portrait CGSN12CH. Image1 is the selected new CGSN11CH EDIT TARGET. Image2 original cgsn12ch is exact expression authority. Change ONLY the tiny closed smile to the original small OPEN cheerful speaking smile: dark mouth interior and a little pale pink, no giant grin or teeth. Keep eyes closed in the same happy arcs, adult Sanae identity, skull/neck/shoulder anatomy/head tilt and body/camera/scale/crop EXACTLY unchanged. Preserve successful two gently interlaced hands, every finger overlap/thumb/wrist and both bare forearms exactly, no hand redrawing or extra fingers. Preserve same chestnut hair/connected antenna roots, long locks, pale yellow bow, white ribbed high-neck knit and paired gold bell pendant/double cords, neutral diffuse light and matte refined painted anime style. Same portrait3:4 transparent PNG and clean alpha. No changes to pose/skin/clothing/hair/lighting/background, props/text/UI/collage or extra limbs. H means original hand pose, not zoom.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f1b75fe9-7159-4f28-bf6b-eeed906fa685.png",
+      "prompt": "保持 CGSN11CH 的发型、服装、姿态与取景，沿用 CGSN12C 的口型，其余部分固定。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after69/CGSN12CH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after69/CGSN11CH.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "63a97291d58fac2d275d0e76bf84ab6c33fb000f59573a0b83f5cc592aec8c1f"
+          "path": "reference/original/images/cgsn12ch/cgsn12ch.png",
+          "sha256": "04ad434c490d86de2b5dad759758b578d3329574454f8f23c5b78639ed726f2d",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn12ch/cgsn12ch.png",
-          "role": "Original exact variant authority",
-          "sha256": "04ad434c490d86de2b5dad759758b578d3329574454f8f23c5b78639ed726f2d"
+          "path": "assets/art/after69/CGSN11CH.png",
+          "sha256": "c724b96edbce25f06f9c9fef89852b963d26ace64ea92bfe997717992da8b911",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after69/CGSN12C.png",
+          "sha256": "c290786af59f421129dea0c67f2d43f843a71623a844786de4ec86b94f3de20d",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        41,
-        15,
-        1040,
-        1448
+        323,
+        19,
+        1101,
+        1086
       ],
-      "sha256": "9592951fdaf9dc056097fcd946bde3df917c151f98f3bfd3adaeb73e5d88d97a",
+      "sha256": "7c3dbab69ddf89be6fbeea452a231b54dc6a1d2a1f4ca682c78f5fdba39b20a8",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption. Original closed happy eyes/small OPEN cheerful mouth, same selected coherent interlaced hands/bare forearms/face/body/costume/bow/paired bells/crop/neutral light. Raw bytes unchanged.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -527,7 +635,16 @@
       ],
       "layout_reference": "CGSN10",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "13d744636b9e1a027f96ef23da8726116995ce786d933fa465b1aee2b46c131f",
+      "revision": "sanae-ribbed-11ch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn12ch/cgsn12ch.png",
+        "assets/art/after69/CGSN11CH.png",
+        "assets/art/after69/CGSN12C.png"
+      ]
     }
   ],
   "verification": "assets/art/after69-verification.json"

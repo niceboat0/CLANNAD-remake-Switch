@@ -109,18 +109,18 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent CLANNAD visual novel sprite, CGAK26A, adult Akio Furukawa.\nIMAGE ROLES: Image1 is the adopted same-pose white T-shirt sprite and exact rendering/scale/crop mother to edit. Image2 is original CGAK26A and controls only the target worried open-eye expression, brows, mouth and original cigarette detail.\nCreate this missing expression variant of Image1. Keep exactly the same adult man's identity, burgundy hair silhouette and layered locks, head angle, muscular neck and shoulder proportions, plain white rolled-short-sleeve crew-neck T-shirt and restrained folds, visible upper arms, body angle and crop. Open his eyes to the original dark brown, slightly lowered uncertain gaze. Preserve original26A raised/knitted inner brows and small asymmetric worried partly open mouth around the cigarette, suggesting concerned uncertainty; do not turn it into anger, a grin or wide-eyed surprise. Keep the same cigarette projecting toward viewer-left with original tip/ash and small white-grey rising smoke; no added sweat, tears, sunglasses or accessories. Neutral diffuse lighting with coherent soft cel shading; clean confident variable-width contours, refined uncluttered details, broad/medium hair locks and restrained highlights. Preserve the mother's 4:3 upper-body canvas, position and extent with complete hair tips and a clear margin above. Do not zoom out or add lower body. Exactly one isolated character, genuine transparent alpha PNG, no painted background/checkerboard, no colored matte fringe or floating specks, no text/UI/watermark. Do not alter the adopted source file; output is a new missing variant.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a12277ba-f29a-4a68-b164-269fdc490af5.png",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-tee-expression-v1/CGAK26A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april29/CGAK13A.png",
-          "role": "Adopted same-pose white-shirt/cigarette sprite mother; exact crop and rendering",
-          "sha256": "4f251f2488277e433e7b096595ebf1c6ddebfaba4b433d12c2385fa1e15f614c"
+          "path": "assets/art/april29/CGAK10A.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "3be7dee2aee8ef4d96e4a29714277f60bd9d859f427b9aca1a2227d29022bffc"
         },
         {
           "path": "reference/original/images/cgak26a/cgak26a.png",
-          "role": "Original worried open-eye face, mouth, brows and cigarette details",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "cfad605673c89c19085744713dcf640beddbc9d96c539060601acf6d7d4fe04d"
         }
       ],
@@ -129,14 +129,15 @@
         1086
       ],
       "opaque_bounds": [
-        333,
-        14,
-        1164,
+        339,
+        31,
+        1153,
         1086
       ],
-      "sha256": "20b29a966686b64f55be72aafb4232a600cf09561a077bbbe24bf2d634a8dfff",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Raw output viewed individually before adoption. Original room/fan, summer sunset, concerned cigarette face, or closed-eye summer blouse and coherent interlaced hands checked; no resize, color or alpha modification.",
+      "sha256": "073af3377c7932d55692676d7e30b89f304f093945c558119e0075d97978365e",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         266,
         0,
@@ -144,8 +145,18 @@
         960
       ],
       "layout_reference": "CGAK13A",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "20b29a966686b64f55be72aafb4232a600cf09561a077bbbe24bf2d634a8dfff",
+      "references": [
+        "assets/art/april29/CGAK10A.png",
+        "reference/original/images/cgak26a/cgak26a.png"
+      ],
+      "generation_reference": "assets/art/april29/CGAK10A.png",
+      "generation_reference_sha256": "3be7dee2aee8ef4d96e4a29714277f60bd9d859f427b9aca1a2227d29022bffc",
+      "mode": "RGBA",
+      "revision": "akio-tee-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGSN11AH",
@@ -156,19 +167,24 @@
       "people": [
         "Sanae Furukawa"
       ],
-      "prompt": "Use case: identity-preserve / precise-object-edit. Asset type: one transparent CLANNAD visual novel sprite, CGSN11AH, adult Sanae Furukawa in original summer sleeveless blouse, eyes closed and fingers lightly interlaced.\nIMAGE ROLES: Image1 is the adopted exact same hands-clasped pose and smile/head/hair rendering mother to edit. Image2 is original CGSN11AH, authoritative for the summer costume and exposed arms, facial expression, blush and hand contacts.\nCreate the missing summer-costume variant. Preserve Image1 head angle, closed happy arc-shaped eyes, small closed-mouth gentle smile, soft blush, adult identity, long honey-brown hair with two tall looping ahoge, large lavender back bow, body scale and the lightly interlaced hands held at her upper chest. Keep each visible finger and hand overlap coherent, five fingers on each hand without duplicates or fused anatomy. Replace only winter garments by Image2 original mint-green SLEEVELESS blouse with pale white/lavender pointed open collar, pale front button placket and small buttons. Bare shoulders, upper arms and forearms are exposed as original. Remove yellow turtleneck, yellow sleeves/cuffs, argyle knit and pink apron completely; no new jewelry or garment. Retain the exact existing head and hand positions and upper-body framing, no extra lower body or changed smile. Clean expressive anime contour lines and refined soft cel shading; hair in broad and medium layered locks with restrained natural highlights. Soft neutral diffuse light suited for reuse, no baked sunset rim. Same 4:3 canvas as Image1 with clear margin over hair, entire bow and intended visible hands preserved. Exactly one character on genuine transparent alpha, no background/checkerboard, colored edge contamination, floating specks, UI, text, watermark or collage. Output a new variant without changing the adopted source file.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-dc0555f2-131d-4912-bad3-c9e1a87dcbb0.png",
+      "prompt": "保持 CGSN10AH 的发型、服装、姿态与取景，沿用 CGSN11A 的表情，对照 CGSN11AH 原图。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after51/CGSN11AH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april16-18/CGSN11HE.png",
-          "role": "Adopted same hands-clasped pose, closed-eye face, hair and rendering mother",
-          "sha256": "6d759bc25cfa8a78b35915bc5775cd2b8fdbdf63c42e0e73be34a789188769b7"
+          "path": "reference/original/images/cgsn11ah/cgsn11ah.png",
+          "sha256": "f4d90af09314d749f2e0c9f90055983ef649782bc67da75221f430626747d79c",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11ah/cgsn11ah.png",
-          "role": "Original summer sleeveless mint blouse, collar, bare arms and hand contacts",
-          "sha256": "f4d90af09314d749f2e0c9f90055983ef649782bc67da75221f430626747d79c"
+          "path": "assets/art/after54/CGSN10AH.png",
+          "sha256": "dfc9000f80e340c9ca58c9e1b2a00448cd1f6c65b13df4640dc36d7d0c45f7aa",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after37/CGSN11A.png",
+          "sha256": "52ee6343e81b1956a6d7ad9f3fa4fc07e5db6008b3366e3b25c4489a4e1a4166",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -176,14 +192,14 @@
         1086
       ],
       "opaque_bounds": [
-        319,
-        10,
-        1086,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "5577e8d5320501a590d0c69a78fb36886016cdcdb3279bbeaf3fdd9a84ff731f",
+      "sha256": "84ee7f5993c83ec2f7b1f91599aee210a0c93ae13debba2ee04b63609b145e6e",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw output viewed individually before adoption. Original room/fan, summer sunset, concerned cigarette face, or closed-eye summer blouse and coherent interlaced hands checked; no resize, color or alpha modification.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -192,7 +208,16 @@
       ],
       "layout_reference": "CGSN11HE",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "c86f0ede9c48eb4f29e1b98760d52c7bd59d4a428e15a1539ce16de74120f0c6",
+      "revision": "sanae-mint-10ah-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11ah/cgsn11ah.png",
+        "assets/art/after54/CGSN10AH.png",
+        "assets/art/after37/CGSN11A.png"
+      ]
     }
   ],
   "verification": "assets/art/after51-verification.json"

@@ -192,31 +192,31 @@
       "output": "assets/art/may10/CGNG10E.png",
       "reference": "reference/original/images/cgng10e/cgng10e.png",
       "alpha": true,
-      "prompt": "Create one production CLANNAD visual-novel remake character sprite, CGNG10E. Image 1 is the original identity, exact costume and front-facing pose reference; image 2 is existing remake identity/line quality only, do not use its school uniform. Draw Nagisa Furukawa, young adult woman with warm auburn shoulder-length hair, her two distinctive long curved ahoge and paired small red hair clips, expressive amber eyes of moderate anime size, believable head/neck/shoulder proportions. Front-facing, gentle small closed-mouth smile, arms naturally lowered out of this bust framing, no hand at chest. Costume exactly image1: soft ivory and pale buttery-yellow button-front pajama/lounge blouse, mustard-yellow pointed collar and sleeves bearing small delicate brown floral sprigs, brown buttons, matte cotton. Frame from complete ahoge tips to lower torso, original bust pose; keep generous transparent margins around head/hair and sides. Clean controlled anime contour, larger overlapping hair locks with sparse fine strands and soft restrained highlights, no dense white hair lines or plastic fabric. Soft neutral diffuse light suitable for night interior compositing; no painted scene light or dramatic rim. One character only, genuinely transparent background, no checkerboard, no shadow plane, no text or logo. High-quality finished raster sprite matching a careful modern visual novel remake.",
+      "prompt": "沿用 CGNG13E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng10e/cgng10e.png",
-          "sha256": "004396483a4f68d108106d4871c0dd462cbc1ba434a816822edfeb57988dffcc",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "004396483a4f68d108106d4871c0dd462cbc1ba434a816822edfeb57988dffcc"
         },
         {
-          "path": "assets/art/chapter-two/CGNG10.png",
-          "sha256": "be5852712bd9056f607c1a5b7a83e539ecc6a271a32ad7e5c45c96821596fb55",
-          "role": "existing remake character identity or setting; costume, expression, objects and lighting follow the original variant"
+          "path": "assets/art/may10/CGNG13E.png",
+          "role": "同姿势母图",
+          "sha256": "919a9d06529c2764bf8884ef94f5f5482c9c2f430d7dc684bb3d19642ce5f3bb"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-39d81f61-30b9-47e5-98d5-21f8109656dd.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-front-expressions-v1/CGNG10E.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1448
       ],
-      "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191",
+      "sha256": "0ba30bda3022750ae9d4087d75b31d580fab1565377f4a41c9ced445c90090a3",
       "opaque_bounds": [
-        445,
-        19,
-        1003,
-        1086
+        199,
+        13,
+        899,
+        1448
       ],
       "source_opaque_bounds": [
         381,
@@ -225,36 +225,45 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng10e/cgng10e.png",
+        "assets/art/may10/CGNG13E.png"
+      ],
+      "previous_revision": "nagisa-cgng10e-hair-color-and-skin-v1"
     },
     {
       "resource": "CGNG10EZ",
       "output": "assets/art/may10/CGNG10EZ.png",
       "reference": "reference/original/images/cgng10ez/cgng10ez.png",
       "alpha": true,
-      "prompt": "Production CLANNAD remake transparent character sprite of Nagisa Furukawa. Image1 is this original variant: preserve its exact face direction, eyes, brows, mouth, gesture and ivory/yellow floral lounge blouse. Image2 is the new CGNG10E master: match its face identity, auburn hair, amber eyes, two complete long ahoge, red clips, soft cotton costume, anatomy, line quality and neutral diffuse lighting. Use clean controlled contours, overlapping large/medium hair locks with sparse fine strands and broad soft subdued highlights. No plastic fabric. Bust to lower torso framing with complete hair tips and clear side margins, transparent background with real alpha, one character, no setting, no text. Front-facing, warm very small CLOSED-mouth smile and gentle open eyes. Both hands held together close to upper chest, most fingers covered by the two long loose sleeves as in original; one hand loosely resting over the other, anatomically clear exposed fingers, correct wrist connections. Keep shoulders relaxed.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng10ez/cgng10ez.png",
-          "sha256": "88b6faf03a7a3dcdddc8549daa933f4530ee0249abe966408ab5ace372047653",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "88b6faf03a7a3dcdddc8549daa933f4530ee0249abe966408ab5ace372047653"
         },
         {
           "path": "assets/art/may10/CGNG10E.png",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6747bdad-12cc-4e2a-a6ab-bf2210944a8c.png",
+      "generated_source": "output/imagegen/cgng10ez-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "8594982aef1bfa1ddc3bc70df5e960f8f8617c115110a4dd1147e541e6d1a7b0",
+      "sha256": "73c7c0b900c1a516974b064b55d98a71cfce280be767ea5caecc2574d5e38155",
       "opaque_bounds": [
         198,
-        23,
+        19,
         904,
         1448
       ],
@@ -265,37 +274,45 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "8594982aef1bfa1ddc3bc70df5e960f8f8617c115110a4dd1147e541e6d1a7b0",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng10ez/cgng10ez.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGNG12EZ",
       "output": "assets/art/may10/CGNG12EZ.png",
       "reference": "reference/original/images/cgng12ez/cgng12ez.png",
       "alpha": true,
-      "prompt": "Make one production CLANNAD remake transparent sprite variant. Image1 is the corresponding original Nagisa variant, use its expression literally. Image2 is the new CGNG10EZ master: preserve its character identity, original canvas framing, exact head/neck/body, auburn shoulder-length hair and two long ahoge, red hair clips, ivory blouse with yellow floral collar/sleeves, brown buttons, and BOTH hands held loosely together at chest, fingers partly covered by long soft sleeves. Keep exact pose, neutral diffuse light, clean contours, layered hair with restrained soft highlights and matte cotton. Change only the expression as specified, matching the original. No hand/anatomy changes, no extra fingers, no background, no text, actual transparent alpha. Keep eyes open and amber; inner brows slightly raised, small CLOSED downturned mouth: tentative uneasy concern, not smiling.",
+      "prompt": "沿用 CGNG10EZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng12ez/cgng12ez.png",
-          "sha256": "1ac613a2d1fba3a6ebfcf36d33537e794d259b07143e2f2b950f8d5599724df9",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "1ac613a2d1fba3a6ebfcf36d33537e794d259b07143e2f2b950f8d5599724df9"
         },
         {
           "path": "assets/art/may10/CGNG10EZ.png",
-          "sha256": "8594982aef1bfa1ddc3bc70df5e960f8f8617c115110a4dd1147e541e6d1a7b0",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "同姿势母图",
+          "sha256": "73c7c0b900c1a516974b064b55d98a71cfce280be767ea5caecc2574d5e38155"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-498dd0c7-dc6a-40c6-942f-dca29069a90e.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG12EZ.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "7f3816487e69fe01ed26453ebcd00124085deb07727b41d7eec4541eaf7aa662",
+      "sha256": "b3952db4a9a8eda4f45c1b465e573dfbecea11383056489909658543cd7d164c",
       "opaque_bounds": [
-        194,
-        15,
-        905,
+        198,
+        19,
+        904,
         1448
       ],
       "source_opaque_bounds": [
@@ -305,33 +322,42 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "e98eb1aaefdb963ab67880c43b93054518e7ee94ab45f4aa8de1097a94d22591",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng12ez/cgng12ez.png",
+        "assets/art/may10/CGNG10EZ.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG13E",
       "output": "assets/art/may10/CGNG13E.png",
       "reference": "reference/original/images/cgng13e/cgng13e.png",
       "alpha": true,
-      "prompt": "Production CLANNAD remake transparent character sprite of Nagisa Furukawa. Image1 is this original variant: preserve its exact face direction, eyes, brows, mouth, gesture and ivory/yellow floral lounge blouse. Image2 is the new CGNG10E master: match its face identity, auburn hair, amber eyes, two complete long ahoge, red clips, soft cotton costume, anatomy, line quality and neutral diffuse lighting. Use clean controlled contours, overlapping large/medium hair locks with sparse fine strands and broad soft subdued highlights. No plastic fabric. Bust to lower torso framing with complete hair tips and clear side margins, transparent background with real alpha, one character, no setting, no text. Front-facing, slightly worried serious brows, open amber eyes and a small CLOSED mouth with faintly downturned corners. Both arms lowered out of bust framing; NO clasped chest hands. Preserve original restrained concern rather than smiling.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng13e/cgng13e.png",
-          "sha256": "10aaabec8748afa7cdc63e94a78bf516b6909011eeee06bc12e4cc4adbcfd654",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "10aaabec8748afa7cdc63e94a78bf516b6909011eeee06bc12e4cc4adbcfd654"
         },
         {
           "path": "assets/art/may10/CGNG10E.png",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-85733c68-5b63-4611-8898-6aa4cf093171.png",
+      "generated_source": "output/imagegen/cgng13e-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "ff220e484756e9052a401393215462fc63ed019b2cf1597e575141cc2bb0a2cd",
+      "sha256": "919a9d06529c2764bf8884ef94f5f5482c9c2f430d7dc684bb3d19642ce5f3bb",
       "opaque_bounds": [
         199,
         13,
@@ -345,37 +371,45 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "ff220e484756e9052a401393215462fc63ed019b2cf1597e575141cc2bb0a2cd",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng13e/cgng13e.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGNG16EZ",
       "output": "assets/art/may10/CGNG16EZ.png",
       "reference": "reference/original/images/cgng16ez/cgng16ez.png",
       "alpha": true,
-      "prompt": "Make one production CLANNAD remake transparent sprite variant. Image1 is the corresponding original Nagisa variant, use its expression literally. Image2 is the new CGNG10EZ master: preserve its character identity, original canvas framing, exact head/neck/body, auburn shoulder-length hair and two long ahoge, red hair clips, ivory blouse with yellow floral collar/sleeves, brown buttons, and BOTH hands held loosely together at chest, fingers partly covered by long soft sleeves. Keep exact pose, neutral diffuse light, clean contours, layered hair with restrained soft highlights and matte cotton. Change only the expression as specified, matching the original. No hand/anatomy changes, no extra fingers, no background, no text, actual transparent alpha. Keep open amber eyes with mildly worried brows, small round OPEN speaking mouth and soft blush. Not a smile, no tears.",
+      "prompt": "沿用 CGNG10EZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng16ez/cgng16ez.png",
-          "sha256": "a3d4921930f4ada5a3d23e0f44d769ca8f013ccf14ee1f74d339f14653978010",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "a3d4921930f4ada5a3d23e0f44d769ca8f013ccf14ee1f74d339f14653978010"
         },
         {
           "path": "assets/art/may10/CGNG10EZ.png",
-          "sha256": "8594982aef1bfa1ddc3bc70df5e960f8f8617c115110a4dd1147e541e6d1a7b0",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "同姿势母图",
+          "sha256": "73c7c0b900c1a516974b064b55d98a71cfce280be767ea5caecc2574d5e38155"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3aabc407-4694-462d-8f91-0fa42ca70007.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG16EZ.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "8e53856ef017edc875d0349a171e69c6a4f87665dbfc5b7c645f637c0c1fe9ae",
+      "sha256": "857cfd549c7f34b47af30a5f063ae14ab52173c9b1cc935e964a00ac84330a85",
       "opaque_bounds": [
-        194,
-        13,
-        908,
+        198,
+        19,
+        904,
         1448
       ],
       "source_opaque_bounds": [
@@ -385,37 +419,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "2d81358ad5c46ff3a77a501c28c1f0f04100e202d471d6c327ddd58d80200205",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng16ez/cgng16ez.png",
+        "assets/art/may10/CGNG10EZ.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG18E",
       "output": "assets/art/may10/CGNG18E.png",
       "reference": "reference/original/images/cgng18e/cgng18e.png",
       "alpha": true,
-      "prompt": "Production CLANNAD remake transparent character sprite of Nagisa Furukawa. Image1 is this original variant: preserve its exact face direction, eyes, brows, mouth, gesture and ivory/yellow floral lounge blouse. Image2 is the new CGNG10E master: match its face identity, auburn hair, amber eyes, two complete long ahoge, red clips, soft cotton costume, anatomy, line quality and neutral diffuse lighting. Use clean controlled contours, overlapping large/medium hair locks with sparse fine strands and broad soft subdued highlights. No plastic fabric. Bust to lower torso framing with complete hair tips and clear side margins, transparent background with real alpha, one character, no setting, no text. Front-facing with concerned/slightly plaintive open amber eyes and raised inner brows; CLOSED tiny mouth and subtle blush. Both arms lowered out of bust framing; no chest gesture, no tears.",
+      "prompt": "沿用 CGNG13E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng18e/cgng18e.png",
-          "sha256": "07b37fca0cf0602e4ce44821c59e6a30815a133da3b1345eea9afb11d5b89b7e",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "07b37fca0cf0602e4ce44821c59e6a30815a133da3b1345eea9afb11d5b89b7e"
         },
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may10/CGNG13E.png",
+          "role": "同姿势母图",
+          "sha256": "919a9d06529c2764bf8884ef94f5f5482c9c2f430d7dc684bb3d19642ce5f3bb"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a3776d02-e8cd-40b4-9e8e-08389ad7b641.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-front-expressions-v1/CGNG18E.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "3ef17ef144f6371fb97d6b1d18466f0210cb90ee2efbef6fea02731b062db254",
+      "sha256": "dc9b793c86a7ee5e90a5c131920f7e9fd9f563012e51b4c95691c8d1a84490e1",
       "opaque_bounds": [
-        192,
-        11,
-        892,
+        199,
+        13,
+        899,
         1448
       ],
       "source_opaque_bounds": [
@@ -425,37 +468,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "d2e426760cf6e280422ee69c3524986b66b177ddec1df37af085fae80464d6c7",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng18e/cgng18e.png",
+        "assets/art/may10/CGNG13E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG18EZ",
       "output": "assets/art/may10/CGNG18EZ.png",
       "reference": "reference/original/images/cgng18ez/cgng18ez.png",
       "alpha": true,
-      "prompt": "Make one production CLANNAD remake transparent sprite variant. Image1 is the corresponding original Nagisa variant, use its expression literally. Image2 is the new CGNG10EZ master: preserve its character identity, original canvas framing, exact head/neck/body, auburn shoulder-length hair and two long ahoge, red hair clips, ivory blouse with yellow floral collar/sleeves, brown buttons, and BOTH hands held loosely together at chest, fingers partly covered by long soft sleeves. Keep exact pose, neutral diffuse light, clean contours, layered hair with restrained soft highlights and matte cotton. Change only the expression as specified, matching the original. No hand/anatomy changes, no extra fingers, no background, no text, actual transparent alpha. Keep amber eyes open and slightly pleading, raised inner brows, tiny CLOSED worried mouth. Preserve this subdued anxious face, do not smile.",
+      "prompt": "沿用 CGNG10EZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng18ez/cgng18ez.png",
-          "sha256": "c06ab9d7507e1fd07adb54ae362b32899f6600e69517b3a2ca838fb61c038f10",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "c06ab9d7507e1fd07adb54ae362b32899f6600e69517b3a2ca838fb61c038f10"
         },
         {
           "path": "assets/art/may10/CGNG10EZ.png",
-          "sha256": "8594982aef1bfa1ddc3bc70df5e960f8f8617c115110a4dd1147e541e6d1a7b0",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "同姿势母图",
+          "sha256": "73c7c0b900c1a516974b064b55d98a71cfce280be767ea5caecc2574d5e38155"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8372c02b-f486-4245-b9d8-621d9c8761c6.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG18EZ.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "d9f2b0fdff91d8f420e6a222daa0cbd466a8265cc2c8f6ea7346b2f5bdcee810",
+      "sha256": "95a128ee6fbafab92c82af7ebe4a54d35cec69b14ed3e05b3120d82ef5009f5e",
       "opaque_bounds": [
-        190,
-        16,
-        907,
+        198,
+        19,
+        904,
         1448
       ],
       "source_opaque_bounds": [
@@ -465,38 +517,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "b10bdbc1c241b1be77da9aeae3b7e4d4048280d38992ba39df3e10fbe52e265f",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng18ez/cgng18ez.png",
+        "assets/art/may10/CGNG10EZ.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG23E",
       "output": "assets/art/may10/CGNG23E.png",
       "reference": "reference/original/images/cgng23e/cgng23e.png",
       "alpha": true,
-      "prompt": "One finished CLANNAD remake transparent Nagisa character sprite CGNG23E. Image1 specifies expression and front-facing bust pose; image2 is the exact same-batch character/costume master. Keep image2 face identity, auburn shoulder-length hair, complete pair of long ahoge, red hair clips, relaxed lowered arms with NO chest-clasped hands, ivory front/yellow sleeves/yellow floral collar lounge blouse, brown buttons, matte soft cotton and neutral diffuse lighting. Change only expression to BOTH EYES CLOSED in warm gently curved happy arcs, eyebrows relaxed, tiny CLOSED smiling mouth and faint blush as original. Do not open eyes or mouth; do not add laugh teeth. Clean fine anime contours, overlapping hair masses and soft restrained highlights rather than dense bright strands, anatomically natural neck/shoulders. Same centered bust-to-lower-torso framing and transparent margins as master. Genuine transparent background, no scene, text, logo or checkerboard.",
+      "prompt": "沿用 CGNG13E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng23e/cgng23e.png",
-          "sha256": "9a3d9bb9487d6e69f3771814fb96e642af8b3aa80b47cf2c7d892263dc1b9f09",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "9a3d9bb9487d6e69f3771814fb96e642af8b3aa80b47cf2c7d892263dc1b9f09"
         },
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may10/CGNG13E.png",
+          "role": "同姿势母图",
+          "sha256": "919a9d06529c2764bf8884ef94f5f5482c9c2f430d7dc684bb3d19642ce5f3bb"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-279d0cd6-89d6-4504-b536-3bc80a4c5553.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-front-expressions-v1/CGNG23E.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1448
       ],
-      "sha256": "92a5badc2f29ef07dea7cbaa048d4c7ab56039041877dbc1d040107566da67a4",
+      "sha256": "35499c5039dcb8ad25202501cfa893ac06a15cb19e5b5b5c42e3555b7f89cd68",
       "opaque_bounds": [
-        443,
-        18,
-        1005,
-        1086
+        199,
+        13,
+        899,
+        1448
       ],
       "source_opaque_bounds": [
         381,
@@ -505,37 +566,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "6d10d417765ea7af2ba7c766d835f90e81778c1aeddc3727775b20899b095a3e",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng23e/cgng23e.png",
+        "assets/art/may10/CGNG13E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG23EZ",
       "output": "assets/art/may10/CGNG23EZ.png",
       "reference": "reference/original/images/cgng23ez/cgng23ez.png",
       "alpha": true,
-      "prompt": "Make one production CLANNAD remake transparent sprite variant. Image1 is the corresponding original Nagisa variant, use its expression literally. Image2 is the new CGNG10EZ master: preserve its character identity, original canvas framing, exact head/neck/body, auburn shoulder-length hair and two long ahoge, red hair clips, ivory blouse with yellow floral collar/sleeves, brown buttons, and BOTH hands held loosely together at chest, fingers partly covered by long soft sleeves. Keep exact pose, neutral diffuse light, clean contours, layered hair with restrained soft highlights and matte cotton. Change only the expression as specified, matching the original. No hand/anatomy changes, no extra fingers, no background, no text, actual transparent alpha. BOTH EYES CLOSED in gently curved happy smiling arcs, eyebrows relaxed and small CLOSED-mouth smile, subtle blush. Preserve closed-eye warm smile, no open eyes or open laughing mouth.",
+      "prompt": "沿用 CGNG10EZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng23ez/cgng23ez.png",
-          "sha256": "992e8a8c85c1192ba4e67761c39901cbff2d653e7f658dc0fd9bc885c90b2c5b",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "992e8a8c85c1192ba4e67761c39901cbff2d653e7f658dc0fd9bc885c90b2c5b"
         },
         {
           "path": "assets/art/may10/CGNG10EZ.png",
-          "sha256": "8594982aef1bfa1ddc3bc70df5e960f8f8617c115110a4dd1147e541e6d1a7b0",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "同姿势母图",
+          "sha256": "73c7c0b900c1a516974b064b55d98a71cfce280be767ea5caecc2574d5e38155"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2e793cfc-4235-4e06-8692-604d798e3926.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG23EZ.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "6e0926338750f811dee69a842dcba705b2d5a7943acc5f915ca3c7ddbddb3043",
+      "sha256": "3b504f7d768fe8a4efcc3cedcf7a558d4c5c72639ea48f86994067a7ff0954cb",
       "opaque_bounds": [
-        180,
-        13,
-        910,
+        198,
+        19,
+        904,
         1448
       ],
       "source_opaque_bounds": [
@@ -545,37 +615,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "24f0d65403e541d27ed961395879e96e3ab2618c3489571919194c33ddfd472b",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng23ez/cgng23ez.png",
+        "assets/art/may10/CGNG10EZ.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG30E",
       "output": "assets/art/may10/CGNG30E.png",
       "reference": "reference/original/images/cgng30e/cgng30e.png",
       "alpha": true,
-      "prompt": "Production CLANNAD remake transparent character sprite of Nagisa Furukawa. Image1 is this original variant: preserve its exact face direction, eyes, brows, mouth, gesture and ivory/yellow floral lounge blouse. Image2 is the new CGNG10E master: match its face identity, auburn hair, amber eyes, two complete long ahoge, red clips, soft cotton costume, anatomy, line quality and neutral diffuse lighting. Use clean controlled contours, overlapping large/medium hair locks with sparse fine strands and broad soft subdued highlights. No plastic fabric. Bust to lower torso framing with complete hair tips and clear side margins, transparent background with real alpha, one character, no setting, no text. Three-quarter bust pose turned toward viewer LEFT, head slightly bowed, gaze directed lower-left, small CLOSED reserved neutral mouth. Preserve original head turn, profile of nose, hair clips on viewer-right and original serious shy expression. Arms lowered, no chest hands. Rotate neck/shoulders coherently; not a mirrored front view.",
+      "prompt": "沿用 CGNG32E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng30e/cgng30e.png",
-          "sha256": "46ebef4bd58472079e682c43ff4dab62b8818703dcf54f313da1fcc01f3ceb98",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "46ebef4bd58472079e682c43ff4dab62b8818703dcf54f313da1fcc01f3ceb98"
         },
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may10/CGNG32E.png",
+          "role": "同姿势母图",
+          "sha256": "7f61f6065af83f39a5b5c356463fde34d718a154338b6349156fd20133722df2"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-86f254ba-3f07-4f41-bc4f-eaac8a19dcac.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG30E.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "b51c1007ff3a72a3efcaf74265d75db23338b84a563419282c500d6fb743c83b",
+      "sha256": "cbe969a2ebf9d9489940410c2a805c9c342dfdd01afda12d100229e6d983338c",
       "opaque_bounds": [
-        182,
-        21,
-        911,
+        176,
+        14,
+        914,
         1448
       ],
       "source_opaque_bounds": [
@@ -585,37 +664,46 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "526552b9944a9aea8bd906a97933f4348f460a9e7c513587fb6025397a00e0af",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng30e/cgng30e.png",
+        "assets/art/may10/CGNG32E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG31E",
       "output": "assets/art/may10/CGNG31E.png",
       "reference": "reference/original/images/cgng31e/cgng31e.png",
       "alpha": true,
-      "prompt": "One production CLANNAD remake transparent sprite variant, Nagisa Furukawa in ivory and yellow floral lounge blouse. Image1 is the ORIGINAL specific variant: use its head tilt, gaze, eyelids, eyebrows and mouth precisely. Image2 is new CGNG30E pose/style master: preserve its three-quarter shoulders facing LEFT, coherent neck, auburn hair, two complete ahoge, paired red hairclips on viewer right, amber-eye identity, soft cotton costume and muted diffuse light. Keep arms lowered, not clasped in front. Same full transparent canvas and figure framing as image2. Clean contours, large/mid hair strands with selective fine detail and soft nonmetallic highlights; no plastic material. One character, transparent alpha, no text/background. Change the face as follows: Head is slightly more level than master, eyes WIDE OPEN looking toward lower-left/front and eyebrows relaxed, tiny CLOSED neutral mouth. Not smiling broadly and not drowsy; preserve original alert listening pose.",
+      "prompt": "沿用 CGNG32E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng31e/cgng31e.png",
-          "sha256": "67e8caf084107690bdae9f6d784519078ea9ab53aa6c756ad8f1ef38e47c674c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "67e8caf084107690bdae9f6d784519078ea9ab53aa6c756ad8f1ef38e47c674c"
         },
         {
-          "path": "assets/art/may10/CGNG30E.png",
-          "sha256": "b51c1007ff3a72a3efcaf74265d75db23338b84a563419282c500d6fb743c83b",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may10/CGNG32E.png",
+          "role": "同姿势母图",
+          "sha256": "7f61f6065af83f39a5b5c356463fde34d718a154338b6349156fd20133722df2"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-bf472779-197b-4283-b8f7-2d5345a5bff2.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG31E.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "39e3328e32d1aa005d6098c52478a974686784d7b7aab9cdbb0394845bb4e7e5",
+      "sha256": "303cc26286e42f7ba30fea34a23526a0b7550be726834423d824142fb483f1b9",
       "opaque_bounds": [
-        173,
-        18,
-        917,
+        176,
+        14,
+        914,
         1448
       ],
       "source_opaque_bounds": [
@@ -625,37 +713,46 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "aecb314818d44f83352a088832b8010dac19919dbe9de4ede681afac5b0a7090",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng31e/cgng31e.png",
+        "assets/art/may10/CGNG32E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG32E",
       "output": "assets/art/may10/CGNG32E.png",
       "reference": "reference/original/images/cgng32e/cgng32e.png",
       "alpha": true,
-      "prompt": "One production CLANNAD remake transparent sprite variant, Nagisa Furukawa in ivory and yellow floral lounge blouse. Image1 is the ORIGINAL specific variant: use its head tilt, gaze, eyelids, eyebrows and mouth precisely. Image2 is new CGNG30E pose/style master: preserve its three-quarter shoulders facing LEFT, coherent neck, auburn hair, two complete ahoge, paired red hairclips on viewer right, amber-eye identity, soft cotton costume and muted diffuse light. Keep arms lowered, not clasped in front. Same full transparent canvas and figure framing as image2. Clean contours, large/mid hair strands with selective fine detail and soft nonmetallic highlights; no plastic material. One character, transparent alpha, no text/background. Change the face as follows: Eyes OPEN, neutral attentive eyebrows, small OPEN speaking mouth. Keep original three-quarter head angle and downward-left gaze, not a full-face pose.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng32e/cgng32e.png",
-          "sha256": "9071a29469f5acaeb4c407a725be274dee8acd3036ca9d8e050267d14b77ed8c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "9071a29469f5acaeb4c407a725be274dee8acd3036ca9d8e050267d14b77ed8c"
         },
         {
-          "path": "assets/art/may10/CGNG30E.png",
-          "sha256": "b51c1007ff3a72a3efcaf74265d75db23338b84a563419282c500d6fb743c83b",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may10/CGNG10E.png",
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0b8ab1b0-886f-45fc-a97c-18c835e33d1c.png",
+      "generated_source": "output/imagegen/cgng32e-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "004a394cc0273418aed9b1ac6c02b46355dfbea4fa61380116b38e6912b57c58",
+      "sha256": "7f61f6065af83f39a5b5c356463fde34d718a154338b6349156fd20133722df2",
       "opaque_bounds": [
-        179,
-        19,
-        913,
+        176,
+        14,
+        914,
         1448
       ],
       "source_opaque_bounds": [
@@ -665,37 +762,45 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "004a394cc0273418aed9b1ac6c02b46355dfbea4fa61380116b38e6912b57c58",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng32e/cgng32e.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGNG34E",
       "output": "assets/art/may10/CGNG34E.png",
       "reference": "reference/original/images/cgng34e/cgng34e.png",
       "alpha": true,
-      "prompt": "One production CLANNAD remake transparent sprite variant, Nagisa Furukawa in ivory and yellow floral lounge blouse. Image1 is the ORIGINAL specific variant: use its head tilt, gaze, eyelids, eyebrows and mouth precisely. Image2 is new CGNG30E pose/style master: preserve its three-quarter shoulders facing LEFT, coherent neck, auburn hair, two complete ahoge, paired red hairclips on viewer right, amber-eye identity, soft cotton costume and muted diffuse light. Keep arms lowered, not clasped in front. Same full transparent canvas and figure framing as image2. Clean contours, large/mid hair strands with selective fine detail and soft nonmetallic highlights; no plastic material. One character, transparent alpha, no text/background. Change the face as follows: BOTH EYES HALF-LIDDED/drooped, inner eyebrows raised worried, gaze down-left, small CLOSED hesitant downturned mouth. Subdued sleepy/sad expression, not a smiling face.",
+      "prompt": "沿用 CGNG32E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng34e/cgng34e.png",
-          "sha256": "880d118af6b78f656e972bbb8e9bca0ec93151a28691e8cedd1fa1e688de8a1e",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "880d118af6b78f656e972bbb8e9bca0ec93151a28691e8cedd1fa1e688de8a1e"
         },
         {
-          "path": "assets/art/may10/CGNG30E.png",
-          "sha256": "b51c1007ff3a72a3efcaf74265d75db23338b84a563419282c500d6fb743c83b",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may10/CGNG32E.png",
+          "role": "同姿势母图",
+          "sha256": "7f61f6065af83f39a5b5c356463fde34d718a154338b6349156fd20133722df2"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ea87eda3-220f-4c3a-a784-26be65259dfc.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG34E.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "c9c9c7b7da1e1dac8720e44298b6ba48121eeb7f565fb5d6a0893076ebf89254",
+      "sha256": "f7d8124cf2030924d808d7e7b146b5cefd8b25d9bdab64bb46b60d89016b0d49",
       "opaque_bounds": [
-        175,
-        17,
-        917,
+        176,
+        14,
+        914,
         1448
       ],
       "source_opaque_bounds": [
@@ -705,37 +810,46 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "a1d300636e93d3744caa0dc33c2e9555eceea8fe0779e6557a25fd9e1d86a090",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng34e/cgng34e.png",
+        "assets/art/may10/CGNG32E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGNG36E",
       "output": "assets/art/may10/CGNG36E.png",
       "reference": "reference/original/images/cgng36e/cgng36e.png",
       "alpha": true,
-      "prompt": "One production CLANNAD remake transparent sprite variant, Nagisa Furukawa in ivory and yellow floral lounge blouse. Image1 is the ORIGINAL specific variant: use its head tilt, gaze, eyelids, eyebrows and mouth precisely. Image2 is new CGNG30E pose/style master: preserve its three-quarter shoulders facing LEFT, coherent neck, auburn hair, two complete ahoge, paired red hairclips on viewer right, amber-eye identity, soft cotton costume and muted diffuse light. Keep arms lowered, not clasped in front. Same full transparent canvas and figure framing as image2. Clean contours, large/mid hair strands with selective fine detail and soft nonmetallic highlights; no plastic material. One character, transparent alpha, no text/background. Change the face as follows: Head gently bowed; BOTH EYES fully CLOSED, eyebrows lifted with mild concern, tiny CLOSED resting mouth. Preserve the quiet closed-eye expression, not open eyes and not an exuberant happy smile.",
+      "prompt": "沿用 CGNG32E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng36e/cgng36e.png",
-          "sha256": "d545289b138d455aaeb862ce997d683c2c7ea9c79d4cbb76ba006b020f1735ac",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "d545289b138d455aaeb862ce997d683c2c7ea9c79d4cbb76ba006b020f1735ac"
         },
         {
-          "path": "assets/art/may10/CGNG30E.png",
-          "sha256": "b51c1007ff3a72a3efcaf74265d75db23338b84a563419282c500d6fb743c83b",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may10/CGNG32E.png",
+          "role": "同姿势母图",
+          "sha256": "7f61f6065af83f39a5b5c356463fde34d718a154338b6349156fd20133722df2"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-aaddb4f4-8c44-42d8-a8df-bc550a6bf42b.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG36E.png",
       "size": [
         1086,
         1448
       ],
-      "sha256": "005e2dec04d20a3291e1beb44cf73122cae0f0872c554f9bc96299739fb8fad6",
+      "sha256": "33da511da780d817afa0b55a01f24c814b32d716975841e6d902473014483f36",
       "opaque_bounds": [
-        172,
-        18,
-        917,
+        176,
+        14,
+        914,
         1448
       ],
       "source_opaque_bounds": [
@@ -745,7 +859,16 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "08430e41f1ea2e09ecce931c11f3722251d2652c8a537e9237d04765e2108229",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng36e/cgng36e.png",
+        "assets/art/may10/CGNG32E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     }
   ],
   "newly_generated_images": 21

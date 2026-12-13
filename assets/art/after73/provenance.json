@@ -108,19 +108,19 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent portrait3:4 CGUS11HR Ushio variant. Image1 selected CGUS25HR is EDIT TARGET; image2 ORIGINAL CGUS11HR is exact expression authority. Change ONLY OPEN smiling mouth to source tiny CLOSED happy smile line. Preserve BOTH closed happy eyelid arcs/brows and all other selected drawing unchanged: five-year-old child proportions/pose/crop/scale, chestnutbob/whiteribbons, white-bluehat, navy puff-sleeved sailordress white-bluecollar/lighttie, mutedsalmonpinkbackpackstraps(hiddenbagbody), neutraldiffuselighting/alpha. No teeth/tongue/openmouth/pupils/tears/newhands/gesture/props. Genuinely transparent RGBA, no background/UI/text/collage; no baked sunset/nightlight.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2d8c7336-26c0-4daf-ba30-2bc260e3b63f.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-88982cf9-9977-4fb8-9961-f41df85fce71.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after72/CGUS25HR.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "dbc98dd4e36ad6953d1203fc59a7052cda3820131cab4b044b5580878b859d42"
+          "path": "reference/original/images/cgus11hr/cgus11hr.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "f49dcf5a6e6c44b206a1110a6dc2ee929ea3fc2db5a741c55e64c1ae5ddec41d"
         },
         {
-          "path": "reference/original/images/cgus11hr/cgus11hr.png",
-          "role": "Original exact variant authority",
-          "sha256": "f49dcf5a6e6c44b206a1110a6dc2ee929ea3fc2db5a741c55e64c1ae5ddec41d"
+          "path": "assets/art/after70/CGUS10HR.png",
+          "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
@@ -128,14 +128,14 @@
         1448
       ],
       "opaque_bounds": [
-        151,
-        284,
-        908,
+        149,
+        282,
+        911,
         1448
       ],
-      "sha256": "e040928a23d7d88d5fa4c4cc015b31b7c3da3c9390c18c5c1da4ff5086d142fd",
+      "sha256": "b939548d3b0ac5e3d13b85d5679f8dd889ca33361f3d359acf2973ae38424305",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         407,
         369,
@@ -144,7 +144,17 @@
       ],
       "screen_top": 276.75,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "e040928a23d7d88d5fa4c4cc015b31b7c3da3c9390c18c5c1da4ff5086d142fd",
+      "references": [
+        "reference/original/images/cgus11hr/cgus11hr.png",
+        "assets/art/after70/CGUS10HR.png"
+      ],
+      "generation_reference": "reference/original/images/cgus11hr/cgus11hr.png",
+      "generation_reference_sha256": "f49dcf5a6e6c44b206a1110a6dc2ee929ea3fc2db5a741c55e64c1ae5ddec41d",
+      "mode": "RGBA",
+      "revision": "ushio-sailor-backpack-reference-crop-v1",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after73-verification.json"

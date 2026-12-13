@@ -149,34 +149,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Both eyes open,soft raised brows and a tiny gentle CLOSED-mouth smile;match original12C,not neutral10C. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Fuko Ibuki:gray-brown long hair,continuous crown-to-fringe roots with no zigzag/scalloped cap seam,coral zip hoodie over pale blue/pink fine check white button shirt,lavender back bow. Preserve exact sleeve/zipper/collar structure and original front head tilt.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6d03df34-75f8-48ec-9dc6-917699dbba00.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU12 的表情并对照原版 CGFU12C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after77/CGFU12C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april19-21/CGFU12.png",
+          "sha256": "d1bfb5c1e029d4823f2a4711e8101df931867d374fb52a4f1c7a7be1107c7441",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu12c/cgfu12c.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "a91aef4019ea6073bb1ea2d742666530763f872cbe2d5a0fae9f51bf248e1db9"
+          "sha256": "a91aef4019ea6073bb1ea2d742666530763f872cbe2d5a0fae9f51bf248e1db9",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        18,
-        336,
-        999,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "5b38e2e60fbd669bffa5300366dca319af102d0a5b4a8ac0c3d5afcc57829263",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "sha256": "fd03a7bf7761cd3ea5e9ca1ae4e93df29dfd85528433dd3a644db3cc45da5984",
       "source_opaque_bounds": [
         248,
         246,
@@ -185,7 +188,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april19-21/CGFU12.png",
+        "reference/original/images/cgfu12c/cgfu12c.png"
+      ],
+      "previous_sha256": "c80f73b6f7bfdd031724badaa1f2faf1955e0895e3effc6559037dbeee804288",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-minimax-api-color-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU12C 表情"
     },
     {
       "resource": "CGFU17C",
@@ -196,34 +212,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Both eyes open,inner eyebrows raised in gentle worry,small slightly horizontally oval OPEN speaking mouth;match original17C. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Fuko Ibuki:gray-brown long hair,continuous crown-to-fringe roots with no zigzag/scalloped cap seam,coral zip hoodie over pale blue/pink fine check white button shirt,lavender back bow. Preserve exact sleeve/zipper/collar structure and original front head tilt.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4520f634-c0a3-4a04-9204-2d022abfdac1.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU17 的表情并对照原版 CGFU17C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after77/CGFU17C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU17.png",
+          "sha256": "14184cedbad243a3533257c7408e83df42ba0f5c208ae9a5e6107878ee6ba488",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu17c/cgfu17c.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "f0cf6b159f234bea6ca0a729343438551a5e187849ae2baaf380145d4a6ce32b"
+          "sha256": "f0cf6b159f234bea6ca0a729343438551a5e187849ae2baaf380145d4a6ce32b",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        18,
-        337,
-        998,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "964024004e4a0493b763fb2a5c239f3a8e89bd55986a9f4c8e7a850a3d990d42",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "sha256": "903fa6ffd47224f4766c42ecd4b8d723392e4fc5d4454aa43ae56f2b6c30f89c",
       "source_opaque_bounds": [
         248,
         246,
@@ -232,7 +251,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april16-18/CGFU17.png",
+        "reference/original/images/cgfu17c/cgfu17c.png"
+      ],
+      "previous_sha256": "fbf6a9c941ba2e15bdbba8c71f2e704f8ce93de6d82be5bd7ca80ee590b121c5",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU17C 表情"
     },
     {
       "resource": "CGFU18C",
@@ -243,34 +275,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Both eyes CLOSED with relaxed downward eyelid arcs and a small vertically oval OPEN speaking mouth;match original18C,not a closed-mouth smile. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Fuko Ibuki:gray-brown long hair,continuous crown-to-fringe roots with no zigzag/scalloped cap seam,coral zip hoodie over pale blue/pink fine check white button shirt,lavender back bow. Preserve exact sleeve/zipper/collar structure and original front head tilt.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2c14ba4a-ed23-48c0-a484-64bbb95d8b09.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU18 的表情并对照原版 CGFU18C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after77/CGFU18C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april23-25/CGFU18.png",
+          "sha256": "4f1d4f9eec3e6258490b3c178a9b93d02647810be75be000ccc9f8cba1e9a9ee",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu18c/cgfu18c.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "4e12d850fa8575da1182647641203e477c3f4fcee637862d9a63a62587ca2498"
+          "sha256": "4e12d850fa8575da1182647641203e477c3f4fcee637862d9a63a62587ca2498",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        18,
-        337,
-        999,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "b2af497ef22f735c15dcfe560a69ed3b91ff0ba4ef71c4998a8d294c24c85cd5",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "sha256": "8f72d7cd9ebcba8a82f46ca75fd88d5c35186a34679e6025630f9651312d70ee",
       "source_opaque_bounds": [
         248,
         246,
@@ -279,7 +314,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april23-25/CGFU18.png",
+        "reference/original/images/cgfu18c/cgfu18c.png"
+      ],
+      "previous_sha256": "cd39d22c04e61946149f6d19a74c890b454972f0cbc9adf4f413a1eb5efc213c",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU18C 表情"
     },
     {
       "resource": "CGFU22C",
@@ -290,34 +338,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Both eyes noticeably WIDE OPEN and round,eyebrows raised and a distinct vertical round OPEN surprised mouth;match original22C. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Fuko Ibuki:gray-brown long hair,continuous crown-to-fringe roots with no zigzag/scalloped cap seam,coral zip hoodie over pale blue/pink fine check white button shirt,lavender back bow. Preserve exact sleeve/zipper/collar structure and original front head tilt.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-19bdb213-5d50-4e42-a35c-8af222902492.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU22 的表情并对照原版 CGFU22C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after77/CGFU22C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU22.png",
+          "sha256": "32d66bb0a9462d1b5119f484b730c4b90bb1eb62a92774a0f11ba5250aca6f86",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu22c/cgfu22c.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "d424539ef6f12abbb7f68e8ee1e64dbb63331fb4f191a321c8b527a0deb389c2"
+          "sha256": "d424539ef6f12abbb7f68e8ee1e64dbb63331fb4f191a321c8b527a0deb389c2",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        17,
-        336,
-        1003,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "a5d22e769b814dd3ce3d5608cbf0271047125d5b9d1d132a3082df025b43b89b",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "sha256": "818105ff80837e3d5e3aef3099481e17c471e7957e70c7bee91c605fa2d738c8",
       "source_opaque_bounds": [
         248,
         246,
@@ -326,7 +377,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april16-18/CGFU22.png",
+        "reference/original/images/cgfu22c/cgfu22c.png"
+      ],
+      "previous_sha256": "3715ed6aeae4a4a156dae0250bc7704fde9156e73a146615efb5e9243966a026",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU22C 表情"
     },
     {
       "resource": "CGFU24C",
@@ -337,34 +401,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Both eyes open and soft,very tiny CLOSED neutral/pouting mouth,strong diffuse pink BLUSH on both cheeks;match original24C,not a smile. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Fuko Ibuki:gray-brown long hair,continuous crown-to-fringe roots with no zigzag/scalloped cap seam,coral zip hoodie over pale blue/pink fine check white button shirt,lavender back bow. Preserve exact sleeve/zipper/collar structure and original front head tilt.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-63b9cb47-b5b9-4bf2-813b-1c6c80ac6266.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU24 的表情并对照原版 CGFU24C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after77/CGFU24C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april26/CGFU24.png",
+          "sha256": "31e2377f6c5569e3c214c3ee01e9b6f1be4f6a786f75620d04bc571c9590e244",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu24c/cgfu24c.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "5a7234d4587ff927d88c5d502a68f1daaaf785b653cad82ec2267fc3ef29ee23"
+          "sha256": "5a7234d4587ff927d88c5d502a68f1daaaf785b653cad82ec2267fc3ef29ee23",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        18,
-        338,
-        1000,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "c579afa9a96b5053acd33c079645889ea3ce6ab31e36d33cd2bd8e23ff86ae4c",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "sha256": "7d2f330225749abaa530ea6d5930776fe0c4177d3d4fad769607f1a2eac25cda",
       "source_opaque_bounds": [
         248,
         246,
@@ -373,7 +440,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april26/CGFU24.png",
+        "reference/original/images/cgfu24c/cgfu24c.png"
+      ],
+      "previous_sha256": "7ebaf71a46b709f24c99351c64e3e298244475ca0bd13940bc231f958f9de5c0",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU24C 表情"
     },
     {
       "resource": "CGUS12A",
@@ -384,34 +464,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original12A:both eyes open,slightly raised eyebrows,tiny CLOSED neutral mouth. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-85044118-2476-443a-800c-b471a1fd88e1.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-918a91a3-2a94-43d6-bb5f-429a1b12c3d0.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus12a/cgus12a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217"
         },
         {
-          "path": "reference/original/images/cgus12a/cgus12a.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        180,
-        290,
-        906,
-        1448
+        150,
+        271,
+        904,
+        1513
       ],
-      "sha256": "76e5490d9adf00534fe51f204ae9d62740f680303aa05538e4664d4a788b6088",
+      "sha256": "bc543d4445fb8c2615e15e4f1541312fd556580e559bd8ffc576948409c57a98",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -420,7 +500,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "76e5490d9adf00534fe51f204ae9d62740f680303aa05538e4664d4a788b6088",
+      "references": [
+        "reference/original/images/cgus12a/cgus12a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus12a/cgus12a.png",
+      "generation_reference_sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS18A",
@@ -431,34 +521,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original18A:both eyes open,small round OPEN speaking mouth. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9b436c4a-b765-4da8-ad43-032d80f140d0.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-91d4a901-319f-434b-be0c-45bb13133748.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus18a/cgus18a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0"
         },
         {
-          "path": "reference/original/images/cgus18a/cgus18a.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        178,
-        290,
-        907,
-        1448
+        163,
+        272,
+        909,
+        1513
       ],
-      "sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+      "sha256": "01aeff1af27cd637ca1fd6f0478ac5b4ff93ed884145e8ed92c635206c429b5c",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -467,7 +557,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+      "references": [
+        "reference/original/images/cgus18a/cgus18a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus18a/cgus18a.png",
+      "generation_reference_sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS19C",
@@ -478,19 +578,19 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original19C:both eyes open,tiny gentle CLOSED-mouth smile;retain actual yellow DANGO-print pajamas,pink collar and pale blue ribbons. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4596db32-5198-4f10-b2cd-c0fde9a01c9b.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-736d3500-2fd5-4a14-b418-e12a00cb0ac3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGUS10C.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+          "path": "reference/original/images/cgus19c/cgus19c.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478"
         },
         {
-          "path": "reference/original/images/cgus19c/cgus19c.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478"
+          "path": "assets/art/after75/CGUS10C.png",
+          "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
@@ -498,14 +598,14 @@
         1448
       ],
       "opaque_bounds": [
-        180,
-        290,
-        907,
+        153,
+        303,
+        947,
         1448
       ],
-      "sha256": "56d3ce4f6541559067a73d3fc33484b8d8a7a132ec3825983fa54e66d75ec0dd",
+      "sha256": "9ff4994264381492d5b651eb51f85d6b04a3d5abcc8877c7a115489a21d79994",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -514,7 +614,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "56d3ce4f6541559067a73d3fc33484b8d8a7a132ec3825983fa54e66d75ec0dd",
+      "references": [
+        "reference/original/images/cgus19c/cgus19c.png",
+        "assets/art/after75/CGUS10C.png"
+      ],
+      "generation_reference": "reference/original/images/cgus19c/cgus19c.png",
+      "generation_reference_sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478",
+      "mode": "RGBA",
+      "revision": "ushio-dango-pajamas-clean-hair-v3",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after77-verification.json"

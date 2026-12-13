@@ -1,0 +1,2643 @@
+{
+ "version": 2,
+ "source": "Siglus scene bytecode CD_NL line numbers matched to direction source.line",
+ "persistent_flags": [
+  "@@バスケメンバー智代に決定",
+  "@@バスケメンバー美佐枝に決定",
+  "@@バスケメンバー芳野に決定",
+  "@@早苗さんを好きだと開き直った",
+  "@@渚シナリオで渚、智代と知り合った",
+  "@@芳野と会ったが手伝わずに去った",
+  "@@芳野に学生編で出会った",
+  "@@芳野のＣＤを買った",
+  "@@芽衣が来ているが関わらない",
+  "@@芽衣が来ることになった",
+  "@@芽衣来訪により渚と美佐枝出会った",
+  "@@藤林姉妹と渚知り合った",
+  "@@２７日早苗さんとレジ打った",
+  "@@２９日渚シナリオで公子さんと出会った",
+  "@ことみシナリオをクリアした",
+  "@オーラススタッフロール見た",
+  "@スタッフロール見た",
+  "@トゥルーエンドを見た",
+  "@ヒトデは親父にあげた",
+  "@ラップ回数",
+  "@光",
+  "@公子シナリオをクリアした",
+  "@子育て編で風子来訪",
+  "@子育て編クリアした",
+  "@幸村シナリオをクリアした",
+  "@早苗シナリオをクリアした",
+  "@春原・芽衣シナリオをクリアした",
+  "@智代コンボパーフェクト",
+  "@智代シナリオをクリアした",
+  "@有紀寧の光ゲットした",
+  "@有紀寧シナリオをクリアした",
+  "@杏シナリオをクリアした",
+  "@椋・勝平シナリオをクリアした",
+  "@渚は助けた",
+  "@渚シナリオをクリアした",
+  "@直幸シナリオをクリアした",
+  "@秋生シナリオをクリアした",
+  "@美佐枝の光ゲットした",
+  "@美佐枝シナリオをクリアした",
+  "@芳野シナリオをクリアした",
+  "@野球エンド見た",
+  "@風子のために光を使った",
+  "@風子の光を取り戻した",
+  "@風子シナリオをクリアした",
+  "@風子マスター",
+  "@ＯＰムービーを見た"
+ ],
+ "rows": [
+  {
+   "variable": "@@バスケメンバー智代に決定",
+   "array": "g",
+   "index": 58,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@バスケメンバー美佐枝に決定",
+   "array": "g",
+   "index": 63,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@バスケメンバー芳野に決定",
+   "array": "g",
+   "index": 54,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@勝平の名前判明",
+   "array": "g",
+   "index": 1601,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@早苗さんを好きだと開き直った",
+   "array": "g",
+   "index": 56,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@渚シナリオで渚、智代と知り合った",
+   "array": "g",
+   "index": 52,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@芳野と会ったが手伝わずに去った",
+   "array": "g",
+   "index": 62,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@芳野に学生編で出会った",
+   "array": "g",
+   "index": 53,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@芳野のＣＤを買った",
+   "array": "g",
+   "index": 55,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@芽衣が来ているが関わらない",
+   "array": "g",
+   "index": 61,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@芽衣が来ることになった",
+   "array": "g",
+   "index": 57,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@芽衣来訪により渚と美佐枝出会った",
+   "array": "g",
+   "index": 60,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@藤林姉妹と渚知り合った",
+   "array": "g",
+   "index": 59,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@２７日早苗さんとレジ打った",
+   "array": "g",
+   "index": 50,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@@２９日渚シナリオで公子さんと出会った",
+   "array": "g",
+   "index": 51,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ことみエンドロール",
+   "array": "f",
+   "index": 417,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ことみシナリオをクリアした",
+   "array": "g",
+   "index": 5,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ことみ感情度フラグ",
+   "array": "f",
+   "index": 416,
+   "hits": 7,
+   "total": 7,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@どこかに置いてきたＬＶ",
+   "array": "f",
+   "index": 101,
+   "hits": 14,
+   "total": 14,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ひたすら待ち続けたＬＶ",
+   "array": "f",
+   "index": 102,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@また美佐枝さんの部屋に来ることにした",
+   "array": "f",
+   "index": 635,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@アナキーエンドロール",
+   "array": "f",
+   "index": 820,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@アメジストＧｅｔ",
+   "array": "f",
+   "index": 310,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@オリジナルラップを歌った",
+   "array": "f",
+   "index": 803,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@オーラススタッフロール見た",
+   "array": "g",
+   "index": 44,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@キャラ色",
+   "array": "f",
+   "index": 1118,
+   "hits": 441,
+   "total": 441,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@シミュレーションしなかった",
+   "array": "f",
+   "index": 224,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ジリオン、智代に負けた",
+   "array": "f",
+   "index": 840,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ジリオン、杏に負けた",
+   "array": "f",
+   "index": 841,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ジリオンに負けた",
+   "array": "f",
+   "index": 844,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ジリオン参戦",
+   "array": "f",
+   "index": 838,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ジリオン用・パンを鞄に入れた",
+   "array": "f",
+   "index": 842,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ジリオン用・二度選択した",
+   "array": "f",
+   "index": 843,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@スタッフロール後も続く",
+   "array": "f",
+   "index": 821,
+   "hits": 10,
+   "total": 10,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@スタッフロール見た",
+   "array": "g",
+   "index": 41,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@セカンドは早苗、レフトは椋",
+   "array": "f",
+   "index": 848,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@タイトル＿フェード",
+   "array": "g",
+   "index": 1006,
+   "hits": 26,
+   "total": 26,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@タイトル＿速さ",
+   "array": "g",
+   "index": 1004,
+   "hits": 26,
+   "total": 26,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@タイトル＿順序",
+   "array": "g",
+   "index": 1005,
+   "hits": 26,
+   "total": 26,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@タンザナイトＧｅｔ",
+   "array": "f",
+   "index": 311,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@トゥルーエンドを見た",
+   "array": "g",
+   "index": 45,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー一度幸村に頼んだ",
+   "array": "f",
+   "index": 830,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー智代に決定",
+   "array": "f",
+   "index": 826,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー有紀寧に決定",
+   "array": "f",
+   "index": 832,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー杏に決定",
+   "array": "f",
+   "index": 834,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー椋に決定",
+   "array": "f",
+   "index": 835,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー渚に決定",
+   "array": "f",
+   "index": 829,
+   "hits": 4,
+   "total": 4,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー秋生が助っ人に",
+   "array": "f",
+   "index": 828,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー美佐枝に決定",
+   "array": "f",
+   "index": 833,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー芳野に決定",
+   "array": "f",
+   "index": 831,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケメンバー風子に決定",
+   "array": "f",
+   "index": 827,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケ最後は俺に",
+   "array": "f",
+   "index": 836,
+   "hits": 5,
+   "total": 5,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@バスケ試合に負けた",
+   "array": "f",
+   "index": 837,
+   "hits": 10,
+   "total": 10,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ヒトデは親父にあげた",
+   "array": "g",
+   "index": 21,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ヒトデ持って帰った",
+   "array": "f",
+   "index": 133,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ライトは早苗",
+   "array": "f",
+   "index": 850,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ライトは渚",
+   "array": "f",
+   "index": 849,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ラップ回数",
+   "array": "g",
+   "index": 20,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ラップ回数（ローカル）",
+   "array": "f",
+   "index": 802,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ヴァイオリン＿演奏モード",
+   "array": "f",
+   "index": 1130,
+   "hits": 29,
+   "total": 29,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@一度ツッコミをハモッた",
+   "array": "f",
+   "index": 621,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@一時間目と二時間目の間に智代ＶＳ春原を見るのやめた",
+   "array": "f",
+   "index": 205,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@三時間目と四時間目の間に智代ＶＳ春原を見るのやめた",
+   "array": "f",
+   "index": 207,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@二時間目と三時間目の間に智代ＶＳ春原を見るのやめた",
+   "array": "f",
+   "index": 206,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@偽彼女",
+   "array": "f",
+   "index": 620,
+   "hits": 5,
+   "total": 5,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@先生役は幸村",
+   "array": "f",
+   "index": 140,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@光",
+   "array": "g",
+   "index": 0,
+   "hits": 16,
+   "total": 16,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@公子シナリオをクリアした",
+   "array": "g",
+   "index": 10,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@勝平バッド",
+   "array": "f",
+   "index": 321,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@勝平出現",
+   "array": "f",
+   "index": 320,
+   "hits": 7,
+   "total": 7,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@占いで明日は遅刻",
+   "array": "f",
+   "index": 300,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・エロ本一度断っている",
+   "array": "f",
+   "index": 36,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・クモ入れるの反対した",
+   "array": "f",
+   "index": 42,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・タンスを漁った",
+   "array": "f",
+   "index": 43,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・パンツ取ろうとした",
+   "array": "f",
+   "index": 33,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・不能疑惑好きに思わせておいた",
+   "array": "f",
+   "index": 44,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・先に牛追い祭りを選択した",
+   "array": "f",
+   "index": 40,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・創立者祭までは当てた",
+   "array": "f",
+   "index": 41,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・渚にエッチなことさせようとした",
+   "array": "f",
+   "index": 34,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・焼き増し条件に協力した",
+   "array": "f",
+   "index": 39,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・秋生にエロ本を借りた",
+   "array": "f",
+   "index": 35,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・親父に会ったけど途中で帰った",
+   "array": "f",
+   "index": 38,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@同棲編・親父に会わなかった",
+   "array": "f",
+   "index": 37,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@名前＿渚＿古河",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@名前＿渚＿渚",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@名前＿秋生＿秋生",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@呼称＿早苗→朋也＿岡崎さん",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@呼称＿早苗→朋也＿朋也さん",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@呼称＿朋也→公子＿伊吹先生",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@呼称＿朋也→渚＿古河",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@呼称＿朋也→渚＿渚",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@呼称＿渚→朋也＿岡崎さん",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@呼称＿渚→朋也＿朋也くん",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@夕方からバッド",
+   "array": "f",
+   "index": 314,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@好み正解",
+   "array": "f",
+   "index": 636,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@子育て編で風子来訪",
+   "array": "g",
+   "index": 34,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@子育て編クリアした",
+   "array": "g",
+   "index": 35,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@子育て編・公子イベントを見なかった",
+   "array": "f",
+   "index": 45,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@幸村シナリオをクリアした",
+   "array": "g",
+   "index": 15,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@幽霊の話を聞いた",
+   "array": "f",
+   "index": 135,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@得点差",
+   "array": "f",
+   "index": 851,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@悪戯マスター数",
+   "array": "f",
+   "index": 124,
+   "hits": 21,
+   "total": 21,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@戦闘力が高いを選んだ",
+   "array": "f",
+   "index": 637,
+   "hits": 7,
+   "total": 7,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@抱いている彫刻をすり替えたＬＶ",
+   "array": "f",
+   "index": 104,
+   "hits": 5,
+   "total": 5,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@新ラップ言った",
+   "array": "f",
+   "index": 801,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@新校舎の三階は探した",
+   "array": "f",
+   "index": 823,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@新校舎の二階は探した",
+   "array": "f",
+   "index": 822,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@既聴＿TOE",
+   "array": "z",
+   "index": 308,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@既聴＿メグメル",
+   "array": "z",
+   "index": 341,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@日付日",
+   "array": "f",
+   "index": 1110,
+   "hits": 160,
+   "total": 160,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@日付曜日",
+   "array": "f",
+   "index": 1111,
+   "hits": 160,
+   "total": 160,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@日付月",
+   "array": "f",
+   "index": 1109,
+   "hits": 160,
+   "total": 160,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@日付表示",
+   "array": "f",
+   "index": 1112,
+   "hits": 251,
+   "total": 251,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@早苗さんを好きだと開き直った",
+   "array": "f",
+   "index": 601,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@早苗に慰めてもらった",
+   "array": "f",
+   "index": 600,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@早苗シナリオをクリアした",
+   "array": "g",
+   "index": 8,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原、渚に一度ふられた（矛盾回避用）",
+   "array": "f",
+   "index": 139,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原、芳野にギターを教わった",
+   "array": "f",
+   "index": 612,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原が先生役",
+   "array": "f",
+   "index": 141,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原と有紀寧出会った",
+   "array": "f",
+   "index": 504,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原に智代リベンジやめさせた",
+   "array": "f",
+   "index": 211,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原の妹の存在を知っている",
+   "array": "f",
+   "index": 812,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原の部屋にテレビを設置",
+   "array": "f",
+   "index": 815,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原・芽衣シナリオをクリアした",
+   "array": "g",
+   "index": 9,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原占い初体験",
+   "array": "f",
+   "index": 302,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原変形レベル",
+   "array": "f",
+   "index": 225,
+   "hits": 7,
+   "total": 7,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原登場指南１",
+   "array": "f",
+   "index": 813,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@春原登場指南２",
+   "array": "f",
+   "index": 816,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代と出会った",
+   "array": "f",
+   "index": 202,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代と居たいだけ",
+   "array": "f",
+   "index": 217,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代と杏握手した",
+   "array": "f",
+   "index": 223,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代もジリオンに参加",
+   "array": "f",
+   "index": 839,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代コンボパーフェクト",
+   "array": "g",
+   "index": 23,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代コンボ高さ限界",
+   "array": null,
+   "index": null,
+   "hits": 0,
+   "total": 0,
+   "confidence": "unmapped"
+  },
+  {
+   "variable": "@智代シナリオで幸村と出会った",
+   "array": "f",
+   "index": 220,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代シナリオをクリアした",
+   "array": "g",
+   "index": 3,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代シナリオ・このままでいいと思った",
+   "array": "f",
+   "index": 221,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代シナリオ・野球部に負けた",
+   "array": "f",
+   "index": 222,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@智代２３日に教師に追及された",
+   "array": "f",
+   "index": 216,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧と会った",
+   "array": "f",
+   "index": 500,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧と話をした",
+   "array": "f",
+   "index": 501,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧の光ゲットした",
+   "array": "g",
+   "index": 30,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧を起こした",
+   "array": "f",
+   "index": 511,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧シナリオからバッド１",
+   "array": "f",
+   "index": 512,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧シナリオからバッド２",
+   "array": "f",
+   "index": 513,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧シナリオをクリアした",
+   "array": "g",
+   "index": 6,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@有紀寧バッド",
+   "array": "f",
+   "index": 514,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@朋也が先生役",
+   "array": "f",
+   "index": 143,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@杏とキスの練習をした",
+   "array": "f",
+   "index": 309,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@杏に撥ねられた",
+   "array": "f",
+   "index": 304,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@杏のナイショ",
+   "array": "f",
+   "index": 301,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@杏の覚悟しな",
+   "array": "f",
+   "index": 306,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@杏シナリオをクリアした",
+   "array": "g",
+   "index": 4,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@杏ルート開始",
+   "array": "f",
+   "index": 305,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@杏離脱",
+   "array": "f",
+   "index": 307,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@来ないのかよっのネタやった",
+   "array": "f",
+   "index": 805,
+   "hits": 10,
+   "total": 10,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@椋とキスをした",
+   "array": "f",
+   "index": 312,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@椋にサボるの止められた（矛盾回避用）",
+   "array": "f",
+   "index": 807,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@椋の占いを理解した",
+   "array": "f",
+   "index": 303,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@椋・勝平シナリオをクリアした",
+   "array": "g",
+   "index": 12,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚、３オン３部の説明を智代にした",
+   "array": "f",
+   "index": 25,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚が先生役",
+   "array": "f",
+   "index": 142,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚が演劇部志望だと知る",
+   "array": "f",
+   "index": 1,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚と付き合っている",
+   "array": "f",
+   "index": 136,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚は助けた",
+   "array": "g",
+   "index": 43,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚シナリオから風子シナリオへジャンプ",
+   "array": "f",
+   "index": 20,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚シナリオで渚、智代と知り合った",
+   "array": "f",
+   "index": 31,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@渚シナリオをクリアした",
+   "array": "g",
+   "index": 1,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@直幸シナリオをクリアした",
+   "array": "g",
+   "index": 14,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@秋生シナリオをクリアした",
+   "array": "g",
+   "index": 7,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@秋生早苗に会った",
+   "array": "f",
+   "index": 8,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@空き教室は探した",
+   "array": "f",
+   "index": 824,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@結果",
+   "array": "f",
+   "index": 1090,
+   "hits": 15,
+   "total": 46,
+   "confidence": "ambiguous"
+  },
+  {
+   "variable": "@結果０",
+   "array": "f",
+   "index": 1091,
+   "hits": 16,
+   "total": 31,
+   "confidence": "ambiguous"
+  },
+  {
+   "variable": "@結果１",
+   "array": "f",
+   "index": 1092,
+   "hits": 16,
+   "total": 31,
+   "confidence": "ambiguous"
+  },
+  {
+   "variable": "@結果２",
+   "array": "f",
+   "index": 1093,
+   "hits": 6,
+   "total": 15,
+   "confidence": "ambiguous"
+  },
+  {
+   "variable": "@結果３",
+   "array": "f",
+   "index": 1094,
+   "hits": 6,
+   "total": 15,
+   "confidence": "ambiguous"
+  },
+  {
+   "variable": "@結果４",
+   "array": "f",
+   "index": 1095,
+   "hits": 6,
+   "total": 15,
+   "confidence": "ambiguous"
+  },
+  {
+   "variable": "@結果５",
+   "array": "f",
+   "index": 1096,
+   "hits": 6,
+   "total": 15,
+   "confidence": "ambiguous"
+  },
+  {
+   "variable": "@編目",
+   "array": "f",
+   "index": 1108,
+   "hits": 161,
+   "total": 161,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@美佐枝の光ゲットした",
+   "array": "g",
+   "index": 31,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@美佐枝エンドロール",
+   "array": "f",
+   "index": 638,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@美佐枝シナリオをクリアした",
+   "array": "g",
+   "index": 13,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芳野と会ったが手伝わずに去った",
+   "array": "f",
+   "index": 611,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芳野に学生編で出会った",
+   "array": "f",
+   "index": 610,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芳野のＣＤを買った",
+   "array": "f",
+   "index": 613,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芳野シナリオで伊吹先生に会った",
+   "array": "f",
+   "index": 615,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芳野シナリオをクリアした",
+   "array": "g",
+   "index": 11,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芳野シナリオ・彼女の存在だけを知った",
+   "array": "f",
+   "index": 614,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芳野ＣＤを作り始めた",
+   "array": "f",
+   "index": 616,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芽衣が来ているが関わらない",
+   "array": "f",
+   "index": 18,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芽衣が来ることになった",
+   "array": "f",
+   "index": 17,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芽衣が練習見にくる",
+   "array": "f",
+   "index": 27,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@芽衣来訪により渚と美佐枝出会った",
+   "array": "f",
+   "index": 21,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@藤林姉妹と渚知り合った",
+   "array": "f",
+   "index": 14,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@計算用",
+   "array": "f",
+   "index": 800,
+   "hits": 8,
+   "total": 8,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@話している相手をすり替えたＬＶ",
+   "array": "f",
+   "index": 103,
+   "hits": 5,
+   "total": 5,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@資料室は探した",
+   "array": "f",
+   "index": 825,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@選択",
+   "array": "f",
+   "index": 1089,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@野球エンド見た",
+   "array": "g",
+   "index": 42,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@野球メンバー芳野加入",
+   "array": "f",
+   "index": 845,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@野球メンバー芽衣加入",
+   "array": "f",
+   "index": 847,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@野球メンバー風子加入",
+   "array": "f",
+   "index": 846,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@長い髪が好き",
+   "array": "f",
+   "index": 308,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子、ぷち最悪を言わない",
+   "array": "f",
+   "index": 148,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子と付き合う約束した",
+   "array": "f",
+   "index": 146,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子と出会っている",
+   "array": "f",
+   "index": 129,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子と有紀寧出会った",
+   "array": "f",
+   "index": 131,
+   "hits": 4,
+   "total": 4,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子と知り合った",
+   "array": "f",
+   "index": 128,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子に張り紙した",
+   "array": "f",
+   "index": 127,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子のために光を使った",
+   "array": "g",
+   "index": 32,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子の光を取り戻した",
+   "array": "g",
+   "index": 33,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子の包帯を渚巻き直した",
+   "array": "f",
+   "index": 137,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子を呼び止めた回数",
+   "array": "f",
+   "index": 126,
+   "hits": 6,
+   "total": 6,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子を負んぶしなかった",
+   "array": "f",
+   "index": 144,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子シナリオをクリアした",
+   "array": "g",
+   "index": 2,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子バッド確定",
+   "array": "f",
+   "index": 145,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子マスター",
+   "array": "g",
+   "index": 22,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@風子使いになった",
+   "array": "f",
+   "index": 125,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@飛び出そうとした",
+   "array": "f",
+   "index": 313,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@鼻からジュースを飲ませたＬＶ",
+   "array": "f",
+   "index": 100,
+   "hits": 15,
+   "total": 15,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@鼻をつまんだＬＶ",
+   "array": "f",
+   "index": 105,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１１日「あきらめるしかない」と言う",
+   "array": "f",
+   "index": 415,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１１日秋生に父親失格",
+   "array": "f",
+   "index": 32,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１５日に美佐枝にアドバイスした",
+   "array": "f",
+   "index": 630,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１５日または１６日ことみに会った",
+   "array": "f",
+   "index": 400,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１５日放課後、渚と会った",
+   "array": "f",
+   "index": 2,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１５日智代に興味なし",
+   "array": "f",
+   "index": 200,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１５日智代のことを知った",
+   "array": "f",
+   "index": 201,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１５日渚が留年してることを聞いた",
+   "array": "f",
+   "index": 0,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日ことみに会った（矛盾回避用）",
+   "array": "f",
+   "index": 401,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日たこ焼きパンになった",
+   "array": "f",
+   "index": 7,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日ひとりでやらせた（矛盾回避用）",
+   "array": "f",
+   "index": 4,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日カツサンドを買いに行ってあげた",
+   "array": "f",
+   "index": 5,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日カツサンド買う約束した",
+   "array": "f",
+   "index": 6,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日春原、智代にリベンジを誓う",
+   "array": "f",
+   "index": 204,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日春原昼休みにきた",
+   "array": "f",
+   "index": 804,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日智代と春原の戦い見届けた",
+   "array": "f",
+   "index": 203,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日演劇部を手伝う約束をした",
+   "array": "f",
+   "index": 3,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日調子悪い振りをした",
+   "array": "f",
+   "index": 806,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１６日風子を押しのけた",
+   "array": "f",
+   "index": 147,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日ことみと過ごした",
+   "array": "f",
+   "index": 404,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日ことみシナリオ離脱",
+   "array": "f",
+   "index": 402,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日どうでもいいので放っておく",
+   "array": "f",
+   "index": 403,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日に美佐枝にアドバイスした",
+   "array": "f",
+   "index": 631,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日智代が生徒会を目指していることを知った",
+   "array": "f",
+   "index": 208,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日椋からプリント受け取った",
+   "array": "f",
+   "index": 808,
+   "hits": 4,
+   "total": 4,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日竜太パン食べた",
+   "array": "f",
+   "index": 809,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１７日風子からナイフを奪った",
+   "array": "f",
+   "index": 130,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日ことみに会った",
+   "array": "f",
+   "index": 405,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日に美佐枝にアドバイスした",
+   "array": "f",
+   "index": 632,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日ほっぺたをつついた",
+   "array": "f",
+   "index": 407,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日三回目の選択で名前を呼ぶ",
+   "array": "f",
+   "index": 406,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日春原ゲームブックした",
+   "array": "f",
+   "index": 810,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日智代を助けた",
+   "array": "f",
+   "index": 209,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日智代勧誘される",
+   "array": "f",
+   "index": 210,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日朋也がバスケ部だったことを知る",
+   "array": "f",
+   "index": 9,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１８日資料室で寝ていった",
+   "array": "f",
+   "index": 502,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１９日に有紀寧と二回目の出会いをした",
+   "array": "f",
+   "index": 503,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１９日ラグビー部に脅された",
+   "array": "f",
+   "index": 633,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１９日後を追って書店に入った",
+   "array": "f",
+   "index": 409,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１９日春原フィーバー発言",
+   "array": "f",
+   "index": 811,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@１９日渚と会った（矛盾回避用）",
+   "array": "f",
+   "index": 408,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２０日ことみルート確定",
+   "array": "f",
+   "index": 410,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２０日美佐枝の猫を見つけた",
+   "array": "f",
+   "index": 634,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２１日は悪戯をした",
+   "array": "f",
+   "index": 108,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２１日昼休み智代と過ごした",
+   "array": "f",
+   "index": 213,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２１日智代と坂上った",
+   "array": "f",
+   "index": 212,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２１日渚に再度談判に行かせた",
+   "array": "f",
+   "index": 12,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２１日渚の涙パン食べた",
+   "array": "f",
+   "index": 11,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２１日生徒会長に会わなかった",
+   "array": "f",
+   "index": 13,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２１日風邪引かせたまま離脱",
+   "array": "f",
+   "index": 10,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日おまじないした（矛盾回避用）",
+   "array": "f",
+   "index": 506,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日はひたすら待ち続けた",
+   "array": "f",
+   "index": 106,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日は悪戯をした",
+   "array": "f",
+   "index": 109,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日ヒトデを手裏剣のように飛ばした",
+   "array": "f",
+   "index": 132,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日春原と一緒に帰られずにテレビイベントへ",
+   "array": "f",
+   "index": 814,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日智代と一緒にいることにした",
+   "array": "f",
+   "index": 215,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日智代シナリオ離脱しなかった",
+   "array": "f",
+   "index": 214,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２２日有紀寧に会いにいくのをやめた",
+   "array": "f",
+   "index": 505,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日おまじないで智代に話しかけられた",
+   "array": "f",
+   "index": 509,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日おまじないで渚に話しかけられた",
+   "array": "f",
+   "index": 507,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日おまじないで藤林姉妹に話しかけられた",
+   "array": "f",
+   "index": 508,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日に風子と春原出会っている",
+   "array": "f",
+   "index": 134,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日は悪戯をした",
+   "array": "f",
+   "index": 110,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日ゲームイベントを起こさずに芽衣からの電話へ",
+   "array": "f",
+   "index": 818,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日ジュースを買いにいった",
+   "array": "f",
+   "index": 819,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日春原と一緒に帰られずにゲームイベントへ",
+   "array": "f",
+   "index": 817,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日春原に同意した",
+   "array": "f",
+   "index": 15,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日渚を物珍しい何かと考えた",
+   "array": "f",
+   "index": 16,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２３日職員室に行かなかった",
+   "array": "f",
+   "index": 411,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２４日は悪戯をした",
+   "array": "f",
+   "index": 111,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２４日智代シナリオ離脱",
+   "array": "f",
+   "index": 218,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２４日秋生と閉じこめられた",
+   "array": "f",
+   "index": 510,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２５日は悪戯をした",
+   "array": "f",
+   "index": 112,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２５日智代・支度を始めた",
+   "array": "f",
+   "index": 219,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２６日、渚の前で風子をどこかに置いてきた",
+   "array": "f",
+   "index": 118,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２６日から渚バッドへ",
+   "array": "f",
+   "index": 19,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２６日は悪戯をした",
+   "array": "f",
+   "index": 113,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２６日抱いてる彫刻すり替えるを一度選んだ",
+   "array": "f",
+   "index": 117,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２６日話してる相手をすり替えるを一度選んだ",
+   "array": "f",
+   "index": 116,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２７日は帰ってしまった",
+   "array": "f",
+   "index": 22,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２７日よくないと言って帰った",
+   "array": "f",
+   "index": 24,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２７日早苗さんとレジ打った",
+   "array": "f",
+   "index": 23,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日、一度どこかに置いてきたを選んだ",
+   "array": "f",
+   "index": 119,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日だんごとヒトデで言い争った",
+   "array": "f",
+   "index": 138,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日の悪戯、抱いている彫刻をすり替えるを選んだ",
+   "array": "f",
+   "index": 121,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日は悪戯するを選択した後にやめた",
+   "array": "f",
+   "index": 123,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日は悪戯をした",
+   "array": "f",
+   "index": 114,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日抱いている彫刻をすり替えるを一度選んだ",
+   "array": "f",
+   "index": 122,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日渚ナルシスト化計画発動",
+   "array": "f",
+   "index": 28,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日練習すると返事だけした",
+   "array": "f",
+   "index": 26,
+   "hits": 2,
+   "total": 2,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２８日話してる相手をすり替えるを一度選んだ",
+   "array": "f",
+   "index": 120,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２９日はぁーした",
+   "array": "f",
+   "index": 30,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２９日は悪戯をした",
+   "array": "f",
+   "index": 115,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@２９日渚シナリオで公子さんと出会った",
+   "array": "f",
+   "index": 29,
+   "hits": 3,
+   "total": 3,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@３日ことみ「ただの友人です」と答えた",
+   "array": "f",
+   "index": 413,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@３０日ことみを助けなかった",
+   "array": "f",
+   "index": 412,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@５日ことみ告白をやめておいた",
+   "array": "f",
+   "index": 414,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "@ＯＰムービーを見た",
+   "array": "g",
+   "index": 40,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  },
+  {
+   "variable": "G[1600]",
+   "array": "g",
+   "index": 1600,
+   "hits": 1,
+   "total": 1,
+   "confidence": "verified"
+  }
+ ],
+ "unmatched_assignment_sites": {
+  "seen0415.ss": 3,
+  "seen0429.ss": 1,
+  "seen1511.ss": 1,
+  "seen1518.ss": 2,
+  "seen2424.ss": 3,
+  "seen2514.ss": 2,
+  "seen3505.ss": 2,
+  "seen3514.ss": 2,
+  "seen4800.ss": 2,
+  "seen5430.ss": 20,
+  "seen6416.ss": 2,
+  "seen6425.ss": 3,
+  "seen6514.ss": 2,
+  "seen6802.ss": 2,
+  "seen7200.ss": 2,
+  "seen7300.ss": 2,
+  "seen7400.ss": 2,
+  "seen7500.ss": 14,
+  "seen7600.ss": 2
+ }
+}

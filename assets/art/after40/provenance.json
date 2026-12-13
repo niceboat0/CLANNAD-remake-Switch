@@ -175,23 +175,28 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN10AE.png",
       "reference": "reference/original/images/cgsn10ae/cgsn10ae.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa summer-apron sprite CGSN10AE. IMAGE1 is the adopted same-pose summer-clothes EDIT TARGET; IMAGE2 is ONLY the exact original apron/expression reference. Preserve IMAGE1's adult identity, amber eyes, soft closed-lip smile, gaze/head tilt, long golden-chestnut hair with two ahoge and large pale lavender-blue bow, shoulders/arms, mint/aqua SLEEVELESS blouse with white folded collar and white button placket. Add ONLY IMAGE2's pink apron over this blouse: pink neck straps at shoulders, gently scalloped upper bib edge, fine red-pink diagonal gingham lattice on upper bib, white/pale-pink zigzag band beneath it, plain peach-pink lower apron and a single small yellow chick emblem centered high on the bib. It is an APRON layered over the sleeveless green blouse, not a winter argyle sweater or new long sleeves. Keep hands/arms lowered in same pose; no new gestures or props. Preserve refined coherent contours and selected hair strands with soft controlled shine, matte cotton cloth and natural folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait lighting for reuse, no fixed sunset rim. Exact same4:3 upper-body canvas, head scale and crop as IMAGE1, approximately1448x1086, both ahoge/bow/hair inside frame, no zooming out or adding legs. One character on genuine clean transparent alpha, no black/white rectangle, checkerboard, background, external shadow, logo, text, watermark or collage.",
+      "prompt": "保留 CGSN10AE 的粉色格纹围裙、肩带和胸前饰物及原图表情，参照 CGSN10A 的薄荷绿无袖衫组头部与肩线统一同组差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-19ac07af-4ed4-4cda-b41a-454a56cae815.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN10AE.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "adopted same-pose/location EDIT TARGET; lock identity and composition",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn10ae/cgsn10ae.png",
+          "sha256": "5cca6786e5214860b4111f029720e06297567d30f6887cfcaa2a4cbc2d13f928",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn10ae/cgsn10ae.png",
-          "role": "exact original clothes/expression/season/light reference",
-          "sha256": "5cca6786e5214860b4111f029720e06297567d30f6887cfcaa2a4cbc2d13f928"
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN10AE.png",
+          "sha256": "0d8fa5d6363f438ca5c87f2305e7c337ca8ca7f6c69ac8f28cb96168280aa0fb",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "薄荷绿无袖衫组头部与肩线"
         }
       ],
       "size": [
@@ -199,14 +204,14 @@
         1086
       ],
       "opaque_bounds": [
-        329,
-        11,
-        1073,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "926b2eaccc41069041793913ba6cd5839f042ccce2f67bab3026ee596e073843",
+      "sha256": "7bd227221e242552cd93efc1a88a130ca0b2e43bb6ce0c240e0451b52ca47743",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -214,7 +219,16 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "0d8fa5d6363f438ca5c87f2305e7c337ca8ca7f6c69ac8f28cb96168280aa0fb",
+      "revision": "sanae-mint-10ae-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn10ae/cgsn10ae.png",
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN10AE.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     },
     {
       "resource": "BG101Y",
@@ -306,23 +320,28 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN11AE.png",
       "reference": "reference/original/images/cgsn11ae/cgsn11ae.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN11AE. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original facial-acting reference. Change ONLY the facial expression to: both eyes FULLY CLOSED in soft happy arcs, gently lifted cheeks and a small CLOSED-LIP warm smile; no visible iris or open speech mouth. Preserve IMAGE1's adult facial structure, gaze/head tilt, long golden-chestnut hair and two ahoge, large lavender-blue bow, body/shoulder/arm pose, skin color, clothes and all cloth patterns. Retain the mint/aqua sleeveless blouse with white collar/placket AND exact same pink gingham APRON, scalloped bib, white zigzag band and yellow chick emblem, unchanged in every detail. Keep arms/hands lowered in exactly the same pose, no new gestures or props. Keep current refined anime contour work, selected coherent hair strands and controlled soft shine, matte cloth/folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait light, no fixed sunset rim or hard beam. Exact same4:3 upper-body canvas, head scale/location and crop as IMAGE1, target1448x1086, all ahoge/bow/hair inside frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted black/white background, checkerboard, shadow plane, text, logos, watermark or collage.",
+      "prompt": "保持 CGSN10AE 的发型、服装、姿态与取景，沿用 CGSN11A 的表情，对照 CGSN11AE 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3825c071-88a3-4d7e-b8b7-6db4143b2ac4.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN11AE.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after40/CGSN10AE.png",
-          "role": "adopted same-pose/location EDIT TARGET; preserve geometry and identity",
-          "sha256": "926b2eaccc41069041793913ba6cd5839f042ccce2f67bab3026ee596e073843"
+          "path": "reference/original/images/cgsn11ae/cgsn11ae.png",
+          "sha256": "d91661179f41e40d7faab46845291636955ca69fef33f258f3ce68a481ebd4e1",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11ae/cgsn11ae.png",
-          "role": "original exact expression/clothing/weather/light reference",
-          "sha256": "d91661179f41e40d7faab46845291636955ca69fef33f258f3ce68a481ebd4e1"
+          "path": "assets/art/after40/CGSN10AE.png",
+          "sha256": "7bd227221e242552cd93efc1a88a130ca0b2e43bb6ce0c240e0451b52ca47743",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after37/CGSN11A.png",
+          "sha256": "52ee6343e81b1956a6d7ad9f3fa4fc07e5db6008b3366e3b25c4489a4e1a4166",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -330,14 +349,14 @@
         1086
       ],
       "opaque_bounds": [
-        326,
-        8,
-        1079,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "fc796ddb321cbc361676557b730b93dee9995a1de303b4a1102dd3127ab8352b",
+      "sha256": "48a00959e65ea75903f8d7e063600fab0c7145f9f381f838f3990a8b5cb99bba",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -345,7 +364,16 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "870e3d94caba936de0b78bedabd265a9265f8d75bb8646efac0f0d446594ea11",
+      "revision": "sanae-mint-10ae-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11ae/cgsn11ae.png",
+        "assets/art/after40/CGSN10AE.png",
+        "assets/art/after37/CGSN11A.png"
+      ]
     },
     {
       "resource": "CGSN15AE",
@@ -353,23 +381,28 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN15AE.png",
       "reference": "reference/original/images/cgsn15ae/cgsn15ae.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN15AE. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original facial-acting reference. Change ONLY the facial expression to: both amber eyes OPEN, eyebrows with INNER ENDS RAISED in a worried/sympathetic arch, tiny slightly OPEN horizontal-oval speech mouth; no tears or smile. Preserve IMAGE1's adult facial structure, gaze/head tilt, long golden-chestnut hair and two ahoge, large lavender-blue bow, body/shoulder/arm pose, skin color, clothes and all cloth patterns. Retain the mint/aqua sleeveless blouse with white collar/placket AND exact same pink gingham APRON, scalloped bib, white zigzag band and yellow chick emblem, unchanged in every detail. Keep arms/hands lowered in exactly the same pose, no new gestures or props. Keep current refined anime contour work, selected coherent hair strands and controlled soft shine, matte cloth/folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait light, no fixed sunset rim or hard beam. Exact same4:3 upper-body canvas, head scale/location and crop as IMAGE1, target1448x1086, all ahoge/bow/hair inside frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted black/white background, checkerboard, shadow plane, text, logos, watermark or collage.",
+      "prompt": "保持 CGSN10AE 的发型、服装、姿态与取景，沿用 CGSN15A 的表情，对照 CGSN15AE 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fde9a088-b38f-496c-8978-1006f8aa6151.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN15AE.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after40/CGSN10AE.png",
-          "role": "adopted same-pose/location EDIT TARGET; preserve geometry and identity",
-          "sha256": "926b2eaccc41069041793913ba6cd5839f042ccce2f67bab3026ee596e073843"
+          "path": "reference/original/images/cgsn15ae/cgsn15ae.png",
+          "sha256": "9df0882ce0fe337bda241ef70659ba1805d32da5066bb59c7e7f8a7946660b92",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn15ae/cgsn15ae.png",
-          "role": "original exact expression/clothing/weather/light reference",
-          "sha256": "9df0882ce0fe337bda241ef70659ba1805d32da5066bb59c7e7f8a7946660b92"
+          "path": "assets/art/after40/CGSN10AE.png",
+          "sha256": "7bd227221e242552cd93efc1a88a130ca0b2e43bb6ce0c240e0451b52ca47743",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after40/CGSN15A.png",
+          "sha256": "6c92bed0003ccae8bf061b04968daf77a455912abf1670c5d0d875a636004c93",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -377,14 +410,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        7,
-        1077,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "6f6acb74d851ce6a6fe890164ae10c515bd15191daf1a2b03497901645692b76",
+      "sha256": "b86b9ac1d06b7b774b8bd11ee18c945cde948fb00e7620e4d66f063c224ded18",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -392,7 +425,16 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "51e9cb1abeacf127e08692d57d9b841b21ca97906953f70f84d16cfd1e37d71b",
+      "revision": "sanae-mint-10ae-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn15ae/cgsn15ae.png",
+        "assets/art/after40/CGSN10AE.png",
+        "assets/art/after40/CGSN15A.png"
+      ]
     },
     {
       "resource": "CGSN18AE",
@@ -400,23 +442,23 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN18AE.png",
       "reference": "reference/original/images/cgsn18ae/cgsn18ae.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN18AE. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original facial-acting reference. Change ONLY the facial expression to: both amber eyes HALF-CLOSED with heavy lowered upper lids, raised worried inner brows, visible clear TEARS pooled along the lower lids, stronger blush and a tiny CLOSED downward-curving mouth, visibly on the verge of crying; keep the amber irises partly visible. Preserve IMAGE1's adult facial structure, gaze/head tilt, long golden-chestnut hair and two ahoge, large lavender-blue bow, body/shoulder/arm pose, skin color, clothes and all cloth patterns. Retain the mint/aqua sleeveless blouse with white collar/placket AND exact same pink gingham APRON, scalloped bib, white zigzag band and yellow chick emblem, unchanged in every detail. Keep arms/hands lowered in exactly the same pose, no new gestures or props. Keep current refined anime contour work, selected coherent hair strands and controlled soft shine, matte cloth/folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait light, no fixed sunset rim or hard beam. Exact same4:3 upper-body canvas, head scale/location and crop as IMAGE1, target1448x1086, all ahoge/bow/hair inside frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted black/white background, checkerboard, shadow plane, text, logos, watermark or collage.",
+      "prompt": "保持 CGSN10AE 的发型、服装、姿态与取景，按 CGSN18AE 原图保留眉眼、脸红及口型差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-26b19e4f-4b91-4e14-a74b-505405565fe2.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN18AE.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after40/CGSN10AE.png",
-          "role": "adopted same-pose/location EDIT TARGET; preserve geometry and identity",
-          "sha256": "926b2eaccc41069041793913ba6cd5839f042ccce2f67bab3026ee596e073843"
+          "path": "reference/original/images/cgsn18ae/cgsn18ae.png",
+          "sha256": "3910960b5c30afc5e2d26742f648fcb27f723688725065362bef4ddadc7a136c",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn18ae/cgsn18ae.png",
-          "role": "original exact expression/clothing/weather/light reference",
-          "sha256": "3910960b5c30afc5e2d26742f648fcb27f723688725065362bef4ddadc7a136c"
+          "path": "assets/art/after40/CGSN10AE.png",
+          "sha256": "7bd227221e242552cd93efc1a88a130ca0b2e43bb6ce0c240e0451b52ca47743",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -424,14 +466,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        9,
-        1076,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "d723e106b4fd73c11b30deeacbd7596ce11d9bd21ecddff5a9d9a5ceed22e7d4",
+      "sha256": "9c95c986114637e417ffda541cd1ef26950ca800ab2df6770a34dc4e5223d025",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -439,7 +481,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "1bc3470bfa3efb3180a583d14a7864c8c1c3e6df01524f28887d06f9cd110c15",
+      "revision": "sanae-mint-10ae-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn18ae/cgsn18ae.png",
+        "assets/art/after40/CGSN10AE.png"
+      ]
     },
     {
       "resource": "CGSN21AE",
@@ -447,23 +497,28 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN21AE.png",
       "reference": "reference/original/images/cgsn21ae/cgsn21ae.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN21AE. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original facial-acting reference. Change ONLY the facial expression to: both amber eyes OPEN, softly raised/slightly slanted brows and a small CLOSED nearly straight restrained mouth, quiet hesitant/serious expression, no open speech mouth or tears. Preserve IMAGE1's adult facial structure, gaze/head tilt, long golden-chestnut hair and two ahoge, large lavender-blue bow, body/shoulder/arm pose, skin color, clothes and all cloth patterns. Retain the mint/aqua sleeveless blouse with white collar/placket AND exact same pink gingham APRON, scalloped bib, white zigzag band and yellow chick emblem, unchanged in every detail. Keep arms/hands lowered in exactly the same pose, no new gestures or props. Keep current refined anime contour work, selected coherent hair strands and controlled soft shine, matte cloth/folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait light, no fixed sunset rim or hard beam. Exact same4:3 upper-body canvas, head scale/location and crop as IMAGE1, target1448x1086, all ahoge/bow/hair inside frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted black/white background, checkerboard, shadow plane, text, logos, watermark or collage.",
+      "prompt": "保持 CGSN10AE 的发型、服装、姿态与取景，沿用 CGSN21A 的表情，对照 CGSN21AE 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f542d42c-7d89-4121-8573-5cb0bce16401.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN21AE.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after40/CGSN10AE.png",
-          "role": "adopted same-pose/location EDIT TARGET; preserve geometry and identity",
-          "sha256": "926b2eaccc41069041793913ba6cd5839f042ccce2f67bab3026ee596e073843"
+          "path": "reference/original/images/cgsn21ae/cgsn21ae.png",
+          "sha256": "8235a38d1241800efaaf42f950f2dbce38a985acd6b2f1fc1aecc3e98d8dbf78",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn21ae/cgsn21ae.png",
-          "role": "original exact expression/clothing/weather/light reference",
-          "sha256": "8235a38d1241800efaaf42f950f2dbce38a985acd6b2f1fc1aecc3e98d8dbf78"
+          "path": "assets/art/after40/CGSN10AE.png",
+          "sha256": "7bd227221e242552cd93efc1a88a130ca0b2e43bb6ce0c240e0451b52ca47743",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after52/CGSN21A.png",
+          "sha256": "67b5dc4afc0af846c2f8b5e65c3d32bab8be6a48ef162e43f4678d1a9a21b836",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -471,14 +526,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        8,
-        1074,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "3a49f757bbbdff42373287b7eed091c33012d3b3085fe9471ce150bc5c702103",
+      "sha256": "de51c870cdecb867decc4689c82a6ea5c35d01197843c06d0d776d8553cfb125",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -486,7 +541,16 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "d689db40a0990eb5a2216d866d5047eb916bc68d2ae6fc540efdae9504c31deb",
+      "revision": "sanae-mint-10ae-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn21ae/cgsn21ae.png",
+        "assets/art/after40/CGSN10AE.png",
+        "assets/art/after52/CGSN21A.png"
+      ]
     },
     {
       "resource": "CGSN14A",
@@ -494,23 +558,23 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN14A.png",
       "reference": "reference/original/images/cgsn14a/cgsn14a.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN14A. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original facial-acting reference. Change ONLY the facial expression to: both amber eyes OPEN with relaxed nearly neutral brows and a tiny OPEN oval speech mouth, quietly inquisitive rather than worried or smiling. Preserve IMAGE1's adult facial structure, gaze/head tilt, long golden-chestnut hair and two ahoge, large lavender-blue bow, body/shoulder/arm pose, skin color, clothes and all cloth patterns. Retain the mint/aqua SLEEVELESS blouse, white folded collar and white button placket; bare upper arms, NO apron or winter sweater. Keep arms/hands lowered in exactly the same pose, no new gestures or props. Keep current refined anime contour work, selected coherent hair strands and controlled soft shine, matte cloth/folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait light, no fixed sunset rim or hard beam. Exact same4:3 upper-body canvas, head scale/location and crop as IMAGE1, target1448x1086, all ahoge/bow/hair inside frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted black/white background, checkerboard, shadow plane, text, logos, watermark or collage.",
+      "prompt": "保持 CGSN10A 的发型、服装、姿态与取景，按 CGSN14A 原图保留眉眼、脸红及口型差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-16ccf1e1-63c7-4c63-b11e-dd6eff386255.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN14A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "adopted same-pose/location EDIT TARGET; preserve geometry and identity",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn14a/cgsn14a.png",
+          "sha256": "29c5fd707f0333a3e93e2b6ebc1aee426294dcfe1312255e63af184df2c230b9",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn14a/cgsn14a.png",
-          "role": "original exact expression/clothing/weather/light reference",
-          "sha256": "29c5fd707f0333a3e93e2b6ebc1aee426294dcfe1312255e63af184df2c230b9"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -518,14 +582,14 @@
         1086
       ],
       "opaque_bounds": [
-        330,
-        10,
-        1073,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "4363f8497e98460d83558f13d4133ca904cddc07a46b1b57e4f0d0aa75c8d129",
+      "sha256": "3373f9134b54f8d082a82debb26ff4317b8cf46939575719f5889a62e4f77853",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -533,7 +597,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "d37fb32180f6f9bc4713b2b304cdf59715b77f9400899520439d05d9ce71f514",
+      "revision": "sanae-mint-10a-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn14a/cgsn14a.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     },
     {
       "resource": "CGSN15A",
@@ -541,23 +613,23 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN15A.png",
       "reference": "reference/original/images/cgsn15a/cgsn15a.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN15A. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original facial-acting reference. Change ONLY the facial expression to: both amber eyes OPEN, eyebrows with INNER ENDS RAISED in a worried/sympathetic arch, tiny slightly OPEN horizontal-oval speech mouth, no tears or smile. Preserve IMAGE1's adult facial structure, gaze/head tilt, long golden-chestnut hair and two ahoge, large lavender-blue bow, body/shoulder/arm pose, skin color, clothes and all cloth patterns. Retain the mint/aqua SLEEVELESS blouse, white folded collar and white button placket; bare upper arms, NO apron or winter sweater. Keep arms/hands lowered in exactly the same pose, no new gestures or props. Keep current refined anime contour work, selected coherent hair strands and controlled soft shine, matte cloth/folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait light, no fixed sunset rim or hard beam. Exact same4:3 upper-body canvas, head scale/location and crop as IMAGE1, target1448x1086, all ahoge/bow/hair inside frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted black/white background, checkerboard, shadow plane, text, logos, watermark or collage.",
+      "prompt": "保持 CGSN10A 的发型、服装、姿态与取景，按 CGSN15A 原图保留眉眼、脸红及口型差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-548e3389-7636-4089-9fa4-2a3d296b6fc7.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN15A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "adopted same-pose/location EDIT TARGET; preserve geometry and identity",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn15a/cgsn15a.png",
+          "sha256": "ad974387e60fce79f2f7d96550f0b6d6711398c9a342a1d69684045f29e30131",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn15a/cgsn15a.png",
-          "role": "original exact expression/clothing/weather/light reference",
-          "sha256": "ad974387e60fce79f2f7d96550f0b6d6711398c9a342a1d69684045f29e30131"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -565,14 +637,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        11,
-        1075,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "1c9ff27296fc6ba1b3012847f2b2ff3486e3c0e06a8fbc5f16ebee4a9548f072",
+      "sha256": "6c92bed0003ccae8bf061b04968daf77a455912abf1670c5d0d875a636004c93",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -580,7 +652,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "3bd4809b2328320081f10f4836ff751115a4051a58912a0b1f5fe3ee8b01d7b3",
+      "revision": "sanae-mint-10a-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn15a/cgsn15a.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     },
     {
       "resource": "CGSN20A",
@@ -588,23 +668,23 @@
       "alpha": true,
       "output": "assets/art/after40/CGSN20A.png",
       "reference": "reference/original/images/cgsn20a/cgsn20a.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN20A. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original facial-acting reference. Change ONLY the facial expression to: both amber eyes OPEN in the original standard shape and size, NOT widened, with softly raised nearly horizontal brows; a TINY ROUND OPEN O-shaped mouth, only about one-sixth the width of one eye, matching the subtle original expression. Keep this mouth small, not an exaggerated gasp or large open oval. No smile or tears. Preserve IMAGE1's adult facial structure, gaze/head tilt, long golden-chestnut hair and two ahoge, large lavender-blue bow, body/shoulder/arm pose, skin color, clothes and all cloth patterns. Retain the mint/aqua SLEEVELESS blouse, white folded collar and white button placket; bare upper arms, NO apron or winter sweater. Keep arms/hands lowered in exactly the same pose, no new gestures or props. Keep current refined anime contour work, selected coherent hair strands and controlled soft shine, matte cloth/folds; no excessive new metallic parallel highlights. Soft neutral diffuse portrait light, no fixed sunset rim or hard beam. Exact same4:3 upper-body canvas, head scale/location and crop as IMAGE1, target1448x1086, all ahoge/bow/hair inside frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted black/white background, checkerboard, shadow plane, text, logos, watermark or collage.",
+      "prompt": "保持 CGSN10A 的发型、服装、姿态与取景，按 CGSN20A 原图保留眉眼、脸红及口型差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ee2ca383-48d6-473b-a328-063c017f16f3.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after40/CGSN20A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "adopted same-pose/location EDIT TARGET; preserve geometry and identity",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn20a/cgsn20a.png",
+          "sha256": "e913aac9a937db18f00938ea01ad7456f149d3c3894bbd1cce3c552095af2706",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn20a/cgsn20a.png",
-          "role": "original exact expression/clothing/weather/light reference",
-          "sha256": "e913aac9a937db18f00938ea01ad7456f149d3c3894bbd1cce3c552095af2706"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -612,14 +692,14 @@
         1086
       ],
       "opaque_bounds": [
-        327,
-        11,
-        1073,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "c4e67b07a5eab814479cd407cddbc18239906afd9d8a817ca56944952dba630b",
+      "sha256": "5551c88373fbd88fd450a80b91ab9f80ba8e0648853a046201e7dfde1c69d1d6",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -627,7 +707,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "528d9d0c1da7894de1a6995b0b7734de418f82dc22911a65b809454e53938e02",
+      "revision": "sanae-mint-10a-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn20a/cgsn20a.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     }
   ],
   "verification": "assets/art/after40-verification.json"

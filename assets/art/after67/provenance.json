@@ -25,203 +25,243 @@
   "assets": [
     {
       "resource": "FGNG16",
-      "kind": "cg",
-      "alpha": false,
       "output": "assets/art/after67/FGNG16.png",
       "reference": "reference/original/images/FGNG16/FGNG16.png",
+      "kind": "cg",
       "people": [
         "Nagisa Furukawa (school-day memory)"
       ],
-      "prompt": "Make one small localized clothing edit to this finished 2D anime visual-novel CG of Nagisa Furukawa viewed directly from behind. Give the cream school uniform jacket a clearly defined but modestly fitted waist: smoothly bring in both jacket side contours at her natural waist, then let the jacket flare gently out again toward its existing hem over the pleated skirt. Adjust only the surrounding fabric folds and shading as needed so the tailoring looks natural, with some comfortable cloth ease, rather than skin-tight or an exaggerated hourglass. Preserve her anatomy and pose, the exact size, location and proportions of her head and shoulders, her chestnut bob hair and its highlights, antenna hairs, sailor collar and burgundy stripes, sleeves, skirt, legs, lighting, colors, and every part of the cherry-blossom background. Both arms remain concealed in front as before. Retain the original wide framing and girl scale. Only make the jacket waist taper more visible and elegant; do not add a belt, bow, fastener, exposed skin or accessories. No new objects, text or watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-2dac145d-30be-4736-aee7-9e7a700fe935.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/style-trials/nagisa-back-view-v1/FGNG16.png",
-          "role": "Back-view refinement, preserved hair and composition; localized natural waist tailoring"
-        }
-      ],
-      "size": [
-        1672,
-        941
-      ],
-      "opaque_bounds": [
-        0,
-        0,
-        1672,
-        941
-      ],
-      "sha256": "51395ba8c5e3de04707918f7b48f3ca32a5cce557e2dfe98815402a79242e7a9",
-      "raw_generated_png_preserved": true,
-      "visual_review": "User-approved back-view hair refinement and natural jacket waist; composition, uniform and cherry-blossom memory atmosphere retained. Raw PNG unchanged.",
       "source_opaque_bounds": [
         0,
         0,
         1280,
         960
       ],
+      "raw_generated_png_preserved": true,
+      "opaque_bounds": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "previous_revision": "nagisa-back-view-v2",
+      "references": [
+        "reference/original/images/FGNG16/FGNG16.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG16.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG16/FGNG16.png",
+          "role": "原版表情与场景对照",
+          "sha256": "4dacd4691f69fcc9e818d3aaa4de89e2cc7645f2caf7a0880c866807d3bcebc7"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG16.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "51395ba8c5e3de04707918f7b48f3ca32a5cce557e2dfe98815402a79242e7a9"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "坡道的樱花树下，穿着校服的渚背对镜头。",
+      "prompt": "制作要求摘要：坡道的樱花树下，穿着校服的渚背对镜头。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。按背面视角整理渚的发束与校服轮廓。背景：保留樱花树、逆光与白色留白。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng16-nagisa-slope-v1.png",
+      "size": [
+        1672,
+        941
+      ],
       "mode": "RGB",
+      "sha256": "500c159487bcfe516eeb10a7b7baaa14949db5e9c473860a0df58190cd19d23a",
+      "previous_sha256": "51395ba8c5e3de04707918f7b48f3ca32a5cce557e2dfe98815402a79242e7a9",
+      "revision": "fgng16-nagisa-slope-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "trial_alias": "assets/art/style-trials/nagisa-back-view-v2/FGNG16.png",
-      "previous_output": "assets/art/style-trials/nagisa-back-view-v2/before/FGNG16.png",
-      "previous_sha256": "1704eef740ca4f525f388aa773a15543ec0ca0dbd6dd294e9592969aa6af0ac7"
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG17B",
-      "kind": "cg",
-      "alpha": false,
       "output": "assets/art/after67/FGNG17B.png",
       "reference": "reference/original/images/FGNG17B/FGNG17B.png",
+      "kind": "cg",
       "people": [
         "Nagisa Furukawa (school-day memory)"
       ],
-      "prompt": "Use approved FGNG17A dreamy remake as the master; preserve face shape, chestnut bob, pose, uniform, character scale, upper-left bloom, pink-pearl light and white dissolving edges. Change expression only: both amber-brown eyes open, tiny gentle closed smile and relaxed brows. Use this variant's previous remake and original only for expression distinction. Clean 2D anime painting; no new scenery, props or particles.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-7a25adc6-0e2b-4fc6-957c-c51ffb0c9355.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/style-trials/nagisa-memory-smile-v2/FGNG17A.png",
-          "role": "Approved refined identity, pose, clothing and dreamy-light master",
-          "sha256": "911e9f29e13bada6472c664c687b9640cebfefb4c1cc700a69c12690e91c447c"
-        },
-        {
-          "path": "assets/art/style-trials/nagisa-memory-smile-v2/before/FGNG17B.png",
-          "role": "Previous expression variant: eye and mouth state only",
-          "sha256": "9855cd9174a677c5c206dbdb2c9a04b70a946457720a534acbd290dddb1f2429"
-        },
-        {
-          "path": "reference/original/images/FGNG17B/FGNG17B.png",
-          "role": "Original expression distinction"
-        }
-      ],
-      "size": [
-        1670,
-        942
-      ],
-      "opaque_bounds": [
-        0,
-        0,
-        1670,
-        942
-      ],
-      "sha256": "1e253ab8dc07d72ca5d66da679a91a91a80cc46d99498c8c040d4fe1792e2d55",
-      "raw_generated_png_preserved": true,
-      "visual_review": "User-approved pre-calibration dreamy-light series. Refined Nagisa identity and original expression variants preserved; raw PNG unchanged.",
       "source_opaque_bounds": [
         0,
         0,
         1280,
         960
       ],
+      "raw_generated_png_preserved": true,
+      "opaque_bounds": [
+        0,
+        0,
+        1670,
+        942
+      ],
+      "previous_revision": "nagisa-memory-smile-v2",
+      "references": [
+        "reference/original/images/FGNG17B/FGNG17B.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG17B.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG17B/FGNG17B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "28d01b9840ee08bbb6f2cdcf5b4c4e1d295fac5df31af05cd14cf3e5b3308d31"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG17B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "1e253ab8dc07d72ca5d66da679a91a91a80cc46d99498c8c040d4fe1792e2d55"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "回忆中，渚睁眼微笑。",
+      "prompt": "制作要求摘要：回忆中，渚睁眼微笑。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持校服、身形、手势与各张眼神和嘴形差异。背景：保留回忆画面的白色背景和柔和光线。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng17b-nagisa-memory-v1.png",
+      "size": [
+        1670,
+        942
+      ],
       "mode": "RGB",
+      "sha256": "7e7c2ac6f21a1138cbaccb3da12716a21c590aea112f70679ebda53eb61adcc6",
+      "previous_sha256": "1e253ab8dc07d72ca5d66da679a91a91a80cc46d99498c8c040d4fe1792e2d55",
+      "revision": "fgng17-nagisa-memory-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "trial_alias": "assets/art/style-trials/nagisa-memory-smile-v2/FGNG17B.png",
-      "previous_output": "assets/art/style-trials/nagisa-memory-smile-v2/before/FGNG17B.png",
-      "previous_sha256": "9855cd9174a677c5c206dbdb2c9a04b70a946457720a534acbd290dddb1f2429"
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG17A",
-      "kind": "cg",
-      "alpha": false,
       "output": "assets/art/after67/FGNG17A.png",
       "reference": "reference/original/images/FGNG17A/FGNG17A.png",
+      "kind": "cg",
       "people": [
         "Nagisa Furukawa (school-day memory)"
       ],
-      "prompt": "Preserve the refined Nagisa identity, closed-eye tender smile, head/body scale, school uniform and white memory composition. Restore original luminous dreamy quality: soft upper-left bloom, rosy pearl/lavender highlights, lifted shadows, gently softened contours dissolving into white; keep face and hair legible, no added scenery or particles.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-e95daa2b-923c-4323-9e2c-429479d4fbff.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/style-trials/nagisa-memory-smile-v1/FGNG17A.png",
-          "role": "Refined identity, exact pose and expression"
-        },
-        {
-          "path": "reference/original/images/FGNG17A/FGNG17A.png",
-          "role": "Original dreamy lighting and memory atmosphere"
-        }
-      ],
-      "size": [
-        1670,
-        941
-      ],
-      "opaque_bounds": [
-        0,
-        0,
-        1670,
-        941
-      ],
-      "sha256": "911e9f29e13bada6472c664c687b9640cebfefb4c1cc700a69c12690e91c447c",
-      "raw_generated_png_preserved": true,
-      "visual_review": "User-approved pre-calibration dreamy-light series. Refined Nagisa identity and original expression variants preserved; raw PNG unchanged.",
       "source_opaque_bounds": [
         0,
         0,
         1280,
         960
       ],
-      "mode": "RGB",
-      "status": "adopted",
-      "user_acceptance": "approved",
-      "trial_alias": "assets/art/style-trials/nagisa-memory-smile-v2/FGNG17A.png",
-      "previous_output": "assets/art/style-trials/nagisa-memory-smile-v2/before/FGNG17A.png",
-      "previous_sha256": "6995393cfabc5e792a5730d07e7293fe6e07738818bff1c796fa7a7b81cbb244"
-    },
-    {
-      "resource": "FGNG17D",
-      "kind": "cg",
-      "alpha": false,
-      "output": "assets/art/after67/FGNG17D.png",
-      "reference": "reference/original/images/FGNG17D/FGNG17D.png",
-      "people": [
-        "Nagisa Furukawa (school-day memory)"
+      "raw_generated_png_preserved": true,
+      "opaque_bounds": [
+        0,
+        0,
+        1670,
+        942
       ],
-      "prompt": "Use approved FGNG17A dreamy remake as the master; preserve face shape, chestnut bob, pose, uniform, character scale, upper-left bloom, pink-pearl light and white dissolving edges. Change expression only: both amber-brown eyes open, tiny slightly parted mouth and a quiet hesitant expression. Use this variant's previous remake and original only for expression distinction. Clean 2D anime painting; no new scenery, props or particles.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-75d97417-de9f-4a89-8197-75bdf7179361.png",
+      "previous_revision": "nagisa-memory-smile-v2",
+      "references": [
+        "reference/original/images/FGNG17A/FGNG17A.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG17A.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/nagisa-memory-smile-v2/FGNG17A.png",
-          "role": "Approved refined identity, pose, clothing and dreamy-light master",
+          "path": "reference/original/images/FGNG17A/FGNG17A.png",
+          "role": "原版表情与场景对照",
+          "sha256": "94583dab0bb9d97720a16ef5da375299e71d713301fad207c6ce96611bfee11c"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG17A.png",
+          "role": "接入前画面与构图对照",
           "sha256": "911e9f29e13bada6472c664c687b9640cebfefb4c1cc700a69c12690e91c447c"
         },
         {
-          "path": "assets/art/style-trials/nagisa-memory-smile-v2/before/FGNG17D.png",
-          "role": "Previous expression variant: eye and mouth state only",
-          "sha256": "796241facb1f3357a2bb45ce8d395936e66b4a8c6412f95dedaa2cc7b59cf81e"
-        },
-        {
-          "path": "reference/original/images/FGNG17D/FGNG17D.png",
-          "role": "Original expression distinction"
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
         }
       ],
+      "alpha": false,
+      "variant": "回忆中，渚闭眼微笑。",
+      "prompt": "制作要求摘要：回忆中，渚闭眼微笑。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持校服、身形、手势与各张眼神和嘴形差异。背景：保留回忆画面的白色背景和柔和光线。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng17a-nagisa-memory-v1.png",
       "size": [
         1670,
         942
       ],
-      "opaque_bounds": [
-        0,
-        0,
-        1670,
-        942
+      "mode": "RGB",
+      "sha256": "10dfd9bf22d36a2a24d4cc1a2797e66c33c1662caa61c1361ac2e1a416f444cb",
+      "previous_sha256": "911e9f29e13bada6472c664c687b9640cebfefb4c1cc700a69c12690e91c447c",
+      "revision": "fgng17-nagisa-memory-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
+    },
+    {
+      "resource": "FGNG17D",
+      "output": "assets/art/after67/FGNG17D.png",
+      "reference": "reference/original/images/FGNG17D/FGNG17D.png",
+      "kind": "cg",
+      "people": [
+        "Nagisa Furukawa (school-day memory)"
       ],
-      "sha256": "c5e144b4962ebad7e988631afb65306a9aff79483f8daf5c610e7215821b9f4f",
-      "raw_generated_png_preserved": true,
-      "visual_review": "User-approved pre-calibration dreamy-light series. Refined Nagisa identity and original expression variants preserved; raw PNG unchanged.",
       "source_opaque_bounds": [
         0,
         0,
         1280,
         960
       ],
+      "raw_generated_png_preserved": true,
+      "opaque_bounds": [
+        0,
+        0,
+        1670,
+        942
+      ],
+      "previous_revision": "nagisa-memory-smile-v2",
+      "references": [
+        "reference/original/images/FGNG17D/FGNG17D.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG17D.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG17D/FGNG17D.png",
+          "role": "原版表情与场景对照",
+          "sha256": "833e190f3edb2df8e8baff6c3930fcce69e5e085f3b9283704d579d5f4f81ea6"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG17D.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "c5e144b4962ebad7e988631afb65306a9aff79483f8daf5c610e7215821b9f4f"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "回忆中，渚睁眼，嘴唇微张，神情犹豫。",
+      "prompt": "制作要求摘要：回忆中，渚睁眼，嘴唇微张，神情犹豫。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持校服、身形、手势与各张眼神和嘴形差异。背景：保留回忆画面的白色背景和柔和光线。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng17d-nagisa-memory-v1.png",
+      "size": [
+        1670,
+        942
+      ],
       "mode": "RGB",
+      "sha256": "1d94d4537274043434be75b51c940063deb09d81e2240143dd9b8ffe0acec9f4",
+      "previous_sha256": "c5e144b4962ebad7e988631afb65306a9aff79483f8daf5c610e7215821b9f4f",
+      "revision": "fgng17-nagisa-memory-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "trial_alias": "assets/art/style-trials/nagisa-memory-smile-v2/FGNG17D.png",
-      "previous_output": "assets/art/style-trials/nagisa-memory-smile-v2/before/FGNG17D.png",
-      "previous_sha256": "796241facb1f3357a2bb45ce8d395936e66b4a8c6412f95dedaa2cc7b59cf81e"
+      "user_acceptance": "approved"
     }
   ],
   "verification": "assets/art/after67-verification.json"

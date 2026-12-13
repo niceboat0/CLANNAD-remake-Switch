@@ -136,14 +136,19 @@
       "people": [
         "Youhei Sunohara"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one genuine transparent4:3 upper-body CLANNAD sprite CGSH10D, Youhei Sunohara as a young adult at New Year. The single image is ORIGINAL identity/pose/outfit/expression reference, not a rendering-style mandate. THIS VARIANT has naturally DARK blue-black short asymmetric side-parted hair, not blond: preserve that story change. Keep recognizable youthful male face and blue eyes, original head tilt, gently raised brows, open eyes looking toward viewer and small CLOSED friendly smile, faint blush. Preserve exact angled upper-body pose and shoulders, dark navy double-breasted winter peacoat with broad lapels and two round silver buttons, burgundy high-collared inner shirt with small white/black skull pattern and central seam/buttons. No hands visible, no new gesture or props. DRAWING: clean confident thick-to-thin contours, refined restrained interior detail; large/medium layered hair locks with natural root continuity, overlap shadows and selected tapered strands, soft broad low-contrast varied highlights. Avoid dense parallel scratches, thin oily white ribbons, metallic/plastic hair and featureless flat masses. Expressive blue eyes of moderate original-relative size, believable connected skull/neck/shoulders, no enlarged eyes or feminization. Soft cel-painted anime rendering with matte soft cloth, coherent folds, collar thickness/seams; neutral soft reusable indoor illumination, no directional sunset edge. Keep crop at lower torso only, full hair silhouette within canvas with margin. Exactly one isolated male on true transparent alpha; no checkerboard, background, text, colored fringe, external shadow or extra items. One4:3 PNG.",
+      "prompt": "制作要求摘要：以本张原图为底，按 CGSH15D 校准蓝黑发束、块面高光、肩线及外套布料，保留各张少年面部、表情和动作、深蓝双排扣外套及酒红骷髅纹内搭。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-71c74615-d7f8-4c69-8217-f1ea7300b896.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d3127ee3-483e-4fb4-b4d2-f912c5cee917.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsh10d/cgsh10d.png",
-          "role": "Original source expression/outfit/composition",
+          "role": "原图，单张表情、构图、发色和服装依据",
           "sha256": "0f8ee3d7670337485e513828eeefea3a604d0e4cf1e0358fe94ab47d9bd6f820"
+        },
+        {
+          "path": "assets/art/may14/CGSH15D.png",
+          "role": "已确认的深蓝双排扣外套组画法基准",
+          "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5"
         }
       ],
       "size": [
@@ -151,14 +156,13 @@
         1086
       ],
       "opaque_bounds": [
-        162,
-        37,
-        1165,
+        131,
+        41,
+        1163,
         1086
       ],
-      "sha256": "41cc90a2dcb47ae4d15bfb56da4c1eea936dc98d11786bb57757c823b723eaf1",
+      "sha256": "a41bb2a072ff1af3630314062a4972b4ec3ad9c0328a92fc5bc8ed5eed1b73b7",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Original dark-haired young adult Sunohara with blue eyes, small closed smile, head tilt and male identity. Natural roots/layered restrained hair highlights, navy peacoat/two silver buttons/burgundy skull-pattern shirt; hidden hands retained. Raw PNG bytes unchanged.",
       "source_opaque_bounds": [
         140,
         43,
@@ -166,8 +170,17 @@
         960
       ],
       "layout_reference": "CGSH16D",
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "status": "adopted",
+      "revision": "sunohara-after62-navy-coat-cgsh15d-v1",
+      "references": [
+        "reference/original/images/cgsh10d/cgsh10d.png",
+        "assets/art/may14/CGSH15D.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh10d/cgsh10d.png",
+      "previous_sha256": "41cc90a2dcb47ae4d15bfb56da4c1eea936dc98d11786bb57757c823b723eaf1",
+      "mode": "RGBA"
     },
     {
       "resource": "CGSH12D",
@@ -178,19 +191,19 @@
       "people": [
         "Youhei Sunohara"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one genuine transparent4:3 CLANNAD Youhei Sunohara young-adult sprite CGSH12D. Image1 is newly selected10D edit target of THIS group; image2 original CGSH12D specifies exact expression. Change ONLY face expression to eyes closed into happy smiling arcs, raised brows, small CLOSED curved smile, faint blush as original. Preserve image1 exact youthful MALE face/head proportions, tilted head, dark blue-black asymmetric side-parted hair and original root continuity, ear/neck/shoulder/angled body pose. Keep exact navy double-breasted peacoat/lapels/two silver buttons, burgundy skull-pattern high-collar shirt, seams/folds and hidden hands. Keep broad/medium layered hair locks, selected refined strands and soft varied low-contrast highlights; no dense scratches, oily narrow white ribbons, metallic hair or featureless flat masses. Matte soft cloth and neutral gentle indoor light, no baked sunset/night tint. Preserve original expression meaning, do not enlarge eyes or feminize, no new gesture/props. Same canvas/crop/true transparent alpha, full hair with margin, no checkerboard, floating specks, fringe, text/background. One4:3 PNG.",
+      "prompt": "制作要求摘要：以本张原图为底，按 CGSH15D 校准蓝黑发束、块面高光、肩线及外套布料，保留各张少年面部、表情和动作、深蓝双排扣外套及酒红骷髅纹内搭。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-10589892-6c39-4d49-a0c7-c271a6e32ae4.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7539b04f-888e-4d99-86ae-ed4b02af0586.png",
       "reference_inputs": [
         {
-          "path": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-71c74615-d7f8-4c69-8217-f1ea7300b896.png",
-          "role": "Edit target and identity/style",
-          "sha256": "41cc90a2dcb47ae4d15bfb56da4c1eea936dc98d11786bb57757c823b723eaf1"
+          "path": "reference/original/images/cgsh12d/cgsh12d.png",
+          "role": "原图，单张表情、构图、发色和服装依据",
+          "sha256": "0fabf2d312f0d82a9137b1fd8fe2a9c1fd190cfa33d769237177326698a8c929"
         },
         {
-          "path": "reference/original/images/cgsh12d/cgsh12d.png",
-          "role": "Original source expression/outfit/composition",
-          "sha256": "0fabf2d312f0d82a9137b1fd8fe2a9c1fd190cfa33d769237177326698a8c929"
+          "path": "assets/art/may14/CGSH15D.png",
+          "role": "已确认的深蓝双排扣外套组画法基准",
+          "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5"
         }
       ],
       "size": [
@@ -198,14 +211,13 @@
         1086
       ],
       "opaque_bounds": [
-        163,
-        36,
-        1168,
+        129,
+        46,
+        1161,
         1086
       ],
-      "sha256": "de9e2cc98bc1b31605a7ec531613f38057d1aa0138eb1ae305cb1b274d0425b0",
+      "sha256": "b587d3d3937c6026395f59a1d53e73bcb596d118165355956f9efea8696a991e",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Same chosen10D pose/identity/outfit with original smiling closed eyes and closed small smile. Hair/cloth and anatomy retained. Raw PNG bytes unchanged.",
       "source_opaque_bounds": [
         140,
         43,
@@ -213,8 +225,17 @@
         960
       ],
       "layout_reference": "CGSH16D",
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "status": "adopted",
+      "revision": "sunohara-after62-navy-coat-cgsh15d-v1",
+      "references": [
+        "reference/original/images/cgsh12d/cgsh12d.png",
+        "assets/art/may14/CGSH15D.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh12d/cgsh12d.png",
+      "previous_sha256": "de9e2cc98bc1b31605a7ec531613f38057d1aa0138eb1ae305cb1b274d0425b0",
+      "mode": "RGBA"
     },
     {
       "resource": "CGSH20D",
@@ -225,19 +246,19 @@
       "people": [
         "Youhei Sunohara"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one genuine transparent4:3 CLANNAD Youhei Sunohara young-adult sprite CGSH20D. Image1 is newly selected10D edit target of THIS group; image2 original CGSH20D specifies exact expression. Change ONLY face expression to open blue eyes, slightly worried/uncertain brows and small OPEN sideways speaking mouth, faint blush as original. Preserve image1 exact youthful MALE face/head proportions, tilted head, dark blue-black asymmetric side-parted hair and original root continuity, ear/neck/shoulder/angled body pose. Keep exact navy double-breasted peacoat/lapels/two silver buttons, burgundy skull-pattern high-collar shirt, seams/folds and hidden hands. Keep broad/medium layered hair locks, selected refined strands and soft varied low-contrast highlights; no dense scratches, oily narrow white ribbons, metallic hair or featureless flat masses. Matte soft cloth and neutral gentle indoor light, no baked sunset/night tint. Preserve original expression meaning, do not enlarge eyes or feminize, no new gesture/props. Same canvas/crop/true transparent alpha, full hair with margin, no checkerboard, floating specks, fringe, text/background. One4:3 PNG.",
+      "prompt": "制作要求摘要：以本张原图为底，按 CGSH15D 校准蓝黑发束、块面高光、肩线及外套布料，保留各张少年面部、表情和动作、深蓝双排扣外套及酒红骷髅纹内搭。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8c263d5a-bf17-4b93-8cc5-3eca58e7acf2.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-04b6a3ca-212c-4005-82f6-b46f58116808.png",
       "reference_inputs": [
         {
-          "path": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-71c74615-d7f8-4c69-8217-f1ea7300b896.png",
-          "role": "Edit target and identity/style",
-          "sha256": "41cc90a2dcb47ae4d15bfb56da4c1eea936dc98d11786bb57757c823b723eaf1"
+          "path": "reference/original/images/cgsh20d/cgsh20d.png",
+          "role": "原图，单张表情、构图、发色和服装依据",
+          "sha256": "c1166a84dddb5d77f3f5ff115b274b33e16f2386c360a11ce70e3f9fc6cb4f67"
         },
         {
-          "path": "reference/original/images/cgsh20d/cgsh20d.png",
-          "role": "Original source expression/outfit/composition",
-          "sha256": "c1166a84dddb5d77f3f5ff115b274b33e16f2386c360a11ce70e3f9fc6cb4f67"
+          "path": "assets/art/may14/CGSH15D.png",
+          "role": "已确认的深蓝双排扣外套组画法基准",
+          "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5"
         }
       ],
       "size": [
@@ -245,14 +266,13 @@
         1086
       ],
       "opaque_bounds": [
-        162,
-        37,
-        1167,
+        126,
+        42,
+        1178,
         1086
       ],
-      "sha256": "9af60177a76f16937946ba32a548f6ca8149f6de0258e82f083b007f96902010",
+      "sha256": "d0e057c6104a0c5af2260234209bfe9800bb889863c5ea00dfbd0b3f13617d3e",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Same chosen10D pose/identity/outfit, original open blue eyes/uncertain brows/small open speaking mouth. Hair/cloth and anatomy retained. Raw PNG bytes unchanged.",
       "source_opaque_bounds": [
         140,
         43,
@@ -260,8 +280,17 @@
         960
       ],
       "layout_reference": "CGSH16D",
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "status": "adopted",
+      "revision": "sunohara-after62-navy-coat-cgsh15d-v1",
+      "references": [
+        "reference/original/images/cgsh20d/cgsh20d.png",
+        "assets/art/may14/CGSH15D.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh20d/cgsh20d.png",
+      "previous_sha256": "9af60177a76f16937946ba32a548f6ca8149f6de0258e82f083b007f96902010",
+      "mode": "RGBA"
     },
     {
       "resource": "CGSH25D",
@@ -272,19 +301,19 @@
       "people": [
         "Youhei Sunohara"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one genuine transparent4:3 CLANNAD Youhei Sunohara young-adult sprite CGSH25D. Image1 is newly selected10D edit target of THIS group; image2 original CGSH25D specifies exact expression. Change ONLY face expression to eyes closed into happy smiling arcs, brows raised and open cheerful laughing mouth showing tongue/interior, faint blush as original. Preserve image1 exact youthful MALE face/head proportions, tilted head, dark blue-black asymmetric side-parted hair and original root continuity, ear/neck/shoulder/angled body pose. Keep exact navy double-breasted peacoat/lapels/two silver buttons, burgundy skull-pattern high-collar shirt, seams/folds and hidden hands. Keep broad/medium layered hair locks, selected refined strands and soft varied low-contrast highlights; no dense scratches, oily narrow white ribbons, metallic hair or featureless flat masses. Matte soft cloth and neutral gentle indoor light, no baked sunset/night tint. Preserve original expression meaning, do not enlarge eyes or feminize, no new gesture/props. Same canvas/crop/true transparent alpha, full hair with margin, no checkerboard, floating specks, fringe, text/background. One4:3 PNG.",
+      "prompt": "制作要求摘要：以本张原图为底，按 CGSH15D 校准蓝黑发束、块面高光、肩线及外套布料，保留各张少年面部、表情和动作、深蓝双排扣外套及酒红骷髅纹内搭。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-169b576b-b32b-4266-8428-9230fa8f3da3.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-08865e54-a31d-4d34-9a7e-dbcac66e5d8f.png",
       "reference_inputs": [
         {
-          "path": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-71c74615-d7f8-4c69-8217-f1ea7300b896.png",
-          "role": "Edit target and identity/style",
-          "sha256": "41cc90a2dcb47ae4d15bfb56da4c1eea936dc98d11786bb57757c823b723eaf1"
+          "path": "reference/original/images/cgsh25d/cgsh25d.png",
+          "role": "原图，单张表情、构图、发色和服装依据",
+          "sha256": "e9efd3eef669e5f505f782154e8baff009b9f6e1f0c73952112157f577526432"
         },
         {
-          "path": "reference/original/images/cgsh25d/cgsh25d.png",
-          "role": "Original source expression/outfit/composition",
-          "sha256": "e9efd3eef669e5f505f782154e8baff009b9f6e1f0c73952112157f577526432"
+          "path": "assets/art/may14/CGSH15D.png",
+          "role": "已确认的深蓝双排扣外套组画法基准",
+          "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5"
         }
       ],
       "size": [
@@ -292,14 +321,13 @@
         1086
       ],
       "opaque_bounds": [
-        163,
-        33,
-        1166,
+        138,
+        39,
+        1172,
         1086
       ],
-      "sha256": "2751f9d0b3bcd4630fa833e3e45b7ddaed5364579637d840f45026975e20df4b",
+      "sha256": "0c85e69e0d4a871e2b4bb1c24b6b53717fcc8fb4097fc45ee3f6fc9460d72224",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Same chosen10D pose/identity/outfit, original smiling closed eyes and open laugh with visible interior. Hair/cloth and anatomy retained. Raw PNG bytes unchanged.",
       "source_opaque_bounds": [
         140,
         43,
@@ -307,8 +335,17 @@
         960
       ],
       "layout_reference": "CGSH16D",
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "status": "adopted",
+      "revision": "sunohara-after62-navy-coat-cgsh15d-v1",
+      "references": [
+        "reference/original/images/cgsh25d/cgsh25d.png",
+        "assets/art/may14/CGSH15D.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh25d/cgsh25d.png",
+      "previous_sha256": "2751f9d0b3bcd4630fa833e3e45b7ddaed5364579637d840f45026975e20df4b",
+      "mode": "RGBA"
     }
   ],
   "verification": "assets/art/after62-verification.json"

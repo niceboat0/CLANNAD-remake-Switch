@@ -101,29 +101,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: illustration-story. Asset CGFU10C, Fuko Ibuki in casual red hoodie, one transparent CLANNAD remake portrait. ONLY input image is this resource's ORIGINAL identity/pose/expression/costume authority; no existing redraw is a fixed style template. Recreate recognizable youthful Fuko face/age,amber-brown OPEN eyes,original quiet slightly curious expression with tiny CLOSED neutral mouth,subtle blush,head tilted toward viewer-right,original shoulder/bust pose and crop with arms down/outside bottom. Gray-brown long hair with original fringe coverage,side locks,backhair length/silhouette,and large pale lavender bow behind her back visible on viewerLEFT. Costume EXACT original red/coral zip-front soft hoodie,open upper zipper showing white button shirt with small light blue and pink check lines,folded standing shirt collar and visible placket/buttons. No sailoruniform or new props. HAIR ROOTS: reconstruct continuous natural growth over rounded skull into fringe with distributed roots and staggered locks;remove original transverse zigzag/scalloped crown-fringe seam and cap-like attached patch,not merely blur it;no single-point radial black knot. Clean varied-weight anime contours,large/medium overlapping hairlocks with selected tapered finestrands,moderate layered volume and soft broad controlled low-contrast highlights. No dense parallel scratch hatching,oily narrow white ribbons,rigid plastic panels,featureless flat chunks or blurry gray fog. Preserve source facial geometry/eye size,gaze,ears,head angle,brow/mouth meaning;no generic smile/rebeautification/chibi or adult glamour. Matte hoodie/shirt with coherent seams,zipper and collar thickness. Soft restrained neutral daylight suitable reusable sprite,not strong sunset rim. Output exactly one isolated character on genuine transparentRGBA3:4 canvas about1086x1448,margin above crown,all visible bow/hair/shoulders inside sides,lower torso cut at bottom. No background/floor shadow/checkerboard/specks,text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ddc39168-0c82-4907-9fc8-00057529a41f.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU10 的表情并对照原版 CGFU10C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU10C.png",
       "reference_inputs": [
         {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU10.png",
+          "sha256": "030bba65c1b5e29b8e1fc11ce9a489dc775dded2de92d4f924e2095ee811aef7",
+          "role": "已定稿的同编号校服表情与发色"
+        },
+        {
           "path": "reference/original/images/cgfu10c/cgfu10c.png",
-          "role": "Original exact Fuko identity,pose,expression,costume authority;continuous hair roots rebuilt by text guidance,no fixed old redraw template",
-          "sha256": "b09a2b81413c9e00b4e2f937a641f84539441973ff624a487e6ef28ce1f45b6d"
+          "sha256": "b09a2b81413c9e00b4e2f937a641f84539441973ff624a487e6ef28ce1f45b6d",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        19,
-        338,
-        996,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "f57a4c86bebf604f85509fef8bf09bb6c49f21681ff6322e98c65fd4d60699b4",
       "source_opaque_bounds": [
         248,
         246,
@@ -132,7 +140,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april16-18/CGFU10.png",
+        "reference/original/images/cgfu10c/cgfu10c.png"
+      ],
+      "previous_sha256": "4780769dd616e1e1142c4f3c7a1e2ff2a392e46ce9cfafabdad388d97c5a6f78",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-minimax-api-color-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU10C 表情"
     },
     {
       "resource": "CGFU13C",
@@ -143,34 +164,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU13C,Fuko Ibuki red-hoodie facial variant. Image1 newly accepted same-batch10C is EXACT pose/hair/costume edit target;image2 originalCGFU13C is exact expression authority. Change ONLY eyes,brows,mouth/blush: Both amber-brown eyes OPEN slightly wider/rounder and attentive,source subtly lifted brows,tiny OPEN pale oval/o-shaped mouth of surprise/curiosity,source blush. Preserve youthful Fuko face geometry/age/headtilt,gray-brown hair/fringe coverage/side locks/backlength,large lavender backbow,red/coral zipped hoodie and white pale-blue/pink small-check collared shirt,arms down/crop/bodyproportions/framing and neutral soft illumination. Hair roots must remain continuous from skull into fringe,with NO transverse zigzag/scalloped seam,cap patch or single black radial knot. Keep natural large/medium layered locks,selected tapered strands and soft restrained broad highlights;no dense oily white scratch lines/plastic panels/flat blurred mass. Matte hoodie/shirt and coherent zipper/collar. No rebeautification/generic smile/newgesture or prop. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fcaa3cec-0052-4cba-b6ed-7e5a4a63810d.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU13 的表情并对照原版 CGFU13C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU13C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april19-21/CGFU13.png",
+          "sha256": "4c5d8b05971013f3b9ae796821997f61668220008a7258ce0a370ec33bbac019",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu13c/cgfu13c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "cc2bc1f47749fea65ef8cc804ab0c3cd4919d19f84de59d100448831edee835c"
+          "sha256": "cc2bc1f47749fea65ef8cc804ab0c3cd4919d19f84de59d100448831edee835c",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        18,
-        338,
-        997,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "a0995fb56e8ae926092d3cf2742eb7e2a323f5a317a448f4c9c1e3711b5b2834",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "0c60b77241a7da4c7676b2a562e4544c488c8e2810ca2bd3e09f7fa43b1939e1",
       "source_opaque_bounds": [
         248,
         246,
@@ -179,7 +203,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april19-21/CGFU13.png",
+        "reference/original/images/cgfu13c/cgfu13c.png"
+      ],
+      "previous_sha256": "fe32e3858a875b3e83200847709a21d54bc4a62d1f3ea8534f78b4fe1fd65b8c",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU13C 表情"
     },
     {
       "resource": "CGFU16C",
@@ -190,34 +227,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU16C,Fuko Ibuki red-hoodie facial variant. Image1 newly accepted same-batch10C is EXACT pose/hair/costume edit target;image2 originalCGFU16C is exact expression authority. Change ONLY eyes,brows,mouth/blush: Both eyes TIGHTLY SQUEEZED CLOSED with original angled three-stroke comic/scrunched eyelid shapes,inner-raised worried eyebrows,and small OPEN triangular speaking mouth,original blush. Preserve this scrunched emphatic expression,do NOT replace by smooth happy arcs or tiny closed smile. Preserve youthful Fuko face geometry/age/headtilt,gray-brown hair/fringe coverage/side locks/backlength,large lavender backbow,red/coral zipped hoodie and white pale-blue/pink small-check collared shirt,arms down/crop/bodyproportions/framing and neutral soft illumination. Hair roots must remain continuous from skull into fringe,with NO transverse zigzag/scalloped seam,cap patch or single black radial knot. Keep natural large/medium layered locks,selected tapered strands and soft restrained broad highlights;no dense oily white scratch lines/plastic panels/flat blurred mass. Matte hoodie/shirt and coherent zipper/collar. No rebeautification/generic smile/newgesture or prop. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-360cad83-10fd-4d40-96c4-4218d11480a5.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU16 的表情并对照原版 CGFU16C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU16C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april22/CGFU16.png",
+          "sha256": "ce58d076fc1b9f6b99b19d73f2d135c2c1a00c25a306285ab21ecfca3066aa08",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu16c/cgfu16c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "880233edae46f6d8b16074e6d4e630f7184bb7648485e6e5d4f5fa5a47e47df5"
+          "sha256": "880233edae46f6d8b16074e6d4e630f7184bb7648485e6e5d4f5fa5a47e47df5",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        16,
-        335,
-        999,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "8681e990538e90daeec6f34f99b1d5c570f327fa308d4690c915b6e19db2dcd7",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "6b308a1e6456d85356fba42f59d9967b8f0b9a9f876e86078faaf3addf4733a9",
       "source_opaque_bounds": [
         248,
         246,
@@ -226,7 +266,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april22/CGFU16.png",
+        "reference/original/images/cgfu16c/cgfu16c.png"
+      ],
+      "previous_sha256": "ee3c6c5832953b6ea81b8754185c3d698f8495e4e5c8b3664271c2142fcd002c",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU16C 表情"
     },
     {
       "resource": "CGFU19C",
@@ -237,34 +290,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU19C Fuko Ibuki casual red-hoodie expression variant. Image1 newly accepted10C is EXACT same-pose/costume edit target;image2 originalCGFU19C is exact face expression authority. Change ONLY eyes/brows/mouth: Both amber-brown eyes OPEN with usual source gaze/brows,very small OPEN rounded speaking mouth showing subtle reddish interior,source blush;not smile or large surprise. Keep youthful Fuko face geometry/age/headtilt,gray-brown fringe and long hair/side locks/backlength,lavender bow behindback,red/coral zip hoodie over white fine pale-blue/pink checked collared shirt,visible placket/buttons,arms down/body/crop/framing,neutral soft daylight. Continuous naturally growing crown-to-fringe roots with staggered overlapping locks,NO zigzag/scalloped seam/cap patch/single-point black knot. Moderate refined large/medium hairlock detail,selected tapered strands/soft broad highlights,no dense scratch hatching,oilywhite ribbons/rigidplastic/blurredflatmass. Mattecloth,unchanged zipper/collar. Same3:4 genuinely transparentRGBA about1086x1448,no addedgesture/props,background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-aa07c734-ed7d-4a11-8011-dbdcf1483014.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU19 的表情并对照原版 CGFU19C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU19C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU19.png",
+          "sha256": "d69987505d6616c85b8042524d91cb9538bd38aed458a1861321f305fe8cc432",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu19c/cgfu19c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "a11d52620e9d61e3550f0d346d5d081be04946176b5bf99b8d3ef4906fe15e3a"
+          "sha256": "a11d52620e9d61e3550f0d346d5d081be04946176b5bf99b8d3ef4906fe15e3a",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        18,
-        337,
-        997,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "28d0827bbb38af13a291be1e696e8de9b01e79a48a9f2d9bf4ccd0e1bb7c4668",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "e5c1ebf6d623f6133cdc6bc17744f506df0d20d307a5b1fcd51697a4cfae8e63",
       "source_opaque_bounds": [
         248,
         246,
@@ -273,7 +329,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april16-18/CGFU19.png",
+        "reference/original/images/cgfu19c/cgfu19c.png"
+      ],
+      "previous_sha256": "c1cfe982c98750c5bdeae11078e2da871787671c0b25b04014f62426ef235cc4",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU19C 表情"
     },
     {
       "resource": "CGFU20C",
@@ -284,34 +353,42 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU20C Fuko Ibuki casual red-hoodie expression variant. Image1 newly accepted10C is EXACT same-pose/costume edit target;image2 originalCGFU20C is exact face expression authority. Change ONLY eyes/brows/mouth: Both amber-brown eyes OPEN with source slightly more level/lowered brows,and small OPEN round o-shaped speaking mouth slightly larger than19C,original gaze/blush;not smile. Keep youthful Fuko face geometry/age/headtilt,gray-brown fringe and long hair/side locks/backlength,lavender bow behindback,red/coral zip hoodie over white fine pale-blue/pink checked collared shirt,visible placket/buttons,arms down/body/crop/framing,neutral soft daylight. Continuous naturally growing crown-to-fringe roots with staggered overlapping locks,NO zigzag/scalloped seam/cap patch/single-point black knot. Moderate refined large/medium hairlock detail,selected tapered strands/soft broad highlights,no dense scratch hatching,oilywhite ribbons/rigidplastic/blurredflatmass. Mattecloth,unchanged zipper/collar. Same3:4 genuinely transparentRGBA about1086x1448,no addedgesture/props,background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1ee8225c-6600-44c6-8018-a421c01f7f52.png",
+      "prompt": "只给图一原位换装。保持图一整张透明立绘的原画幅、原坐标、原裁切和留白。把图一的校服和深蓝高领完全替换成图二的红色连帽拉链外套和白底淡蓝淡粉细格纹衬衫，照搬图二的领口开合、颈部阴影、格纹、纽扣、银色拉链和布料褶皱。保留图一的紫色背后蝴蝶结，连帽衫的帽子放在背后。脸和头发完全使用图一，保留图一灰棕发色、发旋、发丝、琥珀眼睛、小圆嘴和表情。两边的长发沿原位置垂在新衣服前面。头、脸、肩膀都不移动。输出一张原尺寸 4:3 横向透明 PNG 立绘。无背景、文字、海星或派对帽。 保留已定稿的脸部和下巴轮廓，在颈部及长发处衔接衣领。",
+      "generator": "built-in image_gen + sprite layer compositing",
+      "generated_source": "assets/art/after76/CGFU20C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/april16-18/CGFU20.png",
+          "sha256": "a16ad2ce056ef88e3b64d9ffb506052396ab1139862a9612fd7905686a2bf1f2",
+          "role": "已定稿的同编号校服表情与发色"
+        },
+        {
+          "path": "artifacts/review-history/fuko-school-before-fu20C-v1/CGFU20C.png",
+          "sha256": "0b266c864b03d385be658b1c5bfc20b7bac1d9ad737ddccf0e93ecdd3172fb85",
+          "role": "连帽衫款式及领口参考"
         },
         {
           "path": "reference/original/images/cgfu20c/cgfu20c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "6b90e2524e0e865ef7011d798d2d7e2fd68f0746fa6d74acec6960a9ec7d8bb4"
+          "sha256": "6b90e2524e0e865ef7011d798d2d7e2fd68f0746fa6d74acec6960a9ec7d8bb4",
+          "role": "原版姿势、服装与表情"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-78363b06-b182-41c7-801f-73d6de95fd31.png",
+          "sha256": "f573a18313a0fac605e40999f1d2d53ba21221603448d0ce0a3cc10793759366",
+          "role": "正面连帽衫、衬衫与颈部换装图"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        21,
-        338,
-        998,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "ba630af9e19aa2e1d3aa3f91c5e754893832308a04efb478f83d55592889eb5c",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
       "source_opaque_bounds": [
         248,
         246,
@@ -320,7 +397,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/april16-18/CGFU20.png",
+        "artifacts/review-history/fuko-school-before-fu20C-v1/CGFU20C.png",
+        "reference/original/images/cgfu20c/cgfu20c.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-78363b06-b182-41c7-801f-73d6de95fd31.png"
+      ],
+      "previous_sha256": "0b266c864b03d385be658b1c5bfc20b7bac1d9ad737ddccf0e93ecdd3172fb85",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/april16-18/CGFU20.png",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU20C 母图"
     },
     {
       "resource": "CGFU21C",
@@ -331,34 +421,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU21C Fuko Ibuki calm closed-eye smiling variant. Image1 newly accepted10C exact same-drawing edit target;image2 original21C exact face authority. Change ONLY face to BOTH eyes CLOSED soft happy upward arcs,relaxed raised brows,and tiny CLOSED warm smiling mouth,source blush. This is gentle closed-mouth21C,NOT tight scrunched eyelids/open mouth16C. Preserve youthful Fuko geometry/age/headtilt,gray-brown long hair/fringe/side locks,large lavender backbow,red/coral zip hoodie/white pale-blue pink fine checked collared shirt,body/arms-downpose/crop/framing/neutralsoftlight. Crown-to-fringe hair roots remain continuous and naturally overlapping,no zigzag/scalloped seam/cap patch/single-point knot. Moderate large/medium locks,selected tapered strands/soft broad highlights,no oily scratch hatching/plastic/flatblur. Matte cloth,unchanged zipper/collar. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/newprops/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0d4f1009-fc6c-4c2c-b05c-777be4e63385.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU21 的表情并对照原版 CGFU21C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU21C.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april19-21/CGFU21.png",
+          "sha256": "c90bc39f1fcdd43168be43ff4472cb6a24c620892371597d53b0b367b46de2d5",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu21c/cgfu21c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "e89a8b2a5e586a122143e54cc7cda51d1bde8a78688eb56a586d1b5b40dcfe93"
+          "sha256": "e89a8b2a5e586a122143e54cc7cda51d1bde8a78688eb56a586d1b5b40dcfe93",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        19,
-        338,
-        997,
-        1448
+        259,
+        272,
+        1050,
+        1086
       ],
-      "sha256": "44df3f36b6b18094701ed2dc4c930e6c70a938446448315ccbe81afa70f2342d",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "aefb3ddda7f54a7d1ab88136bd814c19a67f7b869098d4eb1781ad993053ff9d",
       "source_opaque_bounds": [
         248,
         246,
@@ -367,7 +460,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april19-21/CGFU21.png",
+        "reference/original/images/cgfu21c/cgfu21c.png"
+      ],
+      "previous_sha256": "06faf20fda18c16338245e7838cf796f5474b150226f735c03c3ade515da6121",
+      "revision": "fuko-school-fu20C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU21C 表情"
     },
     {
       "resource": "CGFU30C",
@@ -378,34 +484,47 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: identity-preserve. Asset CGFU30C Fuko Ibuki NEW turned-head/right-facing bust pose. Image1 ORIGINAL30C is exact head angle,body perspective,earvisibility,framing/expression/costume authority. Image2 newly accepted10C supports ONLY same-batch Fuko identity,hair root continuity and costume/material drawing;do NOT transfer its front-facing head tilt,eye positions or body/crop. Recreate ORIGINAL30C: head and torso turn toward viewerRIGHT,face in three-quarter profile with farther right eye foreshortened,LEFT ear visibly between hair,amber-brown eyes OPEN gentle source gaze,tiny CLOSED neutral mouth/slight blush,source youthful identity/age/proportions. Gray-brown long layered hair with original swept fringe and side locks,backhair shape following turn;large pale lavender bow behindback visible viewerLEFT. Exact red/coral zip hoodie with source turned shoulder/open zipper/collar-overlap and white fine pale-blue/pink checked button shirt. Arms down/outside bottomcrop;no addedhand or gesture. Hair roots grow continuously over curved skull into bangs,remove original transverse zigzag/scalloped attachment seam/cap patch without changing silhouette,no single black radial whorl. Clean varied anime contours,moderate large/medium locks with selected tapered fine strands,soft broad low-contrast highlights,no dense oily white stripes/rigidplastic/flatblur. Matte cloth,coherent neck/ear/shoulder anatomy and collar thickness. Neutral softly lit reusable portrait,not chibi or a newly invented comic expression. One isolated genuine transparentRGBA3:4 canvas about1086x1448,whole visible hair/bow inside side margins,crownmargin,original lower-body crop;no background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fcbdcc36-f0c5-4848-a87b-13cf46998ecc.png",
+      "prompt": "仅对图一侧身人物进行原位换装。完全保留图一的灰棕长发、发根、刘海、头部轮廓、眼睛、脸型、表情、头部角度和身体位置。用图二的红色连帽外套、白底细格纹衬衫和自然颈部替换校服及深蓝高领，严格保持图二的侧身领口、肩线、背后帽兜、银色拉链与遮挡。图三只用于对齐红外套颜色、淡蓝淡粉格纹和拉链质感。长发自然垂在衣服前，紫色蝴蝶结仍在背后。保留图一横向4:3透明画布的原尺寸、原位、原留白和底部裁切。无其他道具、文字或背景。 保留已定稿的脸部和下巴轮廓，在颈部及长发处衔接衣领。",
+      "generator": "built-in image_gen + sprite layer compositing",
+      "generated_source": "assets/art/after76/CGFU30C.png",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgfu30c/cgfu30c.png",
-          "role": "Original exact NEW turned-head pose,earvisibility,expression,costume authority",
-          "sha256": "a5401dff9bb0742201118aa55b65ca0459cb7428be9c522770c777743b8b74be"
+          "path": "assets/art/april16-18/CGFU30.png",
+          "sha256": "41fa16aabbbbaabdf4d674a183102c27d383b881e2c546f3e3b7da323f5f9a52",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
-          "path": "assets/art/after76/CGFU10C.png",
-          "role": "Newly accepted same-batch Fuko identity/costume/materials only;do not transfer10C frontal pose/angle/expression",
-          "sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd"
+          "path": "artifacts/review-history/fuko-school-before-fu30C-v1/CGFU30C.png",
+          "sha256": "42fffad7a463d21cda9da7189689e58248112954533b2d22dd2905017eecdc38",
+          "role": "连帽衫款式及领口参考"
+        },
+        {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "正面连帽衫、格纹衬衫及拉链配色"
+        },
+        {
+          "path": "reference/original/images/cgfu30c/cgfu30c.png",
+          "sha256": "a5401dff9bb0742201118aa55b65ca0459cb7428be9c522770c777743b8b74be",
+          "role": "原版姿势、服装与表情"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9f89eb8f-3047-40b9-b938-5ca8610cf039.png",
+          "sha256": "2126087ed69310bea253631e90ff195699a553a94187d6025eeeaa90c24995e2",
+          "role": "侧身连帽衫、衬衫与颈部换装图"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        6,
-        336,
-        993,
-        1448
+        242,
+        273,
+        1033,
+        1086
       ],
-      "sha256": "8249aebea20a86796ebd900c6e00e6451fb929e148474efdfa0c5e314fc3ffa9",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
       "source_opaque_bounds": [
         226,
         252,
@@ -414,7 +533,21 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/april16-18/CGFU30.png",
+        "artifacts/review-history/fuko-school-before-fu30C-v1/CGFU30C.png",
+        "assets/art/after76/CGFU20C.png",
+        "reference/original/images/cgfu30c/cgfu30c.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9f89eb8f-3047-40b9-b938-5ca8610cf039.png"
+      ],
+      "previous_sha256": "42fffad7a463d21cda9da7189689e58248112954533b2d22dd2905017eecdc38",
+      "revision": "fuko-school-fu30C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/april16-18/CGFU30.png",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU30C 母图"
     },
     {
       "resource": "CGFU31C",
@@ -425,34 +558,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU31C Fuko Ibuki red-hoodie TURNED-HEAD expression. Image1 newly accepted30C is EXACT same-drawing pose/angle/costume edit target;image2 originalCGFU31C exact face expression authority. Change ONLY eyes,brows,mouth: BOTH eyes CLOSED as original shallow upward-arched/squeezed lids,source concerned/slanted brows,and tiny CLOSED nearly straight/downturned mouth. Preserve the restrained reluctant/pouting expression,NOT a happy smiling mouth. Keep youthful Fuko identity/facegeometry/headangle/earvisibility,three-quarter face toward viewerRIGHT,neck/shoulders/body/crop,gray-brown longhair with original fringe coverage/side locks/backlength,lavender bow behindback,red/coral hoodie/zipper and white fine pale-blue/pink checked collaredshirt/placket/buttons,neutral softly lit mattecloth. Preserve selected continuous skull-to-fringe hair roots,NO zigzag/scalloped seam/cap patch/single-point black knot;natural large/medium locks/selected tapered strands/soft broad restrained highlights,no oilywhite scratch lines/rigidplastic/flatblur. No rebeautification/chibi/pose transfer from front-facing10C,newhands or props. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f39d6f55-8e02-4004-9339-e9ffc2b90e5b.png",
+      "prompt": "伊吹风子红色连帽衫侧身。保留 CGFU30C 的整体形象、发色、服饰和姿态，沿用 CGFU31 的表情并对照原版 CGFU31C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU31C.png",
       "reference_inputs": [
         {
           "path": "assets/art/after76/CGFU30C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "8249aebea20a86796ebd900c6e00e6451fb929e148474efdfa0c5e314fc3ffa9"
+          "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU31.png",
+          "sha256": "1d13eb7af58b21f70d0e6bd8949bfbcae10aa84ad76934d41bae8c2efaa43bad",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu31c/cgfu31c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "2a266ad254cff046c1e82c469ccb21f3d85b3e31af37132648cd577e41be2133"
+          "sha256": "2a266ad254cff046c1e82c469ccb21f3d85b3e31af37132648cd577e41be2133",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        6,
-        335,
-        993,
-        1448
+        242,
+        273,
+        1033,
+        1086
       ],
-      "sha256": "15ecefe1f167c21cda8c5afecb0c60c82ee826c4b57c4c274caf8fc018ab24aa",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "60abd63b8ab4cc2a6028a588b2364bdafbe7970ba8bf9d1cea04761dca90f40a",
       "source_opaque_bounds": [
         226,
         252,
@@ -461,7 +597,20 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU30C.png",
+        "assets/art/april16-18/CGFU31.png",
+        "reference/original/images/cgfu31c/cgfu31c.png"
+      ],
+      "previous_sha256": "0ed7911b7b12a0e313707bf2361911e83a02a7d2a8141b3d11411b919087f742",
+      "revision": "fuko-school-fu30C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU30C.png",
+      "layout_reference": "CGFU30C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU31C 表情"
     },
     {
       "resource": "CGFU32C",
@@ -472,34 +621,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU32C Fuko Ibuki red-hoodie TURNED-HEAD expression. Image1 newly accepted30C is EXACT same-drawing pose/angle/costume edit target;image2 originalCGFU32C exact face expression authority. Change ONLY eyes,brows,mouth: BOTH amber-brown eyes OPEN wider/rounder in original attentive expression,slightly raised brows,and tiny CLOSED neutral mouth/very small source line. Maintain perspective with farther eye foreshortened,not symmetric frontface or large speaking mouth. Keep youthful Fuko identity/facegeometry/headangle/earvisibility,three-quarter face toward viewerRIGHT,neck/shoulders/body/crop,gray-brown longhair with original fringe coverage/side locks/backlength,lavender bow behindback,red/coral hoodie/zipper and white fine pale-blue/pink checked collaredshirt/placket/buttons,neutral softly lit mattecloth. Preserve selected continuous skull-to-fringe hair roots,NO zigzag/scalloped seam/cap patch/single-point black knot;natural large/medium locks/selected tapered strands/soft broad restrained highlights,no oilywhite scratch lines/rigidplastic/flatblur. No rebeautification/chibi/pose transfer from front-facing10C,newhands or props. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f3800b44-97e5-463f-bb58-ef76695aa1b3.png",
+      "prompt": "伊吹风子红色连帽衫侧身。保留 CGFU30C 的整体形象、发色、服饰和姿态，沿用 CGFU32 的表情并对照原版 CGFU32C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU32C.png",
       "reference_inputs": [
         {
           "path": "assets/art/after76/CGFU30C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "8249aebea20a86796ebd900c6e00e6451fb929e148474efdfa0c5e314fc3ffa9"
+          "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU32.png",
+          "sha256": "7e50b811041a593cb0098179e0c8c977cf4f04dc90a24002d69a1e58f2dca947",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu32c/cgfu32c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "ede90246f61f2d38ef0dee5b61786544996936e08fa1cc751ce292a3fa7b3f88"
+          "sha256": "ede90246f61f2d38ef0dee5b61786544996936e08fa1cc751ce292a3fa7b3f88",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        6,
-        335,
-        994,
-        1448
+        242,
+        273,
+        1033,
+        1086
       ],
-      "sha256": "14baaf75a2e16feb64e1bfe8dbdeb64b16017a1d97eeeccc2dcf46b76ddf1650",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "36c3b1977ab4a222441d27a56784e04228bd75d882ec76e7c96111b757c4941f",
       "source_opaque_bounds": [
         226,
         252,
@@ -508,7 +660,20 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU30C.png",
+        "assets/art/april16-18/CGFU32.png",
+        "reference/original/images/cgfu32c/cgfu32c.png"
+      ],
+      "previous_sha256": "1ff683bf293af9afcebb5f55134a7b45f52daa1e6a5aad13e2da35ad6f8e355d",
+      "revision": "fuko-school-fu30C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU30C.png",
+      "layout_reference": "CGFU30C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU32C 表情"
     },
     {
       "resource": "CGFU33C",
@@ -519,34 +684,37 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGFU33C Fuko Ibuki turned-head red-hoodie calm closed-eyes variant. Image1 newly accepted30C is EXACT same-drawing edit target;image2 original33C exact facial expression authority. Change ONLY face to BOTH eyes CLOSED with original low/downward curved resting eyelids (not31C upward-arched squeezed lids),gently raised/relaxed source brows,tiny CLOSED neutral slightly pensive mouth,source blush. No smile/open mouth. Keep same youthful Fuko identity/facegeometry,three-quarter turn toward viewerRIGHT,left ear visible,headtilt/neck/shoulders/body/crop,gray-brown hair/fringe/side locks/backlength,large lavender backbow,red/coral ziphoodie and white fine pale-blue/pink checked collaredshirt with same buttons/placket. Hair roots remain continuous across skull and bangs,NO transverse zigzag/scalloped seam/cap patch/single black radial knot. Moderate large/medium layered locks/selected fine strands/soft broad restrained highlights,no oily white scratch hatching/plastic/flatblur. Soft neutral illumination/matte cloth. Same3:4 genuine transparentRGBA about1086x1448,no posechange/chibi/newgesture/props/background/floorshadow/checkerboard/specks/text/UI/watermark.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d98b2c4b-f817-4190-bcbb-1f3a05bf3f40.png",
+      "prompt": "伊吹风子红色连帽衫侧身。保留 CGFU30C 的整体形象、发色、服饰和姿态，沿用 CGFU33 的表情并对照原版 CGFU33C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU33C.png",
       "reference_inputs": [
         {
           "path": "assets/art/after76/CGFU30C.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "8249aebea20a86796ebd900c6e00e6451fb929e148474efdfa0c5e314fc3ffa9"
+          "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april23-25/CGFU33.png",
+          "sha256": "e581825a92e23f3bd5f7f02404c82bff1fd7b0008d0c72f9d6070755138afdd6",
+          "role": "已定稿的同编号校服表情与发色"
         },
         {
           "path": "reference/original/images/cgfu33c/cgfu33c.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "b803bc2cc4d7b6914be731f549d3fa3b7e4057490a28635dc54eca99b0e670dd"
+          "sha256": "b803bc2cc4d7b6914be731f549d3fa3b7e4057490a28635dc54eca99b0e670dd",
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
-        1086,
-        1448
+        1448,
+        1086
       ],
       "opaque_bounds": [
-        5,
-        336,
-        993,
-        1448
+        242,
+        273,
+        1033,
+        1086
       ],
-      "sha256": "4dfcd20b60ebe6d3caec3ee5cb958b64103fb211435e7f614e788330c9c7fa5d",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "sha256": "9b485fb811629747df76dd19ec36af8296ee62a375fb2bac7111256008d769eb",
       "source_opaque_bounds": [
         226,
         252,
@@ -555,7 +723,20 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
+      "mode": "RGBA",
+      "references": [
+        "assets/art/after76/CGFU30C.png",
+        "assets/art/april23-25/CGFU33.png",
+        "reference/original/images/cgfu33c/cgfu33c.png"
+      ],
+      "previous_sha256": "1254262eeccc77600f99722d0c3af4b5912e16ccbaa75b644dde6909a908b0da",
+      "revision": "fuko-school-fu30C-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/after76/CGFU30C.png",
+      "layout_reference": "CGFU30C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU33C 表情"
     },
     {
       "resource": "CGUS10A",
@@ -566,34 +747,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS10A Ushio Okazaki green checked casual-shirt portrait. Image1 current Ushio10 is exact identity/face/hair/pose/framing edit target;image2 original10A exact wardrobe/ribbon authority. Change ONLY wardrobe and ribbon color: replace navy sailoruniform/white collar/tie with original soft green small-check long-sleeved button-front shirt,plain pale yellow pointed shirt collar and pale oval buttons;side hair ribbons become warm light cream/pale yellow matching source. No hat,apron or new accessories. Preserve current preschool little girl age/face geometry,brown OPEN eyes,gaze,tiny CLOSED neutral mouth,light blush,brown bob/bangs/headshape,shoulders,arms down,crop/bodyproportions and same3:4 framing. Refined clean anime hair in layered locks with moderate broad soft highlights,coherent fine checked fabric and soft neutral daylight,no baked sunset. One isolated genuine transparentRGBA3:4 portrait about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d960b440-5baf-46ec-b404-9d3523a94a73.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-5de1bb56-f91d-44e9-be60-a96824921e5b.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after70/CGUS10.png",
-          "role": "Selected identity/face/hair/pose edit target;change wardrobe only",
-          "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+          "path": "reference/original/images/cgus10a/cgus10a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2"
         },
         {
-          "path": "reference/original/images/cgus10a/cgus10a.png",
-          "role": "Original exact A wardrobe/ribbon and source pose/expression authority",
-          "sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2"
+          "path": "assets/art/after70/CGUS10.png",
+          "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1055,
+        1491
       ],
       "opaque_bounds": [
-        183,
-        293,
+        162,
+        269,
         906,
-        1448
+        1491
       ],
-      "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+      "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -602,7 +783,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+      "references": [
+        "reference/original/images/cgus10a/cgus10a.png",
+        "assets/art/after70/CGUS10.png"
+      ],
+      "generation_reference": "reference/original/images/cgus10a/cgus10a.png",
+      "generation_reference_sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2",
+      "mode": "RGBA",
+      "revision": "ushio-cgus10a-sleeve-relaxation-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS11A",
@@ -613,34 +804,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS11A Ushio Okazaki green-check casual-shirt expression variant. Image1 newly accepted10A is EXACT same-drawing edit target;image2 originalCGUS11A exact face expression authority. Change ONLY eyes,brows,mouth/blush: Both eyes CLOSED soft happy arcs,relaxed gently lifted brows and tiny CLOSED warm smile,source blush. Keep preschool child identity/age/facegeometry,brown bob/fringe,cream pale-yellow side ribbons,nohat,green small-check button-front longsleeve shirt/pale yellow pointed collar/pale ovalbuttons,arms down/bodyproportions/crop/framing/neutralsoftlight. No addedgesture,props,costumechange or rebeautification. Clean refined anime,moderate layered hair/soft broad highlights,coherent matte checked fabric. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7912f085-8930-4d35-a5ca-138af921e1e5.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-d32e6619-1680-4b5b-adb8-4dd0e846783b.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus11a/cgus11a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12"
         },
         {
-          "path": "reference/original/images/cgus11a/cgus11a.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1055,
+        1491
       ],
       "opaque_bounds": [
-        183,
-        292,
-        906,
-        1448
+        160,
+        267,
+        907,
+        1491
       ],
-      "sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+      "sha256": "9a0f5d4ef11ef4bfeaf938b6580858828ced068c0450af4f1a8a7e9b54e32404",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -649,7 +840,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+      "references": [
+        "reference/original/images/cgus11a/cgus11a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus11a/cgus11a.png",
+      "generation_reference_sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12",
+      "mode": "RGBA",
+      "revision": "ushio-cgus11a-relaxed-sleeves-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS19A",
@@ -660,34 +861,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS19A Ushio Okazaki green-check casual-shirt expression variant. Image1 newly accepted10A is EXACT same-drawing edit target;image2 originalCGUS19A exact face expression authority. Change ONLY eyes,brows,mouth/blush: Both brown eyes OPEN with relaxed source gaze/brows,and tiny CLOSED gentle smiling mouth,source blush;do not turn it into open laugh. Keep preschool child identity/age/facegeometry,brown bob/fringe,cream pale-yellow side ribbons,nohat,green small-check button-front longsleeve shirt/pale yellow pointed collar/pale ovalbuttons,arms down/bodyproportions/crop/framing/neutralsoftlight. No addedgesture,props,costumechange or rebeautification. Clean refined anime,moderate layered hair/soft broad highlights,coherent matte checked fabric. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3e082fd6-34e5-4353-bfe8-40a29d67e20d.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-2c2c4ace-8df0-4364-aa29-a24e61feb311.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus19a/cgus19a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716"
         },
         {
-          "path": "reference/original/images/cgus19a/cgus19a.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        183,
-        293,
+        158,
+        272,
         908,
-        1448
+        1513
       ],
-      "sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+      "sha256": "02e2de15113f2d7a2242ce9f25467f69a015623abc04db0e08f706850704394b",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -696,7 +897,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+      "references": [
+        "reference/original/images/cgus19a/cgus19a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus19a/cgus19a.png",
+      "generation_reference_sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS24A",
@@ -707,34 +918,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS24A Ushio Okazaki green-check casual-shirt speaking smile. Image1 newly accepted10A is EXACT edit target;image2 original24A is exact expression authority. Change ONLY face eyes/brows/mouth: both brown eyes OPEN but upper lids lowered to original gentle half-open/soft relaxed shape,subtly raised source brows,tiny OPEN friendly smiling speaking mouth with small pink interior,source blush. Not10A neutral/closedmouth,not19A tinyclosed smile,not broad laugh or angry face. Preserve preschool identity/facegeometry/age,brown bob/fringe,cream side ribbons,green fine-check button longsleeve shirt,pale yellow pointed collar/pale ovalbuttons,armsdown/bodyproportions/crop/framing/neutral softlight. Clean refined anime,moderate hairlock detail/soft highlights/matte checkedcloth. Same3:4 genuinely transparentRGBA about1086x1448,no hat/newgesture/props/background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-bb4f16fc-fbb8-4ada-8091-f6603156c0be.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-c259b6dd-7f73-4c6d-9743-a3c53a797fe0.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus24a/cgus24a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc"
         },
         {
-          "path": "reference/original/images/cgus24a/cgus24a.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        182,
-        294,
-        905,
-        1448
+        159,
+        272,
+        911,
+        1513
       ],
-      "sha256": "5d2d44119bb6d8aac31fc81b653d4fcdf7d03e1fde42eb6cd7086b88c84c875e",
+      "sha256": "eecec5bf873f8151400962e7ef4c9c905419449176912fb629b098eac2d2fe28",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -743,7 +954,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "5d2d44119bb6d8aac31fc81b653d4fcdf7d03e1fde42eb6cd7086b88c84c875e",
+      "references": [
+        "reference/original/images/cgus24a/cgus24a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus24a/cgus24a.png",
+      "generation_reference_sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after76-verification.json"

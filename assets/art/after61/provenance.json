@@ -117,18 +117,23 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: single transparent4:3 CLANNAD visual-novel upper-body sprite CGAK13C, Akio Furukawa. Image1 existing remake Akio13 is identity, hair/face rendering, exact body pose/proportions and soft neutral lighting reference. Image2 original13C is AUTHORITATIVE winter outfit and expression. Keep same adult slim male, burgundy layered spiky hair and antenna strand, closed eyes, gently furrowed brows, small tense sideways slightly parted mouth, cigarette held at mouth's left with short soft smoke curl. Replace summer clothing with source dark olive charcoal winter jacket, thick ivory sheepskin collar/lapels, dark gray-brown high turtleneck, original jacket seams/flap chest pocket/buttons and diagonal zipper. Keep source chest/shoulders perspective, connected anatomy and adult proportions; no hands or new gestures. Refined clean painted anime style matching image1, soft neutral even light usable outdoors; no baked sunset/night tint. Preserve cigarettes/smoke exactly as original. Full hair silhouette within transparent canvas with slight margin, crop lower torso only at bottom. True transparent background, no checkerboard, halo, text or props. One4:3 PNG.",
+      "prompt": "沿用 CGAK14C 的橄榄绿夹克、浅色毛领、灰棕高领内搭和完整头型，逐张核对表情与香烟。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f0842aaa-8b60-4b25-b3ff-98fd00cdb224.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-b17aacc8-0d5f-43b2-a4aa-7edb9b71f379.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april16-18/CGAK13.png",
-          "role": "Edit target and identity/style",
-          "sha256": "3e0b0e2b7e0a489e53aa1440b157ac6da5877edd6ba26f4a385c81c154b79761"
+          "path": "assets/art/after61/CGAK14C.png",
+          "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+          "role": "已确认的毛领夹克和完整头型基准"
+        },
+        {
+          "path": "assets/art/after61/CGAK13C.png",
+          "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa",
+          "role": "先前现用立绘，作为夹克款式或差分表情参考"
         },
         {
           "path": "reference/original/images/cgak13c/cgak13c.png",
-          "role": "Original source expression/outfit/composition",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "5df640d3fcd425ab5394bcb8a53f93def8911d7191feb3503393112a1dcd0df7"
         }
       ],
@@ -137,14 +142,16 @@
         1086
       ],
       "opaque_bounds": [
-        230,
-        0,
-        1217,
+        291,
+        24,
+        1175,
         1086
       ],
-      "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa",
+      "sha256": "43ec53a3eac568694491217af717e0b77ad40033f6a926e989f732a303528686",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Adult identity, closed eyes/tense small mouth, connected head-neck-shoulders and winter olive jacket/shearling/turtleneck retained, cigarette/smoke as original, no hands. Raw PNG bytes unchanged.",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         208,
         0,
@@ -152,8 +159,19 @@
         960
       ],
       "layout_reference": "CGAK13",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 15.9116,
+      "screen_bottom": 720.0,
+      "previous_sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa",
+      "references": [
+        "assets/art/after61/CGAK14C.png",
+        "assets/art/after61/CGAK13C.png",
+        "reference/original/images/cgak13c/cgak13c.png"
+      ],
+      "generation_reference": "assets/art/after61/CGAK14C.png",
+      "generation_reference_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+      "mode": "RGBA",
+      "revision": "akio-shearling-jacket-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGNG22E",
@@ -164,43 +182,51 @@
       "people": [
         "Nagisa Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD upper-body Nagisa Furukawa sprite CGNG22E. Image1 existing remake10E is EDIT TARGET for exact character identity, hair outline, body/pose, clothing and rendering. Image2 original22E specifies ONLY expression: happy eyes closed into soft upward smiling arcs, rosy cheeks, small gently OPEN smiling mouth with a little white tooth/light interior, no exaggerated grin. Keep image1 exact chestnut bob and two long antenna strands, red hair clips, head/neck/shoulders/body proportions and pose, cream pajamas with pale mustard collar/sleeves and fine tiny floral patterns, buttons and seams. No new hand gestures or visible hands, no dango or extra props. Soft neutral even lighting, original warm skin, refined clean painted anime style consistent with image1, no baked room/night tint. Full hair/antennae in canvas, lower torso naturally crops at bottom. Genuine transparent background with clean preserved alpha, no checkerboard/halo/text. One4:3 PNG.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b76e5f20-4ee5-4382-9043-6d09499b7581.png",
+      "prompt": "沿用 CGNG13E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-front-expressions-v1/CGNG22E.png",
       "reference_inputs": [
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "role": "Edit target and identity/style",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191"
+          "path": "reference/original/images/cgng22e/cgng22e.png",
+          "role": "原版表情、动作与服装对照",
+          "sha256": "12cf1fc8dc5d817248c505a3bf3a10e9511359bdd97391d554d3f3089c4ed144"
         },
         {
-          "path": "reference/original/images/cgng22e/cgng22e.png",
-          "role": "Original source expression/outfit/composition",
-          "sha256": "12cf1fc8dc5d817248c505a3bf3a10e9511359bdd97391d554d3f3089c4ed144"
+          "path": "assets/art/may10/CGNG13E.png",
+          "role": "同姿势母图",
+          "sha256": "919a9d06529c2764bf8884ef94f5f5482c9c2f430d7dc684bb3d19642ce5f3bb"
         }
       ],
       "size": [
-        1448,
-        1086
+        1086,
+        1448
       ],
       "opaque_bounds": [
-        445,
-        16,
-        1004,
-        1086
+        199,
+        13,
+        899,
+        1448
       ],
-      "sha256": "d4b36c9ac56fce6422f581cf38924696a8db373bdb71f8f8c3135e483ce46d54",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Same Nagisa10E body/hair/pajamas and fine collar/sleeve motifs; smiling closed eyes and small open happy mouth, no extra gesture/props. Raw PNG bytes unchanged.",
+      "sha256": "91edcefac83734e952744b6b6e5fe1c643839558a5728e115f65742268876356",
+      "visual_review": "沿用同姿势母图的画幅与定位。",
       "source_opaque_bounds": [
         380,
         112,
         928,
         960
       ],
-      "layout_reference": "CGNG10E",
+      "layout_reference": "CGNG13E",
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "2e8496496ce5b5d17c95549a49eef79c582cba381b9ea7ef7f57bc348df317b1",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng22e/cgng22e.png",
+        "assets/art/may10/CGNG13E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGAK14C",
@@ -211,18 +237,23 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD Akio Furukawa upper-body sprite CGAK14C. Image1 is the selected newly drawn winter13C EDIT TARGET; image2 original CGAK14C is expression reference. Change ONLY the face expression: open amber-brown eyes, serious narrow gaze and slightly furrowed brows, same small tense sideways mouth as original image2. Keep image1 exact identity, burgundy hair silhouette/antenna, head/neck/body pose and proportions, dark olive jacket with ivory shearling collar, high gray-brown turtleneck, every seam/pocket/zipper/button, cigarette at mouth left and short smoke curl, crop and all soft neutral lighting/rendering. Do not redesign body, add hands/gestures or change clothes. Mouth/cigarette connection anatomically plausible. Preserve canvas layout and alpha, lower torso crops at bottom. Genuine transparent background, no checkerboard/text/halo, no new props. One4:3 PNG.",
+      "prompt": "以 CGAK14B 的完整头型、细呆毛和高领内搭为底稿，增加橄榄绿夹克及浅色羊羔毛领，保留原版表情和香烟。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-eee616d6-7718-4539-8588-c5ddf83abd82.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-2cde514a-10c0-478f-9ddd-256a44e95619.png",
       "reference_inputs": [
         {
-          "path": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f0842aaa-8b60-4b25-b3ff-98fd00cdb224.png",
-          "role": "Edit target and identity/style",
-          "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa"
+          "path": "assets/art/after42/CGAK14B.png",
+          "sha256": "276659c56b3930a850d7c7871d37d3dcea1577bb3660e858dd79e0e830e3e981",
+          "role": "制作夹克基准时使用的完整头型与高领衫立绘"
+        },
+        {
+          "path": "assets/art/after61/CGAK14C.png",
+          "sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662",
+          "role": "先前现用立绘，作为夹克款式或差分表情参考"
         },
         {
           "path": "reference/original/images/cgak14c/cgak14c.png",
-          "role": "Original source expression/outfit/composition",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "82bbb38c822bcb4a2898b2820204ab2c4057ea1a5937f08da9bb83d9b453702b"
         }
       ],
@@ -231,14 +262,16 @@
         1086
       ],
       "opaque_bounds": [
-        230,
-        0,
-        1221,
+        292,
+        29,
+        1173,
         1086
       ],
-      "sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662",
+      "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Same chosen13C body/outfit/hair and cigarette/smoke; open amber eyes and serious small tense mouth differ as original, no hands. Raw PNG bytes unchanged.",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         208,
         0,
@@ -246,8 +279,19 @@
         960
       ],
       "layout_reference": "CGAK14",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 19.2265,
+      "screen_bottom": 720.0,
+      "previous_sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662",
+      "references": [
+        "assets/art/after42/CGAK14B.png",
+        "assets/art/after61/CGAK14C.png",
+        "reference/original/images/cgak14c/cgak14c.png"
+      ],
+      "generation_reference": "assets/art/after42/CGAK14B.png",
+      "generation_reference_sha256": "276659c56b3930a850d7c7871d37d3dcea1577bb3660e858dd79e0e830e3e981",
+      "mode": "RGBA",
+      "revision": "akio-shearling-jacket-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGAK26C",
@@ -258,18 +302,23 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD Akio Furukawa upper-body sprite CGAK26C. Image1 is the selected newly drawn winter13C EDIT TARGET; image2 original CGAK26C is expression reference. Change ONLY the face expression: open amber-brown eyes with thoughtful/serious narrow gaze, subtly raised inner brows and slightly open sideways speaking mouth as original image2. Keep image1 exact identity, burgundy hair silhouette/antenna, head/neck/body pose and proportions, dark olive jacket with ivory shearling collar, high gray-brown turtleneck, every seam/pocket/zipper/button, cigarette at mouth left and short smoke curl, crop and all soft neutral lighting/rendering. Do not redesign body, add hands/gestures or change clothes. Mouth/cigarette connection anatomically plausible. Preserve canvas layout and alpha, lower torso crops at bottom. Genuine transparent background, no checkerboard/text/halo, no new props. One4:3 PNG.",
+      "prompt": "沿用 CGAK14C 的橄榄绿夹克、浅色毛领、灰棕高领内搭和完整头型，逐张核对表情与香烟。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f640766d-682d-4509-a885-8196e162cf43.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-ba2f4590-6037-4945-9d1d-d2e04cfa945b.png",
       "reference_inputs": [
         {
-          "path": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f0842aaa-8b60-4b25-b3ff-98fd00cdb224.png",
-          "role": "Edit target and identity/style",
-          "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa"
+          "path": "assets/art/after61/CGAK14C.png",
+          "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+          "role": "已确认的毛领夹克和完整头型基准"
+        },
+        {
+          "path": "assets/art/after61/CGAK26C.png",
+          "sha256": "e9c8bfbbfdf0be09ae1a34785590c534563b2738a587ba902f96d5085727eb5d",
+          "role": "先前现用立绘，作为夹克款式或差分表情参考"
         },
         {
           "path": "reference/original/images/cgak26c/cgak26c.png",
-          "role": "Original source expression/outfit/composition",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "0dd6244bb27474b2e04cba36737316e4db01635aae8c7706113580c59e4bcce6"
         }
       ],
@@ -278,14 +327,16 @@
         1086
       ],
       "opaque_bounds": [
-        231,
-        0,
-        1219,
+        292,
+        28,
+        1175,
         1086
       ],
-      "sha256": "e9c8bfbbfdf0be09ae1a34785590c534563b2738a587ba902f96d5085727eb5d",
+      "sha256": "4182439a9214ad8a2509d81b977d6131f82c86ca541cb62fd5572bd5997dd7a4",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Same chosen13C body/outfit/hair and cigarette/smoke; open amber eyes and slightly open speaking mouth differ as original, no hands. Raw PNG bytes unchanged.",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         208,
         0,
@@ -293,8 +344,19 @@
         960
       ],
       "layout_reference": "CGAK26",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 18.5635,
+      "screen_bottom": 720.0,
+      "previous_sha256": "e9c8bfbbfdf0be09ae1a34785590c534563b2738a587ba902f96d5085727eb5d",
+      "references": [
+        "assets/art/after61/CGAK14C.png",
+        "assets/art/after61/CGAK26C.png",
+        "reference/original/images/cgak26c/cgak26c.png"
+      ],
+      "generation_reference": "assets/art/after61/CGAK14C.png",
+      "generation_reference_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+      "mode": "RGBA",
+      "revision": "akio-shearling-jacket-expression-v1",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after61-verification.json"

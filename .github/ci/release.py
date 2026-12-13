@@ -22,6 +22,7 @@ PLATFORMS = {
     "linux-x86_64": ("main", "ubuntu-24.04"),
     "windows-x64": ("windows_platform", "ubuntu-24.04"),
     "android-arm64": ("android_platform", "ubuntu-24.04"),
+    "ios-arm64": ("ios_platform", "macos-15"),
     "macos-arm64": ("macos_platform", "macos-15"),
 }
 
@@ -79,7 +80,7 @@ def make_sources(tag, macos=False, test_build=False):
             continue
         commit = tag_commit if branch == "main" else api("commits/" + branch)["sha"]
         package = source_metadata(commit)
-        if package["version"] != version or package["authors"][0] != PUBLISHER:
+        if (platform != "ios-arm64" and package["version"] != version) or package["authors"][0] != PUBLISHER:
             raise ValueError(f"{branch}: expected version {version} and publisher {PUBLISHER}; "
                              "synchronize platform versions before releasing")
         sources.append(dict(platform=platform, branch=branch, runner=runner, sha=commit))
@@ -135,16 +136,30 @@ def read_sources():
 
 
 def release_body(tag, sources):
-    lines = [f"CLANNAD {tag} · {PUBLISHER}", "", "### 下载与安装", "",
+    lines = [f"CLANNAD Remake {tag} · {PUBLISHER}", "", "### 下载与安装", "",
              "下载自己平台的全部 `.7z.001`、`.002` 等分卷，放在同一目录，",
              "用 7-Zip 打开 `.7z.001`，再解压其中的原始游戏包或安装 APK。",
              f"每卷最多 {VOLUME_MIB}MiB；可选高清素材需另行下载。", "",
              "`SHA256SUMS.txt` 校验分卷，`ORIGINAL-SHA256SUMS.txt` 校验还原后的原始包。", "",
-             "Windows 和 Android 沿用 Murongxin 自签名证书。",
-             "macOS 如有提供，为实验性 Apple Silicon 版，未使用 Apple Developer 签名或公证。", "",
+             "先准备好《CLANNAD》原版游戏。", "",
+             "- **Linux / Windows**　在标题画面点击「选择文件夹」，指定原版游戏的位置。也可粘贴路径后点「检查目录」。",
+             "- **Android**　把电脑上的整个原版游戏目录复制到手机，再点「选择文件夹」选中它，并允许访问。", "",
+             "核验通过后自动进入游戏。默认直接读取原版目录。想在游玩时后台复制所需资源，可在选择目录前勾选「游戏资源加速」。", "",
+             "Linux 包内已附带读取片头音轨所需的工具。Windows 和 Android 沿用 Murongxin 自签名证书。", "",
+             "### 切换游戏美术", "",
+             "Linux、Windows 和 Android 默认使用「重绘」。在「设置 → 显示与画面 → 游戏美术」中选择「原版」，即可从当前台词继续，存档通用。",
+             "原版背景、立绘和事件 CG 按 4:3 完整居中显示，两侧留黑。请保留原版目录中的 `g00` 文件夹。", "",
              "### 构建源码", "", "| 平台 | 分支 | 提交 |", "| --- | --- | --- |"]
+    if any(row["platform"] == "ios-arm64" for row in sources):
+        section = lines.index("### 切换游戏美术")
+        lines[section:section] = [
+            "iPad 请下载同版未签名 IPA 和全部 iOS 资源分卷，自行签名安装 IPA。"
+            "从第一卷解压出 `standard.pak`，用「文件」App 将它和整个原版游戏目录放进「我的 iPad / CLANNAD」，再启动游戏。", ""]
     if tag.startswith("build-test-"):
         lines[0] += " · 测试草稿，不用于正式发布"
+    if any(row["platform"] == "macos-arm64" for row in sources):
+        section = lines.index("### 切换游戏美术")
+        lines[section:section] = ["macOS 为实验性 Apple Silicon 版，未使用 Apple Developer 签名或公证。", ""]
     for row in sources:
         lines.append(f"| {row['platform']} | `{row['branch']}` | "
                      f"[{row['sha'][:12]}](https://github.com/{repository()}/commit/{row['sha']}) |")
@@ -199,7 +214,8 @@ def plan():
         prepare_signing()
     finally:
         shutil.rmtree(signing_folder(), ignore_errors=True)
-    values = dict(tag=tag, matrix=json.dumps({"include": sources}), sources=json.dumps(sources))
+    values = dict(tag=tag, matrix=json.dumps({"include": [s for s in sources if s["platform"] != "ios-arm64"]}),
+                  ios_sha=next(s["sha"] for s in sources if s["platform"] == "ios-arm64"), sources=json.dumps(sources))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
         for key, value in values.items():
             print(f"{key}={value}", file=stream)
@@ -225,7 +241,7 @@ def draft():
         elif not reference:
             raise ValueError("The version tag must already exist")
         release = api("releases", data={"tag_name": tag, "draft": True,
-                                       "name": "CLANNAD " + tag, "body": release_body(tag, sources)})
+                                       "name": "CLANNAD Remake " + tag, "body": release_body(tag, sources)})
     validate_draft(tag, sources, release)
     # Carry the POST response's ID across jobs; avoid draft indexing and tag lookup delays.
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
@@ -263,6 +279,15 @@ def digest(path):
     return value.hexdigest()
 
 
+def volume_stem(tag, platform):
+    suffix = "-resources" if platform == "ios-arm64" else ""
+    return f"clannad-remake-{tag}-{platform}{suffix}.7z"
+
+
+def ipad_app(tag):
+    return f"clannad-remake-{tag}-ios-arm64-unsigned.ipa"
+
+
 def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
     if output.exists() and any(output.iterdir()):
         raise ValueError("Package output directory must be empty")
@@ -270,10 +295,10 @@ def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
     sevenzip = shutil.which("7zz") or shutil.which("7z")
     if not sevenzip:
         raise ValueError("7-Zip is required")
-    stem = f"clannad-remake-{tag}-{platform}"
-    run(sevenzip, "a", "-t7z", "-mx=0", f"-v{volume_mib}m", output / (stem + ".7z"),
+    stem = volume_stem(tag, platform)
+    run(sevenzip, "a", "-t7z", "-mx=0", f"-v{volume_mib}m", output / stem,
         archive.name, cwd=archive.parent)
-    parts = sorted(output.glob(stem + ".7z.*"))
+    parts = sorted(output.glob(stem + ".*"))
     if not parts:
         raise ValueError("7-Zip did not produce release volumes")
     run(sevenzip, "t", parts[0])
@@ -283,14 +308,57 @@ def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
         f"{digest(archive)}  {archive.name}\n", encoding="utf-8")
 
 
+def stamp_ipad_version(source, version):
+    # Keep dependency versions frozen while giving Cargo and Info.plist the same release version.
+    manifest = source / "Cargo.toml"
+    lock = source / "Cargo.lock"
+    package = tomllib.loads(manifest.read_text())["package"]
+    local = [p for p in tomllib.loads(lock.read_text())["package"]
+             if p["name"] == package["name"] and "source" not in p]
+    if len(local) != 1 or local[0]["version"] != package["version"]:
+        raise ValueError("iPad package and lockfile disagree before version stamping")
+    if version == package["version"]:
+        return
+    old = re.escape(package["version"])
+    name = re.escape(package["name"])
+    for file, section in [(manifest, r'^\[package\]\n(?:[^\[\n][^\n]*\n)*?'),
+                          (lock, rf'^\[\[package\]\]\nname = "{name}"\n')]:
+        contents, count = re.subn(rf'({section}version = "){old}"$', rf'\g<1>{version}"',
+                                  file.read_text(), flags=re.MULTILINE)
+        if count != 1:
+            raise ValueError(f"Could not stamp the local package in {file.name}")
+        file.write_text(contents)
+
+
+def build_ipad(source, output, tag):
+    stamp_ipad_version(source, tag_version(tag))
+    run("python3", "packaging/ios/build.py", "--prune-sources", "--build-number",
+        os.environ["GITHUB_RUN_NUMBER"], cwd=source)
+    dist = source / "dist"
+    pack = dist / "standard.pak"
+    if parse_checksums((dist / "standard.pak.sha256").read_text()) != {pack.name: digest(pack)}:
+        raise ValueError("iPad resource pack differs from the app's build")
+    split_archive(pack, output, tag, "ios-arm64", volume_mib=1800)
+    app = output / ipad_app(tag)
+    shutil.copyfile(dist / ipad_app("v" + tag_version(tag)), app)
+    with (output / "SHA256SUMS-ios-arm64.txt").open("a", encoding="utf-8") as sums:
+        sums.write(f"{digest(app)}  {app.name}\n")
+
+
 def build(source, output):
     tag, platform = os.environ["RELEASE_TAG"], os.environ["RELEASE_PLATFORM"]
     row = next(row for row in read_sources() if row["platform"] == platform)
     commit = run("git", "rev-parse", "HEAD", cwd=source, stdout=subprocess.PIPE,
                  text=True).stdout.strip()
     package = tomllib.loads((source / "Cargo.toml").read_text())["package"]
-    if commit != row["sha"] or package["version"] != tag_version(tag):
+    if commit != row["sha"] or (platform != "ios-arm64" and package["version"] != tag_version(tag)):
         raise ValueError("Checked-out source does not match the release plan")
+    # Refuse older platform sources that still distribute embedded originals.
+    checker = Path(__file__).resolve().parents[2] / "tools/verify_audio_policy.py"
+    run("python3", checker, "--source", source)
+    if platform == "ios-arm64":
+        build_ipad(source, output, tag)
+        return
     config = prepare_signing()
     run("python3", "tools/export_timeline.py", "--check", cwd=source)
     if platform == "windows-x64":
@@ -305,7 +373,9 @@ def build(source, output):
     else:
         if platform == "linux-x86_64":
             run("bash", "tools/build.sh", "build", "--release", "--locked", cwd=source)
-            run(source / "target/release/clannad-remake", "--version", cwd=source)
+            binary = source / "target/release/clannad-remake"
+            run(binary, "--version", cwd=source)
+            run("python3", checker, "--binary", binary, "--expect-missing-source")
         else:
             run("cargo", "build", "--release", "--locked", cwd=source)
             binary = source / "target/release/clannad-remake"
@@ -325,12 +395,13 @@ def upload(output):
     if not release:
         raise ValueError("Release draft disappeared")
     platform = os.environ["RELEASE_PLATFORM"]
-    prefix = f"clannad-remake-{tag}-{platform}.7z."
+    prefix = volume_stem(tag, platform) + "."
     files = sorted(output.iterdir())
     if not files:
         raise ValueError("No release package files to upload")
     for path in files:
-        if not (re.fullmatch(re.escape(prefix) + r"\d{3}", path.name) or path.name in
+        if not (re.fullmatch(re.escape(prefix) + r"\d{3}", path.name)
+                or (platform == "ios-arm64" and path.name == ipad_app(tag)) or path.name in
                 (f"SHA256SUMS-{platform}.txt", f"ORIGINAL-SHA256SUMS-{platform}.txt")):
             raise ValueError("Unexpected release output: " + path.name)
         if path.stat().st_size >= 2 * 1024**3:
@@ -351,6 +422,8 @@ def parse_checksums(text):
 
 
 def expected_original(tag, platform):
+    if platform == "ios-arm64":
+        return "standard.pak"
     suffix = {"linux-x86_64": "linux-x86_64.tar.gz", "windows-x64": "windows-x64.zip",
               "android-arm64": "android-arm64.apk", "macos-arm64": "darwin-arm64.zip"}[platform]
     return f"clannad-remake-v{tag_version(tag)}-{suffix}"
@@ -374,20 +447,23 @@ def finish():
             combined[prefix] = parse_checksums(file.read_text()) if file.exists() else {}
         for row in sources:
             platform = row["platform"]
+            volume_prefix = volume_stem(tag, platform) + "."
+            app = ipad_app(tag) if platform == "ios-arm64" else None
             for prefix, target in [("SHA256SUMS", parts), ("ORIGINAL-SHA256SUMS", originals)]:
                 file = root / f"{prefix}-{platform}.txt"
                 # Finalization may be retried after some temporary hash lists were removed.
                 entries = parse_checksums(file.read_text()) if file.exists() else {
                     name: value for name, value in combined[prefix].items() if
-                    (name.startswith(f"clannad-remake-{tag}-{platform}.7z.") if prefix == "SHA256SUMS"
+                    ((name.startswith(volume_prefix) or name == app) if prefix == "SHA256SUMS"
                      else name == expected_original(tag, platform))}
                 if not entries:
                     raise ValueError("Missing package checksums for " + platform)
                 if prefix == "ORIGINAL-SHA256SUMS" and set(entries) != {expected_original(tag, platform)}:
                     raise ValueError("Unexpected original package for " + platform)
-                if prefix == "SHA256SUMS" and any(not re.fullmatch(
-                        re.escape(f"clannad-remake-{tag}-{platform}.7z.") + r"\d{3}", name)
-                        for name in entries):
+                if prefix == "SHA256SUMS" and app and app not in entries:
+                    raise ValueError("Missing iPad IPA checksum")
+                if prefix == "SHA256SUMS" and any(name != app and not re.fullmatch(
+                        re.escape(volume_prefix) + r"\d{3}", name) for name in entries):
                     raise ValueError("Unexpected package volume for " + platform)
                 if set(entries) & set(target):
                     raise ValueError("Duplicate package across platforms")
@@ -395,7 +471,7 @@ def finish():
                 if file.name in by_name:
                     temporary.append(file.name)
             platform_parts = sorted(name for name in parts if
-                                    name.startswith(f"clannad-remake-{tag}-{platform}.7z."))
+                                    name.startswith(volume_prefix))
             if not platform_parts or [int(name.rsplit(".", 1)[1]) for name in platform_parts] != list(range(1, len(platform_parts) + 1)):
                 raise ValueError("Missing or non-contiguous package volumes for " + platform)
         for name, value in parts.items():

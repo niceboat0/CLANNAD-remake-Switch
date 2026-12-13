@@ -57,55 +57,55 @@
     {
       "resource": "CGSI10",
       "output": "assets/art/after72/CGSI10.png",
-      "sha256": "a3db744ca3c1b85bf4f4c6834f31703c501b992d0677e039c867a06985025400",
+      "sha256": "7437304821a16cf84ee216fc0a8374b31f68937bf708f46c13de841ed3970ee9",
       "new": true
     },
     {
       "resource": "CGUS10HR",
       "output": "assets/art/after70/CGUS10HR.png",
-      "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80",
+      "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
       "new": false
     },
     {
       "resource": "CGUS12HR",
       "output": "assets/art/after70/CGUS12HR.png",
-      "sha256": "716ea8a3df1f3cf57a221ed6330e875fe53138467f17387fc142ab925b6cea90",
+      "sha256": "a0a125abd421e8431477d124fdb54ccec5bb34a8b68187956e36002e171cec09",
       "new": false
     },
     {
       "resource": "CGUS13HR",
       "output": "assets/art/after71/CGUS13HR.png",
-      "sha256": "f9db3dbbde6c7d9065439d115f3bae05810817e598cd2760295efc6dcb31117b",
+      "sha256": "853449cc7598b640c65fda8fe4916ad96598b9f86dc887b52e5983a9fb037ef2",
       "new": false
     },
     {
       "resource": "CGUS14HR",
       "output": "assets/art/after72/CGUS14HR.png",
-      "sha256": "09ef5d5a01146d8169cdd8590ca39abce8e8e623717e09b132c8e7e2123e9e41",
+      "sha256": "91ee4a510044b29691af508a3d263bcc81cbe99f5103bd791e2d7adc6ad920ed",
       "new": true
     },
     {
       "resource": "CGUS15HR",
       "output": "assets/art/after70/CGUS15HR.png",
-      "sha256": "48ebdcaa2cc93480d8374d8cb83d1ed3031065e95223596ffdc89aac5a6f894a",
+      "sha256": "d26561fbd070bfb982d81ee44720ade426a8f7c2b744b191b6540d80297213c9",
       "new": false
     },
     {
       "resource": "CGUS23HR",
       "output": "assets/art/after72/CGUS23HR.png",
-      "sha256": "8e7f7d47b8893c9bdea8870a4182b6296089d658c411b92d34d1a7a74d70694f",
+      "sha256": "5f8c52bfa97d96230c42d49769e243a9350d624ed5ab963e414398ead6d86725",
       "new": true
     },
     {
       "resource": "CGUS25HR",
       "output": "assets/art/after72/CGUS25HR.png",
-      "sha256": "dbc98dd4e36ad6953d1203fc59a7052cda3820131cab4b044b5580878b859d42",
+      "sha256": "6a65eb7e310bf5db535c4732086e9ec112e7875969b6c5c8aa3ab332d5bd2f4c",
       "new": true
     },
     {
       "resource": "FGSB20",
       "output": "assets/art/after72/FGSB20.png",
-      "sha256": "8301e6e81acaeca297b4da98603f119fb7727ca904ce123c041cbe64a2f95d13",
+      "sha256": "69d0752876ab38fb6a886411b671f842f407a8be026ab298c83981020f1fe076",
       "new": true
     }
   ]

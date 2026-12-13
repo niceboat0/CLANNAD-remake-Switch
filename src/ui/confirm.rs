@@ -1,15 +1,16 @@
 //! Shared confirmation layout and story-aware selection of the portrait beside it.
 use super::archive::Archive;
-use super::settings_design::{PORTRAITS, color};
+use super::hd_import::{Control as HdControl, Prompt};
+use super::settings_design::{PORTRAITS, color, rounded_all_corners as rounded};
 use super::settings_input::ResetScope;
 use super::{Action, Button, Frame, Rect, Signal, Ui, View, contains};
 use crate::audio::{VOICE_CHARACTERS, actor_group, voice_actor};
-use crate::render::TextStyle;
+mod paper;
 use clannad_remake::{
     assets::{self, Art},
     story::{Engine, Node},
 };
-use glyphon::Weight;
+use paper::{Paper, label_at};
 use std::{
     collections::{HashMap, hash_map::RandomState},
     hash::BuildHasher,
@@ -18,15 +19,16 @@ use std::{
 use winit::keyboard::{Key, NamedKey};
 
 const QUIT_PORTRAITS: [&str; 5] = ["CGNG10", "CGNG12Z", "CGNG13Z", "CGNG14Z", "CGNG17Z"];
-const WIDTH: f32 = 546.;
-/// Footer tall enough for a 48 px button with 12 px of padding above and below.
-const ACTIONS_HEIGHT: f32 = 72.;
-const CONFIRM_BUTTON_H: f32 = 48.;
+const LINE_HEIGHT: f32 = 27.;
+/// Confirmation buttons: 48 px on the Switch so the visible control already meets
+/// the 44 pt touch floor, upstream's 40 px elsewhere.
+const CONFIRM_BUTTON_H: f32 = if cfg!(target_os = "horizon") { 48. } else { 40. };
 
 #[derive(Default)]
 pub(super) struct State {
     portrait: Option<Portrait>,
     last_quit: Option<usize>,
+    overlay_start: Option<std::time::Instant>,
     portrait_bounds: HashMap<usize, Option<Rect>>,
 }
 
@@ -37,6 +39,10 @@ struct Portrait {
 }
 
 impl State {
+    pub(super) fn begin_overlay(&mut self) {
+        self.overlay_start = Some(std::time::Instant::now());
+    }
+
     fn check(&mut self, art: &'static Art) -> Option<Portrait> {
         let bounds = (*self
             .portrait_bounds
@@ -175,7 +181,7 @@ impl State {
 
 struct Dialog {
     question: String,
-    detail: &'static str,
+    detail: String,
     accept: &'static str,
     yes: Action,
     no: Action,
@@ -183,29 +189,50 @@ struct Dialog {
     danger: bool,
 }
 
+struct Layout {
+    card: Rect,
+    cancel: Rect,
+    accept: Rect,
+}
+
 impl Dialog {
-    fn layout(&self) -> (Rect, Rect, Rect) {
-        let body_height = if self.detail.is_empty() {
-            104.
+    fn layout(&self, supplement: Option<&Prompt>) -> Layout {
+        // Match the 1280 × 720 preview. A short question needs no reserved body row.
+        let width = if self.question.chars().count() <= 8
+            && self.detail.lines().count() <= 1
+            && supplement.is_none()
+        {
+            414.
+        } else if self.portrait.is_some() {
+            458.
         } else {
-            115. + self.detail.lines().count() as f32 * 29.
+            490.
         };
-        let height = body_height + ACTIONS_HEIGHT;
-        let x = if self.portrait.is_some() {
-            225.
+        let lines = self.detail.lines().count();
+        let body = if lines == 0 {
+            0.
         } else {
-            (1280. - WIDTH) / 2.
+            10. + lines as f32 * LINE_HEIGHT
         };
-        let y = (720. - height) / 2.;
-        let accept_width = (self.accept.chars().count() as f32 * 18. + 28.).max(106.);
-        let accept = [
-            x + WIDTH - 24. - accept_width,
-            y + body_height + 12.,
-            accept_width,
-            CONFIRM_BUTTON_H,
-        ];
-        let cancel = [accept[0] - 88., accept[1], 76., accept[3]];
-        ([x, y, WIDTH, height], cancel, accept)
+        let list = supplement.map_or(0., |p| {
+            // Keep the controls stationary on the last, partially filled page.
+            let rows = p.sections.len().min(Prompt::PAGE_SIZE).div_ceil(2);
+            67. + rows as f32 * LINE_HEIGHT + if p.page_count() > 1 { 38. } else { 0. }
+        });
+        let height = 168. + body + list + (CONFIRM_BUTTON_H - 40.);
+        let center = if self.portrait.is_some() { 486. } else { 640. };
+        let top = (720. - height) / 2.;
+        let button_width = if self.accept.chars().count() >= 6 {
+            165.
+        } else {
+            148.
+        };
+        let y = top + height - 25. - CONFIRM_BUTTON_H;
+        Layout {
+            card: [center - width / 2., top, width, height],
+            cancel: [center - button_width - 10., y, button_width, CONFIRM_BUTTON_H],
+            accept: [center + 10., y, button_width, CONFIRM_BUTTON_H],
+        }
     }
 }
 
@@ -241,14 +268,14 @@ fn speaking_character(node: &Node) -> Option<usize> {
         "椋" => Some(6),
         "春原" => Some(7),
         "美佐枝" => Some(8),
-        "秋生" | "古河・父" | "＄名前＿秋生" => Some(9),
+        "秋生" | "古河·父" | "古河・父" | "＄名前＿秋生" => Some(9),
         "早苗" => Some(10),
         "公子" => Some(11),
         "芽衣" => Some(12),
         "幸村" => Some(13),
         "芳野" => Some(14),
         "胜平" | "勝平" => Some(15),
-        "直幸" | "親父" => Some(16),
+        "直幸" | "父亲" | "親父" => Some(16),
         "牡丹" | "ボタン" => Some(17),
         _ => None,
     }
@@ -400,7 +427,7 @@ impl Ui {
             }),
             _ => return,
         };
-        self.panel.focus = Some(self.navigation_confirmation().layout().1);
+        self.panel.focus = Some(self.navigation_confirmation().layout(None).cancel);
     }
 
     pub(super) fn confirmation_replaces_stage_portraits(&self) -> bool {
@@ -420,7 +447,8 @@ impl Ui {
                 ""
             } else {
                 "当前阅读位置将自动保存。"
-            },
+            }
+            .into(),
             accept,
             yes,
             no: Action::Back,
@@ -431,7 +459,8 @@ impl Ui {
 
     pub(super) fn navigation_confirmation_key(&mut self, key: &Key) -> Option<Signal> {
         let dialog = self.navigation_confirmation();
-        let (_, cancel, accept) = dialog.layout();
+        let Layout { cancel, accept, .. } = dialog.layout(None);
+        self.menu.keyboard = true;
         let confirming = self.panel.focus == Some(accept);
         let action = match key {
             Key::Named(NamedKey::Escape) => dialog.no,
@@ -521,7 +550,7 @@ impl Ui {
         };
         Dialog {
             question,
-            detail,
+            detail: detail.into(),
             accept,
             yes: Action::ConfirmReset,
             no: Action::CancelReset,
@@ -554,8 +583,9 @@ impl Ui {
             }
             _ => None,
         };
+        self.confirmation.begin_overlay();
         self.panel.reset = Some(scope);
-        self.panel.focus = Some(self.reset_dialog(scope).layout().1);
+        self.panel.focus = Some(self.reset_dialog(scope).layout(None).cancel);
     }
 
     pub(super) fn draw_navigation_confirmation(&mut self, frame: &mut Frame) {
@@ -563,101 +593,102 @@ impl Ui {
     }
 
     pub(super) fn draw_reset_confirmation(&mut self, frame: &mut Frame, scope: ResetScope) {
+        self.draw_overlay_confirmation(frame, self.reset_dialog(scope));
+    }
+
+    pub(super) fn draw_hd_confirmation(&mut self, frame: &mut Frame) {
+        let Some(prompt) = &self.hd_import.prompt else {
+            return;
+        };
+        let dialog = Dialog {
+            question: prompt.title.into(),
+            detail: prompt.detail.clone(),
+            accept: "选择资源包",
+            yes: Action::Hd(HdControl::Pick),
+            no: Action::Hd(HdControl::Cancel),
+            portrait: None,
+            danger: false,
+        };
+        self.draw_overlay_confirmation(frame, dialog);
+    }
+
+    fn draw_overlay_confirmation(&mut self, frame: &mut Frame, dialog: Dialog) {
         self.buttons.clear();
         self.panel.sliders.clear();
         frame.begin_overlay();
-        frame.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.61]);
-        self.draw_confirmation(frame, self.reset_dialog(scope));
+        let first_quad = frame.quads.len();
+        let first_text = frame.text.len();
+        frame.rect([0., 0., 1280., 720.], color([11, 33, 46], 0.48));
+        self.draw_confirmation(frame, dialog);
+        // Navigation panels already use the menu transition. Settings stay in place
+        // while the overlay fades in, so input always uses its final coordinates.
+        if !self.settings.no_window_animation
+            && let Some(start) = self.confirmation.overlay_start
+        {
+            let t = (start.elapsed().as_secs_f32() / 0.22).min(1.);
+            let opacity = 1. - (1. - t).powi(3);
+            for quad in &mut frame.quads[first_quad..] {
+                quad.tint[3] *= opacity;
+                quad.bottom_tint[3] *= opacity;
+            }
+            for text in &mut frame.text[first_text..] {
+                text.color[3] = (text.color[3] as f32 * opacity) as u8;
+            }
+        }
     }
 
     fn draw_confirmation(&mut self, frame: &mut Frame, dialog: Dialog) {
-        let dark = self.menu_scene_is_dark();
-        let (paper, footer, ink, muted, line, accent, button_ink) = if dark {
-            (
-                [29, 46, 57],
-                [34, 52, 64],
-                [237, 244, 246],
-                [194, 211, 217],
-                [80, 107, 119],
-                if dialog.danger {
-                    [226, 174, 173]
-                } else {
-                    [168, 207, 204]
-                },
-                if dialog.danger {
-                    [73, 35, 39]
-                } else {
-                    [20, 43, 42]
-                },
-            )
-        } else {
-            (
-                [243, 248, 244],
-                [237, 244, 239],
-                [25, 45, 39],
-                [76, 96, 87],
-                [173, 190, 181],
-                if dialog.danger {
-                    [133, 67, 71]
-                } else {
-                    [40, 94, 78]
-                },
-                [255; 3],
-            )
-        };
-        let rgba = |[r, g, b]: [u8; 3]| [r, g, b, 255];
+        let paper = Paper::new(self.menu_scene_is_dark());
         if let Some(portrait) = dialog.portrait {
-            draw_portrait(frame, portrait.art, portrait.bounds, dark);
+            draw_portrait(frame, portrait.art, portrait.bounds, paper.dark);
         }
-        let (card, cancel, accept) = dialog.layout();
-        let [x, y, width, height] = card;
-        let body_height = height - ACTIONS_HEIGHT;
-        frame.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
-        frame.quads.last_mut().unwrap().rounding = [24., 0.];
-        frame.rect(card, color(footer, 1.));
-        frame.quads.last_mut().unwrap().rounding = [24., 0.];
-        frame.rect([x, y, width, body_height], color(paper, 1.));
-        frame.quads.last_mut().unwrap().rounding = [3., 0.];
-        frame.rect([x, y + body_height, width, 1.], color(line, 0.72));
-        frame.rect([x, y + 31., 3., 30.], color(accent, 1.));
-        frame.rect(card, color(line, 0.9));
-        frame.quads.last_mut().unwrap().rounding = [24., 1.];
-        let heading_id = if self.panel.reset.is_some() {
+        let sections = self
+            .hd_import
+            .prompt
+            .as_ref()
+            .filter(|p| !p.sections.is_empty());
+        let layout = dialog.layout(sections);
+        let [x, y, width, _] = layout.card;
+        paper.draw(frame, &layout);
+        let heading_id = if self.hd_import.prompt.is_some() {
+            "hd_import_heading"
+        } else if self.panel.reset.is_some() {
             "reset_heading"
         } else {
             "panel_heading"
         };
-        frame.styled_text(
+        let size = if dialog.question.chars().count() > 9 {
+            25.
+        } else {
+            27.
+        };
+        label_at(
+            frame,
             heading_id,
             dialog.question,
-            [x + 34., y + 27., width - 68., 49.],
-            32.,
-            rgba(ink),
-            TextStyle {
-                weight: Weight::SEMIBOLD,
-                ..Default::default()
-            },
-        );
-        // Footer’s leading side is empty; the buttons sit on the trailing side.
-        super::settings_design::dandelion_seal(
-            frame,
-            [x + 16., y + body_height + 12., 44., 44.],
-            0.9,
+            [x + 40., y + 26., width - 80., 42.],
+            size,
+            paper.ink,
+            true,
         );
         if !dialog.detail.is_empty() {
-            frame.text(
+            let height = dialog.detail.lines().count() as f32 * LINE_HEIGHT;
+            label_at(
+                frame,
                 "confirm_detail",
                 dialog.detail,
-                [x + 34., y + 78., width - 68., body_height - 78.],
-                18.,
-                rgba(muted),
+                [x + 24., y + 74., width - 48., height],
+                17.,
+                paper.muted,
+                false,
             );
         }
+
         let cursor = self.menu.local_point(false, self.cursor);
         if super::touch::ENABLED {
             // Tapping anywhere outside the card cancels, as B does. Four strips around the card
             // keep the card's own surface inert; they take the tap without press feedback.
-            let [cx, cy, cw, ch] = card;
+            let [cx, cy, cw, ch] = layout.card;
             for strip in [
                 [0., 0., 1280., cy],
                 [0., cy + ch, 1280., 720. - cy - ch],
@@ -672,52 +703,43 @@ impl Ui {
                 }
             }
         }
-        for (rect, label, action, fill, text, id) in [
-            (cancel, "取消", dialog.no, paper, ink, "confirm_cancel"),
-            (
-                accept,
-                dialog.accept,
-                dialog.yes,
-                accent,
-                button_ink,
-                "confirm_accept",
-            ),
+        let hover = (!self.menu.keyboard).then_some(cursor);
+        let focus = *self.panel.focus.get_or_insert(layout.cancel);
+        let selected = if hover.is_some_and(|pt| contains(layout.accept, pt)) {
+            layout.accept
+        } else if hover.is_some_and(|pt| contains(layout.cancel, pt)) {
+            layout.cancel
+        } else {
+            focus
+        };
+        if let Some(prompt) = sections {
+            draw_sections(
+                frame,
+                &paper,
+                &layout,
+                prompt,
+                focus,
+                hover,
+                &mut self.buttons,
+            );
+        }
+        for (rect, label, action, accept) in [
+            (layout.cancel, "取消", dialog.no, false),
+            (layout.accept, dialog.accept, dialog.yes, true),
         ] {
             let drawn_at = (frame.quads.len(), frame.text.len());
-            // A finger on the button shows the same accent border as controller focus.
-            let pressed = self.touch_emphasis(&action);
-            let hover = contains(rect, cursor) || pressed > 0.5;
-            frame.rect(rect, color(fill, 1.));
-            frame.quads.last_mut().unwrap().rounding = [3., 0.];
-            if hover {
-                frame.rect(
-                    rect,
-                    color(if dark { [255; 3] } else { [25, 45, 39] }, 0.08),
-                );
-                frame.quads.last_mut().unwrap().rounding = [3., 0.];
-            }
-            let focused = self.panel.focus == Some(rect);
-            if id == "confirm_cancel" || focused || hover {
-                frame.rect(
-                    rect,
-                    color(if focused || hover { accent } else { line }, 1.),
-                );
-                frame.quads.last_mut().unwrap().rounding = [3., if focused { 2. } else { 1. }];
-            }
-            frame.styled_text(
-                id,
+            // A finger on the button shows the same selected state as controller focus.
+            let selected = rect == selected || self.touch_emphasis(&action) > 0.5;
+            paper.button(
+                frame,
+                rect,
                 label,
-                [rect[0], rect[1] + 8., rect[2], 32.],
-                18.,
-                rgba(text),
-                TextStyle {
-                    centered: true,
-                    weight: Weight::SEMIBOLD,
-                    ..Default::default()
-                },
+                accept,
+                accept && dialog.danger,
+                selected,
             );
-            // 48 px tall, so the visible control already meets the 44 pt floor. The hit
-            // target does not need to grow, and the 12 px gap between the buttons stays clear.
+            // On the Switch the button is 48 px tall, so the visible control already meets
+            // the 44 pt floor; the hit target barely grows and the gap stays clear.
             self.buttons.push(Button {
                 rect: super::touch::touch_target(rect, 4.),
                 action: action.clone(),
@@ -729,6 +751,99 @@ impl Ui {
                 [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
                 scale,
             );
+        }
+    }
+}
+
+fn draw_sections(
+    f: &mut Frame,
+    paper: &Paper,
+    layout: &Layout,
+    prompt: &Prompt,
+    focus: Rect,
+    hover: Option<(f32, f32)>,
+    buttons: &mut Vec<Button>,
+) {
+    let [x, y, width, _] = layout.card;
+    let left = x + 26.;
+    let col = (width - 52.) * 0.5;
+    let start = y + 111.;
+    let rows = prompt.sections.len().min(Prompt::PAGE_SIZE).div_ceil(2);
+    let end = start + rows as f32 * LINE_HEIGHT + 7.;
+    for line_y in [start - 8., end] {
+        paper.rule(f, [left, line_y, width - 52., 1.]);
+    }
+    for (i, section) in prompt.visible_sections().iter().enumerate() {
+        let rect = [
+            left + (i % 2) as f32 * col,
+            start + (i / 2) as f32 * LINE_HEIGHT,
+            col - 4.,
+            LINE_HEIGHT,
+        ];
+        let units: f32 = section
+            .chars()
+            .map(|c| if c.is_ascii() { 0.62 } else { 1. })
+            .sum();
+        let size = (rect[2] / units.max(1.)).min(16.);
+        label_at(
+            f,
+            format!("confirm_chapter_{i}"),
+            section,
+            rect,
+            size,
+            paper.muted,
+            false,
+        );
+    }
+    label_at(
+        f,
+        "confirm_supplement_hint",
+        "可多选 2× 或 4× ZIP，已有高清图不会降级。",
+        [left, end + 8., width - 52., 27.],
+        17.,
+        paper.muted,
+        false,
+    );
+    if prompt.page_count() <= 1 {
+        return;
+    }
+    let mid = x + width / 2.;
+    let top = end + 37.;
+    label_at(
+        f,
+        "confirm_page",
+        format!("{} / {}", prompt.page + 1, prompt.page_count()),
+        [mid - 40., top + 3., 80., 25.],
+        16.,
+        paper.accent,
+        false,
+    );
+    for (id, delta, dx, enabled) in [
+        ("hd_previous", -1, -84., prompt.page > 0),
+        ("hd_next", 1, 40., prompt.page + 1 < prompt.page_count()),
+    ] {
+        let rect = [mid + dx, top, 44., 32.];
+        let active = enabled && (rect == focus || hover.is_some_and(|p| contains(rect, p)));
+        if active {
+            rounded(f, rect, color(paper.accent, 0.18), 16., 0.);
+        }
+        let label = if delta < 0 { "〈" } else { "〉" };
+        label_at(
+            f,
+            id,
+            label,
+            [rect[0], top + 2., 44., 28.],
+            18.,
+            paper.accent,
+            true,
+        );
+        if enabled {
+            buttons.push(Button {
+                rect,
+                action: Action::Hd(HdControl::Page(delta)),
+            });
+        } else {
+            f.text.last_mut().unwrap().color[3] = 85;
         }
     }
 }
@@ -820,5 +935,94 @@ fn draw_portrait(frame: &mut Frame, art: &Art, [x, y, w, h]: Rect, dark: bool) {
     if dark {
         quad.tint = [0.60, 0.63, 0.68, 1.];
         quad.bottom_tint = quad.tint;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::render::CONFIRM_TEXTURE;
+    use crate::ui::tests::temporary_ui;
+
+    #[test]
+    fn compact_dialog_keeps_cancel_selected_and_matches_both_hit_targets() {
+        let (mut ui, path) = temporary_ui("compact-confirm");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::QuitConfirm));
+        ui.menu.tick(1000, false);
+        let layout = ui.navigation_confirmation().layout(None);
+        assert_eq!(layout.card[2..], [414., 168.]);
+        assert_eq!(ui.panel.focus, Some(layout.cancel));
+        let frame = ui.frame();
+        assert!(frame.quads.iter().any(|q| q.texture == CONFIRM_TEXTURE));
+        for (id, rect) in [
+            ("confirm_cancel", layout.cancel),
+            ("confirm_accept", layout.accept),
+        ] {
+            let label = frame.text.iter().find(|t| t.id == id).unwrap();
+            assert!(label.style.centered);
+            assert!(ui.buttons.iter().any(|b| b.rect == rect));
+            assert_eq!(rect[0] + rect[2] * 0.5, label.rect[0] + label.rect[2] * 0.5);
+        }
+        ui.key_pressed(&Key::Named(NamedKey::ArrowRight));
+        assert_eq!(ui.panel.focus, Some(layout.accept));
+        ui.key_pressed(&Key::Named(NamedKey::Escape));
+        assert_eq!(ui.view, View::Title);
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn supplement_keeps_actions_in_place_and_only_exposes_available_pages() {
+        let (mut ui, path) = temporary_ui("compact-supplement");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.menu.tick(1000, false);
+        ui.hd_import.prompt = Some(Prompt {
+            title: "补充高清素材",
+            detail: "缺少 28 张高清图，涉及以下章节或场景".into(),
+            sections: (1..=7)
+                .map(|i| format!("After Story · 第 {i} 章"))
+                .collect(),
+            page: 0,
+        });
+        let first = ui.frame();
+        let accept = |f: &Frame| {
+            f.text
+                .iter()
+                .find(|t| t.id == "confirm_accept")
+                .unwrap()
+                .rect
+        };
+        let rows = |f: &Frame| {
+            f.text
+                .iter()
+                .filter(|t| t.id.starts_with("confirm_chapter_"))
+                .count()
+        };
+        assert_eq!(rows(&first), 6);
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Hd(HdControl::Page(1))))
+        );
+        ui.key_pressed(&Key::Named(NamedKey::PageDown));
+        let last = ui.frame();
+        assert_eq!(rows(&last), 1);
+        assert_eq!(accept(&first), accept(&last));
+        assert!(last.text.iter().any(|t| t.value == "After Story · 第 7 章"));
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Hd(HdControl::Page(-1))))
+        );
+        assert!(
+            !ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Hd(HdControl::Page(1))))
+        );
+        ui.key_pressed(&Key::Named(NamedKey::Enter));
+        assert!(ui.hd_import.prompt.is_none());
+        assert_eq!(ui.view, View::Settings);
+        let _ = std::fs::remove_dir_all(path);
     }
 }

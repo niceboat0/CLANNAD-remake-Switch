@@ -23,6 +23,8 @@ impl Ui {
                 self.font_preferences.set_color(target, kind, color);
             }
             TextSpeed(delta) => self.settings.text_speed += delta,
+            GamepadDeadzone(delta) => self.settings.gamepad.deadzone += delta,
+            GamepadScroll(delta) => self.settings.gamepad.scroll_speed += delta,
             InstantText => self.settings.instant_text = !self.settings.instant_text,
             AutoSpeed(speed) => self.settings.auto_speed = speed.min(2),
             TransitionSpeed(speed) => {
@@ -37,15 +39,24 @@ impl Ui {
                 self.settings.click_skip_transitions = !self.settings.click_skip_transitions
             }
             ReduceCpu => self.settings.reduce_cpu = !self.settings.reduce_cpu,
+            OriginalArt(true) => {
+                self.select_original_art(true);
+                return Signal::None;
+            }
+            OriginalArt(false) => self.cancel_artwork_selection(),
             HdArt => {
+                // The Switch never draws the HD pack and has no import flow for it.
                 #[cfg(target_os = "horizon")]
                 {
                     return Signal::None;
                 }
                 #[cfg(not(target_os = "horizon"))]
                 {
+                    if self.settings.original_art || self.hd_import.busy() {
+                        return Signal::None;
+                    }
                     if !crate::render::hd_art::available() {
-                        self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
+                        self.open_hd_import();
                         return Signal::None;
                     }
                     self.settings.hd_art = !self.settings.hd_art;
@@ -211,6 +222,10 @@ impl Ui {
     }
 
     pub fn wheel(&mut self, y: f32) -> Signal {
+        if self.hd_import.prompt.is_some() && y != 0. {
+            self.hd_control(super::hd_import::Control::Page(if y > 0. { -1 } else { 1 }));
+            return Signal::None;
+        }
         if y == 0. {
             return Signal::None;
         }
@@ -220,6 +235,10 @@ impl Ui {
         }
         if self.view == View::Continue {
             return self.review_wheel(y);
+        }
+        if self.view == View::LegacyImport {
+            self.legacy_import_wheel(y);
+            return Signal::None;
         }
         if self.view == View::CgGallery {
             self.gallery_wheel(y);

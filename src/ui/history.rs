@@ -203,6 +203,21 @@ fn control(f: &mut Frame, id: &str, label: &str, rect: Rect, color: [u8; 4]) {
 }
 
 impl Ui {
+    pub(super) fn controller_history_move(&mut self, delta: i32) {
+        let h = &mut self.history;
+        if h.rows.is_empty() || h.rewinding() { return; }
+        let index = h.focus.map_or_else(|| h.first_visible(), |i| (i as i32 + delta).clamp(0, h.rows.len() as i32 - 1) as usize);
+        if h.focus != Some(index) { self.audio.play_menu_hover(); }
+        h.focus = Some(index);
+        let row = &h.rows[index];
+        if row.start < h.scroll_y || row.start + row.height > h.scroll_y + LIST[3] {
+            h.scroll_y = row.start.min(h.max_scroll());
+        }
+    }
+    pub(super) fn controller_history_replay(&mut self) -> Signal {
+        let voice = self.history.focus.and_then(|i| self.history.rows.get(i)).and_then(|row| row.voice.clone());
+        voice.map_or(Signal::None, |clip| self.perform(Action::HistoryVoice(clip)))
+    }
     pub(super) fn open_history(&mut self) {
         let node = self.engine.node();
         let focus = if self.director.state.resource.starts_with("FGNG01") {

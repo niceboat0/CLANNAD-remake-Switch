@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="192" viewBox="0 0 120 24">
-  <!-- Reset, selected, dropdown, folder and spinner. Export to controls.png at 960 x 192. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="192" viewBox="0 0 144 24">
+  <!-- Reset, selected, dropdown, folder, spinner and save import. -->
   <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <g id="reset">
       <path d="M4 10a8 8 0 1 1 2.6 8"/>
@@ -17,6 +17,11 @@
     </g>
     <g id="spinner" transform="translate(96)" stroke-width="1.45">
       <circle cx="12" cy="12" r="8.2" stroke-dasharray="35 17"/>
+    </g>
+    <g id="import-saves" transform="translate(120)" stroke-width="1">
+      <path d="M8 7V3h8l5 5v13H8v-5"/>
+      <path d="M16 3v5h5"/>
+      <path d="M3 12h11m-4-4 4 4-4 4"/>
     </g>
   </g>
 </svg>

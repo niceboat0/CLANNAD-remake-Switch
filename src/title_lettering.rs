@@ -13,7 +13,7 @@ const HALO_PADDING: u32 = 48; // Two-times raster, including room for the widest
 #[derive(Clone, Copy)]
 pub enum Word {
     NewGame,
-    AfterStory,
+    Timeline,
     Load,
     Config,
     Extras,
@@ -57,7 +57,7 @@ pub static ATLAS: LazyLock<Atlas> = LazyLock::new(|| {
     let mut halos = Vec::new();
     let mut atlas_width = 0;
     let mut atlas_height = 0;
-    let mut words = ["New Game", "After Story", "Load", "Config", "Extras", "Quit"].map(|label| {
+    let mut words = ["New Game", "Timeline", "Load", "Config", "Extras", "Quit"].map(|label| {
         buffer.set_text(label, &attrs, Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut fonts, false);
         let run = buffer.layout_runs().next().expect("title word has a line");

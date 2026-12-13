@@ -1,6 +1,5 @@
 use super::*;
 use crate::render::{CG_THUMBNAILS_TEXTURE, TITLE_WORDMARK_TEXTURE};
-use crate::ui::extras::{ROMAN, SERIF, label};
 use crate::ui::settings_design::{color, line};
 
 pub(super) const RAIL: f32 = 266.;
@@ -35,7 +34,7 @@ impl Palette {
     }
 }
 fn word(f: &mut Frame, id: &str, value: &str, r: Rect, size: f32, ink: [u8; 3]) {
-    label(f, id, value, r, size, SERIF, ink, 1.);
+    f.text(id, value, r, size, [ink[0], ink[1], ink[2], 255]);
 }
 fn hot(buttons: &mut Vec<Button>, rect: Rect, c: Control) {
     buttons.push(Button {
@@ -99,19 +98,17 @@ impl State {
     fn image(&self, f: &mut Frame, bounds: Rect) -> Rect {
         let id = self.current().frames[self.shown()];
         let pic = &ALBUM.pictures[id];
-        let r = fit(bounds, pic.size);
         let fade = self.fade as f32 / DISSOLVE as f32;
         if let Some(old) = self
             .previous
             .filter(|_| !self.compare_key && !self.compare_mouse)
         {
             let prev = &ALBUM.pictures[old];
-            f.image(fit(bounds, prev.size), prev.texture, 1.);
-            f.image(r, pic.texture, fade);
+            f.picture_in(old, prev.texture, bounds, prev.size, 1.);
+            f.picture_in(id, pic.texture, bounds, pic.size, fade)
         } else {
-            f.image(r, pic.texture, 1.);
+            f.picture_in(id, pic.texture, bounds, pic.size, 1.)
         }
-        r
     }
     fn backdrop(&self, f: &mut Frame, p: &Palette) {
         let shown = self.current().frames[self.shown()];
@@ -283,7 +280,12 @@ impl State {
         self.rail(f, buttons, p, mouse);
         let bounds = [300., 87., 948., 526.];
         let pic = &ALBUM.pictures[self.id()];
-        let r = fit(bounds, pic.size);
+        let size = f
+            .original_pack
+            .as_ref()
+            .and_then(|p| p.key(self.id()).and_then(|k| p.size(k)))
+            .unwrap_or(pic.size);
+        let r = fit(bounds, size);
         f.rect(
             [r[0] - 5., r[1] - 5., r[2] + 10., r[3] + 10.],
             color(p.paper, 0.9),
@@ -401,16 +403,45 @@ impl State {
             );
         }
         self.strip(f, buttons, p, [207., 648., 862., 55.]);
-        label(
+        word(
             f,
             "album.full.count",
             &format!("{:02}  /  {:02}", self.shown() + 1, group.frames.len()),
             [1143., 657., 125., 38.],
             23.,
-            ROMAN,
             p.ink,
-            1.,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gallery_typography_follows_ui_settings() {
+        let path = std::env::temp_dir().join(format!("gallery-font-{}", std::process::id()));
+        let mut state = State::load(&path);
+        for full in [false, true] {
+            state.full = full;
+            let mut fonts = crate::fonts::FontPreferences::default();
+            fonts.ui_size = 18;
+            let mut frame = Frame::with_fonts(fonts);
+            let mut buttons = Vec::new();
+            let palette = Palette::new(false);
+            if full {
+                state.viewer(&mut frame, &mut buttons, &palette);
+                assert!(frame.text.iter().any(|text| text.id == "album.full.count"));
+            } else {
+                state.page(&mut frame, &mut buttons, &palette, (-1., -1.));
+            }
+            assert!(!frame.text.is_empty());
+            for text in &frame.text {
+                assert_eq!(text.font, crate::fonts::FontTarget::Ui);
+                assert!((text.effective_size(&frame.fonts) - text.size * 0.9).abs() < 0.001,
+                    "{} must follow the UI font preferences", text.id);
+            }
+        }
     }
 }
 impl Ui {

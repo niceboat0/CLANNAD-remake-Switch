@@ -1,11 +1,14 @@
 //! Upload only artwork used by the current frame; keep a small GPU cache.
-use super::{PresentedArtwork, Quad, hd_art};
+use super::{
+    PresentedArtwork, Quad, hd_art,
+    original_art::{Key, Pack},
+};
 use anyhow::{Result, ensure};
 use image::RgbaImage;
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
-    sync::mpsc,
+    sync::{Arc, mpsc},
 };
 use wgpu::util::DeviceExt;
 mod thumbnails;
@@ -19,11 +22,6 @@ struct HdKey {
     edge: u32,
 }
 
-struct HdRequest {
-    key: HdKey,
-    standard: &'static [u8],
-}
-
 struct HdTexture {
     group: wgpu::BindGroup,
     scale: u32,
@@ -32,10 +30,10 @@ struct HdTexture {
 }
 
 struct HdCache {
-    pack: &'static hd_art::Pack,
+    pack: Arc<hd_art::Pack>,
     entries: Vec<Option<usize>>,
-    requests: mpsc::Sender<HdRequest>,
-    results: mpsc::Receiver<(HdKey, Result<RgbaImage>)>,
+    requests: mpsc::Sender<HdKey>,
+    results: mpsc::Receiver<(HdKey, Result<(RgbaImage, u32)>)>,
     pending: HashSet<HdKey>,
     unavailable: HashSet<usize>,
     textures: HashMap<HdKey, HdTexture>,
@@ -43,15 +41,23 @@ struct HdCache {
 }
 
 impl HdCache {
-    fn new(pack: &'static hd_art::Pack, sources: &[Option<&str>]) -> Option<Self> {
-        let (requests, work) = mpsc::channel::<HdRequest>();
+    fn new(pack: Arc<hd_art::Pack>, sources: &[Option<&str>]) -> Option<Self> {
+        // The Switch loads no HD pack: no worker thread, no entry table.
+        #[cfg(target_os = "horizon")]
+        {
+            let _ = (&pack, sources);
+            return None;
+        }
+        #[allow(unreachable_code)]
+        let worker = Arc::clone(&pack);
+        let (requests, work) = mpsc::channel::<HdKey>();
         let (completed, results) = mpsc::channel();
         std::thread::Builder::new()
             .name("hd-artwork".into())
             .spawn(move || {
-                while let Ok(HdRequest { key, standard }) = work.recv() {
+                while let Ok(key) = work.recv() {
                     if completed
-                        .send((key, pack.decode(key.entry, standard, key.edge)))
+                        .send((key, worker.decode(key.entry, key.edge)))
                         .is_err()
                     {
                         break;
@@ -60,11 +66,11 @@ impl HdCache {
             })
             .ok()?;
         Some(Self {
-            pack,
             entries: sources
                 .iter()
                 .map(|source| source.and_then(|path| pack.entry(path)))
                 .collect(),
+            pack,
             requests,
             results,
             pending: HashSet::new(),
@@ -75,7 +81,7 @@ impl HdCache {
     }
 
     fn key(&self, quad: &Quad) -> Option<HdKey> {
-        if self.edge == 0 || quad.standard_art || quad.thumbnail {
+        if self.edge == 0 || quad.original.is_some() || quad.standard_art || quad.thumbnail {
             return None;
         }
         Some(HdKey {
@@ -105,6 +111,8 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    original_pack: Option<Arc<Pack>>,
+    originals: HashMap<Key, (wgpu::BindGroup, usize, u64)>,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     bytes: Vec<Option<clannad_remake::asset_data::AssetData>>,
@@ -132,8 +140,10 @@ impl TextureCache {
             layout,
             sampler,
             bytes,
-            hd: hd_art::installed().and_then(|pack| HdCache::new(pack, &sources)),
+            hd: HdCache::new(hd_art::installed(), &sources),
             artwork_paths: sources,
+            original_pack: None,
+            originals: HashMap::new(),
             groups: (0..count).map(|_| None).collect(),
             last_used: vec![0; count],
             frame: 0,
@@ -147,15 +157,23 @@ impl TextureCache {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         quads: &[Quad],
+        original_pack: Option<&Arc<Pack>>,
         hd_enabled: bool,
         scale: f32,
     ) -> Result<()> {
         self.frame += 1;
+        // The Switch: drop last frame's black TV placeholder so the real picture
+        // replaces it. Original-art overrides are prepared alongside.
         #[cfg(target_os = "horizon")]
         if let Some(index) = self.tv_placeholder.take() {
             self.groups[index] = None;
         }
+        self.prepare_originals(device, queue, quads, original_pack);
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
+        let current = hd_art::installed();
+        if self.hd.as_ref().is_some_and(|hd| !Arc::ptr_eq(&hd.pack, &current)) {
+            self.hd = HdCache::new(current, &self.artwork_paths);
+        }
         if let Some(hd) = &mut self.hd {
             // Choose a sampling size for the current viewport. Decode one source
             // at a time off the render thread while the bundled art remains visible.
@@ -178,7 +196,7 @@ impl TextureCache {
             while let Ok((key, result)) = hd.results.try_recv() {
                 hd.pending.remove(&key);
                 match result {
-                    Ok(image) if active.contains(&key) => {
+                    Ok((image, scale)) if active.contains(&key) => {
                         #[cfg(debug_assertions)]
                         eprintln!(
                             "HD artwork: {} ({}x{})",
@@ -191,7 +209,7 @@ impl TextureCache {
                             HdTexture {
                                 bytes: u64::from(image.width()) * u64::from(image.height()) * 4,
                                 group: upload(device, queue, &self.layout, &self.sampler, &image),
-                                scale: hd.pack.scale(key.entry),
+                                scale,
                                 last_used: self.frame,
                             },
                         );
@@ -215,10 +233,9 @@ impl TextureCache {
                     texture.last_used = self.frame;
                 } else if hd.pending.len() < HD_PENDING_LIMIT
                     && !hd.unavailable.contains(&key.entry)
-                    && let Some(standard) = self.bytes[quad.texture]
                     && hd.pending.insert(key)
                 {
-                    if hd.requests.send(HdRequest { key, standard: clannad_remake::asset_data::resolve(standard) }).is_err() {
+                    if hd.requests.send(key).is_err() {
                         hd.pending.remove(&key);
                         hd.unavailable.insert(key.entry);
                     }
@@ -227,7 +244,13 @@ impl TextureCache {
         }
         let used: HashSet<_> = quads
             .iter()
-            .filter(|quad| !quad.thumbnail && self.hd_texture(quad).is_none())
+            .filter(|quad| {
+                !quad.thumbnail
+                    && self.hd_texture(quad).is_none()
+                    && quad
+                        .original
+                        .is_none_or(|k| !self.originals.contains_key(&k))
+            })
             .map(|quad| quad.texture)
             .collect();
         for &index in &used {
@@ -302,6 +325,63 @@ impl TextureCache {
         }
         Ok(())
     }
+    fn prepare_originals(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        quads: &[Quad],
+        original_pack: Option<&Arc<Pack>>,
+    ) {
+        if let Some(pack) = original_pack {
+            if self
+                .original_pack
+                .as_ref()
+                .is_none_or(|old| !Arc::ptr_eq(old, pack))
+            {
+                self.originals.clear();
+                self.original_pack = Some(pack.clone());
+            }
+            let active: HashSet<_> = quads.iter().filter_map(|q| q.original).collect();
+            for &key in &active {
+                if let Some((_, _, used)) = self.originals.get_mut(&key) {
+                    *used = self.frame;
+                    continue;
+                }
+                match pack.decode(key) {
+                    Ok(image) => {
+                        let group = upload(device, queue, &self.layout, &self.sampler, &image);
+                        self.originals
+                            .insert(key, (group, image.as_raw().len(), self.frame));
+                    }
+                    Err(error) => {
+                        pack.failure
+                            .lock()
+                            .unwrap()
+                            .get_or_insert_with(|| format!("{error:#}"));
+                    }
+                }
+            }
+            let mut bytes: usize = self.originals.values().map(|v| v.1).sum();
+            if bytes > 64 << 20 {
+                let mut old: Vec<_> = self
+                    .originals
+                    .iter()
+                    .filter(|(k, _)| !active.contains(k))
+                    .map(|(&k, v)| (k, v.2))
+                    .collect();
+                old.sort_by_key(|item| item.1);
+                for (key, _) in old {
+                    bytes -= self.originals.remove(&key).unwrap().1;
+                    if bytes <= 64 << 20 {
+                        break;
+                    }
+                }
+            }
+        } else {
+            self.original_pack = None;
+            self.originals.clear();
+        }
+    }
     fn hd_texture(&self, quad: &Quad) -> Option<&HdTexture> {
         let hd = self.hd.as_ref()?;
         hd.textures.get(&hd.key(quad)?)
@@ -312,15 +392,26 @@ impl TextureCache {
             && (!quad.thumbnail || self.thumbnails.ready(quad.texture))
             && let Some(&Some(path)) = self.artwork_paths.get(quad.texture)
         {
-            let variant = match hd {
-                Some(texture) if texture.scale == 4 => "4x",
-                Some(_) => "1x-pack",
-                None => "standard",
+            let variant = if quad
+                .original
+                .is_some_and(|k| self.originals.contains_key(&k))
+            {
+                "original"
+            } else {
+                match hd {
+                    Some(texture) if texture.scale == 4 => "4x",
+                    Some(texture) if texture.scale == 2 => "2x",
+                    Some(_) => "1x-pack",
+                    None => "standard",
+                }
             };
             let artwork = PresentedArtwork { path, variant };
             if !presented.contains(&artwork) {
                 presented.push(artwork);
             }
+        }
+        if let Some((group, _, _)) = quad.original.and_then(|k| self.originals.get(&k)) {
+            return group;
         }
         if quad.thumbnail {
             return self.thumbnails.get(quad.texture);

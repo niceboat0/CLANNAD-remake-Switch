@@ -228,7 +228,19 @@ fn build_voice_metadata(events: impl Iterator<Item = (String, u8)>) -> VoiceMeta
     };
     for (clip, actor) in events {
         let group = actor_group(actor);
-        if metadata.samples[group].is_none() && super::has_voice(&clip) {
+        // Sample must be playable here: present in the Switch banks, or bound to a
+        // local/original voice on desktop (`voice_preview_id` rechecks availability).
+        let playable = {
+            #[cfg(target_os = "horizon")]
+            {
+                super::has_voice(&clip)
+            }
+            #[cfg(not(target_os = "horizon"))]
+            {
+                super::voice_bound(&clip)
+            }
+        };
+        if metadata.samples[group].is_none() && playable {
             metadata.samples[group] = Some(clip.clone());
         }
         metadata.actors.insert(clip, actor);
@@ -267,7 +279,8 @@ pub fn voice_actor(id: &str) -> u8 {
 
 /// First retained sample for a group; never substitute a different character's clip.
 pub fn voice_preview_id(group: usize) -> Option<&'static str> {
-    voice_metadata().samples.get(group)?.as_deref()
+    let id = voice_metadata().samples.get(group)?.as_deref()?;
+    super::voice_available(id).unwrap_or(false).then_some(id)
 }
 
 #[cfg(test)]

@@ -45,13 +45,13 @@
     {
       "resource": "CGSN10",
       "output": "assets/art/april16-18/CGSN10.png",
-      "sha256": "875a5be0c5134450e9c7f3c5f41442ce6e06069ac1e29334d88bfad31f690e40",
+      "sha256": "0c8de4b33536633a5fb3b8f9ccb94c4ef6bbe4945da0a623e177460647de2499",
       "new": false
     },
     {
       "resource": "CGSN22",
       "output": "assets/art/april23-25/CGSN22.png",
-      "sha256": "42b8107465eea25a4fe9a5e7e1319b0ae9eaa68c36593254e8665d971a968fd5",
+      "sha256": "fff97a874f00da4c31516f4217555097e6434074c2ba4a9f28a5d4a4d6052724",
       "new": false
     }
   ]

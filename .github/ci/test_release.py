@@ -34,8 +34,9 @@ class ReleaseTests(unittest.TestCase):
             return {"content": base64.b64encode(
                 b'[package]\nversion="2.0.0"\nauthors=["Murongxin"]\n').decode()}
         with patch.object(release, "api", side_effect=api):
-            self.assertEqual(len(release.make_sources("v2.0.0")), 3)
-            self.assertEqual(len(release.make_sources("v2.0.0", macos=True)), 4)
+            platforms = {row["platform"] for row in release.make_sources("v2.0.0")}
+            self.assertEqual(platforms, {"linux-x86_64", "windows-x64", "android-arm64", "ios-arm64"})
+            self.assertEqual(len(release.make_sources("v2.0.0", macos=True)), 5)
         with self.assertRaises(ValueError):
             release.tag_version("v2.0.0; echo unsafe")
 
@@ -43,6 +44,64 @@ class ReleaseTests(unittest.TestCase):
         with patch.object(release, "api", return_value={"draft": False}):
             with self.assertRaisesRegex(ValueError, "already published"):
                 release.require_draft("v2.0.0", [])
+
+    @unittest.skipUnless(shutil.which("7z") or shutil.which("7zz"), "7-Zip is unavailable")
+    def test_ipad_formal_and_test_packages_include_the_matching_app_and_pack(self):
+        for tag in ("v2.1.1", "build-test-v2.1.1-123"):
+            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                dist = root / "dist"
+                dist.mkdir()
+                (root / "Cargo.toml").write_text('[package]\nname = "game"\nversion = "2.1.0"\n')
+                dependency = '[[package]]\nname = "dep"\nversion = "2.1.0"\n'
+                (root / "Cargo.lock").write_text('[[package]]\nname = "game"\nversion = "2.1.0"\n' + dependency)
+                (dist / release.ipad_app("v2.1.1")).write_bytes(b"app")
+                pack = dist / "standard.pak"
+                pack.write_bytes(b"matching-pack")
+                (dist / "standard.pak.sha256").write_text(f"{release.digest(pack)}  standard.pak\n")
+                output = root / "packages"
+                def run(*args, **kwargs):
+                    if args[:2] == ("python3", "packaging/ios/build.py"):
+                        self.assertIn('version = "2.1.1"', (root / "Cargo.toml").read_text())
+                        self.assertIn('name = "game"\nversion = "2.1.1"', (root / "Cargo.lock").read_text())
+                        self.assertIn(dependency, (root / "Cargo.lock").read_text())
+                    else:
+                        subprocess.run(args, check=True, stdout=subprocess.DEVNULL, **kwargs)
+                with patch.object(release, "run", side_effect=run), patch.dict(os.environ, {"GITHUB_RUN_NUMBER": "11"}):
+                    release.build_ipad(root, output, tag)
+                sums = release.parse_checksums((output / "SHA256SUMS-ios-arm64.txt").read_text())
+                self.assertEqual(set(sums), {release.ipad_app(tag), release.volume_stem(tag, "ios-arm64") + ".001"})
+                for name, value in sums.items():
+                    self.assertEqual(value, release.digest(output / name))
+                self.assertEqual(release.parse_checksums((output / "ORIGINAL-SHA256SUMS-ios-arm64.txt").read_text()),
+                                 {pack.name: release.digest(pack)})
+
+    def test_ipad_finalization_requires_the_app_and_checks_its_remote_digest(self):
+        tag, platform = "v2.1.1", "ios-arm64"
+        app = release.ipad_app(tag)
+        part = release.volume_stem(tag, platform) + ".001"
+        value = "a" * 64
+        env = {"RELEASE_TAG": tag, "PUBLISH_RELEASE": "true", "RELEASE_SOURCES": json.dumps([
+            {"platform": platform, "sha": "a" * 40}])}
+        for app_sum, remote_digest, failure in [(False, value, "Missing iPad IPA"),
+                                                (True, "b" * 64, "checksum mismatch"), (True, value, None)]:
+            def gh(*args):
+                if args[0] == "download":
+                    root = Path(args[-1])
+                    (root / "SHA256SUMS.txt").write_text(
+                        f"{value}  {part}\n" + (f"{value}  {app}\n" if app_sum else ""))
+                    (root / "ORIGINAL-SHA256SUMS.txt").write_text(f"{value}  standard.pak\n")
+            assets = [{"name": name, "size": 100, "digest": "sha256:" + digest}
+                      for name, digest in [(part, value), (app, remote_digest)]]
+            with self.subTest(failure=failure), patch.dict(os.environ, env), \
+                    patch.object(release, "require_draft", return_value={"id": 1}), \
+                    patch.object(release, "api", return_value=assets), patch.object(release, "gh", side_effect=gh) as calls:
+                if failure:
+                    with self.assertRaisesRegex(ValueError, failure):
+                        release.finish()
+                else:
+                    release.finish()
+                self.assertEqual(any(c.args[0] == "edit" for c in calls.call_args_list), failure is None)
 
     def test_test_tags_keep_the_game_version_and_cannot_accept_arbitrary_suffixes(self):
         self.assertEqual(release.tag_version("build-test-v2.0.0-123"), "2.0.0")

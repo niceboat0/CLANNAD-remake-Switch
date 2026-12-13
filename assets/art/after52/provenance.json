@@ -149,19 +149,19 @@
       "people": [
         "Sanae Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent CLANNAD sprite CGSN16A, adult Sanae Furukawa, same arms-down mint summer blouse pose with a worried tiny mouth.\nImage1 is the adopted exact same-pose mint sleeveless blouse mother: keep its head angle, proportions, body, long honey-brown layered hair with two looping ahoge and lavender back bow, collar, pale button placket, bare arms and crop. Image2 original16A controls the target expression only. Match original visibly lifted worried inner brows, open amber-brown eyes with slightly upward hesitant gaze, soft blush and a very tiny rounded nearly closed mouth, distinctly smaller than Image1's open round mouth. Preserve adult character identity, no new smile, no tears or sweat, and no new gesture or hands. Soft neutral diffuse light, clean variable-width outlines, refined soft cel shading and the mother's hair rendering; do not redesign the face or enlarge the eyes. Same4:3 upper-body canvas and exact placement/crop, full hair and bow with clear top margin, no added lower body. Exactly one character on genuine transparent alpha PNG; no background/checkerboard, colored matte fringe, floating specks, text, UI or watermark. New missing variant, leave the adopted source file unchanged.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5221697d-3d58-46d3-8fd7-e54969c1b092.png",
+      "prompt": "保持 CGSN10A 的发型、服装、姿态与取景，按 CGSN16A 原图保留眉眼、脸红及口型差分。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after52/CGSN16A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after40/CGSN14A.png",
-          "role": "Adopted same arms-down mint blouse sprite mother",
-          "sha256": "4363f8497e98460d83558f13d4133ca904cddc07a46b1b57e4f0d0aa75c8d129"
+          "path": "reference/original/images/cgsn16a/cgsn16a.png",
+          "sha256": "ed8da4f76c6ca1605f68272c98b9f64b6c1fae765bc993994f9143fa1ca84d0c",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn16a/cgsn16a.png",
-          "role": "Original worried open eyes, raised brows and tiny round mouth",
-          "sha256": "ed8da4f76c6ca1605f68272c98b9f64b6c1fae765bc993994f9143fa1ca84d0c"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -169,14 +169,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        8,
-        1075,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "8512af0695f842121c02ceea443078dfbceeaf59c2e1b99e04986b461906dd1d",
+      "sha256": "13ae0d4a4fe3fcfc4678b55bbe10f641a26a65a6f2954390f693ffe4bb86068b",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw output viewed individually before adoption. Original two dango, fan, day/sunset versus lights-off cleared floor, or original Sanae eye openness/brows/tiny mouth checked; no resize, color or alpha modification.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -185,7 +185,15 @@
       ],
       "layout_reference": "CGSN14A",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "422e778a97bcf1043978a9316d03e6bce8207e3ef59c5ce56c8e8dd05f0326bf",
+      "revision": "sanae-mint-10a-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn16a/cgsn16a.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     },
     {
       "resource": "CGSN21A",
@@ -196,19 +204,19 @@
       "people": [
         "Sanae Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. One genuine transparent alpha CLANNAD sprite, CGSN21A, adult Sanae Furukawa.\nImage1 is the exact adopted same-pose mother CGSN14A for body, head geometry, hair, mint sleeveless blouse, pale collar/button placket, bare arms and canvas placement. Image2 is original21A and controls exact eyelid openness, gaze, brows and tiny mouth. Keep the original21A eyes OPEN, almost as tall as the mother, with only subtly lowered upper lids and mildly subdued gaze. Most of each amber iris remains visible, including the characteristic broad vertical eye shape. Do NOT make the lids horizontal, strongly drooping, sleepy or half-closed; the source is gently concerned/pitying, not drowsy. Preserve original raised inner brows, soft blush and a VERY SMALL thin horizontal slightly parted mouth, not a round oval, pout or smile. Follow the source facial shape and eye size without extra beautification. Preserve the exact mother's head tilt, adult identity, long honey-brown hair, two ahoge loops, lavender bow, arms-down pose and mint outfit; change facial expression only. No apron, sleeves, sweat, tears, added hands or props. Clean anime contours, restrained coherent soft cel shading and mother's refined rendering. Broad neutral diffuse light, no baked sunset light. Same4:3 upper-body canvas, scale, crop and full intended hair/bow, no zoom-out or lower body. Exactly one isolated character on true alpha, no background/checkerboard, colored fringe, floating specks, text, UI, logos or watermark. Create new missing21A variant and leave the adopted mother unchanged.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7e59ee99-2917-4c34-8425-78a1bf5e38bf.png",
+      "prompt": "保持 CGSN10A 的发型、服装、姿态与取景，按 CGSN21A 原图保留眉眼、脸红及口型差分。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after52/CGSN21A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after40/CGSN14A.png",
-          "role": "Adopted same arms-down mint blouse sprite mother",
-          "sha256": "4363f8497e98460d83558f13d4133ca904cddc07a46b1b57e4f0d0aa75c8d129"
+          "path": "reference/original/images/cgsn21a/cgsn21a.png",
+          "sha256": "6e50db9837ae666f9ff90b66e0b1d9ca9364c1f37fc4313e1466193c2b87b07e",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn21a/cgsn21a.png",
-          "role": "Original gently concerned open eyes and very small thin parted mouth",
-          "sha256": "6e50db9837ae666f9ff90b66e0b1d9ca9364c1f37fc4313e1466193c2b87b07e"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -216,14 +224,14 @@
         1086
       ],
       "opaque_bounds": [
-        330,
-        10,
-        1075,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "c241fc8d2726cd6a0e5431b0767fbabe5f82f9b4b3e4c21154a571e7d6235555",
+      "sha256": "67b5dc4afc0af846c2f8b5e65c3d32bab8be6a48ef162e43f4678d1a9a21b836",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw output viewed individually before adoption. Original two dango, fan, day/sunset versus lights-off cleared floor, or original Sanae eye openness/brows/tiny mouth checked; no resize, color or alpha modification.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -232,7 +240,15 @@
       ],
       "layout_reference": "CGSN14A",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "b8be6e3323981c73207b3ce1b77f70fd7f09987b8841a0b8b477eae104683aff",
+      "revision": "sanae-mint-10a-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn21a/cgsn21a.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     }
   ],
   "verification": "assets/art/after52-verification.json"

@@ -9,43 +9,73 @@
       "resource": "FGKT08A",
       "output": "assets/art/may13/FGKT08A.png",
       "reference": "reference/original/images/FGKT08A/FGKT08A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One final CLANNAD remake visual-novel full event CG, widescreen 16:9, 1536x864. Input 1 is ORIGINAL identity, expression, costume and camera reference only. Redraw in clean confident thick-to-thin anime contours, refined controlled interior detail, soft coherent cel shading. Natural head/neck/shoulder anatomy and hands. Hair has overlapping broad and medium locks, modest selected tapered strand detail, soft varied broad low-contrast highlights; no dense parallel white stripes, oily metallic ribbons, plastic sheets or blurry featureless masses. Matte fabric and coherent gentle folds. Preserve intentional camera tilt. No captions, UI, watermark, extra people. PERSON: present-day Ichinose Kotomi, long deep violet twin tails with pink ball ties and centre-part/open forehead, purple eyes, calm half-open eyes and small closed gentle smile, slight blush. White flutter-sleeve summer dress, small lavender floral embroidered square neckline, thin black necklace cord with small turquoise pendant. Both arms hang loosely together downward, no teddy or instrument. BACKGROUND: leaning against pale stone gatepost of her house, pinkish iron gate on left, bright summer white sunlight and turquoise soft distance; frame waist-up as original, enough room above head. Preserve soft dappled sunlight but restrained hair sheen.",
+      "references": [
+        "reference/original/images/FGKT08A/FGKT08A.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT08A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT08A/FGKT08A.png",
-          "sha256": "325bcb509d66e94bee10aa1375213795fa965aa26231d4edeeb741261f6ae847",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "325bcb509d66e94bee10aa1375213795fa965aa26231d4edeeb741261f6ae847"
+        },
+        {
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT08A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "7b4a1c7f229f3dda71c333e3e66b77a7a83ee01991d1dcd032be67a088c75339"
         }
       ],
+      "alpha": false,
+      "variant": "夏日门前的琴美。",
+      "prompt": "制作要求摘要：夏日门前的琴美。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-663e043b-5d10-49f7-9fb9-cb74cb3da718.png",
+      "generated_source": "output/imagegen/fgkt08a-kotomi-current-sprite-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "7b4a1c7f229f3dda71c333e3e66b77a7a83ee01991d1dcd032be67a088c75339"
+      "mode": "RGB",
+      "sha256": "120dcb3a021898b1561ea13621cd9e16c13557f40b87019d74d5d1dcdc936c5b",
+      "previous_sha256": "7b4a1c7f229f3dda71c333e3e66b77a7a83ee01991d1dcd032be67a088c75339",
+      "revision": "fgkt08-kotomi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT09A",
       "output": "assets/art/may13/FGKT09A.png",
       "reference": "reference/original/images/FGKT09A/FGKT09A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One final CLANNAD remake visual-novel full event CG, widescreen 16:9, 1536x864. Input 1 is ORIGINAL identity, expression, costume and camera reference only. Redraw in clean confident thick-to-thin anime contours, refined controlled interior detail, soft coherent cel shading. Natural head/neck/shoulder anatomy and hands. Hair has overlapping broad and medium locks, modest selected tapered strand detail, soft varied broad low-contrast highlights; no dense parallel white stripes, oily metallic ribbons, plastic sheets or blurry featureless masses. Matte fabric and coherent gentle folds. Preserve intentional camera tilt. No captions, UI, watermark, extra people. PERSON: present-day Kotomi in cream sailor school uniform, white burgundy-trimmed collar, navy soft high neck; long violet twin tails/pink round ties and purple eyes. Large calm open eyes, tiny open pleased mouth, blush. Close-up tilted head toward lower left, holding a pale warm beige fluffy teddy bear in foreground left, animal ears/back toward camera. Natural visible hands if any, preserve face expression. BACKGROUND: luminous plain white, no room; warm emotional reunion, no added figures.",
+      "references": [
+        "reference/original/images/FGKT09A/FGKT09A.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT09A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT09A/FGKT09A.png",
-          "sha256": "289b89e859a1ef8c68c7827818e0036dd4358dc865b9aeeaaa3b466f08005862",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "289b89e859a1ef8c68c7827818e0036dd4358dc865b9aeeaaa3b466f08005862"
+        },
+        {
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT09A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "45599b8ab77b3e596d9a0a656894758b5c60b90f512f56213be7d6189182d764"
         }
       ],
+      "alpha": false,
+      "variant": "琴美抱着小熊，读到父母的信。",
+      "prompt": "制作要求摘要：琴美抱着小熊，读到父母的信。人物：保留琴美怀抱小熊的手势及各张眼神和嘴形的变化。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-94725a05-5c88-40d4-91c6-0f2802cb9ed1.png",
+      "generated_source": "output/imagegen/fgkt09a-kotomi-bear-letter-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "45599b8ab77b3e596d9a0a656894758b5c60b90f512f56213be7d6189182d764"
+      "mode": "RGB",
+      "sha256": "7961c86982ff6631f7fe9fdf65dca01ba7127c7d249a0e24c0723254f8f5740c",
+      "previous_sha256": "45599b8ab77b3e596d9a0a656894758b5c60b90f512f56213be7d6189182d764",
+      "revision": "fgkt09-kotomi-bear-letter-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY06A",
@@ -307,105 +337,145 @@
       "resource": "FGKT08B",
       "output": "assets/art/may13/FGKT08B.png",
       "reference": "reference/original/images/FGKT08B/FGKT08B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Asset FGKT08B, one widescreen16:9 final PNG. IMAGE1 is the just-generated SAME-BATCH master/edit target, preserve its whole scene, identity, clean linework, proportions, layered hair and restrained sheen, matte costume, camera and light. IMAGE2 is original-game reference for THIS variant meaning and any changed object/expression only, do not bring its old glossy hair rendering back. Change only this exact variant: Kotomi summer dress: make the purple eyes more fully OPEN and round surprised; small round OPEN mouth, soft blush, original surprised speaking expression. Do not add UI, words or watermark. Keep hands anatomically correct and hair locks continuous, no dense oily highlight stripes.",
+      "references": [
+        "reference/original/images/FGKT08B/FGKT08B.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT08B.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may13/FGKT08A.png",
-          "sha256": "7b4a1c7f229f3dda71c333e3e66b77a7a83ee01991d1dcd032be67a088c75339",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGKT08B/FGKT08B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "4fbe311ed1dc9a01feaef36174ad66e21d1356439347d816b32927bfab2872da"
         },
         {
-          "path": "reference/original/images/FGKT08B/FGKT08B.png",
-          "sha256": "4fbe311ed1dc9a01feaef36174ad66e21d1356439347d816b32927bfab2872da",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT08B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "1f3039815e992ad07974216747253e54bf0166a7fb0ccd4af8c633f2f5c94e2d"
         }
       ],
+      "alpha": false,
+      "variant": "夏日门前的琴美。",
+      "prompt": "制作要求摘要：夏日门前的琴美。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。对照本张原版复原眼神、眉形与嘴形。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-598c39ea-5e31-49a5-ae03-71068cf66c4e.png",
+      "generated_source": "output/imagegen/fgkt08b-kotomi-original-expression-v2.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "1f3039815e992ad07974216747253e54bf0166a7fb0ccd4af8c633f2f5c94e2d"
+      "mode": "RGB",
+      "sha256": "608a181276938aba016c21c4ce52a4f4f44102f4dc95e99ea68632669252836a",
+      "previous_sha256": "1f3039815e992ad07974216747253e54bf0166a7fb0ccd4af8c633f2f5c94e2d",
+      "revision": "fgkt08-kotomi-original-expression-v2",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT08C",
       "output": "assets/art/may13/FGKT08C.png",
       "reference": "reference/original/images/FGKT08C/FGKT08C.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Asset FGKT08C, one widescreen16:9 final PNG. IMAGE1 is the just-generated SAME-BATCH master/edit target, preserve its whole scene, identity, clean linework, proportions, layered hair and restrained sheen, matte costume, camera and light. IMAGE2 is original-game reference for THIS variant meaning and any changed object/expression only, do not bring its old glossy hair rendering back. Change only this exact variant: Kotomi summer dress: keep gentle half-open purple eyes and change tiny closed smile to a wider OPEN happy speaking smile, matching original. Do not add UI, words or watermark. Keep hands anatomically correct and hair locks continuous, no dense oily highlight stripes.",
+      "references": [
+        "reference/original/images/FGKT08C/FGKT08C.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT08C.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may13/FGKT08A.png",
-          "sha256": "7b4a1c7f229f3dda71c333e3e66b77a7a83ee01991d1dcd032be67a088c75339",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGKT08C/FGKT08C.png",
+          "role": "原版表情与场景对照",
+          "sha256": "28d2ddb9ab9ea44b7da52b94b2c34a0cb100f0f200891b92e59ae7567f1709cc"
         },
         {
-          "path": "reference/original/images/FGKT08C/FGKT08C.png",
-          "sha256": "28d2ddb9ab9ea44b7da52b94b2c34a0cb100f0f200891b92e59ae7567f1709cc",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT08C.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "43e5349254c7cd641d408f4c017a806d82078b1a1595f8279633e63d9a2c8373"
         }
       ],
+      "alpha": false,
+      "variant": "夏日门前的琴美。",
+      "prompt": "制作要求摘要：夏日门前的琴美。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。对照本张原版复原眼神、眉形与嘴形。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6a4c0ab8-756a-444f-b907-af6a8f9db421.png",
+      "generated_source": "output/imagegen/fgkt08c-kotomi-original-expression-v2.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "43e5349254c7cd641d408f4c017a806d82078b1a1595f8279633e63d9a2c8373"
+      "mode": "RGB",
+      "sha256": "c344ad183e51cc1c9d42f4ee68e76a1a18b0a18fe2795b6a28e04cd1171c194a",
+      "previous_sha256": "43e5349254c7cd641d408f4c017a806d82078b1a1595f8279633e63d9a2c8373",
+      "revision": "fgkt08-kotomi-original-expression-v2",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT09B",
       "output": "assets/art/may13/FGKT09B.png",
       "reference": "reference/original/images/FGKT09B/FGKT09B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Asset FGKT09B, one widescreen16:9 final PNG. IMAGE1 is the just-generated SAME-BATCH master/edit target, preserve its whole scene, identity, clean linework, proportions, layered hair and restrained sheen, matte costume, camera and light. IMAGE2 is original-game reference for THIS variant meaning and any changed object/expression only, do not bring its old glossy hair rendering back. Change only this exact variant: Kotomi with teddy: purple eyes droop half-closed with tears pooling at lower eyelids, brows troubled and tender; mouth tiny CLOSED and trembling, original about-to-cry expression. Do not add UI, words or watermark. Keep hands anatomically correct and hair locks continuous, no dense oily highlight stripes.",
+      "references": [
+        "reference/original/images/FGKT09B/FGKT09B.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT09B.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may13/FGKT09A.png",
-          "sha256": "45599b8ab77b3e596d9a0a656894758b5c60b90f512f56213be7d6189182d764",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGKT09B/FGKT09B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "f4ccc66ea9856154a6cd1ad4528eb410b8944d6422d575aad384f226a277a597"
         },
         {
-          "path": "reference/original/images/FGKT09B/FGKT09B.png",
-          "sha256": "f4ccc66ea9856154a6cd1ad4528eb410b8944d6422d575aad384f226a277a597",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT09B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "98d2788e505dedda7253f483a70d190afab1dedecf97b8c683e4718e33ebc51e"
         }
       ],
+      "alpha": false,
+      "variant": "琴美抱着小熊，读到父母的信。",
+      "prompt": "制作要求摘要：琴美抱着小熊，读到父母的信。人物：保留琴美怀抱小熊的手势及各张眼神和嘴形的变化。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a48f4192-2d9b-45fc-9e15-fdc7f7f3b021.png",
+      "generated_source": "output/imagegen/fgkt09b-kotomi-bear-letter-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "98d2788e505dedda7253f483a70d190afab1dedecf97b8c683e4718e33ebc51e"
+      "mode": "RGB",
+      "sha256": "599adbca01514df948ea123cd8b9a1513e54d204a6fc8b229c7ae61e9b685f16",
+      "previous_sha256": "98d2788e505dedda7253f483a70d190afab1dedecf97b8c683e4718e33ebc51e",
+      "revision": "fgkt09-kotomi-bear-letter-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT09C",
       "output": "assets/art/may13/FGKT09C.png",
       "reference": "reference/original/images/FGKT09C/FGKT09C.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Asset FGKT09C, one widescreen16:9 final PNG. IMAGE1 is the just-generated SAME-BATCH master/edit target, preserve its whole scene, identity, clean linework, proportions, layered hair and restrained sheen, matte costume, camera and light. IMAGE2 is original-game reference for THIS variant meaning and any changed object/expression only, do not bring its old glossy hair rendering back. Change only this exact variant: Kotomi with teddy: both eyes completely CLOSED in gentle upward arcs, warm tearful relieved smile with CLOSED tiny mouth and rosy cheeks, matching original. Do not add UI, words or watermark. Keep hands anatomically correct and hair locks continuous, no dense oily highlight stripes.",
+      "references": [
+        "reference/original/images/FGKT09C/FGKT09C.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT09C.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may13/FGKT09A.png",
-          "sha256": "45599b8ab77b3e596d9a0a656894758b5c60b90f512f56213be7d6189182d764",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGKT09C/FGKT09C.png",
+          "role": "原版表情与场景对照",
+          "sha256": "8559e4a6008dcf10775d4e65ec446c57e34507c6521144d071e3aac5eb1e52f7"
         },
         {
-          "path": "reference/original/images/FGKT09C/FGKT09C.png",
-          "sha256": "8559e4a6008dcf10775d4e65ec446c57e34507c6521144d071e3aac5eb1e52f7",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT09C.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "85098d9af36cc09fe944410d62b7a9e9b89d177c5c59cfd99dde2426f755e66b"
         }
       ],
+      "alpha": false,
+      "variant": "琴美抱着小熊，读到父母的信。",
+      "prompt": "制作要求摘要：琴美抱着小熊，读到父母的信。人物：保留琴美怀抱小熊的手势及各张眼神和嘴形的变化。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7ab9b31c-14ec-4b16-832f-b8d27e7411b8.png",
+      "generated_source": "output/imagegen/fgkt09c-kotomi-bear-letter-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "85098d9af36cc09fe944410d62b7a9e9b89d177c5c59cfd99dde2426f755e66b"
+      "mode": "RGB",
+      "sha256": "6cbd3223771488f8ecee8cab721a95ccc249c0663de2bf57504d467f46b95058",
+      "previous_sha256": "85098d9af36cc09fe944410d62b7a9e9b89d177c5c59cfd99dde2426f755e66b",
+      "revision": "fgkt09-kotomi-bear-letter-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY06B",

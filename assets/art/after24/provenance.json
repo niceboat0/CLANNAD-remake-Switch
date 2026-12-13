@@ -55,34 +55,34 @@
       "output": "assets/art/after24/CGSN25E.png",
       "reference": "reference/original/images/cgsn25e/cgsn25e.png",
       "alpha": true,
-      "prompt": "Create the new production sprite CGSN25E, Sanae Furukawa from CLANNAD, on a genuinely transparent background. Image 1 is the EXACT ORIGINAL for this expression, head angle, pose, outfit, accessories and visible framing. Image 2 is the existing canonical Sanae sprite, used for character identity, body placement, canvas framing and cohesive painting only; DO NOT copy its closed-eye happy expression. Reproduce image 1 expression: head slightly tilted toward viewer left, both warm brown eyes OPEN with raised inner brows, a small surprised/questioning softly open round mouth, delicate blush, looking toward the viewer. Preserve her adult/maternal identity and original face proportions; do not enlarge eyes or sharpen chin. Long chestnut hair and the two tall curved antenna strands, large pale lavender-blue bow visible behind the head on viewer right, continuous naturally rooted hair with overlapping large/medium locks, modest fine strands and soft varied highlights. Cream/yellow soft turtleneck sleeves, gray/taupe argyle chest panel, pink gingham apron with white zigzag trim and the small yellow bird-shaped brooch, exactly as image 1. Keep both hair lengths, all original visible upper torso, no new hand gesture, no spider prop, no nudity. Clean varied outlines, precise eyes, natural soft cloth, coherent soft neutral reusable illumination; avoid plastic fabric and metallic dense white hair streaks. Match image 2 wide transparent canvas and similar character occupancy, approximately 1448x1086 (4:3), upper body down to the lower edge, leave clear margins around the COMPLETE top hair loops and side hair. Transparent alpha only outside character, including gaps between hair loops; no black/white rectangle, checkerboard, scenery, cast shadow, frame, text, UI, watermark, collage or additional person.",
+      "prompt": "沿用 CGSN11E 的发型、服装、姿态和取景，按 CGSN25E 原图保留眉眼、脸红及口型差分。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn25e/cgsn25e.png",
-          "role": "exact original expression and costume",
-          "sha256": "44ef0370d2f52082d27d601ef6b68022f2214f46329879c973a871ef9507806e"
+          "sha256": "44ef0370d2f52082d27d601ef6b68022f2214f46329879c973a871ef9507806e",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/april16-18/CGSN12E.png",
-          "role": "existing identity, composition and painting reference",
-          "sha256": "fcaa16d4d115a82cf305c40f593134ccc6b2c6dd0ae344ddd2f4c6a9fe5c92bd"
+          "path": "assets/art/april16-18/CGSN11E.png",
+          "sha256": "24bd65484a36a762b28745bd2d7c9a2dff7e9c572d7eec4aebd21277dab50460",
+          "role": "同组表情差分母本"
         }
       ],
       "references": [
         "reference/original/images/cgsn25e/cgsn25e.png",
-        "assets/art/april16-18/CGSN12E.png"
+        "assets/art/april16-18/CGSN11E.png"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ec21580e-096b-4ca1-96e0-0805f7a45507.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after24/CGSN25E.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "f9c19f9134500f2c9c3a0b039ad23e8fe50b1317b2f97e5caef4b0c043853c7f",
+      "sha256": "e0f345c95c837677a9ba0312a6d5ebc5f0a14ee24a33c170d8898471d3c6fc02",
       "opaque_bounds": [
-        326,
-        24,
-        1093,
+        322,
+        22,
+        1111,
         1086
       ],
       "source_opaque_bounds": [
@@ -95,7 +95,14 @@
         "Sanae Furukawa"
       ],
       "visual_intent": "Open questioning eyes, raised inner brows, small open mouth and slight head tilt; existing argyle/gingham apron costume",
-      "layout_reference": "CGSN12E"
+      "layout_reference": "CGSN12E",
+      "mode": "RGBA",
+      "previous_sha256": "db75eaf4bc6f4fd0e292eb08724e7913ce688134c1de273d15205ab378978430",
+      "screen_top": 26.25,
+      "screen_bottom": 720.0,
+      "revision": "sanae-apron-11e-v1",
+      "status": "adopted",
+      "raw_generated_png_preserved": true
     }
   ],
   "verification": "assets/art/after24-verification.json"

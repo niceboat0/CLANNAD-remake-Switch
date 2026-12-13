@@ -33,49 +33,49 @@
     {
       "resource": "CGNG16EZ",
       "output": "assets/art/may10/CGNG16EZ.png",
-      "sha256": "8e53856ef017edc875d0349a171e69c6a4f87665dbfc5b7c645f637c0c1fe9ae",
+      "sha256": "857cfd549c7f34b47af30a5f063ae14ab52173c9b1cc935e964a00ac84330a85",
       "new": false
     },
     {
       "resource": "CGNG18E",
       "output": "assets/art/may10/CGNG18E.png",
-      "sha256": "3ef17ef144f6371fb97d6b1d18466f0210cb90ee2efbef6fea02731b062db254",
+      "sha256": "dc9b793c86a7ee5e90a5c131920f7e9fd9f563012e51b4c95691c8d1a84490e1",
       "new": false
     },
     {
       "resource": "CGNG32E",
       "output": "assets/art/may10/CGNG32E.png",
-      "sha256": "004a394cc0273418aed9b1ac6c02b46355dfbea4fa61380116b38e6912b57c58",
+      "sha256": "7f61f6065af83f39a5b5c356463fde34d718a154338b6349156fd20133722df2",
       "new": false
     },
     {
       "resource": "CGSN10B",
       "output": "assets/art/after42/CGSN10B.png",
-      "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352",
+      "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
       "new": false
     },
     {
       "resource": "CGSN11B",
       "output": "assets/art/after42/CGSN11B.png",
-      "sha256": "195b6b7c5212c163480d7549a73cb0ea72c09eaf79b677c3c34d251ee0bcacfd",
+      "sha256": "5131d07aabfd9d3f3c31875916fcfb45adb311ffcd2711f101cf5c639eb8bf98",
       "new": false
     },
     {
       "resource": "CGSN11BH",
       "output": "assets/art/after42/CGSN11BH.png",
-      "sha256": "9127e3d92c5a64d6fc242f8a63e3e6f02d69abfacb86e7969cf160dda3294254",
+      "sha256": "d715ec2ecf169c1012a57383cc875acd960ad5a5550951cfbf29cf8b5a753544",
       "new": false
     },
     {
       "resource": "CGSN12B",
       "output": "assets/art/after42/CGSN12B.png",
-      "sha256": "c56f386334afa52dda61e65970ff4ffda55d9e472da51be20e3a1866e01826b6",
+      "sha256": "4d3fc0296c769e54c586db6d29fa7e11a16b57d05612d552a8e8bf3aa369f6d5",
       "new": false
     },
     {
       "resource": "CGSN12BH",
       "output": "assets/art/after42/CGSN12BH.png",
-      "sha256": "9b59aa52637d7b49bff74ce980555031dbb4e1f310b8cef08923dd3f4e6103d0",
+      "sha256": "f08994bfc50db21a39a58c08f230047eac097d49bcee35c4f593fe6006556989",
       "new": false
     }
   ]

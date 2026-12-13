@@ -5,6 +5,11 @@ mod trace;
 use trace::{Origin, Trace};
 mod catalog;
 use catalog::MAP;
+
+pub(super) fn chapter_and_route(entry: &str) -> Option<(&'static str, &'static str)> {
+    let &index = MAP.scenes.get(entry)?;
+    Some((&MAP.nodes[index].date, &MAP.routes[MAP.route_ids[index]].name))
+}
 mod routes;
 mod visits;
 use super::*;
@@ -74,6 +79,10 @@ pub(super) struct Timeline {
     last_node_word_click: Option<Instant>,
 }
 impl Timeline {
+    pub(super) fn controller_pan(&mut self, x: f32, y: f32) {
+        if self.library { self.library_scroll = (self.library_scroll - y * 75.).clamp(0., self.library_height); }
+        else { self.x -= x * 65.; self.y += y * 65.; self.clamp_pan(); }
+    }
     pub fn new(dir: &Path) -> Self {
         Self {
             journal: Journal::load(dir),

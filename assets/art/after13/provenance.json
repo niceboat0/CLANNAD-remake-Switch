@@ -89,38 +89,44 @@
       "output": "assets/art/after13/CGNG17EZ.png",
       "reference": "reference/original/images/cgng17ez/cgng17ez.png",
       "alpha": true,
-      "prompt": "Use case: precise-object-edit / identity-preserve. Asset: one transparent PNG bust-up sprite variant for a visual novel. Input image 1 is the edit target: the existing approved adult Nagisa sprite. Input image 2 is the original CGNG17EZ gesture reference. Modify ONLY the lower forearms, sleeves and hands in image 1 to match image 2's authored gesture: both forearms brought inward at the lower chest, her hands resting gently together, one over the other, with the loose pajama cuffs partly covering them. Keep the hands anatomically natural, five plausible fingers per hand, relaxed contact and coherent overlap. Preserve image 1's face exactly, including open brown eyes, tiny round speaking mouth, eyebrows, blush and concerned yet gentle expression. Preserve the head angle, brown hair silhouette and large two hair strands, all existing facial and hair rendering, and the ivory buttoned pajama top with mustard-yellow collar and sleeves and tiny floral motifs. The top remains fully buttoned, loose, opaque and modest. Preserve the same bust-up framing, body scale, placement, canvas proportions and soft neutral lighting; do not redesign, beautify or restyle the face, hair or clothing. Use the reference only for the changed folded-arm/hand gesture. Keep matte cloth, clean anime drawing and the exact established character identity. Single clothed adult character only. Genuinely transparent background with alpha, preserving clean hair and sleeve edges; no solid backdrop, fake checkerboard, text, watermark, frame, extra body parts, props or additional character.",
+      "prompt": "沿用 CGNG10EZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGNG17E.png",
-          "role": "edit target: existing approved Nagisa sprite; preserve head, identity, expression, hair, pajamas and framing",
-          "sha256": "cbebf5ed5c16f1bb21a1d44a7ba45a56581a0b2c0e2f6d6c416ac5cf8bb65345"
+          "path": "reference/original/images/cgng17ez/cgng17ez.png",
+          "role": "原版表情、动作与服装对照",
+          "sha256": "c51d820424e6c99b92844d910220c8b9effc37b1a1ed6a4c72002d875973a487"
         },
         {
-          "path": "reference/original/images/cgng17ez/cgng17ez.png",
-          "role": "original gesture variant: folded forearms and clasped hands at the lower chest",
-          "sha256": "c51d820424e6c99b92844d910220c8b9effc37b1a1ed6a4c72002d875973a487"
+          "path": "assets/art/may10/CGNG10EZ.png",
+          "role": "同姿势母图",
+          "sha256": "73c7c0b900c1a516974b064b55d98a71cfce280be767ea5caecc2574d5e38155"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7186a4c2-7b01-42a0-82db-375d240905fe.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG17EZ.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1448
       ],
-      "sha256": "6faaad74f2785c1874ce654d962d19f35e8a5057dc8469e291143630974ca646",
+      "sha256": "cbee6cd4cf8e4a1f6986b97b9e6c58707187e483aa26cc676d11a9492eead71f",
       "references": [
-        "assets/art/may14/CGNG17E.png",
-        "reference/original/images/cgng17ez/cgng17ez.png"
+        "reference/original/images/cgng17ez/cgng17ez.png",
+        "assets/art/may10/CGNG10EZ.png"
       ],
-      "generation_reference": "assets/art/may14/CGNG17E.png",
-      "layout_reference": "CGNG17E",
+      "layout_reference": "CGNG10EZ",
       "opaque_bounds": [
-        399,
-        1,
-        1066,
-        1086
-      ]
+        198,
+        19,
+        904,
+        1448
+      ],
+      "previous_sha256": "dc0dd9938d3e714ade358d0c93abc09d77197994e87ff4bee4b1bce370468e7d",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-expressions-v1",
+      "status": "adopted",
+      "screen_top": 84.75,
+      "screen_bottom": 720.0,
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "BG044N1",

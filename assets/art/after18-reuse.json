@@ -14,13 +14,13 @@
     {
       "resource": "CGYS10",
       "output": "assets/art/april19-21/CGYS10.png",
-      "sha256": "69ebfbd9e338a4d34f77937b35fef7ae6d0758824cfee53909591750cc850b64",
+      "sha256": "5e8bdec7945bc2a83d2cf9f6ddc6cc0ca49191127bb741cd47b4f158bf260ffd",
       "new": false
     },
     {
       "resource": "CGYS17",
       "output": "assets/art/april29/CGYS17.png",
-      "sha256": "2f16c0b0c434a52d9317e0ecf38457b2a73beaacf25da8333126f5359246da99",
+      "sha256": "53944966695ce5d5d064fb02299395039a4e8f1c97325c69961b81159f339d96",
       "new": false
     },
     {

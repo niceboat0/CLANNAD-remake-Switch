@@ -11,6 +11,7 @@ pub(super) fn is_menu(view: View) -> bool {
         View::Play
             | View::Title
             | View::Extras
+            | View::LegacyImport
             | View::MusicRoom
             | View::CgGallery
             | View::Achievements

@@ -1,5 +1,6 @@
 mod frost;
 pub(crate) mod hd_art;
+pub(crate) mod original_art;
 mod textures;
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
 use anyhow::{Context, Result};
@@ -34,12 +35,16 @@ pub const CG_THUMBNAILS_TEXTURE: usize = TITLE_LIGHTS_TEXTURE + 1;
 pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
-pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
+pub const SWITCH_GUIDE_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub const TV_ENDING_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
+    ImportSaves = 5,
 }
+const UI_ICON_COUNT: usize = 6;
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -60,6 +65,7 @@ pub fn scene_texture(scene: Scene) -> usize {
 }
 #[derive(Clone)]
 pub struct Quad {
+    pub original: Option<original_art::Key>,
     pub rect: Rect,
     pub texture: usize,
     /// Save and chapter previews use the bundled artwork.
@@ -211,6 +217,7 @@ impl Default for TextStyle {
 }
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
     pub hd_art: bool,
     pub text: Vec<Text>,
@@ -241,6 +248,7 @@ impl Frame {
     }
     pub fn rect(&mut self, rect: Rect, tint: [f32; 4]) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -261,6 +269,7 @@ impl Frame {
     }
     pub fn image(&mut self, rect: Rect, texture: usize, alpha: f32) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -282,13 +291,14 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / 5.;
+        let cell = 1. / UI_ICON_COUNT as f32;
         quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
         quad.tint = tint;
         quad.bottom_tint = tint;
     }
     pub fn vertical_gradient(&mut self, rect: Rect, top: [f32; 4], bottom: [f32; 4]) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -309,6 +319,7 @@ impl Frame {
     }
     pub fn horizontal_gradient(&mut self, rect: Rect, left: [f32; 4], right: [f32; 4]) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -329,6 +340,7 @@ impl Frame {
     }
     pub fn glow(&mut self, rect: Rect, tint: [f32; 4], ring: bool) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -639,32 +651,10 @@ impl Renderer {
             ..Default::default()
         });
         clannad_remake::startup_mark("渲染管线已建立");
-        // On the Switch these files come from the data folder (text/), not the program.
+        // On the Switch these files come from the data folder (text/), not the program;
+        // `base_textures` keeps that lazy path (see its definition below).
         use clannad_remake::bundled_asset;
-        macro_rules! artwork {
-            ($path:literal) => {
-                (Some(bundled_asset!($path)), Some($path))
-            };
-        }
-        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = [
-            (None, None),
-            artwork!("assets/art/hill.png"),
-            artwork!("assets/art/opening-v3/snow.png"),
-            artwork!("assets/art/opening-v3/road.png"),
-            artwork!("assets/art/opening-v3/gate.png"),
-            artwork!("assets/art/opening-v3/sky.png"),
-            artwork!("assets/art/opening-v3/nagisa-a.png"),
-            artwork!("assets/art/opening-v3/nagisa-b.png"),
-            artwork!("assets/art/opening-v3/nagisa-c.png"),
-            artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (Some(bundled_asset!("assets/branding/key-presented.png")), None),
-            artwork!("assets/art/title-v1/grove.png"),
-            (Some(bundled_asset!("assets/branding/clannad-wordmark.png")), None),
-            (Some(bundled_asset!("assets/branding/clannad-ruby.png")), None),
-            (Some(bundled_asset!("assets/branding/clannad-copyright.png")), None),
-            artwork!("assets/art/opening-v4/nagisa-e.png"),
-            artwork!("assets/art/opening-v4/uphill.png"),
-        ]
+        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = base_textures()
         .into_iter()
         .chain(
             clannad_remake::assets::CHAPTER_ART
@@ -692,7 +682,11 @@ impl Renderer {
             Some(bundled_asset!("assets/cg-gallery/thumbnails.jpg")),
             Some(bundled_asset!("assets/ui/achievements/icons.png")),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
+            // bundled_asset!: lazy data-folder files on the Switch, embedded on
+            // desktop. Order must match UI_ICONS/GAMEPAD/CONFIRM/SWITCH_GUIDE above.
             Some(bundled_asset!("assets/ui/icons/controls.png")),
+            Some(bundled_asset!("assets/ui/gamepad/controllers.png")),
+            Some(bundled_asset!("assets/ui/confirm/blossom.png")),
         ]);
         debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
         #[cfg(target_os = "horizon")]
@@ -811,12 +805,14 @@ impl Renderer {
             (self.config.height as f32 - H * scale) * 0.5,
         )
     }
-    pub fn draw(&mut self, frame: &Frame) -> Result<()> {
+    /// Returns true only when the frame has been submitted for presentation.
+    pub fn draw(&mut self, frame: &Frame) -> Result<bool> {
         let (scale, ox, oy) = self.geometry();
         self.textures.prepare(
             &self.device,
             &self.queue,
             &frame.quads,
+            frame.original_pack.as_ref(),
             frame.hd_art,
             scale,
         )?;
@@ -1121,16 +1117,16 @@ impl Renderer {
             wgpu::CurrentSurfaceTexture::Success(frame) => (frame, false),
             wgpu::CurrentSurfaceTexture::Suboptimal(frame) => (frame, true),
             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
-                return Ok(());
+                return Ok(false);
             }
             wgpu::CurrentSurfaceTexture::Outdated => {
                 self.surface.configure(&self.device, &self.config);
-                return Ok(());
+                return Ok(false);
             }
             wgpu::CurrentSurfaceTexture::Lost => {
                 self.surface = self.instance.create_surface(self.window.clone())?;
                 self.surface.configure(&self.device, &self.config);
-                return Ok(());
+                return Ok(false);
             }
             wgpu::CurrentSurfaceTexture::Validation => anyhow::bail!("图形表面校验失败"),
         };
@@ -1278,7 +1274,7 @@ impl Renderer {
             self.surface.configure(&self.device, &self.config);
         }
         self.atlas.trim();
-        Ok(())
+        Ok(true)
     }
 }
 
@@ -1454,4 +1450,36 @@ mod tests {
         assert!((hardware.g - 0.025).abs() < 1e-9);
         assert!((hardware.b - 0.03).abs() < 1e-9);
     }
+}
+
+// Keep the loader and the HD coverage inventory on the same source paths.
+// AssetData, not byte slices: on the Switch each entry is only a data-folder path
+// until a frame draws it, so start-up reads none of this artwork up front.
+fn base_textures(
+) -> [(Option<clannad_remake::asset_data::AssetData>, Option<&'static str>); 17] {
+    use clannad_remake::bundled_asset;
+    macro_rules! artwork {
+        ($path:literal) => {
+            (Some(bundled_asset!($path)), Some($path))
+        };
+    }
+    [
+        (None, None),
+        artwork!("assets/art/hill.png"),
+        artwork!("assets/art/opening-v3/snow.png"),
+        artwork!("assets/art/opening-v3/road.png"),
+        artwork!("assets/art/opening-v3/gate.png"),
+        artwork!("assets/art/opening-v3/sky.png"),
+        artwork!("assets/art/opening-v3/nagisa-a.png"),
+        artwork!("assets/art/opening-v3/nagisa-b.png"),
+        artwork!("assets/art/opening-v3/nagisa-c.png"),
+        artwork!("assets/art/opening-v3/nagisa-d.png"),
+        (Some(bundled_asset!("assets/branding/key-presented.png")), None),
+        artwork!("assets/art/title-v1/grove.png"),
+        (Some(bundled_asset!("assets/branding/clannad-wordmark.png")), None),
+        (Some(bundled_asset!("assets/branding/clannad-ruby.png")), None),
+        (Some(bundled_asset!("assets/branding/clannad-copyright.png")), None),
+        artwork!("assets/art/opening-v4/nagisa-e.png"),
+        artwork!("assets/art/opening-v4/uphill.png"),
+    ]
 }

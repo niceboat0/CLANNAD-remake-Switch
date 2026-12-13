@@ -30,6 +30,8 @@ pub enum HeldInput {
     /// A game controller's fast-forward button (src/ui/gamepad.rs).
     #[cfg(target_os = "horizon")]
     Pad,
+    /// A PC controller's fast-forward button, by device id (src/ui/gamepad.rs).
+    Gamepad(u32),
 }
 
 #[derive(Default)]

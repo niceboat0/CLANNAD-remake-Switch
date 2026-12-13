@@ -1,4 +1,5 @@
 mod progress;
+pub(crate) mod audio_setup;
 use crate::{
     audio::{Audio, MusicContext},
     fonts::{DEFAULT_FAMILY, FontColor, FontPreferences, FontTarget, TextMode},
@@ -14,6 +15,8 @@ use std::{path::PathBuf, time::Instant};
 mod achievements;
 mod archive;
 mod bindings;
+mod gamepad;
+mod hd_import;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
 mod after_captions;
@@ -26,12 +29,12 @@ mod credits;
 mod diagnostics;
 mod extras;
 mod fonts;
-#[cfg(target_os = "horizon")]
-mod gamepad;
 mod history;
 mod menu;
 mod motion;
 mod music_room;
+mod original_art;
+mod legacy_import;
 mod preferences;
 mod settings;
 mod settings_design;
@@ -69,9 +72,13 @@ pub enum View {
     Timeline,
     QuitConfirm,
     Continue,
+    LegacyImport,
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    Controller(gamepad::Control),
+    Hd(hd_import::Control),
+    LegacyImport(legacy_import::Control),
     Start(bool),
     StartAfterStory,
     Jump(String),
@@ -186,6 +193,7 @@ pub struct Ui {
     music_room: music_room::State,
     cg_gallery: cg_gallery::State,
     achievements: achievements::State,
+    legacy_import: legacy_import::State,
     menu: menu::MenuState,
     page: extras::PageMotion,
     /// The "returned to the save" note waits until the save page has finished fading.
@@ -211,6 +219,8 @@ pub struct Ui {
     font_color_picker: Option<FontColor>,
     pub settings: Settings,
     settings_path: PathBuf,
+    artwork: original_art::Selection,
+    hd_import: hd_import::State,
     settings_tab: usize,
     settings_design: settings_design::State,
     settings_preview_started: Instant,
@@ -221,6 +231,7 @@ pub struct Ui {
     read_progress_path: PathBuf,
     pub skipping: bool,
     inputs: bindings::InputState,
+    controller: gamepad::State,
     skip_held: bool,
     skip_blocked: bool,
     read_dirty: bool,
@@ -463,7 +474,8 @@ fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Direc
 
 impl Ui {
     pub fn cursor_visible(&self) -> bool {
-        self.view != View::Play || !self.director.state.effects.cursor_hidden
+        !self.controller.presentation.gamepad
+            && (self.view != View::Play || !self.director.state.effects.cursor_hidden)
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
         // The Switch shows the title on stand-ins while the real story parses behind it.
@@ -507,6 +519,7 @@ impl Ui {
         let mut ui = Self {
             cg_gallery,
             achievements,
+            legacy_import: Default::default(),
             extras: Default::default(),
             music_room,
             timeline,
@@ -561,6 +574,8 @@ impl Ui {
             font_color_picker: None,
             settings,
             settings_path,
+            artwork: Default::default(),
+            hd_import: Default::default(),
             settings_tab: 0,
             settings_design: settings_design::State::default(),
             settings_preview_started: Instant::now(),
@@ -571,6 +586,7 @@ impl Ui {
             read_progress_path,
             skipping: false,
             inputs: Default::default(),
+            controller: Default::default(),
             skip_held: false,
             skip_blocked: false,
             read_dirty: false,
@@ -661,7 +677,7 @@ impl Ui {
         clannad_remake::startup_flush();
         Ok(())
     }
-    fn notify(&mut self, text: impl Into<String>) {
+    pub(crate) fn notify(&mut self, text: impl Into<String>) {
         self.toast = Some((text.into(), Instant::now()));
     }
     pub fn start_audio(&mut self) {
@@ -676,7 +692,13 @@ impl Ui {
             self.audio.set_theme("title");
         }
         clannad_remake::startup_mark("  标题音乐已就绪");
+        self.reset_frame_clock();
+    }
+    pub fn reset_frame_clock(&mut self) {
         self.last_tick = Instant::now();
+    }
+    pub fn title_menu_ready(&self) -> bool {
+        self.view == View::Title && self.title.ready()
     }
     pub fn complete(&self) -> bool {
         if self.director.state.effects.message_instant {
@@ -1160,6 +1182,14 @@ impl Ui {
         signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if self.hd_import.prompt.is_some() {
+            match action {
+                Action::Hd(control) => self.hd_control(control),
+                Action::Back | Action::ReturnFromSettings => self.hd_control(hd_import::Control::Cancel),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.view == View::History && self.history.rewinding() {
             match action {
                 Action::Back | Action::CloseHistory | Action::FinishHistoryJump => {
@@ -1172,6 +1202,7 @@ impl Ui {
             return Signal::None;
         }
         match action {
+            Action::Hd(control) => self.hd_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
             Action::Start(preview) => {
@@ -1374,6 +1405,12 @@ impl Ui {
                 if self.clear_archive_confirm() {
                     return Signal::None;
                 }
+                if self.view == View::LegacyImport && self.legacy_import.running() {
+                    return Signal::None;
+                }
+                if self.view == View::LegacyImport {
+                    self.reset_legacy_import();
+                }
                 if self.view == View::Timeline && self.timeline.dismiss_details() {
                     return Signal::None;
                 }
@@ -1555,6 +1592,7 @@ impl Ui {
                 self.settings_design.select_shortcut(index);
             }
             Action::Binding(action) => self.edit_binding(action),
+            Action::Controller(control) => self.controller_control(control),
             Action::ToggleDialogue => self.toggle_dialogue(),
             Action::ReturnFromSettings => {
                 self.font_dropdown = None;
@@ -1573,6 +1611,7 @@ impl Ui {
                 }
             }
             Action::RequestReset(scope) => {
+                self.controller_control(gamepad::Control::Cancel);
                 self.inputs.edit = None;
                 self.font_dropdown = None;
                 self.finish_slider();
@@ -1597,6 +1636,7 @@ impl Ui {
             Action::ResetSettings => {
                 self.font_preview_target = None;
                 self.reveal_all |= self.complete();
+                self.cancel_artwork_selection();
                 self.settings = Settings::default();
                 self.font_preferences = FontPreferences::default();
                 self.font_dropdown = None;
@@ -1657,6 +1697,7 @@ impl Ui {
             Action::Fullscreen => return Signal::Fullscreen,
             Action::Gallery(control) => self.gallery_control(control),
             Action::Achievement(control) => self.achievement_control(control),
+            Action::LegacyImport(control) => return self.legacy_import_control(control),
             Action::Music(control) => self.music_control(control),
             Action::SkipTitle => self.title.finish(),
             Action::TitleSelect(index) => self.select_title(index),
@@ -1684,6 +1725,9 @@ impl Ui {
         self.submillis_us = 0;
     }
     pub fn update(&mut self) {
+        self.poll_artwork();
+        self.poll_hd_import();
+        self.legacy_import_tick();
         let now = Instant::now();
         let micros = now
             .duration_since(self.last_tick)
@@ -1963,7 +2007,18 @@ impl Ui {
             let x = (layer.position[0] + frame.x) as f32;
             let y = (layer.position[1] + frame.y) as f32 * 0.75;
             let resource = layer.resource.to_ascii_uppercase();
-            if resource == "SPSCKEY00" {
+            if let Some(pack) = &f.original_pack
+                && (resource.starts_with("SPSCKEY")
+                    || resource.starts_with("SPSCLT")
+                    || resource.starts_with("SPSCLN"))
+                && let Some(key) = pack.pattern(&resource, frame.pattern as usize)
+                && let Some([w, h]) = pack.size(key)
+            {
+                f.image([x, y, w, h * 0.75], 0, alpha);
+                let q = f.quads.last_mut().unwrap();
+                q.original = Some(key);
+                q.additive = layer.blend_id == 1;
+            } else if resource == "SPSCKEY00" {
                 // Preserve cloud proportions using cover/overscan for the original 1440px tall pan.
                 f.image(
                     [x - 320., y, 1920., 1080.],
@@ -2036,11 +2091,13 @@ impl Ui {
         hide_portraits: bool,
         in_play: bool,
     ) {
+        let start = (f.quads.len(), f.text.len());
         if state.effects.route_credits.is_some()
             && clannad_remake::credits::misae_prelude(&state.flags)
         {
             // The credits take over the final scene, including its existing FGMS15 portrait.
             draw_stage(f, "BG043B", &[], 1.);
+            f.pillarbox_stage(start);
             return;
         }
         let transition = state.transition.as_ref();
@@ -2126,6 +2183,7 @@ impl Ui {
                 calendar::draw(f, calendar, now, in_play);
             }
         }
+        f.pillarbox_stage(start);
     }
 
     fn draw_story_overlays(&self, f: &mut Frame, state: &StageState, now: u64) {
@@ -2167,14 +2225,22 @@ impl Ui {
     }
 
     pub fn frame(&mut self) -> Frame {
+        self.controller_leave_page();
         if self.menu.needs_sync(self.view) {
             self.menu_view_changed();
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
         f.hd_art = self.settings.hd_art && cfg!(not(target_os = "horizon"));
+        if self.settings.original_art {
+            f.original_pack = self.artwork.pack.clone();
+        }
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
+        if self.view == View::LegacyImport {
+            self.draw_legacy_import(&mut f);
+            return f;
+        }
         if self.view == View::Extras || (self.view == View::Title && self.extras.progress > 0.) {
             self.draw_extras(&mut f);
             if self.menu.closing() {
@@ -2657,13 +2723,30 @@ fn draw_stage(f: &mut Frame, resource: &str, portraits: &[String], alpha: f32) {
     if resource == "AKA" {
         f.rect([0., 0., 1280., 720.], [1., 0., 0., alpha]);
     } else if let Some(art) = clannad_remake::assets::art(resource) {
-        f.image([0., 0., 1280., 720.], art.texture, alpha);
+        f.story_image(resource, art.texture, [0., 0., 1280., 720.], alpha, false);
     } else {
-        draw_scene(f, resource_scene(resource), alpha);
+        let scene = resource_scene(resource);
+        if matches!(scene, Scene::White | Scene::Black) {
+            draw_scene(f, scene, alpha);
+        } else {
+            f.story_image(
+                resource,
+                crate::render::scene_texture(scene),
+                [0., 0., 1280., 720.],
+                alpha,
+                false,
+            );
+        }
     }
     for portrait in portraits {
         if let Some(art) = clannad_remake::assets::portrait_art(portrait, resource) {
-            f.image(art.sprite_rect, art.texture, alpha);
+            f.story_image(
+                portrait,
+                art.texture,
+                art.sprite_rect,
+                alpha,
+                portrait.starts_with("CG"),
+            );
         } else if ["KURO", "SIRO", "AKA"].contains(&portrait.as_str()) {
             draw_stage(f, portrait, &[], alpha);
         } else if clannad_remake::captions::get(portrait).is_some() {
@@ -2744,10 +2827,10 @@ fn music_theme(resource: &str) -> &'static str {
         "BGM09B" => "BGM09B",
         "BGM11" => "BGM11",
         "BGM15" => "BGM15",
-        _ => clannad_remake::assets::MUSIC_ASSETS
+        _ => clannad_remake::assets::MUSIC_IDS
             .iter()
-            .find(|(id, _)| *id == resource)
-            .map(|(id, _)| *id)
+            .find(|id| **id == resource)
+            .copied()
             .expect("unmapped music"),
     }
 }

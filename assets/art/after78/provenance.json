@@ -109,19 +109,24 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original10K:both eyes OPEN,normal violet irises,tiny CLOSED neutral mouth,calm slightly serious eyebrows;retain hand at chin and other arm supporting elbow. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5516a75e-6e6a-400f-ab1b-87b22be0fd38.png",
+      "prompt": "藤林杏 · 围裙托腮。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定围裙、双手与托腮手势。按原版 CGKY10K 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY10K.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12K.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "d792c8fbe694152e45edf26a958618c5cc722f23cd94d7cd696a0d4968ed7ba2"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+          "sha256": "524a0840770fb8f9c5d7113d6b37e4e68f0ebb10c491d111a69a44c24e64b5e2",
+          "role": "服装与动作参考"
         },
         {
           "path": "reference/original/images/cgky10k/cgky10k.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "d5a5396406591762f90e22f259259f97d8e8efc5d55080f30128e824d1c13bb5"
+          "sha256": "d5a5396406591762f90e22f259259f97d8e8efc5d55080f30128e824d1c13bb5",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -129,14 +134,14 @@
         1448
       ],
       "opaque_bounds": [
-        5,
+        2,
         35,
-        1085,
+        1086,
         1448
       ],
-      "sha256": "7372d5bed1d2f7a17cec0b04174e13eb61b5ea04687eea3ea76dc7c7bcdd2e1b",
+      "sha256": "a7bad8a435150de31f9c0efcbbb3bc285682f9d204ad6c682607b161d0a91363",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -145,7 +150,24 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "output/imagegen/kyou-apron-hair-and-shoulders/CGKY12K.png",
+        "reference/original/images/cgky10k/cgky10k.png"
+      ],
+      "previous_sha256": "89e31dc3b98fc3591c101e6260d3f2ae602dab31ced1e5cc49e2f9e50e692b02",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky12k-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙托腮 · CGKY10K 表情",
+      "layout_reference": "CGKY11I",
+      "layout_bounds": [
+        5,
+        35,
+        1082,
+        1448
+      ]
     },
     {
       "resource": "CGKY13I",
@@ -156,19 +178,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original13I:both eyes OPEN,slightly serious/slanted brows,tiny CLOSED downturned mouth/pout. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4477c99e-cf74-45c0-9c2e-cdc1b446e832.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY13I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY13I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
           "path": "reference/original/images/cgky13i/cgky13i.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "00d16937ab169f3b3dccfdfa8808b9bd79c24d3c6205354da8b9ff6c6a3bda85"
+          "sha256": "00d16937ab169f3b3dccfdfa8808b9bd79c24d3c6205354da8b9ff6c6a3bda85",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -176,14 +198,14 @@
         1448
       ],
       "opaque_bounds": [
-        3,
-        38,
-        1083,
+        5,
+        35,
+        1082,
         1448
       ],
-      "sha256": "211440d89fc8ffcc7df1e26c13cbcba2ab6e881617e98fb6ea5b6dc503322b15",
+      "sha256": "73f4ccf195fed7d253d8ce9c24bebddc5cbafa447261a7e38f9f8fba55f2888a",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -192,7 +214,17 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky13i/cgky13i.png"
+      ],
+      "previous_sha256": "f660bc91b98a52444fa5d1b45b16b824ac69084bf548b597b1d762c7bdd280a1",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY13I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY14I",
@@ -203,19 +235,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original14I:both eyes OPEN with angry slanted brows and a VERY WIDE OPEN emphatic shouting mouth,angular upper edge and pink inner mouth;not a smile or tiny o. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5071d350-f797-43eb-8a98-de54c41089fb.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY14I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY14I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
           "path": "reference/original/images/cgky14i/cgky14i.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "ad842ca78a603bd51cb0478c07e6ab5703b27b2d45eb86852da1eab0b4ef683d"
+          "sha256": "ad842ca78a603bd51cb0478c07e6ab5703b27b2d45eb86852da1eab0b4ef683d",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -223,14 +255,14 @@
         1448
       ],
       "opaque_bounds": [
-        7,
-        39,
-        1083,
+        5,
+        35,
+        1082,
         1448
       ],
-      "sha256": "d721baf63d13618030414b5628d5b19a7aa627b46d600c36dcecc7764ab1eb8f",
+      "sha256": "5b0b4e2e78b1bbcaf9c40b77103eacf94f016a0d0baffb88025c8e4f01f3c1fb",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -239,7 +271,17 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky14i/cgky14i.png"
+      ],
+      "previous_sha256": "bb3c40cb1ce94799111e7107e2f07b68ed8f39d102ead646606e33605fe58456",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY14I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY15I",
@@ -250,19 +292,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original15I:both eyes OPEN,calmer eyebrows and a tiny round OPEN o speaking mouth. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cd68762b-e856-4354-859e-c3006f1194f1.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY15I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY15I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
           "path": "reference/original/images/cgky15i/cgky15i.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "44a0e2fe28c6649512bbacb73d78debf554f62e4fda8410858732b6438e34ba2"
+          "sha256": "44a0e2fe28c6649512bbacb73d78debf554f62e4fda8410858732b6438e34ba2",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -270,14 +312,14 @@
         1448
       ],
       "opaque_bounds": [
-        8,
-        39,
+        5,
+        35,
         1082,
         1448
       ],
-      "sha256": "cb567dc77830acdd60ac0b24ecc1479928008b64d0c453dc05793d5f795692a9",
+      "sha256": "7647c03972a8f282ee01011694e6630158c35f2645bbdfbe80c33e3e4c5114e7",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -286,7 +328,17 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky15i/cgky15i.png"
+      ],
+      "previous_sha256": "a8d723b04c86fa6b3aafb1bef371f02bd62315b0ea013d235d5b58a085babfda",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY15I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY17I",
@@ -297,19 +349,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original17I:both eyes CLOSED in relaxed DOWNWARD resting arcs,slightly furrowed/serious brows,tiny CLOSED neutral mouth;not upward happy arcs and not a smile. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2cd6aa7c-8ca3-485c-84ac-dbc11e1b1cd9.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY17I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY17I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
           "path": "reference/original/images/cgky17i/cgky17i.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "9272482891a22b8e5f2e4a7801bfc3d77454cb9c794a097541adce4541cf00f3"
+          "sha256": "9272482891a22b8e5f2e4a7801bfc3d77454cb9c794a097541adce4541cf00f3",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -317,14 +369,14 @@
         1448
       ],
       "opaque_bounds": [
-        9,
-        39,
-        1084,
+        5,
+        35,
+        1082,
         1448
       ],
-      "sha256": "de3790f40a3eadcd85667b8e31b2a5f1e0b1de44ee1946d493a6865aea3c938f",
+      "sha256": "c64b0fc835e6fcd1f99eae49c50c70facd26b5917dbb5e967dfff83a8d00e258",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -333,7 +385,17 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky17i/cgky17i.png"
+      ],
+      "previous_sha256": "01fbd1b55c78dfead7f084cb8f1d50b1b55337ca2253f8b845e8825cab6e548e",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY17I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY24I",
@@ -344,19 +406,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original24I:both eyes OPEN,inner eyebrows raised with a hesitant/worried look,small horizontally OPEN wavy-lipped mouth with pink inner fill. Match the exact original mouth shape,not a broad grin. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a5d1ae3e-27ca-4108-93b7-dd88e5d11214.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY24I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY24I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
           "path": "reference/original/images/cgky24i/cgky24i.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "70b3fdba0fb1cb100370d2561ab4056703aa98cf621c61762e1646c005508de2"
+          "sha256": "70b3fdba0fb1cb100370d2561ab4056703aa98cf621c61762e1646c005508de2",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -364,14 +426,14 @@
         1448
       ],
       "opaque_bounds": [
-        7,
-        37,
-        1083,
+        5,
+        35,
+        1082,
         1448
       ],
-      "sha256": "7bd46bb1ea8ccb09d42ad11f99c719178cfb9ea66d25eb1247f961a303a39ebd",
+      "sha256": "0a978b630d7bcd75981793323abf6a9ceb2f88084465663326b3091e341763fa",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -380,7 +442,17 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky24i/cgky24i.png"
+      ],
+      "previous_sha256": "42a74d912d22ce79ae790e537667dc87c1b0a84178939d465ea5d5921c2a0fb6",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY24I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY25I",
@@ -391,19 +463,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original25I:both eyes OPEN,raised inner eyebrows/slight concerned look,tiny CLOSED neutral mouth. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e7d1a0cb-93a1-4398-b03a-c10a6dda6282.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY25I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY25I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
           "path": "reference/original/images/cgky25i/cgky25i.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "5eacc52d47080821f20426604e2f0f8f06bbff9a272ec860c145b6c01c538d16"
+          "sha256": "5eacc52d47080821f20426604e2f0f8f06bbff9a272ec860c145b6c01c538d16",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -411,14 +483,14 @@
         1448
       ],
       "opaque_bounds": [
-        7,
-        39,
+        5,
+        35,
         1082,
         1448
       ],
-      "sha256": "4a88d4d8792f53f63d40bbb880c23d6be048ed9934d4bdde9d6d21382b46edbb",
+      "sha256": "20f9f58377727d65f7c2df3d02a2d95ff89738792b0cf148b6eeee173aed3e53",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -427,7 +499,17 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky25i/cgky25i.png"
+      ],
+      "previous_sha256": "2b1c0c3dae7732c26667d2cf27cec51fdb0144d08a883074ca2de4d545c896ab",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY25I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGKY26I",
@@ -438,19 +520,19 @@
       "people": [
         "Kyou Fujibayashi"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original26I:half-lidded skeptical/tired OPEN eyes with lowered upper lids,straight slightly slanted brows,and a tiny OPEN oval speaking mouth. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Adult Kyou Fujibayashi as a kindergarten teacher:long lavender hair and original white lace bow,violet eyes,navy collared long-sleeve shirt beneath pale-blue short-sleeve knitted pullover and coral-red apron with chest stripes and silver strap fasteners. Retain all separate collar/sleeve/knit/apron layers;do not turn into school uniform.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b2455ec4-fda8-4980-a600-3b0930699bd2.png",
+      "prompt": "藤林杏 · 围裙常规。以 CGKY11I 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留针织衫、围裙和背带。按原版 CGKY26I 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after78/CGKY26I.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGKY12I.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237"
+          "path": "assets/art/after75/CGKY11I.png",
+          "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
+          "role": "头部与定位母本"
         },
         {
           "path": "reference/original/images/cgky26i/cgky26i.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "f18b1b7307a9ba8f792cc7c10cf354a8630afc946610b95cfd0d54df6bee4875"
+          "sha256": "f18b1b7307a9ba8f792cc7c10cf354a8630afc946610b95cfd0d54df6bee4875",
+          "role": "原版表情参考"
         }
       ],
       "size": [
@@ -458,14 +540,14 @@
         1448
       ],
       "opaque_bounds": [
-        8,
-        37,
-        1083,
+        5,
+        35,
+        1082,
         1448
       ],
-      "sha256": "067a142bcead7ece0bed0caf2c51eff0949385eeafdae5d826b73743abd3e080",
+      "sha256": "5ca22244c844b5cb5ccf200fb89e421dc0b2595fba4248c1cfa229d447bd0140",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "已在立绘审阅页对照后选用，保留所需表情、姿势和服装差分。",
       "source_opaque_bounds": [
         251,
         71,
@@ -474,7 +556,17 @@
       ],
       "screen_top": 53.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "references": [
+        "assets/art/after75/CGKY11I.png",
+        "reference/original/images/cgky26i/cgky26i.png"
+      ],
+      "previous_sha256": "d027ece3519b4546731bad953e332f05b2d6ff58b427fbb984e3ffbf1be0ec91",
+      "mode": "RGBA",
+      "revision": "kyou-apron-ky11i-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 围裙常规 · CGKY26I 表情",
+      "layout_reference": "CGKY11I"
     },
     {
       "resource": "CGUS18K",
@@ -485,34 +577,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original18K:both eyes OPEN,small round OPEN o speaking mouth;retain original preschool sailor uniform,hat and pale blue ribbons. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Ushio Okazaki is a preschool child,with chestnut bob,pale blue side ribbons,white blue-striped sailor hat,navy puff-sleeve uniform,white sailor collar and necktie. Keep child body and original hat shape.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留蓝白帽、白色发带和水手服，帽下刘海按汐的水手服组统一。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-51b1ad8c-c3d3-4c8e-b390-db2bc919e6ec.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-41d37328-2424-468e-b547-276e1ef87222.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGUS10K.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3"
+          "path": "reference/original/images/cgus18k/cgus18k.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d"
         },
         {
-          "path": "reference/original/images/cgus18k/cgus18k.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d"
+          "path": "assets/art/after75/CGUS10K.png",
+          "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        166,
-        294,
-        909,
-        1448
+        68,
+        269,
+        955,
+        1513
       ],
-      "sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+      "sha256": "d88153753bf04ebf12300d6b70881301815c2e44945cf490744dbaa062fcdf2e",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         407,
         369,
@@ -521,7 +613,17 @@
       ],
       "screen_top": 276.75,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+      "references": [
+        "reference/original/images/cgus18k/cgus18k.png",
+        "assets/art/after75/CGUS10K.png"
+      ],
+      "generation_reference": "reference/original/images/cgus18k/cgus18k.png",
+      "generation_reference_sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d",
+      "mode": "RGBA",
+      "revision": "ushio-sailor-hat-expression-v1",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after78-verification.json"

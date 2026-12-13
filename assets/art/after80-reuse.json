@@ -40,49 +40,49 @@
     {
       "resource": "CGAK13",
       "output": "assets/art/april16-18/CGAK13.png",
-      "sha256": "3e0b0e2b7e0a489e53aa1440b157ac6da5877edd6ba26f4a385c81c154b79761",
+      "sha256": "35c610d639c59c03045f4043bfa772920ceb4c5522835f23f7d0fc4469e7ea76",
       "new": false
     },
     {
       "resource": "CGAK14",
       "output": "assets/art/april26/CGAK14.png",
-      "sha256": "09c96ae93b7951e510a6219558907bdfc8cb722487aa3f8331fd087e50fb9175",
+      "sha256": "586b7f3977a7d9d15f55cb0dff0f8acbc4db06dbc91abac113c962cd596f8c8f",
       "new": false
     },
     {
       "resource": "CGAK20",
       "output": "assets/art/april26/CGAK20.png",
-      "sha256": "e65c5499fe77b3c15119e434867f51f55f302ed08a2721cc9fb1003eb5875b9c",
+      "sha256": "d7deb242841116fd652b2be0316120e37071ef3a89dc79d5d76d1f4162316872",
       "new": false
     },
     {
       "resource": "CGUS23C",
       "output": "assets/art/after79/CGUS23C.png",
-      "sha256": "0c109191187f06b4b4e8147dc281f487368a09d9c54c94bfb37b7712dcd466f4",
+      "sha256": "8e1a47b052865db83a3a86592b05961d0a06608c165e49e1f7afd86920bc4f9f",
       "new": false
     },
     {
       "resource": "CGYS10",
       "output": "assets/art/april19-21/CGYS10.png",
-      "sha256": "69ebfbd9e338a4d34f77937b35fef7ae6d0758824cfee53909591750cc850b64",
+      "sha256": "5e8bdec7945bc2a83d2cf9f6ddc6cc0ca49191127bb741cd47b4f158bf260ffd",
       "new": false
     },
     {
       "resource": "CGYS12",
       "output": "assets/art/april19-21/CGYS12.png",
-      "sha256": "c56b1db36e7073b931860446313db08ca0e097a8d7416ff0240b53f83c71decc",
+      "sha256": "407dff207e98f86f7abb51dfa1151e5a8d4c0f94ab8903a1398be31a3b518176",
       "new": false
     },
     {
       "resource": "CGYS13",
       "output": "assets/art/april29/CGYS13.png",
-      "sha256": "be739027a7357527144f0ca446f20556a0a6a81647ae0d4e32522751d53e3271",
+      "sha256": "a6d7226e0f7ea38b0d99c20887ee953bdc9365a817b590300a7af82e5ada0717",
       "new": false
     },
     {
       "resource": "CGYS16",
       "output": "assets/art/april19-21/CGYS16.png",
-      "sha256": "90c1b8401ffef4b65cb8d032b74f14f7eba60795e8cc1f5a789e04ea81d9ade3",
+      "sha256": "5dfc640f49bb3a6211b79f5dc7e73a92d25c3dfaa3651d4545616bf3a47754d8",
       "new": false
     }
   ]

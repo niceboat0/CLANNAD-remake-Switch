@@ -1,0 +1,1259 @@
+//! The same save import dialog is available after original resource setup and in Extras.
+
+use super::audio_setup::{outline, paper_card, text as label};
+use super::*;
+use crate::audio::setup;
+use clannad_legacy::apply::{self, Applied};
+use clannad_legacy::plan::{self, Conflict, ImportPlan, Selection};
+use clannad_remake::{legacy, legacy_cli};
+use std::collections::{BTreeSet, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use winit::keyboard::{Key, NamedKey};
+
+#[derive(Clone, Debug)]
+pub enum Control {
+    Focus,
+    Browse,
+    Detect,
+    Analyse,
+    Toggle(usize),
+    Edit,
+    Apply,
+    Retry,
+}
+
+enum Stage {
+    Editing,
+    Preview(Box<Preview>),
+    Running(Box<Run>),
+    Done {
+        failures: Vec<(u32, String)>,
+        scroll: usize,
+    },
+}
+
+struct Preview {
+    plan: ImportPlan,
+    selected: BTreeSet<usize>,
+    occupied: BTreeSet<usize>,
+    scroll: usize,
+    focused: Option<usize>,
+    save_root: String,
+    stats: Option<PathBuf>,
+    retry: bool,
+}
+
+impl Preview {
+    fn toggle(&mut self, index: usize) {
+        if self
+            .plan
+            .slots
+            .get(index)
+            .is_some_and(|slot| slot.selectable())
+            && !self.selected.remove(&index)
+        {
+            self.selected.insert(index);
+        }
+        self.plan
+            .allocate(&self.selected, Conflict::Append, &self.occupied);
+    }
+
+    fn has_capacity(&self) -> bool {
+        self.selected
+            .iter()
+            .all(|index| self.plan.slots[*index].importable())
+    }
+
+    fn scroll(&mut self, delta: isize) {
+        scroll_list(&mut self.scroll, self.plan.slots.len(), delta);
+    }
+
+    fn focus_row(&mut self, delta: isize) {
+        let count = self.plan.slots.len();
+        if count == 0 {
+            return;
+        }
+        let index = self.focused.map_or(self.scroll, |index| {
+            index.saturating_add_signed(delta).min(count - 1)
+        });
+        self.focused = Some(index);
+        self.scroll = self
+            .scroll
+            .min(index)
+            .max((index + 1).saturating_sub(VISIBLE_ROWS));
+    }
+}
+
+struct Run {
+    preview: Box<Preview>,
+    applied: Applied,
+    queue: VecDeque<usize>,
+    director: clannad_remake::direction::Director,
+}
+
+pub struct State {
+    original_root: Option<PathBuf>,
+    root: String,
+    stage: Stage,
+    note: String,
+    first_run: bool,
+    input_focused: bool,
+    picker: Option<setup::Job>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            original_root: None,
+            root: String::new(),
+            stage: Stage::Editing,
+            note: String::new(),
+            first_run: false,
+            input_focused: false,
+            picker: None,
+        }
+    }
+}
+
+impl State {
+    pub(super) fn running(&self) -> bool {
+        matches!(self.stage, Stage::Running(_))
+    }
+}
+
+const INK: [u8; 4] = [35, 65, 53, 255];
+const MUTED: [u8; 4] = [82, 108, 95, 255];
+const ACCENT: [u8; 4] = [49, 93, 69, 255];
+const BORDER: [u8; 4] = [202, 215, 200, 255];
+const ROW_HEIGHT: f32 = 38.;
+const VISIBLE_ROWS: usize = 5;
+const PLAN_ROWS: Rect = [267., 291., 746., ROW_HEIGHT * VISIBLE_ROWS as f32];
+const FAILURE_ROWS: Rect = [267., 263., 746., ROW_HEIGHT * VISIBLE_ROWS as f32];
+
+fn scroll_list(scroll: &mut usize, count: usize, delta: isize) {
+    *scroll = scroll
+        .saturating_add_signed(delta)
+        .min(count.saturating_sub(VISIBLE_ROWS));
+}
+
+impl Ui {
+    pub(crate) fn legacy_import_source(&mut self, root: &Path) {
+        if root.join(legacy::ENGINE_EXE).is_file() {
+            self.legacy_import.original_root = Some(root.to_path_buf());
+        }
+    }
+
+    pub(crate) fn offer_legacy_import(&mut self) {
+        self.reset_legacy_import();
+        self.legacy_import.first_run = true;
+        self.perform(Action::Open(View::LegacyImport));
+    }
+
+    pub(super) fn reset_legacy_import(&mut self) {
+        let state = &mut self.legacy_import;
+        state.root = state
+            .original_root
+            .as_deref()
+            .map(display_path)
+            .unwrap_or_default();
+        state.stage = Stage::Editing;
+        state.note.clear();
+        state.first_run = false;
+        state.input_focused = false;
+        state.picker = None;
+    }
+
+    pub(super) fn legacy_import_control(&mut self, control: Control) -> Signal {
+        let state = &mut self.legacy_import;
+        if state.running() {
+            return Signal::None;
+        }
+        match control {
+            Control::Focus => state.input_focused = true,
+            Control::Browse => {
+                if state.picker.is_none() {
+                    let initial = setup::normalize_path(&state.root).ok();
+                    state.picker = Some(setup::choose_directory(initial, None));
+                }
+            }
+            Control::Detect => {
+                let root = state
+                    .original_root
+                    .as_ref()
+                    .filter(|root| has_saves(root))
+                    .cloned();
+                let result = root.map_or_else(
+                    || {
+                        crate::audio::setup::steam_installs(&AtomicBool::new(false))
+                            .map(|paths| paths.into_iter().find(|path| has_saves(path)))
+                    },
+                    |root| Ok(Some(root)),
+                );
+                match result {
+                    Ok(Some(root)) => {
+                        state.root = display_path(&root);
+                        state.note.clear();
+                    }
+                    Ok(None) => state.note = "未找到原版存档，请选择原版游戏安装目录。".into(),
+                    Err(error) => state.note = format!("自动查找失败：{error}"),
+                }
+            }
+            Control::Toggle(index) => {
+                if let Stage::Preview(preview) = &mut state.stage {
+                    preview.toggle(index);
+                    state.note = if preview.has_capacity() {
+                        String::new()
+                    } else {
+                        "空档位不足，请先取消勾选其他存档。".into()
+                    };
+                }
+            }
+            Control::Edit => {
+                state.stage = Stage::Editing;
+                state.note.clear();
+                state.input_focused = false;
+            }
+            Control::Analyse => self.legacy_import_analyse(Selection::All),
+            Control::Retry => {
+                if let Stage::Done { failures, .. } = &state.stage {
+                    let slots = failures.iter().map(|(index, _)| *index).collect();
+                    self.legacy_import_analyse(Selection::Slots(slots));
+                }
+            }
+            Control::Apply => self.legacy_import_apply(),
+        }
+        Signal::None
+    }
+
+    pub(super) fn legacy_import_key(&mut self, key: &Key) -> Option<Signal> {
+        use NamedKey::*;
+        let ctrl = self.settings_ctrl();
+        let state = &mut self.legacy_import;
+        if state.running() {
+            return Some(Signal::None);
+        }
+        if matches!(key, Key::Named(Escape)) {
+            return Some(self.perform(Action::Back));
+        }
+        match &mut state.stage {
+            Stage::Editing => match key {
+                Key::Named(Enter) => self.legacy_import_analyse(Selection::All),
+                Key::Named(Tab) => state.input_focused = !state.input_focused,
+                Key::Named(Backspace) if state.input_focused => {
+                    if ctrl {
+                        state.root.clear();
+                    } else {
+                        state.root.pop();
+                    }
+                    state.note.clear();
+                }
+                Key::Character(text) if ctrl && text.eq_ignore_ascii_case("v") => {
+                    match clipboard_text() {
+                        Ok(pasted) => {
+                            state.root =
+                                pasted.trim().chars().filter(|c| !c.is_control()).collect();
+                            state.input_focused = true;
+                            state.note.clear();
+                        }
+                        Err(error) => state.note = format!("无法读取剪贴板：{error}"),
+                    }
+                }
+                Key::Character(text) if state.input_focused && !ctrl => {
+                    state.root.extend(text.chars().filter(|c| !c.is_control()));
+                    state.note.clear();
+                }
+                _ => {}
+            },
+            Stage::Preview(preview) => match key {
+                Key::Named(Enter) => self.legacy_import_apply(),
+                Key::Named(ArrowDown) => preview.focus_row(1),
+                Key::Named(ArrowUp) => preview.focus_row(-1),
+                Key::Named(PageDown) => preview.scroll(VISIBLE_ROWS as isize),
+                Key::Named(PageUp) => preview.scroll(-(VISIBLE_ROWS as isize)),
+                Key::Named(Space) => {
+                    if let Some(index) = preview.focused {
+                        preview.toggle(index);
+                        state.note = if preview.has_capacity() {
+                            String::new()
+                        } else {
+                            "空档位不足，请先取消勾选其他存档。".into()
+                        };
+                    }
+                }
+                _ => {}
+            },
+            Stage::Done { failures, scroll } => match key {
+                Key::Named(Enter) => return Some(self.perform(Action::Back)),
+                Key::Named(ArrowDown) => scroll_list(scroll, failures.len(), 1),
+                Key::Named(ArrowUp) => scroll_list(scroll, failures.len(), -1),
+                _ => {}
+            },
+            _ => {}
+        }
+        Some(Signal::None)
+    }
+
+    fn legacy_import_analyse(&mut self, selection: Selection) {
+        let retry = matches!(selection, Selection::Slots(_));
+        let state = &mut self.legacy_import;
+        let result = (|| {
+            let root =
+                crate::audio::setup::normalize_path(&state.root).map_err(anyhow::Error::msg)?;
+            let mut snapshot = legacy::Snapshot::read(&root, None)?;
+            legacy_cli::protect_source(&snapshot.source, &self.save_dir)?;
+            let stats = find_stats(&snapshot.source.root).and_then(|path| {
+                snapshot.steam = legacy::steam::Stats::read(&path).ok();
+                snapshot.steam.as_ref().map(|_| path)
+            });
+            let occupied = apply::occupied_slots(&self.save_dir);
+            let mut plan = plan::build(&snapshot, &selection, Conflict::Append, &occupied)?;
+            if retry {
+                plan.progress = Default::default();
+            }
+            let selected = plan
+                .slots
+                .iter()
+                .enumerate()
+                .filter(|(_, slot)| {
+                    slot.importable() && (retry || slot.preferred_slot() == Some(slot.target_slot))
+                })
+                .map(|(index, _)| index)
+                .collect();
+            plan.allocate(&selected, Conflict::Append, &occupied);
+            Ok::<_, anyhow::Error>(Preview {
+                plan,
+                selected,
+                occupied,
+                scroll: 0,
+                focused: None,
+                save_root: snapshot
+                    .source
+                    .save_dir
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned(),
+                stats,
+                retry,
+            })
+        })();
+        match result {
+            Ok(preview) => {
+                state.note.clear();
+                state.stage = Stage::Preview(Box::new(preview));
+            }
+            Err(error) => state.note = format!("无法读取原版存档：{error}"),
+        }
+    }
+
+    fn legacy_import_apply(&mut self) {
+        let state = &mut self.legacy_import;
+        let Stage::Preview(preview) = &state.stage else {
+            return;
+        };
+        if !preview.has_capacity() {
+            state.note = "空档位不足，请先取消勾选其他存档。".into();
+            return;
+        }
+        let applied = if preview.retry {
+            if preview.selected.is_empty() {
+                return;
+            }
+            Applied::default()
+        } else {
+            match apply::apply_progress(&preview.plan, &self.save_dir) {
+                Ok(applied) => applied,
+                Err(error) => {
+                    state.note = format!("导入进度失败：{error:#}");
+                    return;
+                }
+            }
+        };
+        let Stage::Preview(preview) = std::mem::replace(&mut state.stage, Stage::Editing) else {
+            unreachable!()
+        };
+        state.note.clear();
+        state.stage = Stage::Running(Box::new(Run {
+            queue: preview.selected.iter().copied().collect(),
+            applied,
+            preview,
+            director: self.director.clone(),
+        }));
+    }
+
+    pub(super) fn legacy_import_wheel(&mut self, y: f32) {
+        if y == 0. {
+            return;
+        }
+        let delta = if y > 0. { -1 } else { 1 };
+        match &mut self.legacy_import.stage {
+            Stage::Preview(preview) if contains(PLAN_ROWS, self.cursor) => preview.scroll(delta),
+            Stage::Done { failures, scroll } if contains(FAILURE_ROWS, self.cursor) => {
+                scroll_list(scroll, failures.len(), delta);
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn legacy_import_tick(&mut self) {
+        let state = &mut self.legacy_import;
+        if let Some(event) = state
+            .picker
+            .as_ref()
+            .and_then(|picker| picker.receiver.try_recv().ok())
+        {
+            state.picker = None;
+            if matches!(state.stage, Stage::Editing) {
+                match event {
+                    setup::Event::Picked(Ok(Some(path))) => {
+                        state.root = display_path(&path);
+                        state.note.clear();
+                    }
+                    setup::Event::Picked(Err(error)) => state.note = error,
+                    _ => {}
+                }
+            }
+        }
+        let Stage::Running(run) = &mut state.stage else {
+            return;
+        };
+        if let Some(index) = run.queue.pop_front() {
+            let slot = &run.preview.plan.slots[index];
+            let result = (|| {
+                let bookmark = legacy::slots::slot_snapshot(&self.engine, &mut run.director, slot)?;
+                legacy::slots::write_slot(&self.save_dir, slot.target_slot, &bookmark)
+            })();
+            match result {
+                Ok(true) => run.applied.slots.push(slot.target_slot),
+                Ok(false) => run
+                    .applied
+                    .skipped
+                    .push((slot.source_index, "目标档位已被占用".into())),
+                Err(error) => run
+                    .applied
+                    .skipped
+                    .push((slot.source_index, error.to_string())),
+            }
+            return;
+        }
+        let written = run.applied.slots.len();
+        let failed = run.applied.skipped.len();
+        let achievements = run.preview.plan.progress.achievements.len();
+        let cg = run.preview.plan.progress.cg.len();
+        state.note = if run.preview.retry {
+            format!("已导入 {written} 个存档。")
+        } else {
+            format!("已导入 {written} 个存档、{achievements} 项成就和 {cg} 张 CG。")
+        };
+        if failed > 0 {
+            state.note.push_str(&format!(" {failed} 个存档导入失败。"));
+        }
+        if let Err(error) = apply::write_manifest(
+            &run.preview.plan,
+            &run.applied,
+            &self.save_dir,
+            &run.preview.save_root,
+            run.preview.stats.as_deref().and_then(Path::to_str),
+            &legacy_cli::now_stamp(),
+        ) {
+            eprintln!("无法保存导入清单：{error}");
+        }
+        state.stage = Stage::Done {
+            failures: std::mem::take(&mut run.applied.skipped),
+            scroll: 0,
+        };
+        self.reload_imported_progress();
+    }
+
+    fn reload_imported_progress(&mut self) {
+        self.story_progress = super::progress::load(&self.story_progress_path, &self.director);
+        self.achievements = achievements::State::load(&self.save_dir, &self.story_progress);
+        self.music_room = music_room::State::load(&self.save_dir);
+        self.cg_gallery = cg_gallery::State::load(&self.save_dir);
+        self.read_progress = crate::settings::read_json(&self.read_progress_path)
+            .unwrap_or_else(|error| {
+                eprintln!("无法重新读取已读记录：{error}");
+                None
+            })
+            .unwrap_or_default();
+        self.install_story_globals();
+    }
+}
+
+fn has_saves(root: &Path) -> bool {
+    root.join(legacy::ENGINE_EXE).is_file()
+        && legacy::SAVE_DIRS
+            .iter()
+            .any(|dir| root.join(dir).join("global.sav").is_file())
+}
+
+fn find_stats(root: &Path) -> Option<PathBuf> {
+    // Attach a timestamp only when the Steam statistics belong to a single account.
+    let mut matches = root
+        .ancestors()
+        .take(6)
+        .filter_map(|path| std::fs::read_dir(path.join("appcache/stats")).ok())
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("UserGameStats_") && name.ends_with("_324160.bin")
+        });
+    let path = matches.next()?.path();
+    matches.next().is_none().then_some(path)
+}
+/// `canonicalize` on Windows returns `\\?\D:\...`; strip it for display and reuse.
+fn strip_verbatim(text: &str) -> String {
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return format!(r"\\{rest}");
+    }
+    if let Some(rest) = text.strip_prefix(r"\\?\") {
+        return rest.to_string();
+    }
+    text.to_string()
+}
+
+fn display_path(path: &std::path::Path) -> String {
+    strip_verbatim(&path.display().to_string())
+}
+
+#[cfg(target_os = "linux")]
+fn clipboard_text() -> Result<String, String> {
+    arboard::Clipboard::new()
+        .map_err(|error| error.to_string())?
+        .get_text()
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn clipboard_text() -> Result<String, String> {
+    Err("当前平台尚未接入剪贴板。".into())
+}
+
+impl Ui {
+    pub(super) fn draw_legacy_import(&mut self, f: &mut Frame) {
+        if self.navigation.last() == Some(&View::Extras) {
+            self.draw_extras(f);
+        } else {
+            self.draw_title_background(f);
+            self.title_layers(f, 1., 1., false);
+        }
+        self.buttons.clear();
+        let state = &self.legacy_import;
+        let buttons = &mut self.buttons;
+        let cursor = self.cursor;
+        let footer_y = match state.stage {
+            Stage::Editing => 372.,
+            Stage::Preview(_) => 558.,
+            Stage::Done { ref failures, .. } if !failures.is_empty() => 470.,
+            _ => 284.,
+        };
+        paper_card(f, 64., footer_y - 64. + 80.);
+        label(
+            f,
+            "import.heading",
+            "游戏存档导入",
+            [298., 95., 714., 46.],
+            29.,
+            INK,
+            true,
+        );
+        label(
+            f,
+            "import.intro",
+            if state.first_run && !state.root.is_empty() {
+                "已沿用刚才选择的原版游戏目录，可以继续导入存档。"
+            } else {
+                "从原版游戏安装目录导入存档、成就和图鉴记录。"
+            },
+            [298., 150., 714., 30.],
+            16.,
+            MUTED,
+            false,
+        );
+
+        let (note, secondary, primary) = match &state.stage {
+            Stage::Editing => {
+                label(
+                    f,
+                    "import.source",
+                    "原存档位置",
+                    [298., 191., 180., 27.],
+                    14.,
+                    INK,
+                    false,
+                );
+                import_button(
+                    f,
+                    buttons,
+                    cursor,
+                    "import.detect",
+                    "自动查找",
+                    [927., 186., 84., 32.],
+                    Action::LegacyImport(Control::Detect),
+                    false,
+                );
+                let field = [298., 220., 714., 56.];
+                f.rect(field, [0.973, 0.980, 0.965, 1.]);
+                outline(f, field, if state.input_focused { ACCENT } else { BORDER });
+                let input = [299., 221., 573., 54.];
+                buttons.push(Button {
+                    rect: input,
+                    action: Action::LegacyImport(Control::Focus),
+                });
+                let placeholder = state.root.is_empty();
+                let path = if placeholder {
+                    "输入或粘贴原版安装目录或存档文件夹".to_owned()
+                } else {
+                    field_tail(&state.root)
+                };
+                label(
+                    f,
+                    "import.path",
+                    &path,
+                    [312., 235., 547., 28.],
+                    16.,
+                    if placeholder { MUTED } else { INK },
+                    false,
+                );
+                f.rect([873., 221., 138., 54.], [0.937, 0.957, 0.922, 1.]);
+                import_button(
+                    f,
+                    buttons,
+                    cursor,
+                    "import.browse",
+                    "选择文件夹",
+                    [873., 220., 139., 56.],
+                    Action::LegacyImport(Control::Browse),
+                    false,
+                );
+                label(
+                    f,
+                    "import.source_hint",
+                    "程序默认会在游戏安装目录内查找 savedata_zh 或 SAVEDATA，也可直接选择该文件夹。",
+                    [298., 286., 714., 30.],
+                    14.,
+                    MUTED,
+                    false,
+                );
+                (
+                    if state.first_run {
+                        "也可稍后从 Extras 导入。".to_owned()
+                    } else {
+                        "原版存档仅用于读取。".to_owned()
+                    },
+                    Some((
+                        if state.first_run {
+                            "暂时跳过"
+                        } else {
+                            "取消"
+                        },
+                        Action::Back,
+                    )),
+                    Some(("预览导入", Action::LegacyImport(Control::Analyse))),
+                )
+            }
+            Stage::Preview(preview) => {
+                draw_preview(f, buttons, cursor, preview, state.note.is_empty());
+                import_button(
+                    f,
+                    buttons,
+                    cursor,
+                    "import.return",
+                    "‹  返回修改",
+                    [267., footer_y + 15., 107., 46.],
+                    Action::LegacyImport(Control::Edit),
+                    false,
+                );
+                (
+                    String::new(),
+                    Some((
+                        if state.first_run {
+                            "暂时跳过"
+                        } else {
+                            "取消"
+                        },
+                        Action::Back,
+                    )),
+                    (preview.has_capacity() && (!preview.retry || !preview.selected.is_empty()))
+                        .then_some((
+                            if preview.selected.is_empty() {
+                                "仅导入进度"
+                            } else {
+                                "确认导入"
+                            },
+                            Action::LegacyImport(Control::Apply),
+                        )),
+                )
+            }
+            Stage::Running(run) => (
+                format!(
+                    "正在导入存档 {}/{}",
+                    run.preview.selected.len() - run.queue.len(),
+                    run.preview.selected.len()
+                ),
+                None,
+                None,
+            ),
+            Stage::Done { failures, scroll } => {
+                if !failures.is_empty() {
+                    draw_failures(f, failures, *scroll);
+                }
+                (
+                    String::new(),
+                    (!failures.is_empty())
+                        .then_some(("重试失败项", Action::LegacyImport(Control::Retry))),
+                    Some(("完成", Action::Back)),
+                )
+            }
+        };
+        if !state.note.is_empty() {
+            label(
+                f,
+                "import.feedback",
+                &state.note,
+                [
+                    267.,
+                    if matches!(&state.stage, Stage::Done { failures, .. } if !failures.is_empty())
+                    {
+                        198.
+                    } else {
+                        footer_y - 47.
+                    },
+                    746.,
+                    43.,
+                ],
+                14.,
+                INK,
+                false,
+            );
+        }
+        f.rect([267., footer_y, 746., 1.], [0.85, 0.89, 0.84, 1.]);
+        label(
+            f,
+            "import.note",
+            &note,
+            [267., footer_y + 27., 455., 34.],
+            14.,
+            MUTED,
+            false,
+        );
+        if let Some((caption, action)) = secondary {
+            import_button(
+                f,
+                buttons,
+                cursor,
+                "import.secondary",
+                caption,
+                [755., footer_y + 15., 120., 46.],
+                action,
+                false,
+            );
+        }
+        if let Some((caption, action)) = primary {
+            import_button(
+                f,
+                buttons,
+                cursor,
+                "import.primary",
+                caption,
+                [885., footer_y + 15., 128., 46.],
+                action,
+                true,
+            );
+        }
+    }
+}
+
+fn draw_preview(
+    f: &mut Frame,
+    buttons: &mut Vec<Button>,
+    cursor: (f32, f32),
+    preview: &Preview,
+    show_hint: bool,
+) {
+    label(
+        f,
+        "import.review",
+        if preview.retry {
+            "确认重试的存档"
+        } else {
+            "确认导入内容"
+        },
+        [267., 189., 260., 34.],
+        21.,
+        INK,
+        true,
+    );
+    for (index, (name, count)) in [
+        ("存档位", preview.selected.len()),
+        ("成就", preview.plan.progress.achievements.len()),
+        ("已解锁 CG", preview.plan.progress.cg.len()),
+        ("音乐", preview.plan.progress.music.len()),
+    ]
+    .into_iter()
+    .take(if preview.retry { 1 } else { 4 })
+    .enumerate()
+    {
+        let x = 267. + 187. * index as f32;
+        f.rect([x, 226., 178., 27.], [0.96, 0.98, 0.95, 1.]);
+        label(
+            f,
+            &format!("import.total.{index}"),
+            &format!("{name}  {count}"),
+            [x + 10., 229., 159., 24.],
+            14.,
+            INK,
+            false,
+        );
+    }
+    for (id, value, rect, right) in [
+        ("source", "原版存档", [270., 260., 232., 27.], false),
+        ("destination", "重制版档位", [566., 260., 168., 27.], false),
+        ("action", "处理", [825., 260., 174., 27.], true),
+    ] {
+        label(
+            f,
+            &format!("import.column.{id}"),
+            value,
+            rect,
+            14.,
+            MUTED,
+            false,
+        );
+        f.text.last_mut().unwrap().style.right_aligned = right;
+    }
+    if preview.plan.slots.is_empty() {
+        label(
+            f,
+            "import.no_slots",
+            if preview.retry {
+                "原版文件夹里已找不到这些存档。"
+            } else {
+                "未找到可预览的原版存档，可继续导入成就和图鉴。"
+            },
+            [270., 292., 710., 32.],
+            15.,
+            MUTED,
+            false,
+        );
+    }
+    let [x, y, width, _] = PLAN_ROWS;
+    for (index, slot) in preview
+        .plan
+        .slots
+        .iter()
+        .enumerate()
+        .skip(preview.scroll)
+        .take(VISIBLE_ROWS)
+    {
+        let row_y = y + (index - preview.scroll) as f32 * ROW_HEIGHT;
+        let rect = [x, row_y, width - 11., ROW_HEIGHT];
+        let selected = preview.selected.contains(&index);
+        let available = slot.selectable();
+        f.rect([x, row_y, width - 11., 1.], [0.86, 0.90, 0.85, 1.]);
+        if available {
+            if contains(rect, cursor) || preview.focused == Some(index) {
+                f.rect(rect, [0.90, 0.94, 0.88, 0.60]);
+            }
+            buttons.push(Button {
+                rect,
+                action: Action::LegacyImport(Control::Toggle(index)),
+            });
+        }
+        let square = [271., row_y + 11., 16., 16.];
+        if selected {
+            f.rect(square, [0.19, 0.36, 0.27, 1.]);
+            let [sx, sy, _, _] = square;
+            settings_design::line(f, [sx + 3., sy + 8.], [sx + 7., sy + 12.], [1.; 4]);
+            settings_design::line(f, [sx + 7., sy + 12.], [sx + 13., sy + 4.], [1.; 4]);
+        } else {
+            outline(f, square, if available { MUTED } else { BORDER });
+        }
+        let description = slot.day.map_or_else(
+            || {
+                if slot.scene.is_empty() {
+                    format!("{:04}", slot.source_index)
+                } else {
+                    format!("{:04}  {}", slot.source_index, slot.scene)
+                }
+            },
+            |day| {
+                format!(
+                    "{:04}  {} 月 {} 日",
+                    slot.source_index,
+                    day / 100,
+                    day % 100
+                )
+            },
+        );
+        let moved = slot.preferred_slot() != Some(slot.target_slot);
+        let conflict = slot
+            .preferred_slot()
+            .is_some_and(|slot| preview.occupied.contains(&slot));
+        let target = if selected && slot.importable() {
+            format!("{:02}", slot.target_slot)
+        } else {
+            "—".to_owned()
+        };
+        let status = if !available || (selected && !slot.importable()) {
+            if slot.scene.is_empty() {
+                "无法读取存档"
+            } else if slot.node_id.is_some() {
+                "没有空档位"
+            } else {
+                "找不到剧情位置"
+            }
+        } else if moved && selected {
+            "导入到空位"
+        } else if conflict {
+            "同档位已有存档"
+        } else if slot.preferred_slot().is_none() {
+            "原档位超出范围"
+        } else if selected {
+            "导入"
+        } else {
+            "跳过"
+        };
+        for (column, value, rect, right) in [
+            (
+                "source",
+                description.as_str(),
+                [298., row_y + 7., 246., 27.],
+                false,
+            ),
+            (
+                "target",
+                target.as_str(),
+                [566., row_y + 7., 168., 27.],
+                false,
+            ),
+            ("status", status, [779., row_y + 7., 220., 27.], true),
+        ] {
+            label(
+                f,
+                &format!("import.slot.{index}.{column}"),
+                value,
+                rect,
+                15.,
+                if selected { INK } else { MUTED },
+                false,
+            );
+            f.text.last_mut().unwrap().style.right_aligned = right;
+        }
+    }
+    draw_scrollbar(f, PLAN_ROWS, preview.plan.slots.len(), preview.scroll);
+    if show_hint {
+        label(
+            f,
+            "import.conflict_hint",
+            "已有存档会保留。勾选冲突项后，原版存档会导入到空位。",
+            [267., 496., 746., 28.],
+            14.,
+            MUTED,
+            false,
+        );
+        label(
+            f,
+            "import.history_hint",
+            "可从导入的位置继续游玩，之前的分支历史无法恢复。",
+            [267., 523., 746., 26.],
+            14.,
+            MUTED,
+            false,
+        );
+    }
+}
+
+fn draw_failures(f: &mut Frame, failures: &[(u32, String)], scroll: usize) {
+    let [x, y, width, _] = FAILURE_ROWS;
+    label(
+        f,
+        "import.failed_title",
+        "导入失败的档位",
+        [x, y - 26., width, 26.],
+        15.,
+        INK,
+        false,
+    );
+    for (index, (number, reason)) in failures.iter().skip(scroll).take(VISIBLE_ROWS).enumerate() {
+        let y = y + index as f32 * ROW_HEIGHT;
+        f.rect([x, y, width - 11., 1.], [0.86, 0.90, 0.85, 1.]);
+        label(
+            f,
+            &format!("import.failure.{number}"),
+            &format!("{number:04}  {reason}"),
+            [x + 3., y + 8., width - 19., 26.],
+            15.,
+            MUTED,
+            false,
+        );
+    }
+    draw_scrollbar(f, FAILURE_ROWS, failures.len(), scroll);
+}
+
+fn draw_scrollbar(f: &mut Frame, [x, y, width, height]: Rect, count: usize, scroll: usize) {
+    if count > VISIBLE_ROWS {
+        let thumb = (height * VISIBLE_ROWS as f32 / count as f32).max(22.);
+        let offset = (height - thumb) * scroll as f32 / (count - VISIBLE_ROWS) as f32;
+        f.rect([x + width - 4., y, 4., height], [0.92, 0.95, 0.91, 1.]);
+        f.rect(
+            [x + width - 4., y + offset, 4., thumb],
+            [0.46, 0.58, 0.49, 1.],
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn import_button(
+    f: &mut Frame,
+    buttons: &mut Vec<Button>,
+    cursor: (f32, f32),
+    id: &str,
+    caption: &str,
+    rect: Rect,
+    action: Action,
+    primary: bool,
+) {
+    let hover = contains(rect, cursor);
+    if primary || hover {
+        let fill = match (primary, hover) {
+            (true, true) => [0.15, 0.30, 0.22, 1.],
+            (true, false) => [0.19, 0.36, 0.27, 1.],
+            _ => [0.88, 0.93, 0.87, 1.],
+        };
+        f.rect(rect, fill);
+    }
+    let [x, y, width, height] = rect;
+    label(
+        f,
+        id,
+        caption,
+        [x, y + (height - 23.) / 2., width, 27.],
+        15.,
+        if primary { [255; 4] } else { ACCENT },
+        false,
+    );
+    f.text.last_mut().unwrap().style.centered = true;
+    buttons.push(Button { rect, action });
+}
+
+fn field_tail(value: &str) -> String {
+    let mut width = 0.;
+    for (offset, ch) in value.char_indices().rev() {
+        width += if ch.is_ascii() { 8.5 } else { 16. };
+        if width > 526. {
+            return format!("…{}", &value[offset + ch.len_utf8()..]);
+        }
+    }
+    value.to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clannad_legacy::plan::PlanSlot;
+
+    #[test]
+    fn first_setup_and_extras_open_the_same_modal() {
+        let (mut ui, path) = super::super::tests::temporary_ui("legacy-first-setup");
+        ui.settings.no_window_animation = true;
+        let original = path.join("original-game");
+        std::fs::create_dir_all(&original).unwrap();
+        std::fs::write(original.join(legacy::ENGINE_EXE), []).unwrap();
+        ui.legacy_import_source(&original);
+        ui.offer_legacy_import();
+        assert_eq!(ui.view, View::LegacyImport);
+        assert_eq!(ui.legacy_import.root, display_path(&original));
+        let frame = ui.frame();
+        assert!(frame.frost.is_none());
+        assert!(frame.text.iter().any(|text| text.value == "游戏存档导入"));
+        assert!(frame.text.iter().any(|text| text.value == "暂时跳过"));
+        ui.legacy_import_key(&Key::Named(NamedKey::Escape));
+        assert_eq!(ui.view, View::Title);
+        assert!(!ui.save_dir.join("import-manifest.json").exists());
+
+        ui.perform(Action::Open(View::Extras));
+        ui.frame();
+        let entry = ui
+            .buttons
+            .iter()
+            .find(|button| matches!(button.action, Action::Open(View::LegacyImport)))
+            .expect("Extras import entry")
+            .action
+            .clone();
+        ui.perform(entry);
+        assert_eq!(ui.legacy_import.root, display_path(&original));
+        let frame = ui.frame();
+        assert!(frame.text.iter().any(|text| text.value == "特别收录"));
+        assert!(frame.text.iter().any(|text| text.value == "取消"));
+        assert!(
+            !ui.buttons
+                .iter()
+                .any(|button| matches!(button.action, Action::Open(_)))
+        );
+        ui.perform(Action::Back);
+        assert_eq!(ui.view, View::Extras);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn checked_rows_release_space_for_previously_blocked_bookmarks() {
+        let (mut ui, path) = super::super::tests::temporary_ui("legacy-capacity");
+        std::fs::create_dir_all(&path).unwrap();
+        ui.perform(Action::Open(View::LegacyImport));
+        let occupied = BTreeSet::from([1]);
+        let selected = (1..80).collect();
+        let mut plan = ImportPlan {
+            slots: (0..80)
+                .map(|source_index| PlanSlot {
+                    source_index,
+                    node_id: Some("chapter2.ryou.02002430".into()),
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
+        };
+        plan.allocate(&selected, Conflict::Append, &occupied);
+        ui.legacy_import.stage = Stage::Preview(Box::new(Preview {
+            plan,
+            selected,
+            occupied,
+            scroll: 0,
+            focused: None,
+            save_root: "savedata_zh".into(),
+            stats: None,
+            retry: false,
+        }));
+        ui.perform(Action::LegacyImport(Control::Toggle(0)));
+        ui.perform(Action::LegacyImport(Control::Apply));
+        let Stage::Preview(preview) = &ui.legacy_import.stage else {
+            panic!("preview")
+        };
+        assert!(!preview.has_capacity());
+        assert!(preview.selected.contains(&0));
+        assert!(!ui.save_dir.join("story-progress.json").exists());
+
+        ui.perform(Action::LegacyImport(Control::Toggle(79)));
+        let Stage::Preview(preview) = &ui.legacy_import.stage else {
+            panic!("preview")
+        };
+        assert!(preview.has_capacity());
+        assert_eq!(preview.plan.slots[0].target_slot, 80);
+        assert_eq!(preview.plan.slots[79].target_slot, 0);
+        assert!(ui.legacy_import.note.is_empty());
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn scrolling_preview_imports_selected_conflict_into_the_original_archive() {
+        let (mut ui, path) = super::super::tests::temporary_ui("legacy-scroll");
+        ui.perform(Action::Open(View::LegacyImport));
+        ui.legacy_import.stage = Stage::Preview(Box::new(Preview {
+            plan: ImportPlan {
+                slots: (0..10)
+                    .map(|source_index| PlanSlot {
+                        source_index,
+                        scene: "seen5418".into(),
+                        line: 10,
+                        node_id: Some("chapter5.yukine.08000010".into()),
+                        line_adjusted: false,
+                        day: Some(419),
+                        local_flags: Default::default(),
+                        target_slot: if source_index == 0 {
+                            11
+                        } else {
+                            source_index as usize + 1
+                        },
+                        blocked: None,
+                    })
+                    .collect(),
+                ..Default::default()
+            },
+            selected: (1..10).collect(),
+            occupied: BTreeSet::from([1]),
+            scroll: 0,
+            focused: None,
+            save_root: "savedata_zh".into(),
+            stats: None,
+            retry: false,
+        }));
+        ui.frame();
+        assert_eq!(
+            ui.buttons
+                .iter()
+                .filter(|button| {
+                    matches!(button.action, Action::LegacyImport(Control::Toggle(_)))
+                })
+                .count(),
+            VISIBLE_ROWS
+        );
+        ui.perform(Action::LegacyImport(Control::Toggle(0)));
+        ui.cursor = (500., 310.);
+        for _ in 0..8 {
+            ui.legacy_import_wheel(-1.);
+        }
+        let Stage::Preview(preview) = &ui.legacy_import.stage else {
+            panic!("preview")
+        };
+        assert_eq!(preview.scroll, 5);
+        assert!(preview.selected.contains(&0));
+        let frame = ui.frame();
+        assert!(frame.text.iter().any(|text| text.value == "原版存档"));
+        assert!(frame.text.iter().any(|text| text.value == "确认导入"));
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|button| matches!(button.action, Action::LegacyImport(Control::Toggle(9))))
+        );
+        assert!(
+            !ui.buttons
+                .iter()
+                .any(|button| matches!(button.action, Action::LegacyImport(Control::Toggle(0))))
+        );
+        // Keep just the explicitly selected conflict, then open it through the usual loader.
+        let Stage::Preview(preview) = &mut ui.legacy_import.stage else {
+            panic!("preview");
+        };
+        preview.selected = BTreeSet::from([0, 1]);
+        let existing = ui.save_dir.join("slot-1.json");
+        clannad_remake::persistence::write_snapshot(&existing, &ui.engine.snapshot()).unwrap();
+        let original = std::fs::read(&existing).unwrap();
+
+        // A slot can be filled by another game window after the preview was prepared.
+        let occupied_after_preview = ui.save_dir.join("slot-2.json");
+        std::fs::write(&occupied_after_preview, &original).unwrap();
+        ui.perform(Action::LegacyImport(Control::Apply));
+        while ui.legacy_import.running() {
+            ui.legacy_import_tick();
+        }
+        assert_eq!(std::fs::read(existing).unwrap(), original);
+        assert_eq!(std::fs::read(occupied_after_preview).unwrap(), original);
+        assert!(!ui.save_dir.join("slot-3.json").exists());
+        let frame = ui.frame();
+        assert!(
+            frame
+                .text
+                .iter()
+                .any(|text| text.value == "0001  目标档位已被占用")
+        );
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|button| matches!(button.action, Action::LegacyImport(Control::Retry)))
+        );
+        ui.perform(Action::Back);
+        ui.perform(Action::Load(11));
+        assert_eq!(ui.engine.node().id, "chapter5.yukine.08000010");
+        assert!(ui.director.state.date.starts_with("4月19日"));
+        assert_eq!(ui.director.state.resource, "BG019C");
+        assert_eq!(ui.view, View::Play);
+        ui.reveal_all = true;
+        ui.perform(Action::Advance);
+        assert_eq!(ui.engine.node().id, "chapter5.yukine.08000020");
+        assert_eq!(ui.director.state.resource, "BG019C");
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}

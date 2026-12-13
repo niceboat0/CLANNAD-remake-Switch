@@ -1,3 +1,4 @@
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     env, fs,
@@ -29,6 +30,16 @@ impl EmbeddedBytes {
         }
     }
     fn slice(&mut self, path: &Path) -> String {
+        // Original-game audio stays external on desktop/mobile. The Switch is the
+        // exception: nothing is embedded in the binary there either -- slice() below
+        // turns each file into a slot in the SD-card data banks (pack_assets.py).
+        if !self.horizon && path.parent().is_some_and(|p| p.ends_with("assets/audio")) {
+            assert_eq!(
+                path.file_name().unwrap(),
+                "menu-hover.wav",
+                "original-game audio must remain external"
+            );
+        }
         if !self.native && !self.horizon {
             return format!("include_bytes!({path:?})");
         }
@@ -210,44 +221,113 @@ fn main() {
         .current_dir(&base).status().expect("Node.js 18+ is required to build the timeline layout");
     assert!(status.success(), "timeline layout generation failed");
     let mut embedded = EmbeddedBytes::new();
-    let mut source = String::from("use clannad_remake::asset_data::{AssetData, load};\nstatic VOICE_ASSETS: &[(&str, AssetData)] = &[\n");
-    println!("cargo:rerun-if-changed=assets/audio");
-    let mut audio: Vec<_> = fs::read_dir(base.join("assets/audio"))
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .collect();
-    audio.sort();
-    for file in &audio {
-        let name = file.file_name().unwrap().to_str().unwrap();
-        let Some(entry) = name
-            .strip_prefix("voice-")
-            .and_then(|n| n.strip_suffix(".ogg"))
+    // Public builds embed resource identifiers only, never original-game audio bytes:
+    // desktop/mobile read voice/effects from the player's original game (or a local
+    // import) at run time. The Switch has no original directory to read, so its data
+    // package carries the audio in the asset banks instead; only a horizon build
+    // scans the developer's local (gitignored) assets/audio and assigns bank slots.
+    println!("cargo:rerun-if-changed=assets/audio/provenance.json");
+    let entries: Vec<serde_json::Value> = serde_json::from_str(
+        &fs::read_to_string(base.join("assets/audio/provenance.json")).unwrap(),
+    )
+    .unwrap();
+    let mut voices = std::collections::BTreeSet::new();
+    let mut effects = std::collections::BTreeSet::new();
+    for entry in &entries {
+        let Some(name) = entry["output"]
+            .as_str()
+            .and_then(|p| p.strip_prefix("assets/audio/"))
         else {
             continue;
         };
-        println!("cargo:rerun-if-changed={}", file.display());
-        if file.exists() {
+        if let Some(id) = name
+            .strip_prefix("voice-")
+            .and_then(|p| p.strip_suffix(".ogg"))
+        {
+            voices.insert(id);
+        }
+        if let Some(id) = name
+            .strip_prefix("effect-")
+            .and_then(|p| p.strip_suffix(".wav"))
+        {
+            effects.insert(id);
+        }
+    }
+    assert!(
+        !voices.is_empty() && !effects.is_empty(),
+        "missing audio binding metadata"
+    );
+    let mut source = String::from("pub static VOICE_IDS: &[&str] = &[\n");
+    for id in &voices {
+        source.push_str(&format!("{id:?},\n"));
+    }
+    source.push_str("];\npub static EFFECT_IDS: &[&str] = &[\n");
+    for id in &effects {
+        source.push_str(&format!("{id:?},\n"));
+    }
+    source.push_str(
+        "];\npub fn voice_bound(id: &str) -> bool { VOICE_IDS.binary_search(&id).is_ok() }\n",
+    );
+    // Kept for the music table at the end of main(); empty off the Switch.
+    let mut audio: Vec<PathBuf> = Vec::new();
+    if embedded.horizon {
+        println!("cargo:rerun-if-changed=assets/audio");
+        audio = fs::read_dir(base.join("assets/audio"))
+            .expect("Switch build needs the local assets/audio files for the data package")
+            .map(|e| e.unwrap().path())
+            .collect();
+        audio.sort();
+        source.push_str(
+            "use clannad_remake::asset_data::{AssetData, load};\nstatic VOICE_ASSETS: &[(&str, AssetData)] = &[\n",
+        );
+        let mut packed_voices = std::collections::BTreeSet::new();
+        for file in &audio {
+            let name = file.file_name().unwrap().to_str().unwrap();
+            let Some(entry) = name
+                .strip_prefix("voice-")
+                .and_then(|n| n.strip_suffix(".ogg"))
+            else {
+                continue;
+            };
+            println!("cargo:rerun-if-changed={}", file.display());
+            packed_voices.insert(entry.to_owned());
             let bytes = embedded.slice(file);
             source.push_str(&format!("(\"{entry}\", {bytes}),\n"));
         }
-    }
-    // `load` (not `resolve`): on the Switch a voice clip is owned by its decoder and freed
-    // when the line ends. `resolve` would `Vec::leak` every line into Pack.resident.
-    source.push_str("];\npub fn voice_bytes(id: &str) -> Option<std::borrow::Cow<'static, [u8]>> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| load(VOICE_ASSETS[index].1)) }\n");
-    // Presence checks must not load (on the Switch, reading) the payload.
-    source.push_str("pub fn has_voice(id: &str) -> bool { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).is_ok() }\n");
-    source.push_str("pub fn effect_bytes(id: &str)->Option<std::borrow::Cow<'static, [u8]>>{match id {\n");
-    for file in &audio {
-        let name = file.file_name().unwrap().to_str().unwrap();
-        if let Some(id) = name
-            .strip_prefix("effect-")
-            .and_then(|n| n.strip_suffix(".wav"))
-        {
-            let bytes = embedded.slice(file);
-            source.push_str(&format!("{id:?}=>Some(load({bytes})),\n"));
+        if packed_voices.len() != voices.len() || !voices.iter().all(|id| packed_voices.contains(*id)) {
+            println!(
+                "cargo:warning=local assets/audio voice files ({}) differ from provenance.json ({}); the Switch data package will not match the bound voice IDs",
+                packed_voices.len(),
+                voices.len()
+            );
         }
+        // `load` (not `resolve`): on the Switch a voice clip is owned by its decoder and freed
+        // when the line ends. `resolve` would `Vec::leak` every line into Pack.resident.
+        source.push_str("];\npub fn voice_bytes(id: &str) -> Option<std::borrow::Cow<'static, [u8]>> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| load(VOICE_ASSETS[index].1)) }\n");
+        // Presence checks must not load (on the Switch, reading) the payload.
+        source.push_str("pub fn has_voice(id: &str) -> bool { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).is_ok() }\n");
+        source.push_str("pub fn effect_bytes(id: &str)->Option<std::borrow::Cow<'static, [u8]>>{match id {\n");
+        let mut packed_effects = std::collections::BTreeSet::new();
+        for file in &audio {
+            let name = file.file_name().unwrap().to_str().unwrap();
+            if let Some(id) = name
+                .strip_prefix("effect-")
+                .and_then(|n| n.strip_suffix(".wav"))
+            {
+                packed_effects.insert(id.to_owned());
+                let bytes = embedded.slice(file);
+                source.push_str(&format!("{id:?}=>Some(load({bytes})),\n"));
+            }
+        }
+        if packed_effects.len() != effects.len() || !effects.iter().all(|id| packed_effects.contains(*id)) {
+            println!(
+                "cargo:warning=local assets/audio effect files ({}) differ from provenance.json ({}); the Switch data package will not match the bound effect IDs",
+                packed_effects.len(),
+                effects.len()
+            );
+        }
+        source.push_str("_=>None}}\n");
     }
-    source.push_str("_=>None}}\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("voice_assets.rs"),
         source,
@@ -368,8 +448,11 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/art/chapter-layout.tsv");
     let layouts = fs::read_to_string(base.join("assets/art/chapter-layout.tsv")).unwrap();
     let mut source = String::from(
-        "use clannad_remake::asset_data::{AssetData, load};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
+        "#[allow(unused_imports)] use clannad_remake::asset_data::{AssetData, load};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
+    // The importer can check a pack against this build without hashing several
+    // gigabytes of bundled artwork on every launch.
+    let mut hd = String::from("pub static HD_SOURCES: &[(&str, &str, [u32; 2])] = &[\n");
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
         let bytes = fs::read(file).unwrap();
@@ -378,6 +461,10 @@ fn main() {
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
         let path = file.strip_prefix(&base).unwrap().to_str().unwrap();
+        if path.starts_with("assets/art/") {
+            let hash = format!("{:x}", Sha256::digest(&bytes));
+            hd.push_str(&format!("({path:?}, {hash:?}, [{width}, {height}]),\n"));
+        }
         let rect = if resource.starts_with("CG") {
             let line = layouts
                 .lines()
@@ -401,6 +488,8 @@ fn main() {
         let embedded_bytes = embedded.slice(file);
         source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{embedded_bytes},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
     }
+    hd.push_str("];\n");
+    fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("hd_sources.rs"), hd).unwrap();
     source.push_str(
         r#"];
 pub fn art(resource:&str)->Option<&'static Art>{
@@ -469,27 +558,49 @@ pub fn art(resource:&str)->Option<&'static Art>{
     source.push_str("];\n");
     let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
     source.push_str(&format!("pub static TV_ENDING_SIZES: AssetData = {sizes};\n"));
-    source.push_str("pub static MUSIC_ASSETS: &[(&str,AssetData)] = &[\n");
     let soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
-    source.push_str(&format!("(\"TV_ENDING\",{soundtrack}),\n"));
-    for (resource, filename) in [
-        ("BGM26A", "fantasy.ogg"),
-        ("BGM01", "town.ogg"),
-        ("BGM02A", "nagisa.ogg"),
-    ] {
-        let file = base.join("assets/audio").join(filename);
-        let bytes = embedded.slice(&file);
-        source.push_str(&format!("({resource:?},{bytes}),\n"));
+    source.push_str(&format!(
+        "pub static TV_ENDING_AUDIO: AssetData = {soundtrack};\n"
+    ));
+    let catalog: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(base.join("assets/audio/music-loops.json")).unwrap(),
+    )
+    .unwrap();
+    println!("cargo:rerun-if-changed=assets/audio/music-loops.json");
+    let ids: std::collections::BTreeSet<_> = catalog["tracks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["resource"].as_str().unwrap())
+        .collect();
+    source.push_str("pub static MUSIC_IDS: &[&str] = &[\n");
+    for id in &ids {
+        source.push_str(&format!("{id:?},\n"));
     }
-    for file in &audio {
-        let name = file.file_name().unwrap().to_str().unwrap();
-        if (name.starts_with("BGM") || name == "OP00.ogg") && name.ends_with(".ogg") {
-            let resource = name.strip_suffix(".ogg").unwrap();
-            let bytes = embedded.slice(file);
-            source.push_str(&format!("({resource:?},{bytes}),\n"));
+    if embedded.horizon {
+        source.push_str("];\npub static MUSIC_ASSETS: &[(&str,AssetData)] = &[\n");
+        source.push_str(&format!("(\"TV_ENDING\",{soundtrack}),\n"));
+        let mut packed_music = std::collections::BTreeSet::new();
+        for file in &audio {
+            let name = file.file_name().unwrap().to_str().unwrap();
+            if (name.starts_with("BGM") || name == "OP00.ogg") && name.ends_with(".ogg") {
+                let resource = name.strip_suffix(".ogg").unwrap();
+                packed_music.insert(resource.to_owned());
+                let bytes = embedded.slice(file);
+                source.push_str(&format!("({resource:?},{bytes}),\n"));
+            }
         }
+        if !ids.iter().all(|id| packed_music.contains(*id)) {
+            println!(
+                "cargo:warning=local assets/audio music files ({}) do not cover every music-loops.json track ({}); the Switch data package will be missing music",
+                packed_music.len(),
+                ids.len()
+            );
+        }
+        source.push_str("];\npub fn music_bytes(resource:&str)->Option<std::borrow::Cow<'static, [u8]>>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|load(*bytes))}\npub fn has_music(resource:&str)->bool{MUSIC_ASSETS.iter().any(|(id,_)|*id==resource)}\n");
+    } else {
+        source.push_str("];\npub fn has_music(resource: &str) -> bool { resource == \"TV_ENDING\" || MUSIC_IDS.contains(&resource) }\npub fn music_bytes(resource: &str) -> Option<&'static [u8]> { (resource == \"TV_ENDING\").then_some(TV_ENDING_AUDIO) }\n");
     }
-    source.push_str("];\npub fn music_bytes(resource:&str)->Option<std::borrow::Cow<'static, [u8]>>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|load(*bytes))}\npub fn has_music(resource:&str)->bool{MUSIC_ASSETS.iter().any(|(id,_)|*id==resource)}\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("chapter_assets.rs"),
         source,

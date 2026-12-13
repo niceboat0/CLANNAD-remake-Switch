@@ -114,19 +114,19 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching Ushio pajama portrait,to create the expression in original image2. Keep image1 preschool-child proportions,body/head angle,hair silhouette,chestnut bob,BLUE side ribbons,yellow DANGO-print pajamas with pink collar and pale oval buttons,framing,bottom crop and soft neutral lighting. Change only the eyebrows,eyes and mouth required by original image2. Both eyes OPEN,slightly raised eyebrows,tiny CLOSED neutral mouth;match exact original12C. Transparent3:4 RGBA PNG1086x1448,same comfortable top margin and bottom crop,no scene/no text. Clean variable-width contour,restrained fine interior lines,moderately layered hair with broad soft curved highlights,no metallic strand-rakes. Ushio is a preschool child;do not age her up or change clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-402197be-5b9b-4fcc-9a95-98c0e923f86a.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-3bccbf9b-b61b-4dbf-8b5b-666d2c7d6aed.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGUS10C.png",
-          "role": "Exact current matching pajama portrait edit target",
-          "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+          "path": "reference/original/images/cgus12c/cgus12c.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "035e8c69be4ad6795881d22ec7dc17f479b487acf5a7cb9ac34d9c01bb97e656"
         },
         {
-          "path": "reference/original/images/cgus12c/cgus12c.png",
-          "role": "Original authority for this exact eye/mouth/brow expression",
-          "sha256": "035e8c69be4ad6795881d22ec7dc17f479b487acf5a7cb9ac34d9c01bb97e656"
+          "path": "assets/art/after75/CGUS10C.png",
+          "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
@@ -134,9 +134,9 @@
         1448
       ],
       "opaque_bounds": [
-        183,
-        289,
-        909,
+        155,
+        304,
+        946,
         1448
       ],
       "source_opaque_bounds": [
@@ -145,12 +145,22 @@
         839,
         960
       ],
-      "sha256": "83e9ded24f105c93b9146bbbafebbbb97895141a0b1d3903423e313763252ac9",
+      "sha256": "2f05c94d3c26eb6b1b7b0c73c3e75c7e941accf1e070a6e5ff00bad4c6a1acaa",
       "raw_generated_png_preserved": true,
-      "visual_review": "Four complete original inputs and complete raw outputs viewed;two child sprites also viewed composited on gray. Retain original child proportions,pajama print,blue ribbons,raised-brow acting and closed12C versus open23C mouth. Backgrounds retain original exposed tatami,small futon edge,three dango plushes,no table/fan and day versus sunset light. No CPU edits.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original alpha>=128 bounds mapped to screen at0.75, preserving preschool child height;raw PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "83e9ded24f105c93b9146bbbafebbbb97895141a0b1d3903423e313763252ac9",
+      "references": [
+        "reference/original/images/cgus12c/cgus12c.png",
+        "assets/art/after75/CGUS10C.png"
+      ],
+      "generation_reference": "reference/original/images/cgus12c/cgus12c.png",
+      "generation_reference_sha256": "035e8c69be4ad6795881d22ec7dc17f479b487acf5a7cb9ac34d9c01bb97e656",
+      "mode": "RGBA",
+      "revision": "ushio-dango-pajamas-clean-hair-v3",
+      "status": "adopted"
     },
     {
       "resource": "CGUS23C",
@@ -161,19 +171,19 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching Ushio pajama portrait,to create the expression in original image2. Keep image1 preschool-child proportions,body/head angle,hair silhouette,chestnut bob,BLUE side ribbons,yellow DANGO-print pajamas with pink collar and pale oval buttons,framing,bottom crop and soft neutral lighting. Change only the eyebrows,eyes and mouth required by original image2. Both eyes OPEN,inner eyebrows raised with a gentle worried/tired look and a tiny OPEN oval speaking mouth;match original23C. Do not add tears,bandages or exaggerated distress. Transparent3:4 RGBA PNG1086x1448,same comfortable top margin and bottom crop,no scene/no text. Clean variable-width contour,restrained fine interior lines,moderately layered hair with broad soft curved highlights,no metallic strand-rakes. Ushio is a preschool child;do not age her up or change clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fe864d48-7e5e-44e3-93d0-5392ad129d42.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-11a83bd8-b6c0-4693-8972-fc8c24e374a3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGUS10C.png",
-          "role": "Exact current matching pajama portrait edit target",
-          "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+          "path": "reference/original/images/cgus23c/cgus23c.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "13131b935c9b3995a7f0969a2e26fbe03c290daff6abcb248c7ec9c5d5e0162b"
         },
         {
-          "path": "reference/original/images/cgus23c/cgus23c.png",
-          "role": "Original authority for this exact eye/mouth/brow expression",
-          "sha256": "13131b935c9b3995a7f0969a2e26fbe03c290daff6abcb248c7ec9c5d5e0162b"
+          "path": "assets/art/after75/CGUS10C.png",
+          "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
@@ -181,9 +191,9 @@
         1448
       ],
       "opaque_bounds": [
-        177,
-        289,
-        911,
+        151,
+        302,
+        952,
         1448
       ],
       "source_opaque_bounds": [
@@ -192,12 +202,22 @@
         839,
         960
       ],
-      "sha256": "0c109191187f06b4b4e8147dc281f487368a09d9c54c94bfb37b7712dcd466f4",
+      "sha256": "8e1a47b052865db83a3a86592b05961d0a06608c165e49e1f7afd86920bc4f9f",
       "raw_generated_png_preserved": true,
-      "visual_review": "Four complete original inputs and complete raw outputs viewed;two child sprites also viewed composited on gray. Retain original child proportions,pajama print,blue ribbons,raised-brow acting and closed12C versus open23C mouth. Backgrounds retain original exposed tatami,small futon edge,three dango plushes,no table/fan and day versus sunset light. No CPU edits.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original alpha>=128 bounds mapped to screen at0.75, preserving preschool child height;raw PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "0c109191187f06b4b4e8147dc281f487368a09d9c54c94bfb37b7712dcd466f4",
+      "references": [
+        "reference/original/images/cgus23c/cgus23c.png",
+        "assets/art/after75/CGUS10C.png"
+      ],
+      "generation_reference": "reference/original/images/cgus23c/cgus23c.png",
+      "generation_reference_sha256": "13131b935c9b3995a7f0969a2e26fbe03c290daff6abcb248c7ec9c5d5e0162b",
+      "mode": "RGBA",
+      "revision": "ushio-dango-pajamas-clean-hair-v3",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after79-verification.json"

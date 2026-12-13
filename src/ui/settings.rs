@@ -23,6 +23,7 @@ pub enum SettingChange {
     ClickSkipTransitions,
     ReduceCpu,
     HdArt,
+    OriginalArt(bool),
     Fullscreen(bool),
     NoWindowAnimation,
     AudioVolume(AudioBus, f32),
@@ -33,6 +34,8 @@ pub enum SettingChange {
     ContinueVoice,
     CharacterVolume(usize, f32),
     CharacterEnabled(usize),
+    GamepadDeadzone(f32),
+    GamepadScroll(f32),
 }
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
@@ -59,18 +62,25 @@ pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
 
 fn display_row_y(row: u8, switch: bool) -> f32 {
     if switch {
-        246. + 64. * f32::from(row.saturating_sub(1))
+        // Rows 0 (display mode) and 2 (HD pack) are not drawn on the Switch;
+        // the remaining rows keep the 64 px touch pitch with no reserved gaps.
+        let slot = match row {
+            0 | 1 => 0,
+            row => row - 2,
+        };
+        246. + 64. * f32::from(slot)
     } else {
-        236. + 54. * f32::from(row)
+        236. + 48. * f32::from(row)
     }
 }
 
 #[test]
 fn switch_display_starts_without_a_reserved_window_row() {
     assert_eq!(display_row_y(1, true), 246.);
-    assert_eq!(display_row_y(6, true), 566.);
-    assert_eq!(display_row_y(1, false), 290.);
-    assert_eq!(display_row_y(6, false), 560.);
+    assert_eq!(display_row_y(3, true), 310.);
+    assert_eq!(display_row_y(7, true), 566.);
+    assert_eq!(display_row_y(1, false), 284.);
+    assert_eq!(display_row_y(7, false), 572.);
 }
 pub(super) const SETTINGS_TABS: [(usize, &str); 6] = [
     (0, "显示与画面"),
@@ -155,13 +165,18 @@ impl Ui {
         rect: Rect,
         label: &str,
         value: bool,
-        action: Action,
+        action: impl Into<Option<Action>>,
     ) {
         use super::settings_design::color;
+        let action = action.into();
 
         let x = rect[0] + rect[2] - 108.;
         let y = rect[1];
-        let (ink, scale, lift) = self.settings_hover_style(rect);
+        let (ink, scale, lift) = if action.is_some() {
+            self.settings_hover_style(rect)
+        } else {
+            (MUTED, 1., 0.)
+        };
         let track_center = [x + 28., y + rect[3] * 0.5 - lift];
         // Switch toggles are about a third larger than the desktop 36×20 switch.
         let grow = if cfg!(target_os = "horizon") { 1.35 } else { 1. };
@@ -179,7 +194,13 @@ impl Ui {
                 } else {
                     [150, 176, 162]
                 },
-                if value { 1. } else { 0.55 },
+                if action.is_none() {
+                    0.28
+                } else if value {
+                    1.
+                } else {
+                    0.55
+                },
             ),
         );
         let q = f.quads.last_mut().unwrap();
@@ -193,8 +214,9 @@ impl Ui {
         );
         let bulge = 1.
             + 0.14
-                * self
-                    .touch_emphasis(&action)
+                * action
+                    .as_ref()
+                    .map_or(0., |action| self.touch_emphasis(action))
                     .max(self.settings_hover_amount(rect));
         let knob = 14. * scale * bulge;
         f.rect(
@@ -224,13 +246,15 @@ impl Ui {
             ink,
         );
         f.text.last_mut().unwrap().style.scale = scale;
-        // On the display page, tapping the row's label also toggles the setting.
-        let hit = if self.settings_tab == 0 {
-            settings_hit_rect(rect, 255., 52.)
-        } else {
-            rect
-        };
-        self.buttons.push(Button { rect: hit, action });
+        if let Some(action) = action {
+            // On the display page, tapping the row's label also toggles the setting.
+            let hit = if self.settings_tab == 0 {
+                settings_hit_rect(rect, 255., 52.)
+            } else {
+                rect
+            };
+            self.buttons.push(Button { rect: hit, action });
+        }
     }
 
     fn settings_label(f: &mut Frame, id: &str, label: &str, y: f32) {
@@ -272,7 +296,60 @@ impl Ui {
                 motion,
             );
         }
-        Self::settings_label(f, "transition_speed_label", "场景转场", row_y(1));
+        let original = self.settings.original_art;
+        Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
+        let selected = usize::from(original);
+        let motion = self
+            .settings_design
+            .art_selection
+            .selection_sample(selected, animated);
+        self.draw_segmented_choices(
+            f,
+            "art_style",
+            [375., row_y(1), 216., control_height()],
+            [
+                ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
+                ("原版", Action::Setting(SettingChange::OriginalArt(true))),
+            ],
+            selected,
+            motion,
+        );
+        if self.artwork.busy() {
+            f.text(
+                "original_art_status",
+                "正在读取原版目录…",
+                [605., row_y(1) + 9., 210., 30.],
+                16.,
+                MUTED,
+            );
+        }
+        // The Switch build does not ship or install the HD pack (hd_art is forced off
+        // there), so the HD row with its ZIP import entry is desktop-only, as before.
+        if !cfg!(target_os = "horizon") {
+            Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
+            if original {
+                f.text.last_mut().unwrap().color = MUTED;
+                let enabled = crate::render::hd_art::available() && self.settings.hd_art;
+                self.labeled_settings_toggle(
+                    f,
+                    "hd_art",
+                    [375., row_y(2), 108., control_height()],
+                    if enabled { "开启" } else { "关闭" },
+                    enabled,
+                    None,
+                );
+                f.text(
+                    "hd_art_inactive",
+                    "仅用于重绘美术",
+                    [505., row_y(2) + 9., 260., 30.],
+                    16.,
+                    MUTED,
+                );
+            } else {
+                self.draw_hd_controls(f, row_y(2));
+            }
+        }
+        Self::settings_label(f, "transition_speed_label", "场景转场", row_y(3));
         let selected = if self.settings.no_transition_animation {
             2
         } else {
@@ -285,7 +362,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "transition_speed",
-            [375., row_y(1), 320., control_height()],
+            [375., row_y(3), 320., control_height()],
             [("正常", 0), ("加快", 1), ("无动画", 2)].map(|(label, speed)| {
                 (
                     label,
@@ -295,64 +372,41 @@ impl Ui {
             selected,
             motion,
         );
-        Self::settings_label(f, "window_animation_label", "文本窗与菜单动画", row_y(2));
+        Self::settings_label(f, "window_animation_label", "文本窗与菜单动画", row_y(4));
         self.settings_toggle(
             f,
             "window_animation",
             375.,
-            row_y(2),
+            row_y(4),
             !self.settings.no_window_animation,
             SettingChange::NoWindowAnimation,
         );
-        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(3));
+        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(5));
         self.settings_toggle(
             f,
             "click_skip",
             375.,
-            row_y(3),
+            row_y(5),
             self.settings.click_skip_transitions,
             SettingChange::ClickSkipTransitions,
         );
-        Self::settings_label(f, "window_opacity_label", "对话框不透明度", row_y(4));
+        Self::settings_label(f, "window_opacity_label", "对话框不透明度", row_y(6));
         self.settings_slider(
             f,
             "window_opacity",
-            [375., row_y(4), 420., control_height()],
+            [375., row_y(6), 420., control_height()],
             SliderTarget::Opacity,
             true,
         );
-        Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(5));
+        Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(7));
         self.settings_toggle(
             f,
             "reduce_cpu",
             375.,
-            row_y(5),
+            row_y(7),
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
-        // The Switch build does not ship or install the 4× pack. Leaving the row in would be a
-        // dead toggle (the pack is never opened on this target).
-        if !cfg!(target_os = "horizon") {
-            let available = crate::render::hd_art::available();
-            Self::settings_label(f, "hd_art_label", "高清素材", row_y(6));
-            self.settings_toggle(
-                f,
-                "hd_art",
-                375.,
-                row_y(6),
-                available && self.settings.hd_art,
-                SettingChange::HdArt,
-            );
-            if !available {
-                f.text(
-                    "hd_art_missing",
-                    "未安装高清包",
-                    [505., row_y(6) + 9., 225., 30.],
-                    16.,
-                    MUTED,
-                );
-            }
-        }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
         if !self.settings.fullscreen && !cfg!(target_os = "horizon") {
@@ -522,7 +576,7 @@ impl Ui {
             MUTED,
         );
     }
-    pub(super) fn settings_scene_image(&self, f: &mut Frame, rect: Rect) {
+    pub(super) fn settings_scene_image(&self, f: &mut Frame, rect: Rect, preview_art: bool) {
         let [x, y, w, h] = rect;
         let scene = if self.title_background() {
             clannad_remake::story::Scene::Hill
@@ -539,6 +593,15 @@ impl Ui {
         match scene {
             clannad_remake::story::Scene::Black => f.rect([x, y, w, h], [0., 0., 0., 1.]),
             clannad_remake::story::Scene::White => f.rect([x, y, w, h], [1., 1., 1., 1.]),
+            _ if preview_art && f.original_pack.is_some() => {
+                let resource = if self.title_background() {
+                    "BG011"
+                } else {
+                    &self.director.state.resource
+                };
+                f.rect(rect, [0., 0., 0., 1.]);
+                f.picture_in(resource, texture, rect, [16., 9.], 1.);
+            }
             _ => {
                 f.image(rect, texture, 1.);
                 let visible = (h / (w * 9. / 16.)).min(1.);
@@ -551,7 +614,7 @@ impl Ui {
         let h = w * 9. / 16.;
         // Preserve the scene's aspect ratio; the lower reading band uses the
         // same colors, opacity and soft edge as the actual story window.
-        self.settings_scene_image(f, [x, y, w, h]);
+        self.settings_scene_image(f, [x, y, w, h], id == "display");
         let blocks = super::text::language_blocks(
             SAMPLE,
             "この長い坂道を、\n一緒に登っていこう。",

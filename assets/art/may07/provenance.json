@@ -32,25 +32,35 @@
       "output": "assets/art/may07/CGKY30A.png",
       "reference": "reference/original/images/cgky30a/cgky30a.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story / identity-preserve.\nAsset type: ONE isolated transparent visual-novel character sprite, CLANNAD Kyou Fujibayashi, resource CGKY30A.\nImage 1 is the original-game identity/variant/pose/clothing reference. Use only this reference and the written requirements; redraw rather than merely upscale. Preserve her recognizable age, face, exact emotion and outfit.\nCharacter: Kyou, long flowing purple hair and purple/violet eyes, white folded bow with delicate eyelet-lace tails at screen-right side of head. Front/three-quarter bust, head slightly inclined as reference, both eyes OPEN, composed serious/slightly shy gaze and faint cheek blush, small barely open mouth. Do not turn this into a grin, closed eyes, an angry scowl or a generic smiling girl. Natural moderate anime facial proportions and convincing skull, jaw, neck and shoulders. Preserve the hair part, bangs, long locks and silhouette with continuous natural roots; large and medium layered locks with selected refined strand accents, soft broad varied highlights. Avoid dense parallel scratches, narrow brilliant white hair ribbons, metallic oil sheen, flat featureless masses and cap seams.\nCostume and pose: cream/yellow school sailor uniform, wide white collar with wine-red parallel trim, soft dark navy high turtleneck underneath, silver button, wine-red-edged cuffs and blue/gold school crest as visible in source. Same partly folded arms: one hand crosses in front and gently grips the opposite upper arm at screen left, index finger lies upward along that arm; preserve visible fingers and wrist connection. No prop, cards, additional arms or changed hand gesture. Soft matte woven cloth and restrained folds, no plastic/satin shine.\nLighting: soft broadly neutral form lighting, suitable for daytime school corridors and warm evening scenes without fixed one-sided sun rim. Clean confident thick-to-thin contours with restrained interior detail, coherent cel shading.\nFraming: same bust/upper-body crop as source, full intact head, hair bow and visible shoulders/hand, short clear margin above head and side hair. Keep the lower torso cropped at the same visible forearm/cuff level as reference; no legs or full-body view. Center the visible character. Large high-resolution PNG with GENUINE transparent alpha. Exactly one character; no background, checkerboard, scenery, external shadow, halo, translucent haze, detached specks, text, UI, logo or watermark.",
+      "prompt": "藤林杏 · 正面校服抱臂。以 CGKY31 为头部与定位母本，固定发型、发色、高光、发饰与脸型。固定正面抱臂手势、衣袖和校服。按原版 CGKY30A 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
+        {
+          "path": "assets/art/april16-18/CGKY31.png",
+          "sha256": "566c738efb439ad674171ee45429822044886faee33b3b16045468a72e53e80f",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/kyou-school-hair-and-shoulders/CGKY31A.png",
+          "sha256": "57396b2ed83025a6b13c434f5ebf28c149cb27ee783a6f9c5d69f868b58f3ca8",
+          "role": "服装与动作参考"
+        },
         {
           "path": "reference/original/images/cgky30a/cgky30a.png",
           "sha256": "ae580be935cd363ebf704524d8f381786c80104ce5c6272c64499e348936a853",
-          "role": "original-game identity, exact source variant, pose/outfit and composition reference"
+          "role": "原版表情参考"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a87eeaf4-b5fa-4caf-9b4b-9b0aafbcdd4b.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may07/CGKY30A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a742bec0e8dc28b14242d05772f2531bfefda4b5a9b10eed14c4b8f747460234",
+      "sha256": "92ae22602360e613a95c8bf1ccab5e0f987c02e8012be82b76f8ac59ad409500",
       "opaque_bounds": [
-        299,
-        89,
-        1260,
+        254,
+        73,
+        1296,
         1086
       ],
       "source_opaque_bounds": [
@@ -58,7 +68,18 @@
         85,
         1115,
         960
-      ]
+      ],
+      "references": [
+        "assets/art/april16-18/CGKY31.png",
+        "output/imagegen/kyou-school-hair-and-shoulders/CGKY31A.png",
+        "reference/original/images/cgky30a/cgky30a.png"
+      ],
+      "previous_sha256": "559813fdd804f79599bd50009a4c185ba6282df16787bc46b920f094d7b33a41",
+      "mode": "RGBA",
+      "revision": "kyou-front-ky31a-v1",
+      "status": "adopted",
+      "variant": "藤林杏 · 正面校服抱臂 · CGKY30A 表情",
+      "layout_reference": "CGKY31"
     }
   ]
 }

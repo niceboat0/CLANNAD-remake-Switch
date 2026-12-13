@@ -16,13 +16,13 @@
     {
       "resource": "CGAK13",
       "output": "assets/art/april16-18/CGAK13.png",
-      "sha256": "3e0b0e2b7e0a489e53aa1440b157ac6da5877edd6ba26f4a385c81c154b79761",
+      "sha256": "35c610d639c59c03045f4043bfa772920ceb4c5522835f23f7d0fc4469e7ea76",
       "new": false
     },
     {
       "resource": "CGAK20",
       "output": "assets/art/april26/CGAK20.png",
-      "sha256": "e65c5499fe77b3c15119e434867f51f55f302ed08a2721cc9fb1003eb5875b9c",
+      "sha256": "d7deb242841116fd652b2be0316120e37071ef3a89dc79d5d76d1f4162316872",
       "new": false
     }
   ]

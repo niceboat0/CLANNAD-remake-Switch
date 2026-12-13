@@ -281,29 +281,41 @@
       "output": "assets/art/may01-02/CGKT30B.png",
       "reference": "reference/original/images/cgkt30b/cgkt30b.png",
       "references": [
-        "reference/original/images/cgkt30b/cgkt30b.png"
+        "reference/original/images/cgkt30b/cgkt30b.png",
+        "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
+        "assets/art/april22/CGKT30A.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgkt30b/cgkt30b.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版表情、动作与服装对照",
           "sha256": "d50cfe243518ec174e621ef5c3c5ae0f88ccb185a5bc18143e3b8ed5d208e681"
+        },
+        {
+          "path": "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
+          "role": "调整前母图",
+          "sha256": "45807cc475e18106b64059fa9aedf8859645963d0457da30a2c5190a51f378b8"
+        },
+        {
+          "path": "assets/art/april22/CGKT30A.png",
+          "role": "头部、发色与构图对照",
+          "sha256": "f7d2947f25f1e0f6c15efc4e66a418754a271d18c6941e8fbc1914416978b5e2"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; open purple eyes, small closed neutral mouth, shy blush, hands softly clasped in front of chest. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKT30B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; open purple eyes, small closed neutral mouth, shy blush, hands softly clasped in front of chest. Cream sailor uniform with burgundy trim and soft navy turtleneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e4fb69c1-0294-4002-b8ea-f2f9c9a9e0f8.png",
+      "prompt": "沿用校服侧身组的头部和发色，保留双手交握动作，衔接衣袖与肘部阴影。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/kotomi-expression-30b-v1/CGKT30B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "db915daff81b61f1988b7b9e3a070e742d4137547a342b7b1314209079db625f",
+      "sha256": "9a6a57968f6e87cdb181e12b9e1adfe7c8f987d265ec898c58316badc9206258",
       "opaque_bounds": [
-        262,
-        109,
-        1045,
+        243,
+        94,
+        1079,
         1086
       ],
       "source_opaque_bounds": [
@@ -311,37 +323,50 @@
         101,
         924,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "45807cc475e18106b64059fa9aedf8859645963d0457da30a2c5190a51f378b8",
+      "revision": "kotomi-expression-30b-v1",
+      "status": "adopted",
+      "generation_reference": "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
+      "previous_revision": "kotomi-school-shoulders-v2",
+      "screen_top": 75.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "CGKT33A",
       "output": "assets/art/may01-02/CGKT33A.png",
       "reference": "reference/original/images/cgkt33a/cgkt33a.png",
       "references": [
-        "reference/original/images/cgkt33a/cgkt33a.png"
+        "reference/original/images/cgkt33a/cgkt33a.png",
+        "assets/art/april22/CGKT30A.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgkt33a/cgkt33a.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版表情、动作与服装对照",
           "sha256": "9db58cf767944f97bff5ad3c9f38309b09bf2dde83554031e137c05b093e09b1"
+        },
+        {
+          "path": "assets/art/april22/CGKT30A.png",
+          "role": "同姿势母图",
+          "sha256": "f7d2947f25f1e0f6c15efc4e66a418754a271d18c6941e8fbc1914416978b5e2"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, arms lowered out of view. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKT33A. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, arms lowered out of view. Cream sailor uniform with burgundy trim and soft navy turtleneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1803363a-6f61-4bc9-bb71-2bd2fa3fea1c.png",
+      "prompt": "沿用 CGKT30A 的头发、服装、动作和构图，仅在面部蒙版内合入对应表情。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/kotomi-expression-30a-v1/CGKT33A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "45ec7713b35c703b800f2f67496ab96df3284cde088c60f7692f387b67bbcbb4",
-      "review_notes": "Original enlarged-face comparison: half-lidded eyes and tiny slightly parted neutral mouth retained; the generated mouth follows the original despite the initial prompt describing it as closed.",
+      "sha256": "8a50d5952bee836a82b8d80581bdd1f394742ddd06c49a2b42fd07c79d28fa7f",
       "opaque_bounds": [
-        261,
-        110,
-        1046,
+        243,
+        94,
+        1079,
         1086
       ],
       "source_opaque_bounds": [
@@ -349,37 +374,56 @@
         101,
         924,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "d8226554aa1222c94bf80f8f7aa19b40ee6cf0818eaa911d664fb96b5be74ca8",
+      "revision": "kotomi-expression-30a-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/april22/CGKT30A.png",
+      "previous_revision": "kotomi-school-shoulders-v2",
+      "screen_top": 75.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "CGKT33B",
       "output": "assets/art/may01-02/CGKT33B.png",
       "reference": "reference/original/images/cgkt33b/cgkt33b.png",
       "references": [
-        "reference/original/images/cgkt33b/cgkt33b.png"
+        "reference/original/images/cgkt33b/cgkt33b.png",
+        "assets/art/may01-02/CGKT30B.png",
+        "assets/art/may01-02/CGKT33A.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgkt33b/cgkt33b.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版表情、动作与服装对照",
           "sha256": "671d7190b15e06272e0f5d1994b6e67aac94327808d2973f66968a153e351cc7"
+        },
+        {
+          "path": "assets/art/may01-02/CGKT30B.png",
+          "role": "同姿势母图",
+          "sha256": "9a6a57968f6e87cdb181e12b9e1adfe7c8f987d265ec898c58316badc9206258"
+        },
+        {
+          "path": "assets/art/may01-02/CGKT33A.png",
+          "role": "同一表情对照",
+          "sha256": "8a50d5952bee836a82b8d80581bdd1f394742ddd06c49a2b42fd07c79d28fa7f"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, hands softly clasped at chest. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKT33B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, hands softly clasped at chest. Cream sailor uniform with burgundy trim and soft navy turtleneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5ff1f1c6-a72b-41e5-8232-3ef4aaf9d5c8.png",
+      "prompt": "沿用 CGKT30B 的头发、服装、动作和构图，仅在面部蒙版内合入对应表情。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/kotomi-expression-30b-v1/CGKT33B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "13714758cad9f8cd72b051331a51544f6478b0ec89bfc55c5972d4557a6e74fe",
-      "review_notes": "Original enlarged-face comparison: half-lidded eyes and tiny slightly parted neutral mouth retained; the generated mouth follows the original despite the initial prompt describing it as closed.",
+      "sha256": "66997644e720988866bfc1d956ff323688e30b39fbc4d4cf53c2a9ae88e081f0",
       "opaque_bounds": [
-        261,
-        104,
-        1041,
+        243,
+        94,
+        1079,
         1086
       ],
       "source_opaque_bounds": [
@@ -387,55 +431,62 @@
         101,
         924,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "afacac703309d25332b5c11e381978c44990405208ee58a656e480304066cf55",
+      "revision": "kotomi-expression-30b-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may01-02/CGKT30B.png",
+      "previous_revision": "kotomi-school-shoulders-v2",
+      "screen_top": 75.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "CGKY13B",
       "output": "assets/art/may01-02/CGKY13B.png",
       "reference": "reference/original/images/cgky13b/cgky13b.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/CGKY13B-first-pass.png",
+        "assets/art/april16-18/CGKY11.png",
+        "output/imagegen/kyou-school-hair-and-shoulders/CGKY11A.png",
+        "output/imagegen/kyou-school-hair-and-shoulders/CGKY11B.png",
         "reference/original/images/cgky13b/cgky13b.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/CGKY13B-first-pass.png",
-          "role": "first-pass edit target; preserve all unmodified details",
-          "sha256": "1ae732a29249ba742faf2abfc98f9978f7e70fc889eb078bb08ec2386850177b"
+          "path": "assets/art/april16-18/CGKY11.png",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/kyou-school-hair-and-shoulders/CGKY11A.png",
+          "sha256": "0287c41073fa83b7ca737304de8bca0d730a3216a48ff3696cfc1a3980d3c63a",
+          "role": "服装与动作参考"
+        },
+        {
+          "path": "output/imagegen/kyou-school-hair-and-shoulders/CGKY11B.png",
+          "sha256": "1ee6d6714b662b62254528fa538c9d0b196452de37b05ed7b367e211f7f46615",
+          "role": "服装与动作参考"
         },
         {
           "path": "reference/original/images/cgky13b/cgky13b.png",
-          "role": "exact original facial acting and pose only",
-          "sha256": "6fa6088b1157246df9b63fcc9488925e18d45d4e0e1302fb52f55d50d2552e0c"
+          "sha256": "6fa6088b1157246df9b63fcc9488925e18d45d4e0e1302fb52f55d50d2552e0c",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Kyou half-lidded purple eyes, tiny CLOSED downturned pensive mouth, right hand near lips and left hand supporting the other elbow; original school uniform and blush.",
-      "prompt": "Edit IMAGE 1, the newly drawn transparent Kyou Fujibayashi CGKY13B sprite. IMAGE 2 is the exact ORIGINAL used only for facial acting. Correct only Kyou's tiny mouth and subtle brows: replace the invented smiling curved mouth with the original small CLOSED slightly downturned neutral/pensive mouth. Preserve the original half-lidded purple eyes, quiet concerned thoughtful mood and blush. No smiling. Keep the new face construction, all hair locks/highlights, bow, hand near lips, left hand supporting the other elbow, five fingers, head tilt, cream sailor uniform, burgundy trim, soft navy turtleneck, complete body crop and exact 1448x1086 canvas. Do not redraw the rest or add new hands/props. One genuinely transparent PNG with original alpha preserved; no background, shadow, lettering or collage.\n",
-      "generation_steps": [
-        {
-          "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKY13B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kyou Fujibayashi, long violet hair and purple eyes, white side bow; half-lidded thoughtful eyes and slight knowing CLOSED smile, RIGHT index finger by lips, other arm lowered. Cream sailor school uniform with burgundy stripes and navy high neck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/cgky13b/cgky13b.png",
-              "role": "exact original: identity, expression, pose, props and composition",
-              "sha256": "6fa6088b1157246df9b63fcc9488925e18d45d4e0e1302fb52f55d50d2552e0c"
-            }
-          ],
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-81e7f60a-6514-449d-9ae3-d70f6c1e6291.png"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-76c0aa66-579e-4599-8559-0925527b3b85.png",
+      "variant": "藤林杏 · 校服托腮 · CGKY13B 表情",
+      "prompt": "藤林杏 · 校服托腮。以 CGKY11 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留抱臂和托腮的双手与袖口。按原版 CGKY13B 的表情调整眉眼、嘴型与脸红，保持同姿势下的透明轮廓一致。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may01-02/CGKY13B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "215fa56934f41a778fe07b6cd7cfa13c1c1a184b0c2d507356f548b17af273ac",
+      "sha256": "6d3607255cfb7c09afc5f02adea7e13dfbc51df51362b8fcbcaf92c8aa4afe62",
       "opaque_bounds": [
-        263,
-        69,
-        1253,
+        255,
+        62,
+        1267,
         1086
       ],
       "source_opaque_bounds": [
@@ -443,36 +494,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "7d3d2a4f8d0c0a1c09dd5ea709a1d43ecb23f09df0f2e445c4aad5ceddcd6092",
+      "mode": "RGBA",
+      "revision": "kyou-school-ky11b-v1",
+      "status": "adopted",
+      "layout_reference": "CGKY11"
     },
     {
       "resource": "CGME21H",
       "output": "assets/art/may01-02/CGME21H.png",
       "reference": "reference/original/images/cgme21h/cgme21h.png",
       "references": [
+        "assets/art/april26/CGME10H.png",
         "reference/original/images/cgme21h/cgme21h.png"
       ],
       "reference_inputs": [
         {
+          "path": "assets/art/april26/CGME10H.png",
+          "sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
+          "role": "本轮统一发束、脸型和儿童体态的基准图"
+        },
+        {
           "path": "reference/original/images/cgme21h/cgme21h.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版姿势、取景与表情核对",
           "sha256": "725772cf41c3c93e275d2116bfa1dcf0fefe50ffa15550be38bdabe080cac9ca"
         }
       ],
       "alpha": true,
       "variant": "Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, brown eyes OPEN, slight worried brows and tiny slightly OPEN pouting mouth. Blue collared buttoned school outfit with white collar. Keep shoulders, arms and exact visible crop.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGME21H. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, brown eyes OPEN, slight worried brows and tiny slightly OPEN pouting mouth. Blue collared buttoned school outfit with white collar. Keep shoulders, arms and exact visible crop. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "按各张原版核对表情，沿用 CGME10H 的发型、黄色蝴蝶结、儿童体态和双臂下垂的姿势。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-42bd6253-e451-4b51-aff0-ca2d57e67d55.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-480980c4-1f11-4b5e-9c72-b69f198020a4.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a3c2103c7fd9fc52dfcf3acd0b45a558c6c05a7e16600d36221afe3787f358ad",
+      "sha256": "ac0783adab2e03f961a76c8336e55d269e710859a4b123aee1bbeb55e34d31aa",
       "opaque_bounds": [
-        277,
+        271,
         233,
-        1171,
+        1175,
         1086
       ],
       "source_opaque_bounds": [
@@ -480,36 +542,57 @@
         214,
         1029,
         960
-      ]
+      ],
+      "previous_sha256": "a3c2103c7fd9fc52dfcf3acd0b45a558c6c05a7e16600d36221afe3787f358ad",
+      "generation_reference": "assets/art/april26/CGME10H.png",
+      "generation_reference_sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
+      "mode": "RGBA",
+      "screen_top": 160.5,
+      "screen_bottom": 720.0,
+      "revision": "mei-arms-down-expression-v1",
+      "status": "adopted",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGME26",
       "output": "assets/art/may01-02/CGME26.png",
       "reference": "reference/original/images/cgme26/cgme26.png",
       "references": [
+        "assets/art/april26/CGME10.png",
+        "assets/art/may01-02/CGME26.png",
         "reference/original/images/cgme26/cgme26.png"
       ],
       "reference_inputs": [
         {
+          "path": "assets/art/april26/CGME10.png",
+          "sha256": "a28c0cbf71b7aba1f9fd5fa5f2c2e19f798e3c293ca074f7b4d6fd0a49aa15c8",
+          "role": "本轮统一发束、脸型和儿童体态的基准图"
+        },
+        {
+          "path": "assets/art/may01-02/CGME26.png",
+          "sha256": "1b1340ea2f9439293ca24f94196a667b83d5b7a67c5743c70fd18c0f6e4927a1",
+          "role": "上轮的游戏立绘，作为试画底图或表情参考"
+        },
+        {
           "path": "reference/original/images/cgme26/cgme26.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版姿势、取景与表情核对",
           "sha256": "7edb0674e49cb27f0e4e4ed873e0f300dc3e187390c208157b9db636b6b4b4a0"
         }
       ],
       "alpha": true,
       "variant": "Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, both eyes tightly CLOSED, visible tears pooling and running down BOTH cheeks and a wide OPEN CRYING mouth, playful tilted head, arms opening out to both sides. Blue buttoned school outfit with white collar.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGME26. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, both eyes tightly CLOSED, visible tears pooling and running down BOTH cheeks and a wide OPEN CRYING mouth, playful tilted head, arms opening out to both sides. Blue buttoned school outfit with white collar. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "沿用 CGME10 的发型、眼睛、校服及双肘外张的体态，逐张保留原版表情。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7389fef6-643c-45eb-a744-03389e2c590a.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-0424676c-d339-4979-93bb-2040c60b1aa7.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "1b1340ea2f9439293ca24f94196a667b83d5b7a67c5743c70fd18c0f6e4927a1",
+      "sha256": "2d0ea128aea4cfff05fface314dc807ae922ba115dc8564c9f8d862b3a10c0d8",
       "opaque_bounds": [
-        269,
-        234,
-        1278,
+        274,
+        233,
+        1177,
         1086
       ],
       "source_opaque_bounds": [
@@ -517,36 +600,51 @@
         214,
         1099,
         960
-      ]
+      ],
+      "previous_sha256": "1b1340ea2f9439293ca24f94196a667b83d5b7a67c5743c70fd18c0f6e4927a1",
+      "generation_reference": "assets/art/april26/CGME10.png",
+      "generation_reference_sha256": "a28c0cbf71b7aba1f9fd5fa5f2c2e19f798e3c293ca074f7b4d6fd0a49aa15c8",
+      "mode": "RGBA",
+      "screen_top": 160.5,
+      "screen_bottom": 720.0,
+      "revision": "mei-arms-out-expression-v1",
+      "status": "adopted",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGME26H",
       "output": "assets/art/may01-02/CGME26H.png",
       "reference": "reference/original/images/cgme26h/cgme26h.png",
       "references": [
+        "assets/art/april26/CGME10H.png",
         "reference/original/images/cgme26h/cgme26h.png"
       ],
       "reference_inputs": [
         {
+          "path": "assets/art/april26/CGME10H.png",
+          "sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
+          "role": "本轮统一发束、脸型和儿童体态的基准图"
+        },
+        {
           "path": "reference/original/images/cgme26h/cgme26h.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版姿势、取景与表情核对",
           "sha256": "7846feaf7b91b90384956cd9ab8fbb0feb4856082b46c7761ae5463df7e2493c"
         }
       ],
       "alpha": true,
       "variant": "Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, both eyes CLOSED, visible tears pooling and running down BOTH cheeks and a wide OPEN CRYING mouth, HEAD UPRIGHT and arms lowered (different from CGME26). Blue buttoned school outfit with white collar.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGME26H. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, both eyes CLOSED, visible tears pooling and running down BOTH cheeks and a wide OPEN CRYING mouth, HEAD UPRIGHT and arms lowered (different from CGME26). Blue buttoned school outfit with white collar. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "按各张原版核对表情，沿用 CGME10H 的发型、黄色蝴蝶结、儿童体态和双臂下垂的姿势。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0d3fc4d7-656c-41e6-8cb8-10f81ae32aaf.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-d0a50576-4433-4025-bb9b-c9505af82ecb.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "94082df7c221e379fa7c68521819eafef579b7071f22a4288e3a6d5295bcfdd5",
+      "sha256": "6905f4d05c9a163d16f9faab8f8a9ed1a673941a7a1153f716085b601655eeb1",
       "opaque_bounds": [
-        275,
-        234,
-        1170,
+        274,
+        233,
+        1174,
         1086
       ],
       "source_opaque_bounds": [
@@ -554,74 +652,107 @@
         214,
         1029,
         960
-      ]
+      ],
+      "previous_sha256": "94082df7c221e379fa7c68521819eafef579b7071f22a4288e3a6d5295bcfdd5",
+      "generation_reference": "assets/art/april26/CGME10H.png",
+      "generation_reference_sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
+      "mode": "RGBA",
+      "screen_top": 160.5,
+      "screen_bottom": 720.0,
+      "revision": "mei-arms-down-expression-v1",
+      "status": "adopted",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGNY12",
       "output": "assets/art/may01-02/CGNY12.png",
       "reference": "reference/original/images/cgny12/cgny12.png",
       "references": [
+        "output/imagegen/cgny12-head-and-neutral-hair.png",
+        "assets/art/april16-18/CGNY10.png",
         "reference/original/images/cgny12/cgny12.png"
       ],
       "reference_inputs": [
         {
+          "path": "output/imagegen/cgny12-head-and-neutral-hair.png",
+          "role": "已补齐头顶的底稿，只替换头发区域明暗与发色",
+          "sha256": "3d1d58958a69c92462b927a6eefdf4b7f74b0d9ba6bbc282b6e2f1f87d4ff64a"
+        },
+        {
+          "path": "assets/art/april16-18/CGNY10.png",
+          "role": "已确认的同组头顶轮廓和中性灰发色基准",
+          "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
+        },
+        {
           "path": "reference/original/images/cgny12/cgny12.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版人物姿态、表情与服装",
           "sha256": "6339811740e99bb88e0471bc457966f18305937241ac039a234e7810126050b1"
         }
       ],
       "alpha": true,
       "variant": "Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGNY12. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-10df1ea1-1df6-4493-8fcf-e8ccdbece924.png",
+      "prompt": "用 MiniMax-H3-Image 对补头稿的头发去杂色，统一中性炭灰黑，局部合成保留底稿发束层次、透明边缘及五官服装。",
+      "generator": "MiniMax-H3-Image with local hair compositing",
+      "generated_source": "/tmp/cgny12-minimax-KoNqY9/cgny12-minimax-h3.png",
       "size": [
-        1448,
-        1086
+        1347,
+        1167
       ],
-      "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236",
+      "sha256": "f864466ac23baa00667d41200d38601d4a66cfdaf51ee71f3b3fc165c8b3b4ad",
       "opaque_bounds": [
-        407,
-        0,
-        1112,
-        1086
+        375,
+        75,
+        1038,
+        1167
       ],
       "source_opaque_bounds": [
         363,
         0,
         981,
         960
-      ]
+      ],
+      "generation_reference": "output/imagegen/cgny12-head-and-neutral-hair.png",
+      "mode": "RGBA",
+      "screen_top": 12.0,
+      "screen_bottom": 720.0,
+      "raw_generated_png_preserved": false,
+      "revision": "naoyuki-head-completion-neutral-hair-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGRY22B",
       "output": "assets/art/may01-02/CGRY22B.png",
       "reference": "reference/original/images/cgry22b/cgry22b.png",
       "references": [
+        "assets/art/chapter-two/CGRY19B.png",
         "reference/original/images/cgry22b/cgry22b.png"
       ],
       "reference_inputs": [
         {
+          "path": "assets/art/chapter-two/CGRY19B.png",
+          "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+          "role": "同姿势母本"
+        },
+        {
           "path": "reference/original/images/cgry22b/cgry22b.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "66ec84a6112bac966e2019ef34a8aa0d2f9e80bd8e702716de5a6fee1d169c84"
+          "sha256": "66ec84a6112bac966e2019ef34a8aa0d2f9e80bd8e702716de5a6fee1d169c84",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou holds a fan of blue-backed cards in both hands at upper chest; open blue eyes, tiny closed neutral mouth, blush and small sweat bead. The source clearly contains cards.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGRY22B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Ryou Fujibayashi, short violet bob with white side bows and BLUE eyes wide OPEN, tiny CLOSED neutral mouth exactly as original, blush and visible small sweat bead; both hands laid across each other horizontally at upper chest, fingers together exactly as original, NOT a prayer clasp. Cream sailor uniform, burgundy stripes and navy high neck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c16a470a-f5cc-4b63-91cb-0cc827033ff7.png",
+      "variant": "藤林椋 · 校服持牌 · CGRY22B 表情",
+      "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY22B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may01-02/CGRY22B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "4f5c2890838b9a5f5bb5eda7f2f8560d98c6c4a7d5623d348d06f1951d2c0303",
-      "review_notes": "Full-size original and selected output both inspected: blue-backed fan of cards is correctly retained. The initial written hand-only interpretation in the prompt was mistaken; the generated image correctly followed the original. Do not remove the cards.",
+      "sha256": "09fb3021cc8a8b9d158f76b1dd8d01703fae088d890e452f74e49131da7641e5",
       "opaque_bounds": [
-        396,
-        101,
-        1025,
+        363,
+        90,
+        1065,
         1086
       ],
       "source_opaque_bounds": [
@@ -629,36 +760,38 @@
         97,
         903,
         960
-      ]
+      ],
+      "status": "adopted",
+      "revision": "ryou-school-ry19b-v1"
     },
     {
       "resource": "CGRY25A",
       "output": "assets/art/may01-02/CGRY25A.png",
       "reference": "reference/original/images/cgry25a/cgry25a.png",
       "references": [
-        "reference/original/images/cgry25a/cgry25a.png"
+        "output/imagegen/cgry25a-match-25-v1.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry25a/cgry25a.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "3ea701dc46294dae8e4037d5628165dd661873b2292a2f75d2693d2593013a06"
+          "path": "output/imagegen/cgry25a-match-25-v1.png",
+          "sha256": "d8f83af575056c26a12d3befe7e806e7c6a7eac5bac3834ceb4d44573d72056a",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short violet bob with white side bows, BLUE eyes lowered/half-lidded, a tiny CLOSED thoughtful mouth, blush, RIGHT hand curled near lips as exact original. Cream sailor uniform, burgundy stripes and navy high neck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGRY25A. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Ryou Fujibayashi, short violet bob with white side bows, BLUE eyes lowered/half-lidded, a tiny CLOSED thoughtful mouth, blush, RIGHT hand curled near lips as exact original. Cream sailor uniform, burgundy stripes and navy high neck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1da53fc5-f718-4a2a-860c-e5dcf13ae7e9.png",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY25A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "190ce9c03bbad2c1529835d32da81577d999ba100fce51c247839e7d048273de",
+      "sha256": "75f006415439c24b1b967e2345abc63288dea9a0d703c2b2d0c55ed5af7fd6b2",
       "opaque_bounds": [
-        397,
-        103,
-        1044,
+        364,
+        9,
+        1055,
         1086
       ],
       "source_opaque_bounds": [
@@ -666,36 +799,43 @@
         97,
         914,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGSN15HE",
       "output": "assets/art/may01-02/CGSN15HE.png",
       "reference": "reference/original/images/cgsn15he/cgsn15he.png",
       "references": [
-        "reference/original/images/cgsn15he/cgsn15he.png"
+        "reference/original/images/cgsn15he/cgsn15he.png",
+        "assets/art/april26/CGSN10HE.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn15he/cgsn15he.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "af5d70e14156e09070d650b9b98f3411d844b0c8d12da1a6ed4f4eb4a1354ea1"
+          "sha256": "af5d70e14156e09070d650b9b98f3411d844b0c8d12da1a6ed4f4eb4a1354ea1",
+          "role": "原图表情、姿势、着装与取景"
+        },
+        {
+          "path": "assets/art/april26/CGSN10HE.png",
+          "sha256": "f72c3d6ceee5e00c89ac7ae2843fd40695ba26ca1e3c08de70f49020d7e06998",
+          "role": "同组表情差分母本"
         }
       ],
       "alpha": true,
       "variant": "Sanae Furukawa, long warm brown hair with two curved antenna locks and lavender side bow, brown eyes OPEN, small OPEN speaking mouth, shy concerned brows; fingers softly joined at chest. Soft pink apron over beige argyle high-neck top with cream sleeves.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGSN15HE. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Sanae Furukawa, long warm brown hair with two curved antenna locks and lavender side bow, brown eyes OPEN, small OPEN speaking mouth, shy concerned brows; fingers softly joined at chest. Soft pink apron over beige argyle high-neck top with cream sleeves. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-abc32791-2c24-4d2a-b1b5-1a53019e51c6.png",
+      "prompt": "沿用 CGSN10HE 的发型、服装、姿态和取景，按 CGSN15HE 原图保留眉眼、脸红及口型差分。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may01-02/CGSN15HE.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "ff7d95e18eee3a3874eff723f7bd82cb34afbd9371ec7e2ef1c4670896764fdb",
+      "sha256": "f08ecf202d8e102f984ea77657e2fb3fae47a90817c8faede1dddd97ff83858b",
       "opaque_bounds": [
-        341,
-        18,
-        1088,
+        325,
+        26,
+        1104,
         1086
       ],
       "source_opaque_bounds": [
@@ -703,36 +843,49 @@
         35,
         963,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "79b478500b7576819150dc2a96dcde8a62a6036dc3965434455e1135bb7de7af",
+      "screen_top": 26.25,
+      "screen_bottom": 720.0,
+      "revision": "sanae-apron-10he-v1",
+      "status": "adopted",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGYK16A",
       "output": "assets/art/may01-02/CGYK16A.png",
       "reference": "reference/original/images/cgyk16a/cgyk16a.png",
       "references": [
-        "reference/original/images/cgyk16a/cgyk16a.png"
+        "reference/original/images/cgyk16a/cgyk16a.png",
+        "assets/art/april16-18/CGYK10A.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgyk16a/cgyk16a.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "各自原版的姿势、表情及服装",
           "sha256": "24bdbe26e35c61bf48c24b8c0afd1319d82ba04632ccf486bc1a75832200808a"
+        },
+        {
+          "path": "assets/art/april16-18/CGYK10A.png",
+          "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+          "sha256": "489544bb649c8a4a99cf053de5bde9dc12a553364c59a20955706d0e2535c841"
         }
       ],
       "alpha": true,
       "variant": "Yukine Miyazawa, long light brown hair with single antenna lock, blue-grey eyes OPEN and sorrowful brows, tiny round slightly OPEN worried mouth and small sweat bead; hands clasped at chest. Cream sailor uniform, burgundy trim and navy highneck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGYK16A. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Yukine Miyazawa, long light brown hair with single antenna lock, blue-grey eyes OPEN and sorrowful brows, tiny round slightly OPEN worried mouth and small sweat bead; hands clasped at chest. Cream sailor uniform, burgundy trim and navy highneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c735e150-227f-45ba-96d3-46fd8ca79f85.png",
+      "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-4b32be26-dd8d-4185-b710-88bc25c2f300.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "bbc336391451c346707da51ad9908237c3204167737114b7e06cbf3082dc400a",
+      "sha256": "fc6ebf66369bd26b622c28b2b9404da25b0d6bdb6e5f8d8cbf2fdefbede155df",
       "opaque_bounds": [
-        407,
-        109,
-        1067,
+        399,
+        112,
+        1065,
         1086
       ],
       "source_opaque_bounds": [
@@ -740,519 +893,588 @@
         114,
         926,
         960
-      ]
+      ],
+      "previous_sha256": "bbc336391451c346707da51ad9908237c3204167737114b7e06cbf3082dc400a",
+      "generation_reference": "reference/original/images/cgyk16a/cgyk16a.png",
+      "mode": "RGBA",
+      "revision": "yukine-hair-eyes-uniform-fit-v1",
+      "status": "adopted",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "FGKT03A2",
       "output": "assets/art/may01-02/FGKT03A2.png",
       "reference": "reference/original/images/FGKT03A2/FGKT03A2.png",
       "references": [
-        "reference/original/images/FGKT03A2/FGKT03A2.png"
+        "reference/original/images/FGKT03A2/FGKT03A2.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT03A2.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT03A2/FGKT03A2.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版表情与场景对照",
           "sha256": "e9f0c3345021f13469c6405bef07b41820a1d87b67c01925e81fc0a738647053"
+        },
+        {
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT03A2.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "191276c708c47fc86fc06d0fa49e651bc6ef1ef7ad0c228b6fd04fb415d74825"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTER: Kotomi Ichinose alone, long violet twin tails with pink spherical hair ties, naturally parted fringe exposing forehead; OPEN purple eyes looking toward viewer, small neutral CLOSED mouth. She holds violin under chin, left hand correctly fingers neck at upper right, RIGHT hand grips bow at lower left with bow rising steeply toward upper center. Preserve exact instrument, bow angle, hand grip and finger count. Cream sailor blouse, burgundy trim, soft navy highneck and navy skirt. Clean thick-to-thin contours, precise restrained inner lines, layered broad/medium hair locks with selective fine accents and soft highlights; no oily white hatching. Soft matte cloth. BACKGROUND: outdoor school courtyard, sunlit blue sky and leafy canopy framing upper edges, strong low camera and Dutch tilt; coherent daylight on face, hands and instrument. Natural contemporary anime face and anatomy, preserve identity and acting while avoiding huge legacy doll eyes.",
-      "prompt": "Use case: identity-preserve / illustration-story. Production complete CLANNAD remake event CG FGKT03A2. IMAGE 1 is the original identity, acting, clothing, exact props, composition and setting reference. CHARACTER: Kotomi Ichinose alone, long violet twin tails with pink spherical hair ties, naturally parted fringe exposing forehead; OPEN purple eyes looking toward viewer, small neutral CLOSED mouth. She holds violin under chin, left hand correctly fingers neck at upper right, RIGHT hand grips bow at lower left with bow rising steeply toward upper center. Preserve exact instrument, bow angle, hand grip and finger count. Cream sailor blouse, burgundy trim, soft navy highneck and navy skirt. Clean thick-to-thin contours, precise restrained inner lines, layered broad/medium hair locks with selective fine accents and soft highlights; no oily white hatching. Soft matte cloth. BACKGROUND: outdoor school courtyard, sunlit blue sky and leafy canopy framing upper edges, strong low camera and Dutch tilt; coherent daylight on face, hands and instrument. Natural contemporary anime face and anatomy, preserve identity and acting while avoiding huge legacy doll eyes. Render as refined contemporary anime visual-novel art with meaningful natural face planes and believable anatomy, controlled thick-to-thin contours, restrained fine detail and consistent light. Preserve original eye/mouth acting and character age/identity. Naturally extend original framing to opaque 16:9 1920x1080 without stretching. No extra people, limbs, changed props, UI, text, watermark or collage.",
+      "variant": "户外蓝天树荫下的琴美演奏小提琴。",
+      "prompt": "制作要求摘要：户外蓝天树荫下的琴美演奏小提琴。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1f4377f9-3400-4486-9629-e6243aaf2b5c.png",
+      "generated_source": "output/imagegen/fgkt03a2-kotomi-current-sprite-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "191276c708c47fc86fc06d0fa49e651bc6ef1ef7ad0c228b6fd04fb415d74825"
+      "mode": "RGB",
+      "sha256": "658bbc8e1a24d9ea0e2e356884b3cac287138c993b7907850ce7616a4440fe24",
+      "previous_sha256": "191276c708c47fc86fc06d0fa49e651bc6ef1ef7ad0c228b6fd04fb415d74825",
+      "revision": "fgkt03-outdoor-kotomi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT03B2",
       "output": "assets/art/may01-02/FGKT03B2.png",
       "reference": "reference/original/images/FGKT03B2/FGKT03B2.png",
       "references": [
-        "assets/art/may01-02/FGKT03A2.png",
-        "reference/original/images/FGKT03B2/FGKT03B2.png"
+        "reference/original/images/FGKT03B2/FGKT03B2.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT03B2.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may01-02/FGKT03A2.png",
-          "role": "newly generated same-scene anatomy/style master and exact edit target",
-          "sha256": "191276c708c47fc86fc06d0fa49e651bc6ef1ef7ad0c228b6fd04fb415d74825"
+          "path": "reference/original/images/FGKT03B2/FGKT03B2.png",
+          "role": "原版表情与场景对照",
+          "sha256": "d54df9a9b55cdef695a6921e9bdf72a7ca4b9ee3f2cedc577eaf631f284a8c7a"
         },
         {
-          "path": "reference/original/images/FGKT03B2/FGKT03B2.png",
-          "role": "exact original B2: closed-eye acting AND lower right-hand/bow-stroke pose",
-          "sha256": "d54df9a9b55cdef695a6921e9bdf72a7ca4b9ee3f2cedc577eaf631f284a8c7a"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT03B2.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "25600eab2e147c99bbf5cf505925bc5099f379478124f4c2d14fef3a0229f4e9"
         }
       ],
       "alpha": false,
-      "variant": "Kotomi fully CLOSED eyes and tiny neutral/slightly parted mouth in concentration; RIGHT bowing hand and cuff LOWERED near upper abdomen, frog below violin as in original B2. LEFT hand fingering and violin remain fixed.",
-      "prompt": "Edit IMAGE 1, the newly repainted Kotomi violin CG, into production FGKT03B2. IMAGE 1 supplies the exact contemporary character design, soft layered hair, natural face construction, matte uniform, violin, LEFT fingering hand, camera, sky and leafy courtyard. IMAGE 2 is original B2 and controls two REQUIRED differences: (1) Kotomi both eyes fully CLOSED in concentration with tiny neutral/slightly parted lips, not a broad smile; (2) her RIGHT bowing hand, right forearm and burgundy cuff move LOWER toward her upper abdomen/waist as in original B2. The bow frog and grip must be below the violin, not high beside her chin as in A2. Rebuild the lowered right elbow/forearm/wrist and five-finger bow grip naturally; keep the same single bow, preserve original B2 bow angle and stroke position. Her LEFT fingering hand and the violin under her chin do NOT move. Preserve all remaining body proportions, head tilt, long violet twin tails with pink spherical ties, naturally parted fringe/exposed forehead, cream sailor uniform/navy high neck and navy skirt. Hair uses layered broad/medium locks with restrained tapered accents and soft varied highlights; no oily dense hatching. Match master background and daylight exactly, no new people, limbs, props, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "户外蓝天树荫下的琴美演奏小提琴。",
+      "prompt": "制作要求摘要：户外蓝天树荫下的琴美演奏小提琴。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3e9dc2a5-9d7a-41b5-86fd-8fa5c0c9cc09.png",
+      "generated_source": "output/imagegen/fgkt03b2-kotomi-current-sprite-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "25600eab2e147c99bbf5cf505925bc5099f379478124f4c2d14fef3a0229f4e9"
+      "mode": "RGB",
+      "sha256": "37f85e4251ed0c136921cf117e9b766afbd3de3da6d9520eec2c51619418fda4",
+      "previous_sha256": "25600eab2e147c99bbf5cf505925bc5099f379478124f4c2d14fef3a0229f4e9",
+      "revision": "fgkt03-outdoor-kotomi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT03C2",
       "output": "assets/art/may01-02/FGKT03C2.png",
       "reference": "reference/original/images/FGKT03C2/FGKT03C2.png",
       "references": [
-        "assets/art/may01-02/FGKT03A2.png",
-        "reference/original/images/FGKT03C2/FGKT03C2.png"
+        "reference/original/images/FGKT03C2/FGKT03C2.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT03C2.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may01-02/FGKT03A2.png",
-          "role": "newly generated same-scene anatomy/style master and exact edit target",
-          "sha256": "191276c708c47fc86fc06d0fa49e651bc6ef1ef7ad0c228b6fd04fb415d74825"
+          "path": "reference/original/images/FGKT03C2/FGKT03C2.png",
+          "role": "原版表情与场景对照",
+          "sha256": "da7da6cc2556b87b080869b110b454e2118c85dd84fc40ebb6e6abd3bfe7c01b"
         },
         {
-          "path": "reference/original/images/FGKT03C2/FGKT03C2.png",
-          "role": "exact original variant: facial acting and documented scene-color change only",
-          "sha256": "da7da6cc2556b87b080869b110b454e2118c85dd84fc40ebb6e6abd3bfe7c01b"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT03C2.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "d8cf79bda80fbe71d7591f6063ff4d17c294d443dcbf2ffce27f50f4f09032b0"
         }
       ],
       "alpha": false,
-      "variant": "Same exact violin scene and pose as original C2: Kotomi HALF-LIDDED purple eyes, tiny round OPEN speaking mouth and uneasy serious brows. All bow, hands, violin and body positions match A2 master.",
-      "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGKT03C2. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same exact violin scene and pose as original C2: Kotomi HALF-LIDDED purple eyes, tiny round OPEN speaking mouth and uneasy serious brows. All bow, hands, violin and body positions match A2 master. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "户外蓝天树荫下的琴美演奏小提琴。",
+      "prompt": "制作要求摘要：户外蓝天树荫下的琴美演奏小提琴。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1e0b97d9-e169-497d-9384-a5e0168678bc.png",
+      "generated_source": "output/imagegen/fgkt03c2-kotomi-current-sprite-v1.png",
       "size": [
-        1671,
+        1670,
         941
       ],
-      "sha256": "d8cf79bda80fbe71d7591f6063ff4d17c294d443dcbf2ffce27f50f4f09032b0"
+      "mode": "RGB",
+      "sha256": "2a0b83b2ed444fc99f5767932e6e7277de888b5187dc2acc8bfdab19c76602ff",
+      "previous_sha256": "d8cf79bda80fbe71d7591f6063ff4d17c294d443dcbf2ffce27f50f4f09032b0",
+      "revision": "fgkt03-outdoor-kotomi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY04D",
       "output": "assets/art/may01-02/FGKY04D.png",
       "reference": "reference/original/images/FGKY04D/FGKY04D.png",
+      "previous_revision": "kyou-picnic-identity-v3",
       "references": [
-        "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04D.png",
-        "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04E.png"
+        "reference/original/images/FGKY04D/FGKY04D.png",
+        "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04D.png",
+        "assets/art/april30/FGKY04B.png",
+        "assets/art/april16-18/CGKY11.png",
+        "assets/art/chapter-two/CGRY11.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04D.png",
-          "role": "exact edit target, preserve Ryou and D acting",
-          "sha256": "ff8daf830aebc0e388a4020d48ca1728c163a18dd49be8ea823c9a2ba9a03019"
+          "path": "reference/original/images/FGKY04D/FGKY04D.png",
+          "role": "原版表情与场景对照",
+          "sha256": "f9b728f6936c8323d3f39c5d773c28d32d87b25eac101876e2353a5c3cb3fe28"
         },
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04E.png",
-          "role": "corrected Kyou identity and annoyed expression only",
-          "sha256": "55eb906258c410e04f1d350fc28bfa2065f65ddc3385f6b2c9b6abfe6de074c1"
+          "path": "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04D.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "5d87609c840ee341939da58b00833b876222e131b0dfb92161a1ba6ab153ef74"
+        },
+        {
+          "path": "assets/art/april30/FGKY04B.png",
+          "sha256": "9930616aafc5da395ba32653719e9af813111f0c488e1fe8bbb3313ab9a62503",
+          "role": "同组双人便当画面对照"
+        },
+        {
+          "path": "assets/art/april16-18/CGKY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5"
+        },
+        {
+          "path": "assets/art/chapter-two/CGRY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714"
         }
       ],
       "alpha": false,
       "variant": "Kyou LEFT PURPLE eyes OPEN, tiny downturned CLOSED mouth and mildly displeased brows. Ryou RIGHT looks DOWN with BLUE eyes and tiny CLOSED shy mouth, blush/sweat retained. Keep both seated bodies and all objects.",
-      "prompt": "Use case: identity-preserve / precise character correction.\nAsset: CLANNAD full-scene picnic CG FGKY04D.\nIMAGE 1 is the EXACT edit target. Preserve its full scene, camera and every character's current pose and acting.\nIMAGE 2 is corrected FGKY04E, used ONLY as identity authority for the LEFT girl Kyou. Its Kyou face and hair have already been aligned to the user's current remake sprite CGKY11. Transfer that corrected Kyou identity to the left girl of image 1, adapting to image 1's head angle and perspective. Match the distinctive large dark-violet almond eyes, upper lids, iris/eye proportions, youthful compact lower face and soft cheek/chin outline, small nose/mouth, lavender-violet long hair, full sweeping asymmetric fringe, rounded crown with two subtle ridges, layered locks and white lace bow. This is the SAME character design as image 2; do not keep the superseded smaller-eyed generic face and older narrower bangs of image 1.\nEXPRESSION LOCK: Kyou at LEFT: slightly annoyed, violet eyes OPEN toward the viewer, lowered inner brows and a small CLOSED downturned mouth. Ryou at RIGHT: BLUE eye lowered, shy blush, sweat bead and CLOSED mouth exactly as in image 1.\nChange ONLY Kyou's face and hair at LEFT. Her neck, shoulders, seated torso, cream sailor uniform, burgundy stripes, navy high neck/skirt, stockings and lap-resting five-finger hand remain unchanged. Do NOT transfer the right girl's head, expression or pose from image 2: the ENTIRE Ryou at RIGHT is locked to IMAGE 1.\nKeep image 1's courtyard, wall, paving, tree shadows, greenery, yellow checkered picnic cloth, thermos, bento boxes and food unchanged. Coherent outdoor light, clean contours, layered broad/medium hair locks with restrained strand accents and natural soft highlights; no oily white scratches or plastic clothing. No new people, hands, props, text, UI or watermark.\nReturn ONE complete opaque 16:9 PNG with the same framing as image 1. Not a sprite, crop or collage.",
+      "prompt": "制作要求摘要：按立绘校准左侧杏的长紫发与紫眼、右侧椋的短紫发与蓝眼，保留本张各自的表情。保持校园树荫、野餐布、便当盒、粉色保温壶及原有取景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-9deca9c9-efff-4340-99a9-5f510038d1a9.png",
+      "generated_source": "output/imagegen/fgky04d-fujibayashi-current-sprite-v1.png",
       "size": [
         1671,
         941
       ],
-      "sha256": "5d87609c840ee341939da58b00833b876222e131b0dfb92161a1ba6ab153ef74",
-      "art_revision": "kyou-picnic-identity-v3",
-      "continuation_of": "assets/art/style-trials/fujibayashi-picnic-anatomy-v2/provenance.json",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04D.png",
-      "previous_revision": "fujibayashi-picnic-anatomy-v2",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "bcc64c7ed57641f48162f114dacab073179326ea78e8e67a6df604f93b6cde78",
+      "previous_sha256": "5d87609c840ee341939da58b00833b876222e131b0dfb92161a1ba6ab153ef74",
+      "revision": "fgky04-fujibayashi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY04G",
       "output": "assets/art/may01-02/FGKY04G.png",
       "reference": "reference/original/images/FGKY04G/FGKY04G.png",
+      "previous_revision": "kyou-picnic-identity-v3",
       "references": [
-        "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04G.png",
-        "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04F.png"
+        "reference/original/images/FGKY04G/FGKY04G.png",
+        "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04G.png",
+        "assets/art/april30/FGKY04B.png",
+        "assets/art/april16-18/CGKY11.png",
+        "assets/art/chapter-two/CGRY11.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04G.png",
-          "role": "exact edit target, preserve Ryou gaze, open mouth, pose and scene",
-          "sha256": "6aa7cdd4295e0eeb190ab8b189d866d4ad30fd929930ae7df956159e17ad7e30"
+          "path": "reference/original/images/FGKY04G/FGKY04G.png",
+          "role": "原版表情与场景对照",
+          "sha256": "0537daa1396ad57956d562a6ef794255e896185054a7cbf5bed8bf064d02228b"
         },
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04F.png",
-          "role": "corrected Kyou identity and surprised expression only",
-          "sha256": "10a73b51a97c08bea306c63c397067605a1e2510df5635df63fd931c0ef13bf3"
+          "path": "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04G.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "dcb8a960b9ad46d7c1bf03d43f2474cd9eec5ca0a7ec744f493f48e8808ba4c0"
+        },
+        {
+          "path": "assets/art/april30/FGKY04B.png",
+          "sha256": "9930616aafc5da395ba32653719e9af813111f0c488e1fe8bbb3313ab9a62503",
+          "role": "同组双人便当画面对照"
+        },
+        {
+          "path": "assets/art/april16-18/CGKY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5"
+        },
+        {
+          "path": "assets/art/chapter-two/CGRY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714"
         }
       ],
       "alpha": false,
       "variant": "Kyou LEFT eyes OPEN toward viewer and tiny round OPEN surprised mouth. Ryou RIGHT raises her BLUE eye gaze toward viewer and has a small OPEN speaking mouth; blush and sweat retained. Keep both seated bodies and all objects.",
-      "prompt": "Use case: identity-preserve / precise character correction.\nAsset: CLANNAD full-scene picnic CG FGKY04G.\nIMAGE 1 is the EXACT edit target. Preserve its full scene, camera and every character's current pose and acting.\nIMAGE 2 is corrected FGKY04F, used ONLY as identity authority for the LEFT girl Kyou. Its Kyou face and hair have already been aligned to the user's current remake sprite CGKY11. Transfer that corrected Kyou identity to the left girl of image 1, adapting to image 1's head angle and perspective. Match the distinctive large dark-violet almond eyes, upper lids, iris/eye proportions, youthful compact lower face and soft cheek/chin outline, small nose/mouth, lavender-violet long hair, full sweeping asymmetric fringe, rounded crown with two subtle ridges, layered locks and white lace bow. This is the SAME character design as image 2; do not keep the superseded smaller-eyed generic face and older narrower bangs of image 1.\nEXPRESSION LOCK: Kyou at LEFT: violet eyes OPEN in surprise toward the viewer, raised brows and a small round OPEN O mouth. Ryou at RIGHT: keep her original viewer-directed BLUE-eye gaze, OPEN speaking mouth, blush, sweat bead, face/head angle and pose exactly as in image 1.\nChange ONLY Kyou's face and hair at LEFT. Her neck, shoulders, seated torso, cream sailor uniform, burgundy stripes, navy high neck/skirt, stockings and lap-resting five-finger hand remain unchanged. Do NOT transfer the right girl's head, expression or pose from image 2: the ENTIRE Ryou at RIGHT is locked to IMAGE 1.\nKeep image 1's courtyard, wall, paving, tree shadows, greenery, yellow checkered picnic cloth, thermos, bento boxes and food unchanged. Coherent outdoor light, clean contours, layered broad/medium hair locks with restrained strand accents and natural soft highlights; no oily white scratches or plastic clothing. No new people, hands, props, text, UI or watermark.\nReturn ONE complete opaque 16:9 PNG with the same framing as image 1. Not a sprite, crop or collage.",
+      "prompt": "制作要求摘要：按立绘校准左侧杏的长紫发与紫眼、右侧椋的短紫发与蓝眼，保留本张各自的表情。保持校园树荫、野餐布、便当盒、粉色保温壶及原有取景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-e7fbb58a-51e3-423e-a288-bac2abbc37fe.png",
+      "generated_source": "output/imagegen/fgky04g-fujibayashi-current-sprite-v1.png",
       "size": [
-        1672,
+        1670,
         941
       ],
-      "sha256": "dcb8a960b9ad46d7c1bf03d43f2474cd9eec5ca0a7ec744f493f48e8808ba4c0",
-      "art_revision": "kyou-picnic-identity-v3",
-      "continuation_of": "assets/art/style-trials/fujibayashi-picnic-anatomy-v2/provenance.json",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04G.png",
-      "previous_revision": "fujibayashi-picnic-anatomy-v2",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "4d1afbda25c12adc8f23e92fccd2730767812cf8a387163f1a9207c6a639ea9e",
+      "previous_sha256": "dcb8a960b9ad46d7c1bf03d43f2474cd9eec5ca0a7ec744f493f48e8808ba4c0",
+      "revision": "fgky04-fujibayashi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY04H",
       "output": "assets/art/may01-02/FGKY04H.png",
       "reference": "reference/original/images/FGKY04H/FGKY04H.png",
+      "previous_revision": "kyou-picnic-identity-v3",
       "references": [
-        "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04H.png",
-        "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04B.png"
+        "reference/original/images/FGKY04H/FGKY04H.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY04H.png",
+        "assets/art/april16-18/CGKY11.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04H.png",
-          "role": "exact solo-scene edit target, right side remains without people",
-          "sha256": "ea55c10e6992c614f32591eec43189bf4739715f66420671872f7e1013cf2dc4"
+          "path": "reference/original/images/FGKY04H/FGKY04H.png",
+          "role": "原版表情与场景对照",
+          "sha256": "9c2f908b6e33ee16b984de35c636b9cb7dcf8715ec22721ac3fbfe84b0d40af9"
         },
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04B.png",
-          "role": "corrected Kyou identity at left only; do not import Ryou",
-          "sha256": "a9343692b59c217ec4a73768c35b2ca2aa57627b1bc59e764f41dc308976b529"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY04H.png",
+          "role": "接入前重绘对照",
+          "sha256": "c3b6bb7960c1421c86ab6a485a20ef1b166f4276056f464b005424e95ca3c6b8"
+        },
+        {
+          "path": "assets/art/april16-18/CGKY11.png",
+          "role": "杏的校服立绘对照",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5"
         }
       ],
       "alpha": false,
-      "variant": "REMOVE Ryou entirely from the RIGHT half: she has stepped away. Reconstruct only the courtyard and yellow cloth she occluded. Kyou LEFT eyes OPEN and gentle CLOSED smile toward viewer. Keep Kyou body, lap hand, pink thermos and BOTH open bento boxes exactly.",
-      "prompt": "Use case: identity-preserve / precise character correction.\nAsset: CLANNAD picnic event CG FGKY04H, one complete opaque scene.\nIMAGE 1 is the EXACT edit target. This variant has ONLY KYOU seated at LEFT. The entire right half is empty of people: keep it that way.\nIMAGE 2 is corrected FGKY04B, used ONLY for the LEFT girl's corrected Kyou identity. Ignore its right girl and do NOT add her to image 1.\nChange ONLY Kyou's face and hair in image 1 so she is the SAME character design as the LEFT girl of image 2, already aligned to remake sprite CGKY11: characteristic large dark-violet almond eyes and iris/eyelid construction, youthful compact lower face, soft cheek/chin outline, small nose and mouth, violet/lavender long hair, full sweeping asymmetric fringe, rounded crown with two subtle ridges, layered broad and medium locks and white lace bow. Match image 2's identity, not image 1's superseded smaller-eyed generic face.\nActing lock H: eyes OPEN at the viewer and small gentle CLOSED smile. Preserve image 1's head angle, head-to-body scale, neck, seated torso, shoulders, uniform, navy skirt/high neck, stockings and lap-resting five-finger hand.\nKeep the complete courtyard, stone wall, paving, tree shade, yellow plaid cloth, thermos, both open bento boxes and every other object and overlap of image 1. Preserve its camera, framing, empty right side and light. Do not transfer the right girl, her shadow, objects or crop from image 2.\nLayered hair and selected tapered strands, soft lavender highlights adapted to scene daylight, matte clothing. No new people, hands, body remnants, ghost silhouettes, props, UI, text, watermark or collage. Return one full-scene opaque 16:9 PNG with the same framing as image 1.",
+      "variant": "树荫下杏独坐，抬眼微笑。",
+      "prompt": "制作要求摘要：树荫下杏独坐，抬眼微笑。按现用立绘校准杏的脸型、紫眼、发束与白色发饰，保留单人坐姿、表情和校服。保持树荫、野餐布、便当与保温壶的构图和光照。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-37bcd37c-6829-46df-aa90-2d8640b57fc0.png",
+      "generated_source": "output/imagegen/fgky04h-kyou-current-sprite-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
-      "sha256": "c3b6bb7960c1421c86ab6a485a20ef1b166f4276056f464b005424e95ca3c6b8",
-      "art_revision": "kyou-picnic-identity-v3",
-      "continuation_of": "assets/art/style-trials/fujibayashi-picnic-anatomy-v2/provenance.json",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04H.png",
-      "previous_revision": "fujibayashi-picnic-anatomy-v2",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "d50983d238855fe00efaa6b7f9da66cf795612cad50274859295fe0bc41e5659",
+      "previous_sha256": "c3b6bb7960c1421c86ab6a485a20ef1b166f4276056f464b005424e95ca3c6b8",
+      "revision": "fgky04-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY04I",
       "output": "assets/art/may01-02/FGKY04I.png",
       "reference": "reference/original/images/FGKY04I/FGKY04I.png",
+      "previous_revision": "kyou-picnic-identity-v3",
       "references": [
-        "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04H.png",
-        "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04I.png"
+        "reference/original/images/FGKY04I/FGKY04I.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY04I.png",
+        "assets/art/april16-18/CGKY11.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04H.png",
-          "role": "corrected solo Kyou master and exact edit target",
-          "sha256": "c3b6bb7960c1421c86ab6a485a20ef1b166f4276056f464b005424e95ca3c6b8"
+          "path": "reference/original/images/FGKY04I/FGKY04I.png",
+          "role": "原版表情与场景对照",
+          "sha256": "b34f55c0c9a606ff662bef66ca7a6b055920a170e17f9eed256f31b62cc3197f"
         },
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04I.png",
-          "role": "annoyed closed-mouth acting only",
-          "sha256": "de638843f0bf65dfeecfc0cf52aee1a2cd08bf061250c9504c4e436d708d6994"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY04I.png",
+          "role": "接入前重绘对照",
+          "sha256": "121cc3e87bbf96e7de391053fbeaf3f4cdf045ee08d61001b4b9649bd563cefa"
+        },
+        {
+          "path": "assets/art/april16-18/CGKY11.png",
+          "role": "杏的校服立绘对照",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5"
         }
       ],
       "alpha": false,
-      "variant": "REMOVE Ryou entirely from the RIGHT half: she has stepped away. Reconstruct only courtyard and yellow cloth. Kyou LEFT eyes OPEN toward viewer, tiny downturned CLOSED displeased mouth. Keep Kyou body, lap hand, pink thermos and BOTH open bento boxes exactly.",
-      "prompt": "Use case: identity-preserve / expression variant edit.\nAsset: full CLANNAD picnic CG FGKY04I.\nIMAGE 1 is the newly corrected SOLO KYOU master FGKY04H and EXACT edit target. It has ONLY Kyou seated at LEFT and no one at RIGHT. Her identity has been aligned with the current project remake sprite CGKY11.\nIMAGE 2 is the previous FGKY04I variant for facial ACTING ONLY. Never copy its superseded smaller-eyed generic face, old bangs or facial proportions.\nKeep image 1's corrected large dark-violet almond eyes and eyelid/iris construction, youthful compact face, lavender-violet long hair, sweeping asymmetric fringe, rounded two-ridged crown and lace bow, head size, head angle, body, clothes, five-finger lap hand, seated posture, skirt and stockings.\nONLY EXPRESSION CHANGE: Kyou is mildly annoyed/unimpressed: eyes OPEN toward the viewer, inner brows slightly lowered and small CLOSED downturned mouth. No smile.\nKeep the entire right side EMPTY OF PEOPLE, with the same visible picnic cloth, courtyard, stone wall, shadows, thermos and bento boxes. Do not invent Ryou, body remnants, hands, extra people or new props. All scenery, lighting, composition and objects stay locked to image 1.\nOne complete opaque 16:9 PNG of the same full scene and framing. No text, UI, logo, watermark, collage or crop.",
+      "variant": "树荫下杏独坐，闭嘴不悦。",
+      "prompt": "制作要求摘要：树荫下杏独坐，闭嘴不悦。按现用立绘校准杏的脸型、紫眼、发束与白色发饰，保留单人坐姿、表情和校服。保持树荫、野餐布、便当与保温壶的构图和光照。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-c2c55ccd-c2c3-44b7-aa3a-0359b83b443e.png",
+      "generated_source": "output/imagegen/fgky04i-kyou-current-sprite-v1.png",
       "size": [
-        1670,
+        1672,
         941
       ],
-      "sha256": "121cc3e87bbf96e7de391053fbeaf3f4cdf045ee08d61001b4b9649bd563cefa",
-      "art_revision": "kyou-picnic-identity-v3",
-      "continuation_of": "assets/art/style-trials/fujibayashi-picnic-anatomy-v2/provenance.json",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04H.png",
-      "previous_revision": "fujibayashi-picnic-anatomy-v2",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "9054500f7881795e6020fca042c775465df36e7934fcbb3dfd4b38607b782061",
+      "previous_sha256": "121cc3e87bbf96e7de391053fbeaf3f4cdf045ee08d61001b4b9649bd563cefa",
+      "revision": "fgky04-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY04J",
       "output": "assets/art/may01-02/FGKY04J.png",
       "reference": "reference/original/images/FGKY04J/FGKY04J.png",
+      "previous_revision": "kyou-picnic-identity-v3",
       "references": [
-        "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04H.png",
-        "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04J.png"
+        "reference/original/images/FGKY04J/FGKY04J.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY04J.png",
+        "assets/art/april16-18/CGKY11.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04H.png",
-          "role": "corrected solo Kyou master and exact edit target",
-          "sha256": "c3b6bb7960c1421c86ab6a485a20ef1b166f4276056f464b005424e95ca3c6b8"
+          "path": "reference/original/images/FGKY04J/FGKY04J.png",
+          "role": "原版表情与场景对照",
+          "sha256": "9f357e1671c06a40ac2e19162aa8795ef14f6461c265a57d8e77f094112f2397"
         },
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04J.png",
-          "role": "surprised round open-mouth acting only",
-          "sha256": "5f384561bf941dcb323126e56baa28d6f93ff86d54dea093859646e599465b99"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY04J.png",
+          "role": "接入前重绘对照",
+          "sha256": "8289d8a21d4643740963a2effd493e5daa3f3e3eb8e4edca36c87657fd1056a5"
+        },
+        {
+          "path": "assets/art/april16-18/CGKY11.png",
+          "role": "杏的校服立绘对照",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5"
         }
       ],
       "alpha": false,
-      "variant": "REMOVE Ryou entirely from the RIGHT half: she has stepped away. Reconstruct only courtyard and yellow cloth. Kyou LEFT eyes OPEN toward viewer, tiny round OPEN surprised mouth. Keep Kyou body, lap hand, pink thermos and BOTH open bento boxes exactly.",
-      "prompt": "Use case: identity-preserve / expression variant edit.\nAsset: full CLANNAD picnic CG FGKY04J.\nIMAGE 1 is the newly corrected SOLO KYOU master FGKY04H and EXACT edit target. It has ONLY Kyou seated at LEFT and no one at RIGHT. Her identity has been aligned with the current project remake sprite CGKY11.\nIMAGE 2 is the previous FGKY04J variant for facial ACTING ONLY. Never copy its superseded smaller-eyed generic face, old bangs or facial proportions.\nKeep image 1's corrected large dark-violet almond eyes and eyelid/iris construction, youthful compact face, lavender-violet long hair, sweeping asymmetric fringe, rounded two-ridged crown and lace bow, head size, head angle, body, clothes, five-finger lap hand, seated posture, skirt and stockings.\nONLY EXPRESSION CHANGE: Kyou is surprised: eyes OPEN toward the viewer, raised brows and small round OPEN O mouth. Keep the same corrected facial identity and eye construction.\nKeep the entire right side EMPTY OF PEOPLE, with the same visible picnic cloth, courtyard, stone wall, shadows, thermos and bento boxes. Do not invent Ryou, body remnants, hands, extra people or new props. All scenery, lighting, composition and objects stay locked to image 1.\nOne complete opaque 16:9 PNG of the same full scene and framing. No text, UI, logo, watermark, collage or crop.",
+      "variant": "树荫下杏独坐，惊讶开口。",
+      "prompt": "制作要求摘要：树荫下杏独坐，惊讶开口。按现用立绘校准杏的脸型、紫眼、发束与白色发饰，保留单人坐姿、表情和校服。保持树荫、野餐布、便当与保温壶的构图和光照。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-07e63462-a491-455b-91ec-634e57d7b938.png",
+      "generated_source": "output/imagegen/fgky04j-kyou-current-sprite-v1.png",
       "size": [
-        1670,
+        1672,
         941
       ],
-      "sha256": "8289d8a21d4643740963a2effd493e5daa3f3e3eb8e4edca36c87657fd1056a5",
-      "art_revision": "kyou-picnic-identity-v3",
-      "continuation_of": "assets/art/style-trials/fujibayashi-picnic-anatomy-v2/provenance.json",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04H.png",
-      "previous_revision": "fujibayashi-picnic-anatomy-v2",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "927c2a387d979c293e078416e66f1f82c2832f957464238d00478d1ce8819308",
+      "previous_sha256": "8289d8a21d4643740963a2effd493e5daa3f3e3eb8e4edca36c87657fd1056a5",
+      "revision": "fgky04-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGSB01A",
       "output": "assets/art/may01-02/FGSB01A.png",
       "reference": "reference/original/images/FGSB01A/FGSB01A.png",
       "references": [
-        "assets/art/style-trials/sunohara-injured-identity-v1/before/FGSB01A.png",
+        "reference/original/images/FGSB01A/FGSB01A.png",
+        "artifacts/review-history/sunohara-cg-before-adoption/FGSB01A.png",
         "assets/art/chapter-two/CGSH10.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/sunohara-injured-identity-v1/before/FGSB01A.png",
-          "role": "exact warm-light edit target, preserve Tomoya, injury dressings and scene",
-          "sha256": "100f5834c7419cab9ac55e9aca009fa417de1e6f4b8ff74e3f488e3e206a1633"
+          "path": "reference/original/images/FGSB01A/FGSB01A.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "7f4287fd0827b2ac08675999a5c8cc9fce7ba52f0105ff7a99cab76a2ef050ed"
+        },
+        {
+          "path": "artifacts/review-history/sunohara-cg-before-adoption/FGSB01A.png",
+          "role": "接入前版本及构图对照",
+          "sha256": "b9b79be793395fc5f920ec8c8bb051afc6de985506fd2f4e9e65891430156301"
         },
         {
           "path": "assets/art/chapter-two/CGSH10.png",
-          "role": "current Sunohara face and hair identity only, not smile, pose or lighting",
-          "sha256": "7051d435ae904a79f3610c2eac9116ff0230a933b3849a7e86cdea217827b282"
+          "role": "春原校服立绘形象对照",
+          "sha256": "df8a975b38390b14bd3a9d9ff38f68d3982e7e38433592a22a12b830b4c1b20c"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTERS: LEFT is Youhei Sunohara with short golden blond hair, blue eyes, white cheek bandages and small facial scratches, subdued tiny OPEN neutral mouth and open eyes. RIGHT foreground is Tomoya Okazaki with short dark blue hair in profile facing LEFT, eyes partly outside crop; preserve exact mouth and pose. Both wear cream boys school blazers, white shirts with fine blue vertical stripes and burgundy ties. Credible masculine skull, facial planes and neck/shoulder anatomy. Sunohara hair: short asymmetric side part with broad/medium naturally overlapping blond locks, fine tapered accents, no dense shiny hatching or radial black root. BACKGROUND: school classroom, desks and doorway, original diagonal framing and nostalgic pale GOLDEN WHITE flashback light, overexposed far window and warm haze without erasing recognizable faces. No new hand gestures, people or objects.",
-      "prompt": "Use case: identity-preserve / precise character correction.\nAsset: CLANNAD remake complete event CG FGSB01A, Sunohara and Tomoya after a fight.\nIMAGE 1 is the EXACT edit target: preserve this full scene and warm golden light.\nIMAGE 2 is the project's current remade school-uniform sprite CGSH10 of YOUHEI SUNOHARA. It is an identity reference ONLY for the BLOND boy at LEFT, not a reference for pose, expression, lighting or crop.\nCorrect only the LEFT boy's face and hair to convincingly depict the SAME Sunohara as image 2: distinctive asymmetric blond side-part and broad sweeping fringe, fuller rounded blond crown and tapered uneven locks, recognizable large blue anime eyes and upper-lid/iris construction, compact youthful MALE face with matching cheek-to-chin contour, small anime nose and mouth and appropriate eye placement. Replace the current generic adult-looking bishonen facial construction and orange-brown hair with the sprite's recognizable Sunohara design. Keep him an adolescent BOY, not a girl, not an adult man, not a different pretty-boy character. Adapt the identity naturally to image 1's slightly tilted head and camera, retaining his head size, ear visibility, believable neck and shoulders.\nACTING A: both BLUE eyes OPEN, looking toward his friend at right, uncertain tired/mildly surprised expression and small slightly OPEN mouth. Do not copy the sprite's smile. Keep the original blush and EVERY injury dressing in its original location: square forehead gauze under the part, bandage over nose bridge, the pair of diagonal cheek strips. Do not add the separate chin dressing from variant B.\nHis cream school jacket, burgundy tie, striped white shirt, seated/standing relationship, collar folds and all body parts remain unchanged.\nThe dark-blue-haired boy TOMOYA in the right foreground is FULLY LOCKED: preserve his cropped head, eye-obscuring bangs, side profile, mouth, neck, shoulders, shirt/jacket and pose. Do not apply Sunohara's eyes or hair to him.\nBACKGROUND LOCK: preserve image 1's school classroom doorway, noticeboard/papers, desks, windows, exact perspective, full-scene framing and warm golden diagonal sunlight; no background redesign or shift to cool daylight. Match Sunohara's corrected face/hair lighting to that warm scene. Hair has clear broad/medium lock structure, selected refined strands and soft varied highlights, no dense oily white scratches or rigid plastic panels. Clothing stays matte.\nChange only the specified left face and hair. No extra people, hands, accessories, text, UI, bars, logos, watermarks or collage. Return ONE complete opaque landscape PNG in the same 16:9 framing as image 1.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: identity-preserve / illustration-story. Production complete CLANNAD remake event CG FGSB01A. IMAGE 1 is the original identity, acting, clothing, exact props, composition and setting reference. CHARACTERS: LEFT is Youhei Sunohara with short golden blond hair, blue eyes, white cheek bandages and small facial scratches, subdued small CLOSED smile and open eyes. RIGHT foreground is Tomoya Okazaki with short dark blue hair in profile facing LEFT, eyes partly outside crop; preserve exact mouth and pose. Both wear cream boys school blazers, white shirts with fine blue vertical stripes and burgundy ties. Credible masculine skull, facial planes and neck/shoulder anatomy. Sunohara hair: short asymmetric side part with broad/medium naturally overlapping blond locks, fine tapered accents, no dense shiny hatching or radial black root. BACKGROUND: school classroom, desks and doorway, original diagonal framing and nostalgic pale GOLDEN WHITE flashback light, overexposed far window and warm haze without erasing recognizable faces. No new hand gestures, people or objects. Render as refined contemporary anime visual-novel art with meaningful natural face planes and believable anatomy, controlled thick-to-thin contours, restrained fine detail and consistent light. Preserve original eye/mouth acting and character age/identity. Naturally extend original framing to opaque 16:9 1920x1080 without stretching. No extra people, limbs, changed props, UI, text, watermark or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGSB01A/FGSB01A.png",
-              "role": "exact original: identity, expression, pose, props and composition",
-              "sha256": "7f4287fd0827b2ac08675999a5c8cc9fce7ba52f0105ff7a99cab76a2ef050ed"
-            }
-          ],
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ca3cf421-027f-4615-9398-88ee93f97bb0.png"
-        }
-      ],
+      "variant": "暖色日光照进教室，春原额头、鼻梁和脸颊贴着绷带，睁眼望向朋也，嘴唇微张。朋也的侧脸位于右前景。",
+      "prompt": "制作要求摘要：按春原阳平的校服立绘校准金色侧分刘海、发束光泽和脸型，保留与朋也对话的构图、伤处敷贴、衣着及表情和光线差分。暖色日光照进教室，春原额头、鼻梁和脸颊贴着绷带，睁眼望向朋也，嘴唇微张。朋也的侧脸位于右前景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-9e979bc2-40da-458e-b2e3-46c28c48b48b.png",
+      "generated_source": "output/imagegen/fgsb01a-sunohara-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "b9b79be793395fc5f920ec8c8bb051afc6de985506fd2f4e9e65891430156301",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/sunohara-injured-identity-v1/before/FGSB01A.png",
-      "previous_revision": "may01-02",
-      "art_revision": "sunohara-injured-identity-v1",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "7f0fbfcb7420639c9085bc25f1ae18d88406b25ad01b79151e43ad38187802dc",
+      "previous_sha256": "b9b79be793395fc5f920ec8c8bb051afc6de985506fd2f4e9e65891430156301",
+      "revision": "fgsb01-sunohara-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGSB01B",
       "output": "assets/art/may01-02/FGSB01B.png",
       "reference": "reference/original/images/FGSB01B/FGSB01B.png",
       "references": [
-        "assets/art/style-trials/sunohara-injured-identity-v1/before/FGSB01B.png",
-        "assets/art/style-trials/sunohara-injured-identity-v1/FGSB01A.png"
+        "reference/original/images/FGSB01B/FGSB01B.png",
+        "artifacts/review-history/sunohara-cg-before-adoption/FGSB01B.png",
+        "assets/art/chapter-two/CGSH10.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/sunohara-injured-identity-v1/before/FGSB01B.png",
-          "role": "exact cool-daylight edit target, preserve laughing eyes/mouth, injury dressings and Tomoya",
-          "sha256": "3126d9f02d9916a178badae0993dafd56c1c50c88299bcead00934fd2848f8a4"
+          "path": "reference/original/images/FGSB01B/FGSB01B.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "c2d43d90833ce5a8e4042d8df1c3c30cdf26f443aeb9a832b23c3740f9747c77"
         },
         {
-          "path": "assets/art/style-trials/sunohara-injured-identity-v1/FGSB01A.png",
-          "role": "corrected Sunohara identity only; do not import warm light or open-eye acting",
-          "sha256": "b9b79be793395fc5f920ec8c8bb051afc6de985506fd2f4e9e65891430156301"
+          "path": "artifacts/review-history/sunohara-cg-before-adoption/FGSB01B.png",
+          "role": "接入前版本及构图对照",
+          "sha256": "9139dfae027b2a7176cd9582c013f9883d9a3ead3bc73dd6548b33e9e6ee3497"
+        },
+        {
+          "path": "assets/art/chapter-two/CGSH10.png",
+          "role": "春原校服立绘形象对照",
+          "sha256": "df8a975b38390b14bd3a9d9ff38f68d3982e7e38433592a22a12b830b4c1b20c"
         }
       ],
       "alpha": false,
-      "variant": "Sunohara CLOSED eyes and broad toothy grin; original B bandages including chin-side patch. Tomoya at right laughs with WIDE OPEN profile mouth and eyes outside the top crop. Present-day cool classroom daylight.",
-      "prompt": "Use case: identity-preserve / precise character correction.\nAsset: full CLANNAD event CG FGSB01B, laughing injured Sunohara and Tomoya in a classroom.\nIMAGE 1 is the EXACT edit target controlling the camera, composition, body poses, laughing expressions, all dressings and COOL daylight palette.\nIMAGE 2 is corrected FGSB01A, used ONLY as the LEFT blond boy's Sunohara face/hair IDENTITY authority, already aligned to the current project sprite CGSH10. Do not copy image 2's open eyes, small mouth, warm golden light, foreground boy's mouth, pose or background lighting.\nCorrect ONLY the LEFT boy Sunohara's face/hair to match the same youthful MALE design as image 2: compact cheek-to-chin contour and lower face, small nose, distinctive asymmetric BLOND side part, sweeping broad layered fringe, fuller rounded crown, tapered uneven side locks, clear lock depth with controlled soft highlights. Adapt that design to image 1's existing head tilt and perspective. He remains an adolescent BOY, not a girl, not an adult man, and not a generic different bishonen.\nSTRICT B ACTING: BOTH eyes remain fully CLOSED into laughing arcs. Keep the broad cheeky TOOTHY grin with visible teeth, blushing cheeks and exactly this exuberant laughing emotion. Do NOT open his eyes or replace the grin with A's uncertain speaking mouth.\nKeep EVERY injury dressing and mark of B in its existing location: forehead gauze under his part, nose-bridge strip, diagonal cheek strips and the small opposite jaw/chin dressing plus visible small injury marks. Do not remove B's extra jaw dressing simply because A lacks it.\nPreserve his cream school jacket, burgundy tie, striped shirt, neckline, collar, shoulders and all body anatomy. Matte cloth, no extra hands.\nThe entire dark-blue-haired TOMOYA in the right foreground is LOCKED to IMAGE 1: preserve his wide OPEN laughing mouth, cropped profile, eye-covering hair, neck, shoulders, clothing and pose. Do NOT change his expression to match A.\nThe classroom doorway, noticeboard/papers, windows, desks, viewpoint, overlaps and COOL natural daylight of B remain unchanged. Do not import A's warm sepia/golden lighting or sunbeams. Render Sunohara's face/hair with the same light as image 1. Clean contours, clear large/medium hair locks and selected tapered strands, no dense oily bright scratches or plastic panels.\nReturn ONE complete opaque 16:9 scene PNG in the same framing as image 1. No added people, props, text, UI, bars, logo, watermark or collage.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGSB01B. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same classroom two-boy close composition as original B, present-day natural color: Sunohara LEFT squeezes both eyes CLOSED and grins broadly showing white teeth; right foreground Tomoya dark blue hair/profile is restored to ordinary natural color, small CLOSED pleased smile. Keep scratches, bandages, outfits and poses. Sunohara blond roots natural, no dense oily strands. Remove A flashback gold/white haze and use original B bright classroom daylight. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
-          "reference_inputs": [
-            {
-              "path": "assets/art/may01-02/FGSB01A.png",
-              "role": "newly generated same-scene anatomy/style master and exact edit target",
-              "sha256": "100f5834c7419cab9ac55e9aca009fa417de1e6f4b8ff74e3f488e3e206a1633"
-            },
-            {
-              "path": "reference/original/images/FGSB01B/FGSB01B.png",
-              "role": "exact original variant: facial acting and documented scene-color change only",
-              "sha256": "c2d43d90833ce5a8e4042d8df1c3c30cdf26f443aeb9a832b23c3740f9747c77"
-            }
-          ],
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-829afa9d-3789-48b4-9a46-85c7cac0a097.png"
-        }
-      ],
+      "variant": "偏冷的自然光下，春原闭眼露齿大笑，保留脸颊及下颌的敷贴。右前景的朋也仰头张口大笑。",
+      "prompt": "制作要求摘要：按春原阳平的校服立绘校准金色侧分刘海、发束光泽和脸型，保留与朋也对话的构图、伤处敷贴、衣着及表情和光线差分。偏冷的自然光下，春原闭眼露齿大笑，保留脸颊及下颌的敷贴。右前景的朋也仰头张口大笑。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-8747ad11-690c-4774-8f43-bad2b22c617d.png",
+      "generated_source": "output/imagegen/fgsb01b-sunohara-current-sprite-v1.png",
       "size": [
-        1670,
+        1672,
         941
       ],
-      "sha256": "9139dfae027b2a7176cd9582c013f9883d9a3ead3bc73dd6548b33e9e6ee3497",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/sunohara-injured-identity-v1/before/FGSB01B.png",
-      "previous_revision": "may01-02",
-      "art_revision": "sunohara-injured-identity-v1",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "c1425ebf118aa607694590a9760cb3b51c985f23e31451de3982f1980030d529",
+      "previous_sha256": "9139dfae027b2a7176cd9582c013f9883d9a3ead3bc73dd6548b33e9e6ee3497",
+      "revision": "fgsb01-sunohara-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01A",
       "output": "assets/art/may01-02/FGTM01A.png",
       "reference": "reference/original/images/FGTM01A/FGTM01A.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01A/FGTM01A.png"
+        "reference/original/images/FGTM01A/FGTM01A.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01A.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "first-pass edit target; preserve all unmodified details",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01A/FGTM01A.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "b24638ece533d2efd14ecaa760b8d825dc38895986fdf78f4bb049b67333bd27"
         },
         {
-          "path": "reference/original/images/FGTM01A/FGTM01A.png",
-          "role": "exact original facial acting and pose only",
-          "sha256": "b24638ece533d2efd14ecaa760b8d825dc38895986fdf78f4bb049b67333bd27"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01A.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "27aafef52f84e0c8efe201cf4fa7766eaeaf474a920bfac840425e0d0918f30b"
         }
       ],
       "alpha": false,
-      "variant": "Tomoyo cooking, head in original LEFT-facing profile toward pan, one blue eye visible, mouth largely hidden by side hair; correct pan/spatula hands and original burgundy apron.",
-      "prompt": "Edit IMAGE 1, the new Tomoyo cooking CG. IMAGE 2 is exact original FGTM01A and controls the required HEAD POSE. Preserve the new kitchen, apron, body pose, pan, spatula, both hands, window, lighting, camera tilt and 16:9 frame. Correct Tomoyo's whole head, head hair and neck connection to the ORIGINAL A profile: she looks to the LEFT at her cooking/pan, with one BLUE eye visible in side profile, face partly hidden by the long grey side hair. She is NOT turning toward the viewer in variant A. Her lips are hidden or barely visible behind the profile hair as in the original; do not show a frontal open speaking mouth. Rebuild natural head/neck anatomy for this profile and preserve her grey hair, black headband, layered hair-lock style, matte uniform and burgundy apron. Do not rotate the torso or alter the correct hands/cooking gesture. No other changes, extra people, new props, text or collage. Return one opaque complete 16:9 PNG at the same dimensions.\n",
-      "generation_steps": [
-        {
-          "prompt": "Use case: identity-preserve / illustration-story. Production complete CLANNAD remake event CG FGTM01A. IMAGE 1 is the original identity, acting, clothing, exact props, composition and setting reference. CHARACTER: Tomoyo Sakagami, long silver-grey hair, blue eyes OPEN looking at viewer over her shoulder, tiny OPEN speaking mouth. Cream school blouse with rolled sleeves, burgundy apron tied behind waist. She is cooking: RIGHT hand at center holds wooden spatula above frying pan, LEFT hand at lower center-right grips the black pan handle, five fingers per visible hand. Believable neck, shoulder girdle, torso and wrist/hand connections; naturally scaled face and eyes rather than old huge doll eyes. Layered soft hair with restrained varied highlights, matte fabric and coherent folds. BACKGROUND: small Japanese kitchen with peach square tile backsplash, stove at left foreground, steaming pan with yellow food, silver kettle and condiments on rear counter; original Dutch camera tilt, warm diffuse daylight, no extra characters. Preserve scene geometry and cooking gesture. Render as refined contemporary anime visual-novel art with meaningful natural face planes and believable anatomy, controlled thick-to-thin contours, restrained fine detail and consistent light. Preserve original eye/mouth acting and character age/identity. Naturally extend original framing to opaque 16:9 1920x1080 without stretching. No extra people, limbs, changed props, UI, text, watermark or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGTM01A/FGTM01A.png",
-              "role": "exact original: identity, expression, pose, props and composition",
-              "sha256": "b24638ece533d2efd14ecaa760b8d825dc38895986fdf78f4bb049b67333bd27"
-            }
-          ],
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-792471da-b7eb-424d-a039-041e125df9c1.png"
-        }
-      ],
+      "variant": "智代穿校服、系酒红色围裙，侧身看向灶台，手握锅柄和汤勺。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，侧身看向灶台，手握锅柄和汤勺。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0632ca54-9ef5-484c-9ce1-d54e87ed38fa.png",
+      "generated_source": "output/imagegen/fgtm01a-tomoyo-school-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
-      "sha256": "27aafef52f84e0c8efe201cf4fa7766eaeaf474a920bfac840425e0d0918f30b"
+      "mode": "RGB",
+      "sha256": "87fa564893eb0cec40848beadf9f5a5da39fc8f32647c03748e1edfbfe3d86ff",
+      "previous_sha256": "27aafef52f84e0c8efe201cf4fa7766eaeaf474a920bfac840425e0d0918f30b",
+      "revision": "fgtm01a-tomoyo-school-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01B",
       "output": "assets/art/may01-02/FGTM01B.png",
       "reference": "reference/original/images/FGTM01B/FGTM01B.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01B/FGTM01B.png"
+        "reference/original/images/FGTM01B/FGTM01B.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01B.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "same-round cooking scene/front-facing head master: exact edit target for B/C/D only; A later corrected to source side-profile",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01B/FGTM01B.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "2d8afc5ed8a01c2fc0c98d07a4c8f841b92f89ccc930c188f8d8f7061f441b9a"
         },
         {
-          "path": "reference/original/images/FGTM01B/FGTM01B.png",
-          "role": "exact original variant: facial acting and documented scene-color change only",
-          "sha256": "2d8afc5ed8a01c2fc0c98d07a4c8f841b92f89ccc930c188f8d8f7061f441b9a"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01B.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "64b760103a213aa1285b5f9fea7919258e67b656b1015625612e875d7ee2a47d"
         }
       ],
       "alpha": false,
-      "variant": "Same kitchen and cooking pose as original B: Tomoyo BLUE eyes OPEN looking toward viewer, tiny CLOSED gentle smile. Preserve pan, spatula, hands and uniform/apron.",
-      "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGTM01B. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same kitchen and cooking pose as original B: Tomoyo BLUE eyes OPEN looking toward viewer, tiny CLOSED gentle smile. Preserve pan, spatula, hands and uniform/apron. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "智代穿校服、系酒红色围裙，做饭时回头望来，睁眼微笑。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，做饭时回头望来，睁眼微笑。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f742f3b2-ce15-456b-9208-a6f1cadd404e.png",
+      "generated_source": "output/imagegen/fgtm01b-tomoyo-school-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "64b760103a213aa1285b5f9fea7919258e67b656b1015625612e875d7ee2a47d"
+      "mode": "RGB",
+      "sha256": "f83351f395d7919dbe3db2514463580a61a5479217dee2db636cca5184a6bd60",
+      "previous_sha256": "64b760103a213aa1285b5f9fea7919258e67b656b1015625612e875d7ee2a47d",
+      "revision": "fgtm01-school-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01C",
       "output": "assets/art/may01-02/FGTM01C.png",
       "reference": "reference/original/images/FGTM01C/FGTM01C.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01C/FGTM01C.png"
+        "reference/original/images/FGTM01C/FGTM01C.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01C.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "same-round cooking scene/front-facing head master: exact edit target for B/C/D only; A later corrected to source side-profile",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01C/FGTM01C.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "64e7b71984bbe1e0740c418eabdb8d5d8057d739ad71c3dc3b5621a4d275ae23"
         },
         {
-          "path": "reference/original/images/FGTM01C/FGTM01C.png",
-          "role": "exact original variant: facial acting and documented scene-color change only",
-          "sha256": "64e7b71984bbe1e0740c418eabdb8d5d8057d739ad71c3dc3b5621a4d275ae23"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01C.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "ed37c4641ae05c3224cf51709f67fa6a2b2c9769acb55edfb916dc0f5baab61f"
         }
       ],
       "alpha": false,
-      "variant": "Same kitchen and cooking pose as original C: Tomoyo both eyes fully CLOSED in a warm smile, small CLOSED smiling mouth. Preserve pan, spatula, hands and uniform/apron.",
-      "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGTM01C. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same kitchen and cooking pose as original C: Tomoyo both eyes fully CLOSED in a warm smile, small CLOSED smiling mouth. Preserve pan, spatula, hands and uniform/apron. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "智代穿校服、系酒红色围裙，做饭时回头闭眼微笑。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，做饭时回头闭眼微笑。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e2f735b8-369a-492a-8572-74294fc90f5b.png",
+      "generated_source": "output/imagegen/fgtm01c-tomoyo-school-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
-      "sha256": "ed37c4641ae05c3224cf51709f67fa6a2b2c9769acb55edfb916dc0f5baab61f"
+      "mode": "RGB",
+      "sha256": "ca6cb6a666fff7b374fa7fc9b2600b9e9ffbb41cc4c8129ce0e7f949db080459",
+      "previous_sha256": "ed37c4641ae05c3224cf51709f67fa6a2b2c9769acb55edfb916dc0f5baab61f",
+      "revision": "fgtm01-school-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01D",
       "output": "assets/art/may01-02/FGTM01D.png",
       "reference": "reference/original/images/FGTM01D/FGTM01D.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01D/FGTM01D.png"
+        "reference/original/images/FGTM01D/FGTM01D.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01D.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "same-round cooking scene/front-facing head master: exact edit target for B/C/D only; A later corrected to source side-profile",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01D/FGTM01D.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "00184d7ff8b1f58a3e106b5991b0a7f595d6b9c77e8574d3c626df639fc34aeb"
         },
         {
-          "path": "reference/original/images/FGTM01D/FGTM01D.png",
-          "role": "exact original variant: facial acting and documented scene-color change only",
-          "sha256": "00184d7ff8b1f58a3e106b5991b0a7f595d6b9c77e8574d3c626df639fc34aeb"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01D.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "f28870ccd7fd846332e5d3500de2115e5c1f50ef5e127c543c39c3a34fad0895"
         }
       ],
       "alpha": false,
-      "variant": "Same kitchen and cooking pose as original D: Tomoyo BLUE eyes OPEN toward viewer, tiny OPEN slightly worried speaking mouth and subtly worried brows. Preserve pan, spatula, hands and uniform/apron.",
-      "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGTM01D. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same kitchen and cooking pose as original D: Tomoyo BLUE eyes OPEN toward viewer, tiny OPEN slightly worried speaking mouth and subtly worried brows. Preserve pan, spatula, hands and uniform/apron. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "智代穿校服、系酒红色围裙，回头时微微张口，神情担忧。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，回头时微微张口，神情担忧。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-809ff901-1a60-457e-83de-47456c89cad5.png",
+      "generated_source": "output/imagegen/fgtm01d-tomoyo-school-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "f28870ccd7fd846332e5d3500de2115e5c1f50ef5e127c543c39c3a34fad0895"
+      "mode": "RGB",
+      "sha256": "a6e20a5a3cc9c3537b0026b014128036866551cd0b06f11d6345c76efe4a8454",
+      "previous_sha256": "f28870ccd7fd846332e5d3500de2115e5c1f50ef5e127c543c39c3a34fad0895",
+      "revision": "fgtm01-school-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "SHGET00",

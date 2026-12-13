@@ -10,25 +10,35 @@
       "output": "assets/art/may08/CGTM10G.png",
       "reference": "reference/original/images/cgtm10g/cgtm10g.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story / identity-preserve. Asset: ONE transparent visual-novel sprite, CLANNAD Tomoyo Sakagami CGTM10G.\nImage 1 is the original-game exact variant reference for identity, expression, school uniform and pose. Redraw from it with clean confident thick-to-thin outlines, coherent soft cel shading and refined uncluttered interior lines. Keep Tomoyo recognizable with natural moderate anime facial proportions, believable skull, jaw, neck and shoulders. Do not enlarge eyes or sharpen the chin.\nPreserve long silver-gray hair, black headband, the fringe part and long overlapping locks, blue eyes OPEN, thin silver oval glasses across both eyes with clear lenses, small closed gently smiling mouth, faint blush, head mildly tilted. No hand raised in this variant; arms remain below this bust crop. Cream/yellow sailor school uniform, white collar with double wine-red trim, dark navy soft high turtleneck, silver buttons and original visible school crest. Matte woven cloth and natural restrained folds.\nHair must have broad and medium overlapping locks, selected tapered strand accents, varied soft broad highlights and clear depth, continuous natural roots. No dense parallel scratches, narrow oily white ribbons, metallic sheen, rigid plastic hair panels or featureless flat masses. Glasses sit naturally on the nose and ears, no dark sunglasses or opaque glare hiding the eyes.\nLighting softly neutral and broadly balanced for reuse in school interiors, no strong baked sunset edge or one-sided spotlight. Preserve full head, hair and shoulders, original upper-torso bust crop, short clear margin above the head, center character on a large 4:3 transparent PNG. Genuine transparent alpha, exactly one character, no background, checkerboard, shadow outside figure, halo, specks, text, UI, logo, watermark or collage.",
+      "prompt": "以 CGTM16G 统一同组服装、姿态及取景，沿用 CGTM10 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm10g/cgtm10g.png",
-          "sha256": "e2101af297710227ea452ffdc460bd45ce7a31b05a7c9edded3395f28cfefb4c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "e2101af297710227ea452ffdc460bd45ce7a31b05a7c9edded3395f28cfefb4c"
+        },
+        {
+          "path": "assets/art/may08/CGTM16G.png",
+          "sha256": "52e9aa01b003f093ed1a089557b76e85b7ba4aaaf6c1cac7a6e0de33e79dd49b",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM10.png",
+          "sha256": "4d1d85d09deead5850f42b9d428c737ad3aedca3e57e507c2b4b21235ebed84f",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5990ccd7-e53e-461e-9064-13deeafb338f.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may08/CGTM10G.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "b2b8a7b19b2747694b779f778f250db3c56e3b61b939d1ebad93482bcf3965c2",
+      "sha256": "61b545999c0357e7916e427f5332ee6327472ec293d5bace49f6fb26c97de5f1",
       "opaque_bounds": [
-        334,
-        80,
-        1229,
+        325,
+        77,
+        1236,
         1086
       ],
       "source_opaque_bounds": [
@@ -37,28 +47,52 @@
         1076,
         960
       ],
-      "layout_reference": "CGTM10"
+      "layout_reference": "CGTM10",
+      "references": [
+        "reference/original/images/cgtm10g/cgtm10g.png",
+        "assets/art/may08/CGTM16G.png",
+        "assets/art/april16-18/CGTM10.png"
+      ],
+      "previous_sha256": "76f7e338ddb9f3863cc85a95ea5be55fcad903ddc329cf1f8d205a87af208e28",
+      "mode": "RGBA",
+      "revision": "tomoyo-expression-16G-v1",
+      "status": "adopted"
     },
     {
       "resource": "FGKT05",
       "output": "assets/art/may08/FGKT05.png",
       "reference": "reference/original/images/FGKT05/FGKT05.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque 16:9 CLANNAD event CG FGKT05. Image 1 is the original-game reference for Kotomi's identity, exact clothes, seated posture, emotion, scattered paper and camera. Redraw with confident varied clean lines, refined modern anime facial anatomy and soft coherent cel shading. Keep the quiet grief and composition, not an upscale of oily old hair.\nCHARACTER: Kotomi Ichinose, the single girl present. Long purple twin ponytails, round pink hair ornaments, recognizable central fringe/open forehead structure. Maintain a curved coherent skull and natural continuous hair roots into large/medium overlapping locks; restrained tapered strand accents and soft broad varied highlights, no parallel scratch bundles, greasy white ribbons, plastic panels or a flat blob. Downcast half-open purple eyes, small closed sorrowful mouth, quiet withdrawn expression; don't smile, enlarge eyes or make her look younger. Pale soft long-sleeved blouse with the source's loose neckline slightly off one shoulder, charcoal-gray skirt with a small pale lace hem, no school uniform, no additional accessories. She sits on the wooden floor with legs folded under and to her side; preserve visible bare foot at lower left, the tucked knees and two hands gently clasped on her lap. Believable shoulders, wrists, fingers, cloth thickness and subdued matte folds. This is a solemn, fully clothed narrative moment.\nBACKGROUND: dim upstairs room; low warm amber light pools across wood floorboards from lower-right, fades into deep brown shadow at upper/right perimeter. Numerous small newspaper and magazine clippings scattered naturally over the floor around her, some overlapping; tiny unreadable printed texture, no large captions. Match light on face, fabric and hands to floor light. Keep her full seated body in a left-of-center three-quarter overhead view and generous floor to the right. Extend composition to 16:9 without cutting head, toes or papers; don't add furniture, people, magical glow, petals, extra limbs or objects. Opaque full-bleed high-resolution 1672x941 or exact 16:9 PNG. No UI, frame, logo, watermark or collage.",
+      "references": [
+        "reference/original/images/FGKT05/FGKT05.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT05.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT05/FGKT05.png",
-          "sha256": "71f4e57b093e0112deddd77ae8befe73b171e5df538ef84aa472bc4b6101d0e7",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "71f4e57b093e0112deddd77ae8befe73b171e5df538ef84aa472bc4b6101d0e7"
+        },
+        {
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT05.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "91ebc8820ba76dd1875e75f08d430f2f1a828a7a0ae5d090182c6d4a8610c904"
         }
       ],
+      "alpha": false,
+      "variant": "琴美坐在散落纸张的房间里。",
+      "prompt": "制作要求摘要：琴美坐在散落纸张的房间里。人物：校准琴美的发束与室内暖光，保留原有坐姿和视线。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-09d1a43c-ab4e-48ac-9d9b-d5144c1678f0.png",
+      "generated_source": "output/imagegen/fgkt05-kotomi-paper-room-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "91ebc8820ba76dd1875e75f08d430f2f1a828a7a0ae5d090182c6d4a8610c904"
+      "mode": "RGB",
+      "sha256": "a77fc483ce524bbadad6f37ec99c67994d6a7acc7f2a7a68403c29e0b6587a9f",
+      "previous_sha256": "91ebc8820ba76dd1875e75f08d430f2f1a828a7a0ae5d090182c6d4a8610c904",
+      "revision": "fgkt05-kotomi-paper-room-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "BG050Y",
@@ -148,51 +182,71 @@
       "resource": "FGTM03A",
       "output": "assets/art/may08/FGTM03A.png",
       "reference": "reference/original/images/FGTM03A/FGTM03A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque 16:9 CLANNAD narrative event CG FGTM03A. Image 1 is the original-game reference for the two characters, fully clothed uniforms, exact gentle kiss, camera angle and empty classroom. Redraw with clean varied outlines, coherent refined anime facial anatomy and soft cel shading, natural moderate eye proportions and believable neck/shoulder/hand structure.\nCHARACTERS: Tomoya Okazaki at left foreground, youthful boy with short layered dark blue hair, source-visible eye open and softly surprised, cream school blazer with silver buttons, pale fine-striped high-collar shirt and wine-red tie. Tomoyo Sakagami leans toward him from the right, long flowing silver-gray hair, black headband, NO glasses, eyes lowered/near-closed, soft blush, a quiet brief closed-mouth kiss as in source. Her cream sailor uniform remains fully worn with white collar/double wine-red edging, soft dark navy high turtleneck, wine-red cuffs, silver buttons and navy skirt. Her one visible hand rests flat on his upper chest as in reference, five coherent fingers and natural wrist. Preserve the original overlap of heads, hair, arms and bodies; no additional hands, exposed torso or changed action. Keep teenage identities without doll faces or adult glamour. Hair uses broad/medium layered locks, selected tapered strand detail and soft varied highlights; no greasy fine white ribbons, dense hatching or metallic panels. Fabrics matte and softly folded.\nSCENE: empty daylight school classroom, simple wood seats/desks and gray metal frames behind them, pale window light from upper-left. Preserve the source's tilted diagonal close two-person composition, correct chair perspective and natural mutual contact. Both people stay fully clothed; no erotic framing or added props. Match light across faces, clothing and furniture. Expand the sides to 16:9 without cutting the important heads, chest hand or hair. Full-bleed opaque high-resolution 1672x941 or exact 16:9 PNG, no UI, border, text, logo or watermark.",
+      "references": [
+        "reference/original/images/FGTM03A/FGTM03A.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM03A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGTM03A/FGTM03A.png",
-          "sha256": "4e73277b937b560c6192797f7188671502a220a5c1218673d19782d62f3e651c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "4e73277b937b560c6192797f7188671502a220a5c1218673d19782d62f3e651c"
+        },
+        {
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM03A.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23"
         }
       ],
+      "alpha": false,
+      "variant": "空教室里，智代和朋也穿着校服，闭眼相吻。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。空教室里，智代和朋也穿着校服，闭眼相吻。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-aae6b102-3957-4322-9c6f-b63355f04d84.png",
+      "generated_source": "output/imagegen/fgtm03a-tomoyo-spring-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23"
+      "mode": "RGB",
+      "sha256": "6c470d7109436f48faf1fad49ac9ccb0d1fd858335e66fb6d0bc6932b2a1f5cc",
+      "previous_sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23",
+      "revision": "fgtm02-tomoyo-spring-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "CGTM11G",
       "output": "assets/art/may08/CGTM11G.png",
       "reference": "reference/original/images/cgtm11g/cgtm11g.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent CLANNAD Tomoyo Sakagami sprite, CGTM11G. Image 1 is the ORIGINAL exact expression/variant reference; image 2 is the newly drawn same-batch CGTM10G master for face identity, complete hair, uniform, body proportions, framing and rendering continuity. Produce one complete sprite by changing only the facial expression specified below. Keep image 2's recognizable silver-gray hair and black headband, clear thin silver oval glasses, natural moderate blue anime eyes, believable skull/neck/shoulders, cream sailor uniform, white collar with double wine-red trim, soft navy high turtleneck, silver buttons and visible crest. No new props or hand gesture.\nOpen blue eyes and calm gently questioning brows, faint blush, SMALL slightly open round mouth instead of the master's closed smile. Arms stay below the bust crop.\nUse clean varied contours, refined uncluttered internal lines, large and medium overlapping hair locks with selected tapered strands and broad soft varied highlights. No dense white scratches, oily ribbons, metallic/plastic surfaces, featureless blobs or cap seams. Matte cloth, restrained coherent folds, softly neutral illumination suitable for reuse. Same upper-torso framing as master, full intact head and long side hair with short top margin, genuine transparent alpha PNG on large 4:3 canvas. No background, painted checkerboard, floating fragments, colored fringe, halo, outside shadow, text, UI, logo or watermark.",
+      "prompt": "以 CGTM16G 统一同组服装、姿态及取景，沿用 CGTM11 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm11g/cgtm11g.png",
-          "sha256": "c6a4f1faff656401918e5c01c6d9e9c62adf9b428af347a064bf2aa1cbd93479",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "c6a4f1faff656401918e5c01c6d9e9c62adf9b428af347a064bf2aa1cbd93479"
         },
         {
-          "path": "assets/art/may08/CGTM10G.png",
-          "sha256": "b2b8a7b19b2747694b779f778f250db3c56e3b61b939d1ebad93482bcf3965c2",
-          "role": "new same-batch master for character and rendering continuity; expression and pose follow the original variant"
+          "path": "assets/art/may08/CGTM16G.png",
+          "sha256": "52e9aa01b003f093ed1a089557b76e85b7ba4aaaf6c1cac7a6e0de33e79dd49b",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/chapter-two/CGTM11.png",
+          "sha256": "a40d8c36ff6415c8f1ddc55d876f7d7d299e202b51c80f18fda385b799b70a37",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-96774d9d-e2ca-46ed-8340-c88638dd50bb.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may08/CGTM11G.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "fe27423fb2f45562e648aefdd19706e9ee2965c78ad4440693920f2ecb5de5b7",
+      "sha256": "c6de705f68e6d5e214d345e7a716ad4308e87acd21ac6d178cf28b16c6eea16d",
       "opaque_bounds": [
-        333,
-        78,
+        325,
+        77,
         1236,
         1086
       ],
@@ -202,115 +256,49 @@
         1076,
         960
       ],
-      "layout_reference": "CGTM10"
+      "layout_reference": "CGTM10",
+      "references": [
+        "reference/original/images/cgtm11g/cgtm11g.png",
+        "assets/art/may08/CGTM16G.png",
+        "assets/art/chapter-two/CGTM11.png"
+      ],
+      "previous_sha256": "f7165e2ffff3a776e1fa726bd939677ef1e23e906ec91d878b60a456849d7900",
+      "mode": "RGBA",
+      "revision": "tomoyo-expression-16G-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGTM16G",
       "output": "assets/art/may08/CGTM16G.png",
       "reference": "reference/original/images/cgtm16g/cgtm16g.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent CLANNAD Tomoyo Sakagami sprite, CGTM16G. Image 1 is the ORIGINAL exact expression/variant reference; image 2 is the newly drawn same-batch CGTM10G master for face identity, complete hair, uniform, body proportions, framing and rendering continuity. Produce one complete sprite by changing only the facial expression specified below. Keep image 2's recognizable silver-gray hair and black headband, clear thin silver oval glasses, natural moderate blue anime eyes, believable skull/neck/shoulders, cream sailor uniform, white collar with double wine-red trim, soft navy high turtleneck, silver buttons and visible crest. No new props or hand gesture.\nThe original is a facial overlay: use it only to match the slightly lifted sympathetic brows, open eyes, faint blush and gentle small CLOSED smiling mouth. Reconstruct the complete head, hair and uniform body from image 2; do NOT output a floating face or omit any body parts.\nUse clean varied contours, refined uncluttered internal lines, large and medium overlapping hair locks with selected tapered strands and broad soft varied highlights. No dense white scratches, oily ribbons, metallic/plastic surfaces, featureless blobs or cap seams. Matte cloth, restrained coherent folds, softly neutral illumination suitable for reuse. Same upper-torso framing as master, full intact head and long side hair with short top margin, genuine transparent alpha PNG on large 4:3 canvas. No background, painted checkerboard, floating fragments, colored fringe, halo, outside shadow, text, UI, logo or watermark.",
+      "prompt": "以 CGTM16G 统一同组服装、姿态及取景，沿用 CGTM16 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm16g/cgtm16g.png",
-          "sha256": "153f4c145e12194219b933f657f25eeafa86143b625165289c321bb5e5a13a35",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "153f4c145e12194219b933f657f25eeafa86143b625165289c321bb5e5a13a35"
         },
         {
-          "path": "assets/art/may08/CGTM10G.png",
-          "sha256": "b2b8a7b19b2747694b779f778f250db3c56e3b61b939d1ebad93482bcf3965c2",
-          "role": "new same-batch master for character and rendering continuity; expression and pose follow the original variant"
+          "path": "assets/art/style-trials/tomoyo-before-expression-v1/CGTM16G.png",
+          "sha256": "03d03278be29c2365034bcae687c80b9879637e2af58367112aec3a5cdad3a8a",
+          "role": "眼镜母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM16.png",
+          "sha256": "dc9e7a88ffd64e2502b533a60c39ed804a89a92c4cc3a715d2154740624e77c3",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-75c47e53-a40e-4556-a57b-fd807088fbce.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may08/CGTM16G.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "61c8ebf27863c77ffb90a8310d90bb56ef22ad7088b3fc463488dba47c440293",
+      "sha256": "52e9aa01b003f093ed1a089557b76e85b7ba4aaaf6c1cac7a6e0de33e79dd49b",
       "opaque_bounds": [
-        333,
-        78,
-        1232,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ],
-      "layout_reference": "CGTM10",
-      "source_form": "Original is a facial patch; complete same-family body reconstructed from this batch CGTM10G."
-    },
-    {
-      "resource": "CGTM18G",
-      "output": "assets/art/may08/CGTM18G.png",
-      "reference": "reference/original/images/cgtm18g/cgtm18g.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent CLANNAD Tomoyo Sakagami sprite, CGTM18G. Image 1 is the ORIGINAL exact expression/variant reference; image 2 is the newly drawn same-batch CGTM10G master for face identity, complete hair, uniform, body proportions, framing and rendering continuity. Produce one complete sprite by changing only the facial expression specified below. Keep image 2's recognizable silver-gray hair and black headband, clear thin silver oval glasses, natural moderate blue anime eyes, believable skull/neck/shoulders, cream sailor uniform, white collar with double wine-red trim, soft navy high turtleneck, silver buttons and visible crest. No new props or hand gesture.\nThe original is a facial overlay: use it for the wide OPEN round speaking mouth, open blue eyes, mildly lifted brows and blush. Preserve this distinct talking/surprised mouth, not a smile. Reconstruct the full head, long hair and uniform body from image 2; do NOT output a floating face.\nUse clean varied contours, refined uncluttered internal lines, large and medium overlapping hair locks with selected tapered strands and broad soft varied highlights. No dense white scratches, oily ribbons, metallic/plastic surfaces, featureless blobs or cap seams. Matte cloth, restrained coherent folds, softly neutral illumination suitable for reuse. Same upper-torso framing as master, full intact head and long side hair with short top margin, genuine transparent alpha PNG on large 4:3 canvas. No background, painted checkerboard, floating fragments, colored fringe, halo, outside shadow, text, UI, logo or watermark.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm18g/cgtm18g.png",
-          "sha256": "6275e45bed9271993bffa18118f6c4cdc35635638ec84f9e4b0121348123d7a1",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may08/CGTM10G.png",
-          "sha256": "b2b8a7b19b2747694b779f778f250db3c56e3b61b939d1ebad93482bcf3965c2",
-          "role": "new same-batch master for character and rendering continuity; expression and pose follow the original variant"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4be032b8-1301-4372-9944-00764015cb38.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "8cf96fafc768f0a5a2c4f7b077fea758c72e3f9ee4f207969e17dfa7898094c6",
-      "opaque_bounds": [
-        331,
-        77,
-        1234,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ],
-      "layout_reference": "CGTM10",
-      "source_form": "Original is a facial patch; complete same-family body reconstructed from this batch CGTM10G."
-    },
-    {
-      "resource": "CGTM22G",
-      "output": "assets/art/may08/CGTM22G.png",
-      "reference": "reference/original/images/cgtm22g/cgtm22g.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent CLANNAD Tomoyo Sakagami sprite CGTM22G. Image 1: ORIGINAL exact variant reference. Image 2: newly drawn same-batch CGTM10G master for face identity, complete hair, body, uniform and rendering continuity. Maintain this master's body proportions and head angle while applying the original variant below.\nImage 1 is a facial overlay. Match its relaxed slightly narrowed/half-lidded blue eyes, gentle small CLOSED smile and faint blush. Restore the complete head, hair and school-uniform body from image 2, not a floating face. Keep both hands below the bust crop.\nLong silver-gray layered hair and black headband, thin silver oval glasses with clear lenses, recognizable moderate anime face, believable skull, neck and shoulders. Cream school sailor uniform, broad white collar with double wine-red trim, dark navy soft layered high turtleneck, silver buttons, original school crest as visible. Refined thick-to-thin clean contours, restrained interior lines, broad/medium overlapping hair locks and selected tapered strands, soft varied broad highlights, no dense scratch bundles, oily white ribbons, plastic facets or flat featureless masses. Matte woven fabric, coherent folds. Soft balanced neutral lighting, no baked sunset rim. Same upper-body 4:3 framing as master, full intact head, hand where present and long side hair, short clear margin above head. Genuine transparent alpha PNG with clean antialiased edges, no backdrop, checkerboard, external shadow, halo, colored fringe, detached fragments, text, UI, logo or watermark.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm22g/cgtm22g.png",
-          "sha256": "41d3551781d0fcf484bdd5db973edd73f5dcd11b9fe1881e2e99373f604e0150",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may08/CGTM10G.png",
-          "sha256": "b2b8a7b19b2747694b779f778f250db3c56e3b61b939d1ebad93482bcf3965c2",
-          "role": "new same-batch master for character and rendering continuity; expression and pose follow the original variant"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-31d2416b-3aaf-48c4-9252-81a406898648.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "dc1048fe2364c108386f8182e1a41b1308c5fb0abba188dba34375e9b9bfc564",
-      "opaque_bounds": [
-        331,
+        325,
         77,
         1236,
         1086
@@ -322,37 +310,159 @@
         960
       ],
       "layout_reference": "CGTM10",
-      "source_form": "Original is a facial patch; complete same-family body reconstructed from this batch CGTM10G."
+      "source_form": "Original is a facial patch; complete same-family body reconstructed from this batch CGTM10G.",
+      "references": [
+        "reference/original/images/cgtm16g/cgtm16g.png",
+        "assets/art/style-trials/tomoyo-before-expression-v1/CGTM16G.png",
+        "assets/art/april16-18/CGTM16.png"
+      ],
+      "previous_sha256": "03d03278be29c2365034bcae687c80b9879637e2af58367112aec3a5cdad3a8a",
+      "mode": "RGBA",
+      "revision": "tomoyo-expression-16G-v1",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM18G",
+      "output": "assets/art/may08/CGTM18G.png",
+      "reference": "reference/original/images/cgtm18g/cgtm18g.png",
+      "alpha": true,
+      "prompt": "以 CGTM16G 统一同组服装、姿态及取景，沿用 CGTM18 的发型和表情。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm18g/cgtm18g.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "6275e45bed9271993bffa18118f6c4cdc35635638ec84f9e4b0121348123d7a1"
+        },
+        {
+          "path": "assets/art/may08/CGTM16G.png",
+          "sha256": "52e9aa01b003f093ed1a089557b76e85b7ba4aaaf6c1cac7a6e0de33e79dd49b",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/chapter-two/CGTM18.png",
+          "sha256": "4af5beb6c529ef8f650530744ffbac47f3ebc13585c8b05419e26f11b7cf4939",
+          "role": "同朝向、同编号的校服表情"
+        }
+      ],
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may08/CGTM18G.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "2fc13de9c4cdd055ffad9fbe20efd2cc7b608833f0b2ae31064e92500cbcd3d9",
+      "opaque_bounds": [
+        325,
+        77,
+        1236,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "layout_reference": "CGTM10",
+      "source_form": "Original is a facial patch; complete same-family body reconstructed from this batch CGTM10G.",
+      "references": [
+        "reference/original/images/cgtm18g/cgtm18g.png",
+        "assets/art/may08/CGTM16G.png",
+        "assets/art/chapter-two/CGTM18.png"
+      ],
+      "previous_sha256": "bd1f700249ff355b938c800bc2d8a43d723f46f10992defd23be6e1bad9a8d72",
+      "mode": "RGBA",
+      "revision": "tomoyo-expression-16G-v1",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM22G",
+      "output": "assets/art/may08/CGTM22G.png",
+      "reference": "reference/original/images/cgtm22g/cgtm22g.png",
+      "alpha": true,
+      "prompt": "以 CGTM16G 统一同组服装、姿态及取景，沿用 CGTM22 的发型和表情。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm22g/cgtm22g.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "41d3551781d0fcf484bdd5db973edd73f5dcd11b9fe1881e2e99373f604e0150"
+        },
+        {
+          "path": "assets/art/may08/CGTM16G.png",
+          "sha256": "52e9aa01b003f093ed1a089557b76e85b7ba4aaaf6c1cac7a6e0de33e79dd49b",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april19-21/CGTM22.png",
+          "sha256": "93c1ed97ea54cbb6438c8fe33d7a834bd3d977466d62adb2da9ee6239c7e3ea4",
+          "role": "同朝向、同编号的校服表情"
+        }
+      ],
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may08/CGTM22G.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "d789eea65ff92825970961b0b1ef69de79945a87f6ed1683374e62c1463d5483",
+      "opaque_bounds": [
+        325,
+        77,
+        1236,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "layout_reference": "CGTM10",
+      "source_form": "Original is a facial patch; complete same-family body reconstructed from this batch CGTM10G.",
+      "references": [
+        "reference/original/images/cgtm22g/cgtm22g.png",
+        "assets/art/may08/CGTM16G.png",
+        "assets/art/april19-21/CGTM22.png"
+      ],
+      "previous_sha256": "dd0ca065d4042c42d1078584547fb5933c34a4e09e4d1e743d62a30bb668707a",
+      "mode": "RGBA",
+      "revision": "tomoyo-expression-16G-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGTM10GH",
       "output": "assets/art/may08/CGTM10GH.png",
       "reference": "reference/original/images/cgtm10gh/cgtm10gh.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent CLANNAD Tomoyo Sakagami sprite CGTM10GH. Image 1: ORIGINAL exact variant reference. Image 2: newly drawn same-batch CGTM10G master for face identity, complete hair, body, uniform and rendering continuity. Maintain this master's body proportions and head angle while applying the original variant below.\nKeep the soft small CLOSED smile, open blue eyes and faint blush. Add ONLY the source's raised hand across the upper chest near the collar: the arm rises from screen-left, wrist emerging from white/wine-red cuff, palm faces chest with five naturally curved fingers relaxed across the collar/turtleneck area. Preserve the precise hand orientation, bent elbow and visible wrist. No pointing, gripping, extra hand or touching glasses.\nLong silver-gray layered hair and black headband, thin silver oval glasses with clear lenses, recognizable moderate anime face, believable skull, neck and shoulders. Cream school sailor uniform, broad white collar with double wine-red trim, dark navy soft layered high turtleneck, silver buttons, original school crest as visible. Refined thick-to-thin clean contours, restrained interior lines, broad/medium overlapping hair locks and selected tapered strands, soft varied broad highlights, no dense scratch bundles, oily white ribbons, plastic facets or flat featureless masses. Matte woven fabric, coherent folds. Soft balanced neutral lighting, no baked sunset rim. Same upper-body 4:3 framing as master, full intact head, hand where present and long side hair, short clear margin above head. Genuine transparent alpha PNG with clean antialiased edges, no backdrop, checkerboard, external shadow, halo, colored fringe, detached fragments, text, UI, logo or watermark.",
+      "prompt": "沿用 CGTM10G 的头部、眼镜及表情，配合 CGTM16H 的校服与抬手姿势。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm10gh/cgtm10gh.png",
-          "sha256": "634c3554f4738a2de6781cb98f3d7471fe58b8790f8b1a4363dd3fe0cd124356",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "634c3554f4738a2de6781cb98f3d7471fe58b8790f8b1a4363dd3fe0cd124356"
         },
         {
           "path": "assets/art/may08/CGTM10G.png",
-          "sha256": "b2b8a7b19b2747694b779f778f250db3c56e3b61b939d1ebad93482bcf3965c2",
-          "role": "new same-batch master for character and rendering continuity; expression and pose follow the original variant"
+          "sha256": "61b545999c0357e7916e427f5332ee6327472ec293d5bace49f6fb26c97de5f1",
+          "role": "眼镜与同编号表情"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM16H.png",
+          "sha256": "ed5c403deba97e02b4995cb43d6dc16c36581d54003ec6388985f64e377c8259",
+          "role": "校服手放胸前姿势"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2b3da45b-f887-4538-930b-5f8f9c7e7990.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may08/CGTM10GH.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "7b69ef60b5d5dbdfa81e3b2b8bc52c358fda05edced8c5c0311f1c9520e7df0c",
+      "sha256": "995c0765a588de0c7216d0c7c4e3ddf29941145922a6f9c187c17d67a46d9a82",
       "opaque_bounds": [
-        284,
+        260,
         77,
-        1225,
+        1236,
         1086
       ],
       "source_opaque_bounds": [
@@ -361,7 +471,16 @@
         1076,
         960
       ],
-      "layout_reference": "CGTM10"
+      "layout_reference": "CGTM10",
+      "references": [
+        "reference/original/images/cgtm10gh/cgtm10gh.png",
+        "assets/art/may08/CGTM10G.png",
+        "assets/art/april16-18/CGTM16H.png"
+      ],
+      "previous_sha256": "3d2e9fd5f68bd629afff711e8f80406a082b1f6a47e976392561faea1d390308",
+      "mode": "RGBA",
+      "revision": "tomoyo-expression-10GH-v1",
+      "status": "adopted"
     }
   ],
   "newly_generated_images": 12

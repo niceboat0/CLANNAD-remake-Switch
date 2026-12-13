@@ -109,31 +109,31 @@
       "output": "assets/art/may12/CGNG10BZ.png",
       "reference": "reference/original/images/cgng10bz/cgng10bz.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG10BZ determines exact pose/eyes/mouth; image2 new CGNG12B master supplies consistent Nagisa identity and mint outfit. Variant: front, original open amber eyes and tiny closed gentle smile; both hands clasped naturally at upper chest below bow, two connected wrists and correct fingers. Preserve same auburn shoulderlength layered hair, two complete ahoge and red side barrettes, original face/eye proportions and natural neck. Soft mintgreen long-sleeved blouse with original wide white scalloped pointed collar and bluegray bow, matte fabric, not uniform/PJs. Neutral diffuse reusable lighting, controlled hair highlights and layered large/mid locks, no oilywhite line density. Match torso height/headscale of master while keeping original side/front pose and expression; whole head/ahoge within padding, lowerbody cropped at same height. One transparent upperbody sprite only, genuine alpha, no scenery or text.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng10bz/cgng10bz.png",
-          "sha256": "ee9d33fb9534436ce99e65225fa32e7433966c0d3bfc6524ad879b6b63613a35",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "ee9d33fb9534436ce99e65225fa32e7433966c0d3bfc6524ad879b6b63613a35"
         },
         {
-          "path": "assets/art/may12/CGNG12B.png",
-          "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may14/CGNG10B.png",
+          "role": "同组形象对照",
+          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6253c5c9-d679-4895-bac6-1ee4811ee4a0.png",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng10bz-mint-latest-minimax-recolor-v1.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "b68621a650694f3cf8884011a6fb30e7ca366e26c1ad11df81f031d667efe480",
+      "sha256": "4a2f4f09370b244b69fc8955cbc590fc28775198f5756388a11d078666e2ba40",
       "opaque_bounds": [
-        259,
-        26,
-        849,
-        1435
+        225,
+        25,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -142,33 +142,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "b68621a650694f3cf8884011a6fb30e7ca366e26c1ad11df81f031d667efe480",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng10bz/cgng10bz.png",
+        "assets/art/may14/CGNG10B.png"
+      ]
     },
     {
       "resource": "CGNG12B",
       "output": "assets/art/may12/CGNG12B.png",
       "reference": "reference/original/images/cgng12b/cgng12b.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. Production transparent visual novel sprite Nagisa Furukawa, image1 exact original expression/costume/pose. Front-facing upperbody through skirt-level crop, both hands lowered out of view. Auburn shoulderlength hair, two long ahoge with separate clear roots and whole tips inside canvas, red barrettes by side, original amber eyes open and tiny closed neutral mouth. Outfit must be original mint green soft long-sleeve blouse with wide white pointed scalloped collar and blue-gray bow at throat, modest soft folds, NOT school uniform or floral yellow pajamas. Soft neutral reusable lighting. Modern precise anime linework, grouped layered hair with selective fine strands and restrained highlights, mattecloth, natural neck/shoulders and original youthful identity. Do not enlarge eyes/reshape chin. Single figure, genuine transparent alpha, no scene/text, 1448x1086 landscape framing with generous side padding and full head.",
+      "prompt": "沿用 CGNG18B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng12b/cgng12b.png",
-          "sha256": "b16fe4532f2d5de4012303930fe7d2d4f2cc75ef6325d72a20dc234c63375ee1",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "b16fe4532f2d5de4012303930fe7d2d4f2cc75ef6325d72a20dc234c63375ee1"
+        },
+        {
+          "path": "assets/art/after33/CGNG18B.png",
+          "role": "同姿势母图",
+          "sha256": "0aec2e6c80f8eb757b517aab9da7cd0d8a1b7c1db2709a7d8ff6fb759c0589f1"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-adc241d3-e7e2-40ab-a26c-98712853f321.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-front-expressions-v1/CGNG12B.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1264
       ],
-      "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
+      "sha256": "20d309c1d7229ea2898865ab7cedef73d204344c14c3e0bc1c33e484dc8355de",
       "opaque_bounds": [
-        500,
-        31,
-        958,
-        1086
+        227,
+        28,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -177,38 +190,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "551c3fc0d1eb505d413b3c55de1614e43cb0fb638d272f871661c9f44cb1e943",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng12b/cgng12b.png",
+        "assets/art/after33/CGNG18B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG13B",
       "output": "assets/art/may12/CGNG13B.png",
       "reference": "reference/original/images/cgng13b/cgng13b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG13B determines exact pose/eyes/mouth; image2 new CGNG12B master supplies consistent Nagisa identity and mint outfit. Variant: front, original open amber eyes with sad/concerned eyebrows and tiny CLOSED somber mouth, both arms lowered. Preserve same auburn shoulderlength layered hair, two complete ahoge and red side barrettes, original face/eye proportions and natural neck. Soft mintgreen long-sleeved blouse with original wide white scalloped pointed collar and bluegray bow, matte fabric, not uniform/PJs. Neutral diffuse reusable lighting, controlled hair highlights and layered large/mid locks, no oilywhite line density. Match torso height/headscale of master while keeping original side/front pose and expression; whole head/ahoge within padding, lowerbody cropped at same height. One transparent upperbody sprite only, genuine alpha, no scenery or text.",
+      "prompt": "沿用 CGNG18B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng13b/cgng13b.png",
-          "sha256": "c02a794cc0de0eec40019ea92310c929f16c330a6a479b29d0c39170037b01c5",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "c02a794cc0de0eec40019ea92310c929f16c330a6a479b29d0c39170037b01c5"
         },
         {
-          "path": "assets/art/may12/CGNG12B.png",
-          "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/after33/CGNG18B.png",
+          "role": "同姿势母图",
+          "sha256": "0aec2e6c80f8eb757b517aab9da7cd0d8a1b7c1db2709a7d8ff6fb759c0589f1"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2cdff31a-4a72-4758-a939-adf3d82ea528.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-front-expressions-v1/CGNG13B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "8b8c18bd1923715fd0b26bc86df63153ff1011e48a20f3128fe5b865d10cc11d",
+      "sha256": "0425641edb93f96507f9b4f4fb46919acf028086762576cf733cb6f7ab8e7cb8",
       "opaque_bounds": [
-        245,
-        22,
-        872,
-        1448
+        227,
+        28,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -217,38 +239,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "4cd2158e80987bd91d853f9d76d7d6603b7de356e573d97d61dfae513cae5adf",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng13b/cgng13b.png",
+        "assets/art/after33/CGNG18B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG14B",
       "output": "assets/art/may12/CGNG14B.png",
       "reference": "reference/original/images/cgng14b/cgng14b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG14B determines exact pose/eyes/mouth; image2 new CGNG12B master supplies consistent Nagisa identity and mint outfit. Variant: front, original open amber eyes and small OPEN worried speaking mouth, both arms lowered. Preserve same auburn shoulderlength layered hair, two complete ahoge and red side barrettes, original face/eye proportions and natural neck. Soft mintgreen long-sleeved blouse with original wide white scalloped pointed collar and bluegray bow, matte fabric, not uniform/PJs. Neutral diffuse reusable lighting, controlled hair highlights and layered large/mid locks, no oilywhite line density. Match torso height/headscale of master while keeping original side/front pose and expression; whole head/ahoge within padding, lowerbody cropped at same height. One transparent upperbody sprite only, genuine alpha, no scenery or text.",
+      "prompt": "沿用 CGNG18B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng14b/cgng14b.png",
-          "sha256": "19400bc1359e502340ab199cd021ec402923f2b64450a03cf7022b5383ac0878",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "19400bc1359e502340ab199cd021ec402923f2b64450a03cf7022b5383ac0878"
         },
         {
-          "path": "assets/art/may12/CGNG12B.png",
-          "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/after33/CGNG18B.png",
+          "role": "同姿势母图",
+          "sha256": "0aec2e6c80f8eb757b517aab9da7cd0d8a1b7c1db2709a7d8ff6fb759c0589f1"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-680be591-fa5f-430f-943f-d93eeea299b7.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-front-expressions-v1/CGNG14B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "f2c2a5d2bd82d580bf6f4858db23f1d0ec5e158bc2d41a402e28863b7c6eb715",
+      "sha256": "4788d6828adf03a4c154dcd3d19eecff28757f973e75512a5ab5d9a453a7a58f",
       "opaque_bounds": [
-        226,
-        24,
-        881,
-        1448
+        227,
+        28,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -257,38 +288,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "e53bf3625473caf579c9dfb552e75c99b162bec97fa6b34f9b6eceff01690ead",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng14b/cgng14b.png",
+        "assets/art/after33/CGNG18B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG16B",
       "output": "assets/art/may12/CGNG16B.png",
       "reference": "reference/original/images/cgng16b/cgng16b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG16B determines exact pose/eyes/mouth; image2 new CGNG12B master supplies consistent Nagisa identity and mint outfit. Variant: front, original visibly widened amber eyes and small rounded OPEN surprised mouth, both arms lowered. Preserve same auburn shoulderlength layered hair, two complete ahoge and red side barrettes, original face/eye proportions and natural neck. Soft mintgreen long-sleeved blouse with original wide white scalloped pointed collar and bluegray bow, matte fabric, not uniform/PJs. Neutral diffuse reusable lighting, controlled hair highlights and layered large/mid locks, no oilywhite line density. Match torso height/headscale of master while keeping original side/front pose and expression; whole head/ahoge within padding, lowerbody cropped at same height. One transparent upperbody sprite only, genuine alpha, no scenery or text.",
+      "prompt": "沿用 CGNG18B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng16b/cgng16b.png",
-          "sha256": "0b05298d5b38ddc22e12097a07fb9b2f432f909913d91386ea7fbfe8967cc08a",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "0b05298d5b38ddc22e12097a07fb9b2f432f909913d91386ea7fbfe8967cc08a"
         },
         {
-          "path": "assets/art/may12/CGNG12B.png",
-          "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/after33/CGNG18B.png",
+          "role": "同姿势母图",
+          "sha256": "0aec2e6c80f8eb757b517aab9da7cd0d8a1b7c1db2709a7d8ff6fb759c0589f1"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6aa8cddf-d38f-40c3-b268-566495ca6ec5.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-front-expressions-v1/CGNG16B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "f8e9457728bddc5cb1a640b6e37242b4500d94b3bc4360000b5a5ad4dadb83bd",
+      "sha256": "95e01660741927096444f52efcf0f58cf1a3756a5606bb9b848e400deddac4d3",
       "opaque_bounds": [
-        207,
-        31,
-        894,
-        1448
+        227,
+        28,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -297,38 +337,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "617c872863e34cde54db8d871cd26b77a6088f36a0a9411e51931130a64ad55c",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng16b/cgng16b.png",
+        "assets/art/after33/CGNG18B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG17B",
       "output": "assets/art/may12/CGNG17B.png",
       "reference": "reference/original/images/cgng17b/cgng17b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG17B determines exact pose/eyes/mouth; image2 new CGNG12B master supplies consistent Nagisa identity and mint outfit. Variant: front, original sad inward-raised eyebrows, open amber eyes and tiny OPEN distressed mouth, both arms lowered. Preserve same auburn shoulderlength layered hair, two complete ahoge and red side barrettes, original face/eye proportions and natural neck. Soft mintgreen long-sleeved blouse with original wide white scalloped pointed collar and bluegray bow, matte fabric, not uniform/PJs. Neutral diffuse reusable lighting, controlled hair highlights and layered large/mid locks, no oilywhite line density. Match torso height/headscale of master while keeping original side/front pose and expression; whole head/ahoge within padding, lowerbody cropped at same height. One transparent upperbody sprite only, genuine alpha, no scenery or text.",
+      "prompt": "沿用 CGNG18B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng17b/cgng17b.png",
-          "sha256": "c6a7663a344e5453f10503435f8991b10fd4d0743dc2d6ae0217c7e54a2ada17",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "c6a7663a344e5453f10503435f8991b10fd4d0743dc2d6ae0217c7e54a2ada17"
         },
         {
-          "path": "assets/art/may12/CGNG12B.png",
-          "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/after33/CGNG18B.png",
+          "role": "同姿势母图",
+          "sha256": "0aec2e6c80f8eb757b517aab9da7cd0d8a1b7c1db2709a7d8ff6fb759c0589f1"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5d7dcd9a-c964-44be-88c8-2b1d181b001b.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-front-expressions-v1/CGNG17B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "ee68df994a058932e40526ff3696f341265517e9917fe73d2f3efb66a2c3ef2a",
+      "sha256": "1d4e8a7ffb600f88f06a81edeac85eade0bc0317cf4598516077f562c94031b8",
       "opaque_bounds": [
-        234,
+        227,
         28,
-        874,
-        1448
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -337,38 +386,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "d13675fe34ac3fefe0c445a3ecb414b9875d9cac1b66cec858a2d6b12aeb5cdf",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng17b/cgng17b.png",
+        "assets/art/after33/CGNG18B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG22B",
       "output": "assets/art/may12/CGNG22B.png",
       "reference": "reference/original/images/cgng22b/cgng22b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG22B specifies exact expression/pose; image2 new CGNG12B is edit target. Make only this variant: front-facing; original eyes CLOSED in happy curves and small OPEN cheerful laughing mouth; BOTH arms lowered, no hands at chest. Preserve same Nagisa auburnhair/two complete ahoge/red sidebarrettes, face proportions/natural neck and precise side/front torsoangle. Same mintgreen soft long-sleeve outfit, wide white scallopedcollar and bluegray bow; mattecloth neutral diffuse light and softly grouped layered hair, no oilystripes. Same effective head/body scale and lowercrop as master, fullheadandahoge insidecanvas. Do not add props/hands/costumechange or uniform. One upperbody sprite, genuine transparent alpha, no text/background.",
+      "prompt": "沿用 CGNG18B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng22b/cgng22b.png",
-          "sha256": "06e3146a074705c0aac016bf62a8c1039031a3dd562b4bf15e85f1bc564150c3",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "06e3146a074705c0aac016bf62a8c1039031a3dd562b4bf15e85f1bc564150c3"
         },
         {
-          "path": "assets/art/may12/CGNG12B.png",
-          "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/after33/CGNG18B.png",
+          "role": "同姿势母图",
+          "sha256": "0aec2e6c80f8eb757b517aab9da7cd0d8a1b7c1db2709a7d8ff6fb759c0589f1"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-bd1b3ead-eaae-4b4e-91b3-06931dca1711.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-front-expressions-v1/CGNG22B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "c9215572184eee87731d87273242e9ab43d724cea3fd0af35e668b39a8146836",
+      "sha256": "6e7b2a4fa22e108940ab903ec267d24973117c59d45cd380861bb0fa423e1b55",
       "opaque_bounds": [
-        213,
-        22,
-        907,
-        1448
+        227,
+        28,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -377,38 +435,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "374db68555479cdf61dbb597bad7456f01ef10530945792461f39ee2359b99ca",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-front-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng22b/cgng22b.png",
+        "assets/art/after33/CGNG18B.png"
+      ],
+      "previous_revision": "nagisa-mint-cgng22b-bz-expression-v1"
     },
     {
       "resource": "CGNG22BZ",
       "output": "assets/art/may12/CGNG22BZ.png",
       "reference": "reference/original/images/cgng22bz/cgng22bz.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG22BZ specifies exact expression/pose; image2 new CGNG10BZ is edit target. Make only this variant: front-facing; original eyes CLOSED in happy curves and small OPEN cheerful laughing mouth; two hands gently clasped at upperchest as source/master with correct fingers. Preserve same Nagisa auburnhair/two complete ahoge/red sidebarrettes, face proportions/natural neck and precise side/front torsoangle. Same mintgreen soft long-sleeve outfit, wide white scallopedcollar and bluegray bow; mattecloth neutral diffuse light and softly grouped layered hair, no oilystripes. Same effective head/body scale and lowercrop as master, fullheadandahoge insidecanvas. Do not add props/hands/costumechange or uniform. One upperbody sprite, genuine transparent alpha, no text/background.",
+      "prompt": "沿用 CGNG10BZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng22bz/cgng22bz.png",
-          "sha256": "17cacd292ec16f033ddea010b38d42ea112e6089a9a6ddfad3cc076f6c057011",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "17cacd292ec16f033ddea010b38d42ea112e6089a9a6ddfad3cc076f6c057011"
         },
         {
           "path": "assets/art/may12/CGNG10BZ.png",
-          "sha256": "b68621a650694f3cf8884011a6fb30e7ca366e26c1ad11df81f031d667efe480",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "同姿势母图",
+          "sha256": "4a2f4f09370b244b69fc8955cbc590fc28775198f5756388a11d078666e2ba40"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ccb36274-f1d3-421d-ab1a-ae2f559c71fb.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG22BZ.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "ac94c46d63816503e24e3c54b6d6b68d67b8612c8bfb35cd916eba4db7fe4bce",
+      "sha256": "e72a9848e40ec937cb8ea058bcb080b4008c28375080e2b8574a1bf9a0a50d95",
       "opaque_bounds": [
-        255,
-        24,
-        856,
-        1436
+        225,
+        25,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -417,38 +484,47 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "850c552ef35c58caab6e8e75d6617db0b054c524f70a7a6c7bfb2735e7f00f0c",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng22bz/cgng22bz.png",
+        "assets/art/may12/CGNG10BZ.png"
+      ],
+      "previous_revision": "nagisa-mint-cgng22b-bz-expression-v1"
     },
     {
       "resource": "CGNG30B",
       "output": "assets/art/may12/CGNG30B.png",
       "reference": "reference/original/images/cgng30b/cgng30b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG30B determines exact pose/eyes/mouth; image2 new CGNG12B master supplies consistent Nagisa identity and mint outfit. Variant: three-quarter SIDE VIEW facing LEFT as exact original, head and torso both rotated, open amber eyes, tiny CLOSED neutral mouth, both arms lowered. Preserve same auburn shoulderlength layered hair, two complete ahoge and red side barrettes, original face/eye proportions and natural neck. Soft mintgreen long-sleeved blouse with original wide white scalloped pointed collar and bluegray bow, matte fabric, not uniform/PJs. Neutral diffuse reusable lighting, controlled hair highlights and layered large/mid locks, no oilywhite line density. Match torso height/headscale of master while keeping original side/front pose and expression; whole head/ahoge within padding, lowerbody cropped at same height. One transparent upperbody sprite only, genuine alpha, no scenery or text.",
+      "prompt": "沿用 CGNG33B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng30b/cgng30b.png",
-          "sha256": "98d3af28742a54a652abf1b0da9da3a229501736284caa489c8aca5e52bd48c3",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "98d3af28742a54a652abf1b0da9da3a229501736284caa489c8aca5e52bd48c3"
         },
         {
-          "path": "assets/art/may12/CGNG12B.png",
-          "sha256": "e65e9b35cf64928086a96b4532a5f684193f140bdb72c98ef22ca3b6c974db15",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may12/CGNG33B.png",
+          "role": "同姿势母图",
+          "sha256": "ac44f200f97b4f6b3d9615b66fc7cfcc59667f855a2495d6e139fa9b3a7aa0aa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5efa3eff-dc9e-4aaf-b6d2-473fa9000a70.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG30B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "9aab0f86b6a805710f2f38e2d78a14e09d0a662090f46f3ca91792305b58cd57",
+      "sha256": "5c1c693c0db4194d914963a9e0e9fe97cba360f1d959040b2167875a840ab363",
       "opaque_bounds": [
-        238,
-        29,
-        859,
-        1448
+        175,
+        23,
+        921,
+        1264
       ],
       "source_opaque_bounds": [
         357,
@@ -457,38 +533,47 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "e3438ff6047d0a6b25d243f26e3a2eb39dedf3b6d45750d48a0ec9038aeb774f",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng30b/cgng30b.png",
+        "assets/art/may12/CGNG33B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG31B",
       "output": "assets/art/may12/CGNG31B.png",
       "reference": "reference/original/images/cgng31b/cgng31b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG31B specifies exact expression/pose; image2 new CGNG30B is edit target. Make only this variant: same three-quarter SIDE VIEW facing LEFT; original open amber eyes with mild sad/concerned eyebrows and tiny CLOSED somber mouth, arms lowered. Preserve same Nagisa auburnhair/two complete ahoge/red sidebarrettes, face proportions/natural neck and precise side/front torsoangle. Same mintgreen soft long-sleeve outfit, wide white scallopedcollar and bluegray bow; mattecloth neutral diffuse light and softly grouped layered hair, no oilystripes. Same effective head/body scale and lowercrop as master, fullheadandahoge insidecanvas. Do not add props/hands/costumechange or uniform. One upperbody sprite, genuine transparent alpha, no text/background.",
+      "prompt": "沿用 CGNG33B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng31b/cgng31b.png",
-          "sha256": "c1c0370ad6c52d7ebb9aec02c045d32637bec6050d9d91877938d61e69d30eb0",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "c1c0370ad6c52d7ebb9aec02c045d32637bec6050d9d91877938d61e69d30eb0"
         },
         {
-          "path": "assets/art/may12/CGNG30B.png",
-          "sha256": "9aab0f86b6a805710f2f38e2d78a14e09d0a662090f46f3ca91792305b58cd57",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may12/CGNG33B.png",
+          "role": "同姿势母图",
+          "sha256": "ac44f200f97b4f6b3d9615b66fc7cfcc59667f855a2495d6e139fa9b3a7aa0aa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8c7664c7-1599-4e6f-be24-3b19fe9df78f.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG31B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "116fe10ca6cd62a3b9b18d2d868731280e4d5cda397061d252bcecff14368411",
+      "sha256": "756a276f35a9bf9facee077097b348218ee8dc478dc11d0a3acb19668bef24c9",
       "opaque_bounds": [
-        232,
-        25,
-        862,
-        1448
+        175,
+        23,
+        921,
+        1264
       ],
       "source_opaque_bounds": [
         357,
@@ -497,38 +582,47 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "963ab11b2a3c315777747ab684d454e59356ab92a05eac8a671b87e835ea6502",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng31b/cgng31b.png",
+        "assets/art/may12/CGNG33B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG32B",
       "output": "assets/art/may12/CGNG32B.png",
       "reference": "reference/original/images/cgng32b/cgng32b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG32B specifies exact expression/pose; image2 new CGNG30B is edit target. Make only this variant: same three-quarter SIDE VIEW facing LEFT; original open amber eyes with original softly happy speaking expression and tiny OPEN mouth, arms lowered. Preserve same Nagisa auburnhair/two complete ahoge/red sidebarrettes, face proportions/natural neck and precise side/front torsoangle. Same mintgreen soft long-sleeve outfit, wide white scallopedcollar and bluegray bow; mattecloth neutral diffuse light and softly grouped layered hair, no oilystripes. Same effective head/body scale and lowercrop as master, fullheadandahoge insidecanvas. Do not add props/hands/costumechange or uniform. One upperbody sprite, genuine transparent alpha, no text/background.",
+      "prompt": "沿用 CGNG33B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng32b/cgng32b.png",
-          "sha256": "629b6a218e7ba7b0253fe4bd34d401977678fcab39e26ccefa801d4368c73821",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与服装对照",
+          "sha256": "629b6a218e7ba7b0253fe4bd34d401977678fcab39e26ccefa801d4368c73821"
         },
         {
-          "path": "assets/art/may12/CGNG30B.png",
-          "sha256": "9aab0f86b6a805710f2f38e2d78a14e09d0a662090f46f3ca91792305b58cd57",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may12/CGNG33B.png",
+          "role": "同姿势母图",
+          "sha256": "ac44f200f97b4f6b3d9615b66fc7cfcc59667f855a2495d6e139fa9b3a7aa0aa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-58729a17-1695-4fb5-a3d1-31f3c6f2b4fd.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG32B.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "a90b75acb11f15542087d49fa4f0d12af2b87e5a1b4d24d4357bcb9db5b13f64",
+      "sha256": "ec1507df2b71efbea689ed9569dbe90fe0e9156348ae47c9b3e72d8f7c101d66",
       "opaque_bounds": [
-        234,
-        27,
-        860,
-        1448
+        175,
+        23,
+        921,
+        1264
       ],
       "source_opaque_bounds": [
         357,
@@ -537,38 +631,47 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_sha256": "ed62a9e97f4ec0488e04a920b00eb723c48fadf4980ef3fa4ace18aac047801e",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-expressions-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng32b/cgng32b.png",
+        "assets/art/may12/CGNG33B.png"
+      ],
+      "previous_revision": "nagisa-mint-cgng32b-expression-v1"
     },
     {
       "resource": "CGNG33B",
       "output": "assets/art/may12/CGNG33B.png",
       "reference": "reference/original/images/cgng33b/cgng33b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Image1 original CGNG33B specifies exact expression/pose; image2 new CGNG30B is edit target. Make only this variant: same three-quarter SIDE VIEW facing LEFT; original eyes CLOSED and tiny CLOSED gentle smiling mouth, arms lowered. Preserve same Nagisa auburnhair/two complete ahoge/red sidebarrettes, face proportions/natural neck and precise side/front torsoangle. Same mintgreen soft long-sleeve outfit, wide white scallopedcollar and bluegray bow; mattecloth neutral diffuse light and softly grouped layered hair, no oilystripes. Same effective head/body scale and lowercrop as master, fullheadandahoge insidecanvas. Do not add props/hands/costumechange or uniform. One upperbody sprite, genuine transparent alpha, no text/background.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng33b/cgng33b.png",
-          "sha256": "ae0eceb9ca579bba285acb79121ff59e6401541620bbf3de60e24fc5b19d2ee5",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "ae0eceb9ca579bba285acb79121ff59e6401541620bbf3de60e24fc5b19d2ee5"
         },
         {
-          "path": "assets/art/may12/CGNG30B.png",
-          "sha256": "9aab0f86b6a805710f2f38e2d78a14e09d0a662090f46f3ca91792305b58cd57",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "assets/art/may14/CGNG10B.png",
+          "role": "同组形象对照",
+          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2621f1b4-344d-4d08-9c8e-62b9eb9768bc.png",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng33b-mint-latest-minimax-recolor-v1.png",
       "size": [
         1086,
-        1448
+        1264
       ],
-      "sha256": "6169b1c65ddd365e065ec12d13594ec9e1d886f0ad9df127542af7a1c3a78ae8",
+      "sha256": "ac44f200f97b4f6b3d9615b66fc7cfcc59667f855a2495d6e139fa9b3a7aa0aa",
       "opaque_bounds": [
-        232,
-        26,
-        864,
-        1448
+        175,
+        23,
+        921,
+        1264
       ],
       "source_opaque_bounds": [
         357,
@@ -577,33 +680,46 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "6169b1c65ddd365e065ec12d13594ec9e1d886f0ad9df127542af7a1c3a78ae8",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng33b/cgng33b.png",
+        "assets/art/may14/CGNG10B.png"
+      ]
     },
     {
       "resource": "CGRY17D",
       "output": "assets/art/may12/CGRY17D.png",
       "reference": "reference/original/images/cgry17d/cgry17d.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. Draw exact source Ryou Fujibayashi expression/outfit as a production transparent upperbody sprite. Short lavenderpurple bob with original fringe shape and white lace side ribbon, youthful soft face, eyes CLOSED with natural lashes, tiny closed somber mouth D, gently bowed front/threequarter head, no smile. Original summer navy dress with high white sailor yoke/collar, brown-gold double trim, narrow matching chest tie, original seams and small visible blue shoulder tabs. Both hands lowered outside crop. Neutral diffuse light, mattecloth, layered large/mid hairlocks with selective finerstrands and subtle highlights, no glossy densewhitehairlines. Whole head and sidebow intact with generous transparent padding, torso through lowerwaist crop, single figure genuine alpha, no text/scene. Keep original body/head proportions, no enlargedeyes or costume change.",
+      "prompt": "藤林椋 · 蓝白便服常规。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 16D 的衣领、肩线和姿态。按原版 CGRY17D 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
+        {
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
         {
           "path": "reference/original/images/cgry17d/cgry17d.png",
           "sha256": "a858562d4742ced2cf8732385ba9536264f811347ddb85da12d33ba2cb81467d",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情参考"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-dffb8d44-02b2-43e5-9bf1-242eabe59c12.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may12/CGRY17D.png",
       "size": [
-        1070,
-        1470
+        1448,
+        1086
       ],
-      "sha256": "107318043bb5039bd685d3ca46add5b2d51531cd69b50112b0be1286705e3186",
+      "sha256": "07b403ad1e40de206ae3f36c81096eb136759e1115a3d747fbbfdf5bb60c345f",
       "opaque_bounds": [
-        188,
-        91,
-        895,
-        1470
+        420,
+        97,
+        1011,
+        1086
       ],
       "source_opaque_bounds": [
         375,
@@ -612,208 +728,303 @@
         960
       ],
       "screen_top": 72.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "references": [
+        "assets/art/april29/CGRY16D.png",
+        "reference/original/images/cgry17d/cgry17d.png"
+      ],
+      "status": "adopted",
+      "variant": "藤林椋 · 蓝白便服常规 · CGRY17D 表情",
+      "revision": "ryou-casual-ry16d-v1",
+      "layout_reference": "CGRY16D"
     },
     {
       "resource": "FGKT06A",
       "output": "assets/art/may12/FGKT06A.png",
       "reference": "reference/original/images/FGKT06A/FGKT06A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. Redraw source image1 as polished16:9 CLANNAD eventCG. CHARACTER: childhood Kotomi Ichinose, visibly young child (not adult), original gentle proportions and violet eyes, long darkpurple twin tails with pink ball ties and central bangs/visible forehead arrangement. Surprised solemn small CLOSED mouth and wide eyes as A. Original child charcoal purple puff-sleeved knee-length dress, large white square collar and teal oval brooch. Holds violin in front at waist with correctly connected small hands, original violin angle/bow source arrangement. Bare legs below knee to white socks per original; keep clothing modest. Hair big/mid locks with restrained fine detail and soft selective highlights, no oilywhite strings. BACKGROUND: source steep Dutch-angle high viewpoint into quiet living room, pale teal sofas behind, dark wooden floor, coffee/tea set and cabinet left, warm sunlight from lower right; keep coherent perspective and all source objects. Foreground child fully clothed and natural anatomy, no new people or props, no text.",
+      "references": [
+        "reference/original/images/FGKT06A/FGKT06A.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT06A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT06A/FGKT06A.png",
-          "sha256": "a2931d8c746de4c8ab95d17ca382f9514fe1b65bdc8b73505db38f527d9d5d2b",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "a2931d8c746de4c8ab95d17ca382f9514fe1b65bdc8b73505db38f527d9d5d2b"
+        },
+        {
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT06A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "21bec918687d8465f056d3c278b49c6d94ac33b2731d6ca846e4c019ceb0b858"
         }
       ],
+      "alpha": false,
+      "variant": "童年琴美与小提琴。",
+      "prompt": "制作要求摘要：童年琴美与小提琴。人物：保留琴美童年时期的脸型、身形、双马尾和各自的神态。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7470f3ed-984a-4e71-8e43-586b86751f15.png",
+      "generated_source": "output/imagegen/fgkt06a-kotomi-child-violin-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "21bec918687d8465f056d3c278b49c6d94ac33b2731d6ca846e4c019ceb0b858"
+      "mode": "RGB",
+      "sha256": "43c7eac5402f201d5bfc86be7f965406ea6d01eabd2a9ecddc22fc3554a64235",
+      "previous_sha256": "21bec918687d8465f056d3c278b49c6d94ac33b2731d6ca846e4c019ceb0b858",
+      "revision": "fgkt06-kotomi-child-violin-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT06B",
       "output": "assets/art/may12/FGKT06B.png",
       "reference": "reference/original/images/FGKT06B/FGKT06B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Image1 original B fixes expression; image2 new A master is edit target. Keep childhood Kotomi's small-child identity, same high-angle Dutch living room, violin/bow position, both correct hands, charcoalviolet child dress with white squarecollar/tealbrooch, hair/twin tails/pinkballties and all furniture/light exactly. Change only solemn expression to original B tiny CLOSED gentle smile with open violet eyes. Do not age up, change pose/clothing or addprops. Hair layered and restrainedhighlight, mattecloth,16:9 fullscene.",
+      "references": [
+        "reference/original/images/FGKT06B/FGKT06B.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT06B.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT06B/FGKT06B.png",
-          "sha256": "4493b73c428a20d3d0bb7ff334e5a071d31925333514d1ed52e038a5270e6f6d",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "4493b73c428a20d3d0bb7ff334e5a071d31925333514d1ed52e038a5270e6f6d"
         },
         {
-          "path": "assets/art/may12/FGKT06A.png",
-          "sha256": "21bec918687d8465f056d3c278b49c6d94ac33b2731d6ca846e4c019ceb0b858",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT06B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "9997eb56733cdfe9d19a2a88c9527a6d8141f8f8fa88db8b6affb1050049188d"
         }
       ],
+      "alpha": false,
+      "variant": "童年琴美与小提琴。",
+      "prompt": "制作要求摘要：童年琴美与小提琴。人物：保留琴美童年时期的脸型、身形、双马尾和各自的神态。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5fe43fed-4040-47e7-a0ac-3d9ee577621e.png",
+      "generated_source": "output/imagegen/fgkt06b-kotomi-child-violin-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "9997eb56733cdfe9d19a2a88c9527a6d8141f8f8fa88db8b6affb1050049188d"
+      "mode": "RGB",
+      "sha256": "51609aa16ca7adf3d52d4a0a69679c0ecb5d4ad8bd29145b8c26af806b91e34b",
+      "previous_sha256": "9997eb56733cdfe9d19a2a88c9527a6d8141f8f8fa88db8b6affb1050049188d",
+      "revision": "fgkt06-kotomi-child-violin-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT07A",
       "output": "assets/art/may12/FGKT07A.png",
       "reference": "reference/original/images/FGKT07A/FGKT07A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. Redraw source image1 as polished16:9 CLANNAD eventCG. CHARACTER: present-day Kotomi Ichinose, original violet eyes, darkpurple long twin tails with pinkballties, middle bangs and visible forehead proportions, original slightly downward/shy head angle and tiny closed soft smile A. Wearing the original charcoal violet puff-sleeved frilled long dress with lilac trim/cuffs, white crisscross ribbon across modest upper chest and ribbon at waist. BOTH hands held gently together down in front of skirt, correct separate wrists/fingers. Keep original physique and knees/lower crop, no exaggeration or extra exposure. Hair medium-density fine detail, large/mid layered locks, restrained curved highlights, no dense oilywhite stripes; mattecloth. BACKGROUND: same source steep high-view Dutch-angle living room, teal sofas behind, wooden floor, teapot/cup furniture left and warm bright lower-right sunlight. Anatomy/perspective coherent, no violin here, no extra people or text.",
+      "references": [
+        "reference/original/images/FGKT07A/FGKT07A.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT07A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT07A/FGKT07A.png",
-          "sha256": "820ff458e3b5d9fa87a8844cb7171ac62a6befc5b1348b7de0a559f41fa093fd",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "820ff458e3b5d9fa87a8844cb7171ac62a6befc5b1348b7de0a559f41fa093fd"
+        },
+        {
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT07A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "1875d5290b3da34bd75cf067e7757e2a5ea70d653573768f6086eb75b96ac160"
         }
       ],
+      "alpha": false,
+      "variant": "琴美身穿紫色连衣裙，双手交叠在身前。",
+      "prompt": "制作要求摘要：琴美身穿紫色连衣裙，双手交叠在身前。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-670f3b7d-f498-4f1c-ba9c-b8288e77291f.png",
+      "generated_source": "output/imagegen/fgkt07a-kotomi-current-sprite-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "1875d5290b3da34bd75cf067e7757e2a5ea70d653573768f6086eb75b96ac160"
+      "mode": "RGB",
+      "sha256": "949cc5092e1e59a92a2f21c052c6c03970fa1faf80943d5e00aa8cc08775f9fa",
+      "previous_sha256": "1875d5290b3da34bd75cf067e7757e2a5ea70d653573768f6086eb75b96ac160",
+      "revision": "fgkt07-kotomi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT07B",
       "output": "assets/art/may12/FGKT07B.png",
       "reference": "reference/original/images/FGKT07B/FGKT07B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Image1 original B expression source, image2 new A master is edit target. Keep present-day Kotomi's identity, charcoalviolet frilled dress with crisscross neckribbon, twin tails/pinkballties, hands gently together low, high-angle Dutch livingroom/sofas/table and lower-right sunlight. Change only expression: violet eyes visibly WIDE OPEN and tiny OPEN surprised speaking mouth as B, no smile. Preserve exact pose/anatomy/fingers and mattecloth, layeredhair with quietselectivehighlights;16:9.",
+      "references": [
+        "reference/original/images/FGKT07B/FGKT07B.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT07B.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT07B/FGKT07B.png",
-          "sha256": "fe8101bd9e0be6ebcffa707ecbc7033456c5fdabfc27e5b0bfea36b96e640e50",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "fe8101bd9e0be6ebcffa707ecbc7033456c5fdabfc27e5b0bfea36b96e640e50"
         },
         {
-          "path": "assets/art/may12/FGKT07A.png",
-          "sha256": "1875d5290b3da34bd75cf067e7757e2a5ea70d653573768f6086eb75b96ac160",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT07B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "fc594e2d41764a2428cf53b4adde67b3851baa896db5f104a0f0c47ac4087a58"
         }
       ],
+      "alpha": false,
+      "variant": "琴美身穿紫色连衣裙，双手交叠在身前。",
+      "prompt": "制作要求摘要：琴美身穿紫色连衣裙，双手交叠在身前。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e54dc6b2-a7b0-4547-8c9e-9c0c19201f47.png",
+      "generated_source": "output/imagegen/fgkt07b-kotomi-current-sprite-v1.png",
       "size": [
-        1672,
+        1670,
         941
       ],
-      "sha256": "fc594e2d41764a2428cf53b4adde67b3851baa896db5f104a0f0c47ac4087a58"
+      "mode": "RGB",
+      "sha256": "f90a1ea0a7d3a556e8ac292250f6642a95fedd81f0db46c4978dc11916f4f3be",
+      "previous_sha256": "fc594e2d41764a2428cf53b4adde67b3851baa896db5f104a0f0c47ac4087a58",
+      "revision": "fgkt07-kotomi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT07C",
       "output": "assets/art/may12/FGKT07C.png",
       "reference": "reference/original/images/FGKT07C/FGKT07C.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Image1 original C specifies slightly bowed emotional expression. Image2 new A master fixes same present-day Kotomi, dress, hands/arms/body and room. Her violet eyes remain open but gaze soft/downward, brows gently raised inward with overwhelmed sad tenderness, tiny CLOSED emotional mouth, original blush. Preserve her original head tilt compared with A; no broadsmile orclosedeyes substituted. Same frilled charcoalviolet dress/crisscrossribbon, twin tails/pinkballties, high-angle Dutch teal-sofa livingroom, warm lowerright light, mattecloth/refinedhair.16:9.",
+      "references": [
+        "reference/original/images/FGKT07C/FGKT07C.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT07C.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT07C/FGKT07C.png",
-          "sha256": "fa837561532bc39c22dfe52c0ad7cdfff772b6521261d5f38293483cf59c3dd0",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "fa837561532bc39c22dfe52c0ad7cdfff772b6521261d5f38293483cf59c3dd0"
         },
         {
-          "path": "assets/art/may12/FGKT07A.png",
-          "sha256": "1875d5290b3da34bd75cf067e7757e2a5ea70d653573768f6086eb75b96ac160",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT07C.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "51ccf67b3b871f3e4ea223e5703b66f8a117c996357ee5dcb528ada95404be9a"
         }
       ],
+      "alpha": false,
+      "variant": "琴美身穿紫色连衣裙，双手交叠在身前。",
+      "prompt": "制作要求摘要：琴美身穿紫色连衣裙，双手交叠在身前。人物：按琴美最新立绘校准脸型、紫色眼睛与双马尾，保留本张的姿态与表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-aaa62baa-60a0-4af2-a426-8ba33d1e2667.png",
+      "generated_source": "output/imagegen/fgkt07c-kotomi-current-sprite-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "51ccf67b3b871f3e4ea223e5703b66f8a117c996357ee5dcb528ada95404be9a"
+      "mode": "RGB",
+      "sha256": "3cbd992f1ce8b9a1e66977ed097cfeca20bfa7ecf3c108dcd37d1371033a06a5",
+      "previous_sha256": "51ccf67b3b871f3e4ea223e5703b66f8a117c996357ee5dcb528ada95404be9a",
+      "revision": "fgkt07-kotomi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT10A",
       "output": "assets/art/may12/FGKT10A.png",
       "reference": "reference/original/images/FGKT10A/FGKT10A.png",
-      "alpha": false,
-      "prompt": "Use case: precise-object-edit. Image1 current new-chapter CG is the edit target; image2 original FGKT10A is only expression/pose verification. Edit ONLY how Kotomi's purple hair highlights and internal strands are painted in image1. Preserve EXACTLY both characters' faces, eyes (including A/B open-lid differences or11 closed eyes), mouth, tears/blush, necks, pose, two hands/finger anatomy, clothing, framing and luminous warm-white upperleft backlight. Keep Tomoya unchanged. Kotomi hair should have clearly overlapping LARGE and MEDIUM coherent locks, soft broad lavender/gold highlight patches following curved hair volume, a restrained selection of tapering fine strands. Remove the dense long parallel WHITE/PINK shining pinstripes and repetitive skinny linear gleams running down every lock. Retain depth and some visible fine detail, do not make flat/muddy blocks or change hairstyle/twin-tail length/pink ties. Preserve the original strong rim/backlight only along the OUTER lit hair edge. Interior purple locks have quiet selective soft sheen, not glossy metallic ridges. Mattecloth, existing natural soft lighting and tender source emotion unchanged. Background remains identical white/warmglow, no addedprops/text. Same16:9 fullCG.",
+      "references": [
+        "reference/original/images/FGKT10A/FGKT10A.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT10A.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may12/FGKT10A.png",
-          "sha256": "712d635f46c0d7724f1dcf717d6457f0f365d96d2392ae4853ca4bd4c669d890",
-          "role": "edit target: unadopted new-chapter draft; replaced in place, no historical PNG kept"
+          "path": "reference/original/images/FGKT10A/FGKT10A.png",
+          "role": "原版表情与场景对照",
+          "sha256": "96b883029f22b59fbee592c55cab8a98d7c4bc262ddcb6e2e0ec74f3a6288170"
         },
         {
-          "path": "reference/original/images/FGKT10A/FGKT10A.png",
-          "sha256": "96b883029f22b59fbee592c55cab8a98d7c4bc262ddcb6e2e0ec74f3a6288170",
-          "role": "original source expression, costume and composition"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT10A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "278507b8e5f56090e5e943601cc9e8d19e93412a1c5192ceb394f5bc79fd88f2"
         }
       ],
+      "alpha": false,
+      "variant": "逆光下琴美靠在朋也怀中。",
+      "prompt": "制作要求摘要：逆光下琴美靠在朋也怀中。人物：调整琴美紫发的发束与暖色轮廓光，保留朋也的姿态和琴美的表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f0036ab8-3387-4f13-b92f-f0b4ce41da76.png",
+      "generated_source": "output/imagegen/fgkt10a-kotomi-hair-light-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "278507b8e5f56090e5e943601cc9e8d19e93412a1c5192ceb394f5bc79fd88f2",
-      "replaced_unadopted_draft_sha256": "712d635f46c0d7724f1dcf717d6457f0f365d96d2392ae4853ca4bd4c669d890"
+      "mode": "RGB",
+      "sha256": "7982c081b36da7f336a6ebf0efca191b3e1f64ea2cd40faf119f004acf47b4d2",
+      "previous_sha256": "278507b8e5f56090e5e943601cc9e8d19e93412a1c5192ceb394f5bc79fd88f2",
+      "revision": "fgkt10a-kotomi-hair-light-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT10B",
       "output": "assets/art/may12/FGKT10B.png",
       "reference": "reference/original/images/FGKT10B/FGKT10B.png",
-      "alpha": false,
-      "prompt": "Use case: precise-object-edit. Image1 current new-chapter CG is the edit target; image2 original FGKT10B is only expression/pose verification. Edit ONLY how Kotomi's purple hair highlights and internal strands are painted in image1. Preserve EXACTLY both characters' faces, eyes (including A/B open-lid differences or11 closed eyes), mouth, tears/blush, necks, pose, two hands/finger anatomy, clothing, framing and luminous warm-white upperleft backlight. Keep Tomoya unchanged. Kotomi hair should have clearly overlapping LARGE and MEDIUM coherent locks, soft broad lavender/gold highlight patches following curved hair volume, a restrained selection of tapering fine strands. Remove the dense long parallel WHITE/PINK shining pinstripes and repetitive skinny linear gleams running down every lock. Retain depth and some visible fine detail, do not make flat/muddy blocks or change hairstyle/twin-tail length/pink ties. Preserve the original strong rim/backlight only along the OUTER lit hair edge. Interior purple locks have quiet selective soft sheen, not glossy metallic ridges. Mattecloth, existing natural soft lighting and tender source emotion unchanged. Background remains identical white/warmglow, no addedprops/text. Same16:9 fullCG.",
+      "references": [
+        "reference/original/images/FGKT10B/FGKT10B.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT10B.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may12/FGKT10B.png",
-          "sha256": "32b82be8e9ce340403a4457ba6c7883d17cf5319dc309526a12d2b205d4418be",
-          "role": "edit target: unadopted new-chapter draft; replaced in place, no historical PNG kept"
+          "path": "reference/original/images/FGKT10B/FGKT10B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "4a225783341eb620ffd1e7ae258ff86c727b332e0efbe59ed3fb9623ffee1a19"
         },
         {
-          "path": "reference/original/images/FGKT10B/FGKT10B.png",
-          "sha256": "4a225783341eb620ffd1e7ae258ff86c727b332e0efbe59ed3fb9623ffee1a19",
-          "role": "original source expression, costume and composition"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT10B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "44a24be749ce99ddc60960b16f709226005aaf46906e7cc0cd9a51bb4a869f61"
         }
       ],
+      "alpha": false,
+      "variant": "逆光下琴美靠在朋也怀中。",
+      "prompt": "制作要求摘要：逆光下琴美靠在朋也怀中。人物：调整琴美紫发的发束与暖色轮廓光，保留朋也的姿态和琴美的表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6c949f2c-4536-4c69-a0c7-f94b4fa4982b.png",
+      "generated_source": "output/imagegen/fgkt10b-kotomi-hair-light-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "44a24be749ce99ddc60960b16f709226005aaf46906e7cc0cd9a51bb4a869f61",
-      "replaced_unadopted_draft_sha256": "32b82be8e9ce340403a4457ba6c7883d17cf5319dc309526a12d2b205d4418be"
+      "mode": "RGB",
+      "sha256": "8d62a63a234825956a14ce9647cceb7d92b46f59c352d41cd30971d2a0d54692",
+      "previous_sha256": "44a24be749ce99ddc60960b16f709226005aaf46906e7cc0cd9a51bb4a869f61",
+      "revision": "fgkt10a-kotomi-hair-light-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKT11",
       "output": "assets/art/may12/FGKT11.png",
       "reference": "reference/original/images/FGKT11/FGKT11.png",
-      "alpha": false,
-      "prompt": "Use case: precise-object-edit. Image1 current new-chapter CG is the edit target; image2 original FGKT11 is only expression/pose verification. Edit ONLY how Kotomi's purple hair highlights and internal strands are painted in image1. Preserve EXACTLY both characters' faces, eyes (including A/B open-lid differences or11 closed eyes), mouth, tears/blush, necks, pose, two hands/finger anatomy, clothing, framing and luminous warm-white upperleft backlight. Keep Tomoya unchanged. Kotomi hair should have clearly overlapping LARGE and MEDIUM coherent locks, soft broad lavender/gold highlight patches following curved hair volume, a restrained selection of tapering fine strands. Remove the dense long parallel WHITE/PINK shining pinstripes and repetitive skinny linear gleams running down every lock. Retain depth and some visible fine detail, do not make flat/muddy blocks or change hairstyle/twin-tail length/pink ties. Preserve the original strong rim/backlight only along the OUTER lit hair edge. Interior purple locks have quiet selective soft sheen, not glossy metallic ridges. Mattecloth, existing natural soft lighting and tender source emotion unchanged. Background remains identical white/warmglow, no addedprops/text. Same16:9 fullCG.",
+      "references": [
+        "reference/original/images/FGKT11/FGKT11.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT11.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may12/FGKT11.png",
-          "sha256": "f706ec98f40a0cc571775b202768526bdc11489e9f90982ffa7bc952ec0db19e",
-          "role": "edit target: unadopted new-chapter draft; replaced in place, no historical PNG kept"
+          "path": "reference/original/images/FGKT11/FGKT11.png",
+          "role": "原版表情与场景对照",
+          "sha256": "67c8b83948a05d471cdff154de0c3719fbbe93a27fd2ce0e293e976ad889f5dc"
         },
         {
-          "path": "reference/original/images/FGKT11/FGKT11.png",
-          "sha256": "67c8b83948a05d471cdff154de0c3719fbbe93a27fd2ce0e293e976ad889f5dc",
-          "role": "original source expression, costume and composition"
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT11.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "0d251146d6cbd53b4a42d2a7139b4e497cb1d73d00e53125f09240b1578a3531"
         }
       ],
+      "alpha": false,
+      "variant": "暖光中琴美与朋也相吻。",
+      "prompt": "制作要求摘要：暖光中琴美与朋也相吻。人物：调整琴美紫发的发束与暖色轮廓光，保留两人原来的姿态和表情。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4261cf25-976a-410b-be16-5bc6bbad3ff6.png",
+      "generated_source": "output/imagegen/fgkt11-kotomi-hair-light-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "0d251146d6cbd53b4a42d2a7139b4e497cb1d73d00e53125f09240b1578a3531",
-      "replaced_unadopted_draft_sha256": "f706ec98f40a0cc571775b202768526bdc11489e9f90982ffa7bc952ec0db19e"
+      "mode": "RGB",
+      "sha256": "24b7eb3fc3961f957cf67b230cc20ad34ff0e8409e0984fdbfdc2757dc427fec",
+      "previous_sha256": "0d251146d6cbd53b4a42d2a7139b4e497cb1d73d00e53125f09240b1578a3531",
+      "revision": "fgkt10a-kotomi-hair-light-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     }
   ],
   "newly_generated_images": 25,

@@ -115,6 +115,7 @@ impl Ui {
 mod tests {
     use super::*;
     use clannad_remake::direction::Gate;
+    use winit::keyboard::{Key, NamedKey};
     fn tick(ui: &mut Ui) {
         let cues = match ui.director.gate {
             Gate::Message => ui.director.advance(),
@@ -127,13 +128,15 @@ mod tests {
         ui.apply_cues(cues);
     }
     #[test]
-    fn after01_title_starts_after_story_with_empty_progress() {
+    fn after01_extras_starts_after_story_with_empty_progress() {
         let (mut ui, path) = super::super::tests::temporary_ui("after-story-fresh");
         assert!(ui.story_progress.flags.is_empty());
-        ui.title.finish();
-        ui.frame();
-        ui.perform(ui.after_story_button());
-        ui.tick_title(1000);
+        ui.perform(Action::Open(View::Extras));
+        ui.tick_collection(600);
+        for _ in 0..3 {
+            ui.menu_key(&Key::Named(NamedKey::ArrowDown));
+        }
+        ui.menu_key(&Key::Named(NamedKey::Enter));
         assert_eq!(ui.view, View::Play);
         assert!(!ui.review_mode);
         for _ in 0..1500 {
@@ -149,9 +152,9 @@ mod tests {
         }
     }
     #[test]
-    fn after01_title_inherits_existing_progress_and_early_saves_survive_restart() {
+    fn after01_extras_inherits_existing_progress_and_early_saves_survive_restart() {
         let path =
-            std::env::temp_dir().join(format!("clannad-after01-title-{}", std::process::id()));
+            std::env::temp_dir().join(format!("clannad-after01-extras-{}", std::process::id()));
         let mut ui = Ui::new(path.clone()).unwrap();
         let mut profiles: Vec<Progress> = serde_json::from_str(include_str!(
             "../../assets/direction/after01-review-profiles.json"
@@ -161,13 +164,15 @@ mod tests {
         crate::settings::write_json(&ui.story_progress_path, &ui.story_progress).unwrap();
         drop(ui);
         let mut ui = Ui::new(path.clone()).unwrap();
-        ui.title.finish();
-        let f = ui.frame();
-        let after_word = crate::title_lettering::Word::AfterStory.layout();
-        assert!(after_word.letters.iter().all(|letter| f.quads.iter().any(|q|
-            q.texture == crate::render::TITLE_LETTERS_TEXTURE && q.uv == letter.uv)));
-        ui.perform(ui.after_story_button());
-        ui.tick_title(1000);
+        ui.perform(Action::Open(View::Extras));
+        ui.tick_collection(600);
+        assert!(ui.frame().text.iter().any(|text| text.value == "After Story"));
+        let button = ui
+            .buttons
+            .iter()
+            .find(|button| matches!(button.action, Action::StartAfterStory))
+            .expect("After Story Extras button");
+        ui.perform(button.action.clone());
         assert_eq!(ui.view, View::Play);
         assert!(!ui.review_mode);
         assert!(ui.director.state.message.is_none());

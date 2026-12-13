@@ -15,6 +15,8 @@ pub enum SliderTarget {
     Audio(AudioBus),
     Duck,
     Character(usize),
+    GamepadDeadzone,
+    GamepadScroll,
 }
 #[derive(Clone, Copy, Debug)]
 pub enum ResetScope {
@@ -35,6 +37,7 @@ pub(super) struct PanelState {
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
     shift: bool,
+    ctrl: bool,
     /// Where the controller-focus highlight is drawn: eases toward `focus` so it glides
     /// between items instead of jumping.
     focus_shown: Option<Rect>,
@@ -74,6 +77,12 @@ impl Ui {
     pub fn set_settings_shift(&mut self, value: bool) {
         self.panel.shift = value;
     }
+    pub fn set_settings_ctrl(&mut self, value: bool) {
+        self.panel.ctrl = value;
+    }
+    pub(super) fn settings_ctrl(&self) -> bool {
+        self.panel.ctrl
+    }
     pub(super) fn slider_value(&self, target: SliderTarget) -> f32 {
         match target {
             SliderTarget::FontSize(target) => self.font_preferences.size(target),
@@ -85,6 +94,8 @@ impl Ui {
             SliderTarget::Audio(bus) => self.settings.audio.volumes[bus.index()],
             SliderTarget::Duck => self.settings.audio.bgm_duck_volume,
             SliderTarget::Character(i) => self.settings.audio.character_volumes[i],
+            SliderTarget::GamepadDeadzone => self.settings.gamepad.deadzone,
+            SliderTarget::GamepadScroll => self.settings.gamepad.scroll_speed,
         }
     }
     pub(super) fn slider_change(target: SliderTarget, delta: f32) -> SettingChange {
@@ -98,15 +109,17 @@ impl Ui {
             SliderTarget::Audio(bus) => SettingChange::AudioVolume(bus, delta),
             SliderTarget::Duck => SettingChange::DuckVolume(delta),
             SliderTarget::Character(i) => SettingChange::CharacterVolume(i, delta),
+            SliderTarget::GamepadDeadzone => SettingChange::GamepadDeadzone(delta),
+            SliderTarget::GamepadScroll => SettingChange::GamepadScroll(delta),
         }
     }
     pub(super) fn slider_range(target: SliderTarget) -> (f32, f32, f32) {
-        if matches!(target, SliderTarget::FontSize(_)) {
-            (
-                crate::fonts::MIN_FONT_SIZE as f32,
-                crate::fonts::MAX_FONT_SIZE as f32,
-                1.,
-            )
+        if target == SliderTarget::GamepadDeadzone {
+            (0.1, 0.6, 0.01)
+        } else if target == SliderTarget::GamepadScroll {
+            (2., 30., 1.)
+        } else if matches!(target, SliderTarget::FontSize(_)) {
+            (crate::fonts::MIN_FONT_SIZE as f32, crate::fonts::MAX_FONT_SIZE as f32, 1.)
         } else if matches!(target, SliderTarget::FontColor(..)) {
             (0., 255., 1.)
         } else if matches!(target, SliderTarget::Character(_)) {
@@ -180,6 +193,14 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.hd_import.prompt.is_some() || self.panel.reset.is_some() {
+            self.menu.keyboard = true;
+        }
+        if self.hd_import.prompt.is_some() && matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
+            let delta = if matches!(key, Key::Named(NamedKey::PageUp)) { -1 } else { 1 };
+            self.hd_control(super::hd_import::Control::Page(delta));
+            return Some(Signal::None);
+        }
         if let Some(signal) = self.font_size_key(key) {
             return Some(signal);
         }
@@ -282,7 +303,7 @@ impl Ui {
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => {
                 self.move_settings_focus(&controls, key)
             }
-            _ if self.panel.reset.is_some() => {}
+            _ if self.panel.reset.is_some() || self.hd_import.prompt.is_some() => {}
             _ => return None,
         }
         Some(Signal::None)
@@ -389,6 +410,10 @@ impl Ui {
         if !matches!(self.view, View::Settings | View::Fonts) {
             return;
         }
+        if self.hd_import.prompt.is_some() {
+            self.draw_hd_confirmation(f);
+            return;
+        }
         if let Some(scope) = self.panel.reset {
             self.draw_reset_confirmation(f, scope);
             return;
@@ -429,6 +454,7 @@ impl Ui {
                 self.settings.window_opacity = d.window_opacity;
                 self.settings.reduce_cpu = d.reduce_cpu;
                 self.settings.hd_art = d.hd_art;
+                self.cancel_artwork_selection();
             }
             ResetScope::Page(1) => {
                 self.reveal_all |= self.complete();
@@ -452,6 +478,7 @@ impl Ui {
                 self.settings.audio.character_volumes = d.audio.character_volumes;
                 self.settings.audio.character_enabled = d.audio.character_enabled;
             }
+            ResetScope::Page(4) if self.controller.system_pad => self.settings.gamepad = d.gamepad,
             ResetScope::Page(_) => self.settings.bindings = d.bindings,
         }
         self.apply_settings();

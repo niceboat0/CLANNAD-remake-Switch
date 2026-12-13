@@ -1,0 +1,261 @@
+{
+ "version": 1,
+ "source": "Gameexe #BGM table joined to assets/audio/provenance.json",
+ "rows": [
+  {
+   "index": 0,
+   "resource": "BGM01",
+   "theme": "town"
+  },
+  {
+   "index": 1,
+   "resource": "BGM02A",
+   "theme": "nagisa"
+  },
+  {
+   "index": 2,
+   "resource": "BGM02B",
+   "theme": "BGM02B"
+  },
+  {
+   "index": 3,
+   "resource": "BGM02C",
+   "theme": null
+  },
+  {
+   "index": 4,
+   "resource": "BGM03A",
+   "theme": "BGM03A"
+  },
+  {
+   "index": 5,
+   "resource": "BGM04A",
+   "theme": "BGM04A"
+  },
+  {
+   "index": 6,
+   "resource": "BGM05A",
+   "theme": "BGM05A"
+  },
+  {
+   "index": 7,
+   "resource": "BGM05B",
+   "theme": null
+  },
+  {
+   "index": 8,
+   "resource": "BGM05C",
+   "theme": null
+  },
+  {
+   "index": 9,
+   "resource": "BGM05D",
+   "theme": "BGM05D"
+  },
+  {
+   "index": 10,
+   "resource": "BGM05E",
+   "theme": null
+  },
+  {
+   "index": 11,
+   "resource": "BGM06",
+   "theme": "BGM06"
+  },
+  {
+   "index": 12,
+   "resource": "BGM07B",
+   "theme": "BGM07B"
+  },
+  {
+   "index": 13,
+   "resource": "BGM08A",
+   "theme": "BGM08A"
+  },
+  {
+   "index": 14,
+   "resource": "BGM08B",
+   "theme": "BGM08B"
+  },
+  {
+   "index": 15,
+   "resource": "BGM08C",
+   "theme": "BGM08C"
+  },
+  {
+   "index": 16,
+   "resource": "BGM08D",
+   "theme": "BGM08D"
+  },
+  {
+   "index": 17,
+   "resource": "BGM09A",
+   "theme": "BGM09A"
+  },
+  {
+   "index": 18,
+   "resource": "BGM09B",
+   "theme": "BGM09B"
+  },
+  {
+   "index": 19,
+   "resource": "BGM09C",
+   "theme": "BGM09C"
+  },
+  {
+   "index": 20,
+   "resource": "BGM10",
+   "theme": "BGM10"
+  },
+  {
+   "index": 21,
+   "resource": "BGM10B",
+   "theme": "BGM10B"
+  },
+  {
+   "index": 22,
+   "resource": "BGM11",
+   "theme": "BGM11"
+  },
+  {
+   "index": 23,
+   "resource": "BGM13",
+   "theme": "BGM13"
+  },
+  {
+   "index": 24,
+   "resource": "BGM14",
+   "theme": "BGM14"
+  },
+  {
+   "index": 25,
+   "resource": "BGM15",
+   "theme": "BGM15"
+  },
+  {
+   "index": 26,
+   "resource": "BGM16A",
+   "theme": "BGM16A"
+  },
+  {
+   "index": 27,
+   "resource": "BGM16B",
+   "theme": "BGM16B"
+  },
+  {
+   "index": 28,
+   "resource": "BGM16C",
+   "theme": "BGM16C"
+  },
+  {
+   "index": 29,
+   "resource": "BGM17A",
+   "theme": "BGM17A"
+  },
+  {
+   "index": 30,
+   "resource": "BGM18A",
+   "theme": "BGM18A"
+  },
+  {
+   "index": 31,
+   "resource": "BGM18B",
+   "theme": "BGM18B"
+  },
+  {
+   "index": 32,
+   "resource": "BGM19",
+   "theme": "BGM19"
+  },
+  {
+   "index": 33,
+   "resource": "BGM20A",
+   "theme": "BGM20A"
+  },
+  {
+   "index": 34,
+   "resource": "BGM20B",
+   "theme": "BGM20B"
+  },
+  {
+   "index": 35,
+   "resource": "BGM21",
+   "theme": "BGM21"
+  },
+  {
+   "index": 36,
+   "resource": "BGM23",
+   "theme": "BGM23"
+  },
+  {
+   "index": 37,
+   "resource": "BGM24",
+   "theme": "BGM24"
+  },
+  {
+   "index": 38,
+   "resource": "BGM25A",
+   "theme": "BGM25A"
+  },
+  {
+   "index": 39,
+   "resource": "BGM25B",
+   "theme": "BGM25B"
+  },
+  {
+   "index": 40,
+   "resource": "BGM26A",
+   "theme": null
+  },
+  {
+   "index": 41,
+   "resource": "BGM26B",
+   "theme": "BGM26B"
+  },
+  {
+   "index": 42,
+   "resource": "BGM28",
+   "theme": "BGM28"
+  },
+  {
+   "index": 43,
+   "resource": "BGM29",
+   "theme": "BGM29"
+  },
+  {
+   "index": 44,
+   "resource": "BGM30",
+   "theme": null
+  },
+  {
+   "index": 45,
+   "resource": "BGM31",
+   "theme": "BGM31"
+  },
+  {
+   "index": 46,
+   "resource": "BGM32A",
+   "theme": null
+  },
+  {
+   "index": 47,
+   "resource": "BGM32B",
+   "theme": "BGM32B"
+  },
+  {
+   "index": 48,
+   "resource": "BGM33",
+   "theme": "BGM33"
+  },
+  {
+   "index": 49,
+   "resource": "BGM34",
+   "theme": "BGM34"
+  },
+  {
+   "index": 50,
+   "resource": "BGM35",
+   "theme": null
+  }
+ ]
+}

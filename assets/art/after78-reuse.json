@@ -34,175 +34,175 @@
     {
       "resource": "CGAK11AT",
       "output": "assets/art/april29/CGAK11AT.png",
-      "sha256": "ee6cefdedb0ccde24c56a00273be95a5bb080c33428d5f42888820fe57ff10da",
+      "sha256": "75b17ee3d587be5be75687b1558ecd2966e1ed9323c27e7e9dbf1f20239cb56a",
       "new": false
     },
     {
       "resource": "CGAK12AT",
       "output": "assets/art/april29/CGAK12AT.png",
-      "sha256": "33f621da3d026885fa8da6053adf7f05c81bcd767d0c4f7c11099dc525ea82cf",
+      "sha256": "30e68bac18c6b06684cc92f93b963dbf5b04b6d3ebb8dd991a92e7f587d94380",
       "new": false
     },
     {
       "resource": "CGAK13AT",
       "output": "assets/art/april29/CGAK13AT.png",
-      "sha256": "f4d4b64eaa2316e3f192620984a743b36ad8264f7ae67f78a774cc7574b8482d",
+      "sha256": "18b575aa341fa19a9e7571f2a5c63820345c101e62a4d8e9cb1b98a1a80ebd4e",
       "new": false
     },
     {
       "resource": "CGAK14AT",
       "output": "assets/art/april29/CGAK14AT.png",
-      "sha256": "3d02f7d542d1e679df0795e23e59b8abc41904353dc75e38f1421fd8a74c830f",
+      "sha256": "46f5f6148456fe07bf57cdebf1a1fb5061bc762ef08cfa7fccc579b65f56b214",
       "new": false
     },
     {
       "resource": "CGAK22AT",
       "output": "assets/art/april29/CGAK22AT.png",
-      "sha256": "c9fba604de715d8aef2d422741c814c5cadf559db8c358d9f29844a46e940972",
+      "sha256": "d38d3deeac71bd522b75d84e501f9f12f92b25727c26b0a94b5cb1edec82e0b7",
       "new": false
     },
     {
       "resource": "CGKY10K",
       "output": "assets/art/after78/CGKY10K.png",
-      "sha256": "7372d5bed1d2f7a17cec0b04174e13eb61b5ea04687eea3ea76dc7c7bcdd2e1b",
+      "sha256": "a7bad8a435150de31f9c0efcbbb3bc285682f9d204ad6c682607b161d0a91363",
       "new": true
     },
     {
       "resource": "CGKY11I",
       "output": "assets/art/after75/CGKY11I.png",
-      "sha256": "03bc62e89c68255cae02c6a381a83e798f4937d635ebf34e790c1bce1fa401cf",
+      "sha256": "d2af07ec6eff10b24ddabe6397ee962dab66bf6ed159041415f634920ae81e6c",
       "new": false
     },
     {
       "resource": "CGKY12I",
       "output": "assets/art/after75/CGKY12I.png",
-      "sha256": "2f9a0064476ce140daa0410236e73608be73c919234839504899cbfb06a40237",
+      "sha256": "5b0a549d36a0423e4d6616c7655302b2eb044e891850734603bcedfa597f8479",
       "new": false
     },
     {
       "resource": "CGKY13I",
       "output": "assets/art/after78/CGKY13I.png",
-      "sha256": "211440d89fc8ffcc7df1e26c13cbcba2ab6e881617e98fb6ea5b6dc503322b15",
+      "sha256": "73f4ccf195fed7d253d8ce9c24bebddc5cbafa447261a7e38f9f8fba55f2888a",
       "new": true
     },
     {
       "resource": "CGKY14I",
       "output": "assets/art/after78/CGKY14I.png",
-      "sha256": "d721baf63d13618030414b5628d5b19a7aa627b46d600c36dcecc7764ab1eb8f",
+      "sha256": "5b0b4e2e78b1bbcaf9c40b77103eacf94f016a0d0baffb88025c8e4f01f3c1fb",
       "new": true
     },
     {
       "resource": "CGKY15I",
       "output": "assets/art/after78/CGKY15I.png",
-      "sha256": "cb567dc77830acdd60ac0b24ecc1479928008b64d0c453dc05793d5f795692a9",
+      "sha256": "7647c03972a8f282ee01011694e6630158c35f2645bbdfbe80c33e3e4c5114e7",
       "new": true
     },
     {
       "resource": "CGKY17I",
       "output": "assets/art/after78/CGKY17I.png",
-      "sha256": "de3790f40a3eadcd85667b8e31b2a5f1e0b1de44ee1946d493a6865aea3c938f",
+      "sha256": "c64b0fc835e6fcd1f99eae49c50c70facd26b5917dbb5e967dfff83a8d00e258",
       "new": true
     },
     {
       "resource": "CGKY24I",
       "output": "assets/art/after78/CGKY24I.png",
-      "sha256": "7bd46bb1ea8ccb09d42ad11f99c719178cfb9ea66d25eb1247f961a303a39ebd",
+      "sha256": "0a978b630d7bcd75981793323abf6a9ceb2f88084465663326b3091e341763fa",
       "new": true
     },
     {
       "resource": "CGKY25I",
       "output": "assets/art/after78/CGKY25I.png",
-      "sha256": "4a88d4d8792f53f63d40bbb880c23d6be048ed9934d4bdde9d6d21382b46edbb",
+      "sha256": "20f9f58377727d65f7c2df3d02a2d95ff89738792b0cf148b6eeee173aed3e53",
       "new": true
     },
     {
       "resource": "CGKY26I",
       "output": "assets/art/after78/CGKY26I.png",
-      "sha256": "067a142bcead7ece0bed0caf2c51eff0949385eeafdae5d826b73743abd3e080",
+      "sha256": "5ca22244c844b5cb5ccf200fb89e421dc0b2595fba4248c1cfa229d447bd0140",
       "new": true
     },
     {
       "resource": "CGSN10",
       "output": "assets/art/april16-18/CGSN10.png",
-      "sha256": "875a5be0c5134450e9c7f3c5f41442ce6e06069ac1e29334d88bfad31f690e40",
+      "sha256": "0c8de4b33536633a5fb3b8f9ccb94c4ef6bbe4945da0a623e177460647de2499",
       "new": false
     },
     {
       "resource": "CGSN10H",
       "output": "assets/art/april16-18/CGSN10H.png",
-      "sha256": "f49fcb9588a94358e194b4a563d749af010d7da4a544d152d615d43dc5f67750",
+      "sha256": "41b04e7e2875bc071bc1df76ec126c2f8b0ee599c3cd6e27e78453973d52f319",
       "new": false
     },
     {
       "resource": "CGSN11",
       "output": "assets/art/april16-18/CGSN11.png",
-      "sha256": "baae4a543dd71e91266e47e544573d71932bedf55b5094f7f7f5b40d7804b755",
+      "sha256": "8f18388e582d7a8277db05652637274ed3caebbb361f1403b9f4ecdfbde1bc39",
       "new": false
     },
     {
       "resource": "CGSN11H",
       "output": "assets/art/april16-18/CGSN11H.png",
-      "sha256": "364bb88e8057cafe0254ca934a9f21758971a83f46033a0ed8d616cdcf025865",
+      "sha256": "4234afe22e1e7b190897205ec3a3be901e70dcf82b41f8e8476507e2f9bef370",
       "new": false
     },
     {
       "resource": "CGSN12H",
       "output": "assets/art/april16-18/CGSN12H.png",
-      "sha256": "b4825e9d309e1ee25ddb4ed3a0d38c37e4bb9b8c9f371b411b860d6fc99722b2",
+      "sha256": "d2a6c04e03098092f85b8fb05e90e5ce249adfb6c6c48d4243364a60349c6d9e",
       "new": false
     },
     {
       "resource": "CGUS10A",
       "output": "assets/art/after76/CGUS10A.png",
-      "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+      "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
       "new": false
     },
     {
       "resource": "CGUS10K",
       "output": "assets/art/after75/CGUS10K.png",
-      "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3",
+      "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
       "new": false
     },
     {
       "resource": "CGUS11A",
       "output": "assets/art/after76/CGUS11A.png",
-      "sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+      "sha256": "9a0f5d4ef11ef4bfeaf938b6580858828ced068c0450af4f1a8a7e9b54e32404",
       "new": false
     },
     {
       "resource": "CGUS11K",
       "output": "assets/art/after75/CGUS11K.png",
-      "sha256": "78679a345d96fc78f35f76dd4c752a521a110a6237a7e905b906378c54eac581",
+      "sha256": "309097fcba640d793adb93fbc404c9cc25e90411a8bb15ef07d3bfd2dad15efc",
       "new": false
     },
     {
       "resource": "CGUS18A",
       "output": "assets/art/after77/CGUS18A.png",
-      "sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+      "sha256": "01aeff1af27cd637ca1fd6f0478ac5b4ff93ed884145e8ed92c635206c429b5c",
       "new": false
     },
     {
       "resource": "CGUS18K",
       "output": "assets/art/after78/CGUS18K.png",
-      "sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+      "sha256": "d88153753bf04ebf12300d6b70881301815c2e44945cf490744dbaa062fcdf2e",
       "new": true
     },
     {
       "resource": "CGUS19A",
       "output": "assets/art/after76/CGUS19A.png",
-      "sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+      "sha256": "02e2de15113f2d7a2242ce9f25467f69a015623abc04db0e08f706850704394b",
       "new": false
     },
     {
       "resource": "CGUS19K",
       "output": "assets/art/after75/CGUS19K.png",
-      "sha256": "6231126ad6998cc0ddcec5627043bbecfcd7878e3fd782701e06c7723d568540",
+      "sha256": "de6a45f1e0d7314a61e128a79e360104cc61dd2a8c0ac4ab9cff38fa1cf8b727",
       "new": false
     },
     {
       "resource": "CGYS15",
       "output": "assets/art/april19-21/CGYS15.png",
-      "sha256": "af327ad7124f323991b6956c952f44a173d51bd23d2346b88cdefeb850158efe",
+      "sha256": "c485f70bd2d8cd88aa5c21f5882ce66b29850de6f1f55e78b66eb196030c1f1f",
       "new": false
     }
   ]

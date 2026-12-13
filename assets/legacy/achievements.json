@@ -1,0 +1,306 @@
+{
+ "version": 1,
+ "source": "steam.set_achievement calls in SCN bytecode",
+ "rows": [
+  {
+   "id": 1,
+   "steam_name": "ACH_PROLOGUE",
+   "sites": [
+    {
+     "scene": "seen6900",
+     "line": 63
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "steam_name": "ACH_SCENARIO_CLEAR",
+   "sites": [
+    {
+     "scene": "seen0422",
+     "line": 1010
+    },
+    {
+     "scene": "seen0555",
+     "line": 259
+    },
+    {
+     "scene": "seen0666",
+     "line": 561
+    },
+    {
+     "scene": "seen1430",
+     "line": 1820
+    },
+    {
+     "scene": "seen1518",
+     "line": 1083
+    },
+    {
+     "scene": "seen2514",
+     "line": 2670
+    },
+    {
+     "scene": "seen3505",
+     "line": 1457
+    },
+    {
+     "scene": "seen3514",
+     "line": 4256
+    },
+    {
+     "scene": "seen4800",
+     "line": 363
+    },
+    {
+     "scene": "seen5430",
+     "line": 6688
+    },
+    {
+     "scene": "seen6514",
+     "line": 715
+    },
+    {
+     "scene": "seen6803",
+     "line": 651
+    },
+    {
+     "scene": "seen6900",
+     "line": 64
+    },
+    {
+     "scene": "seen7300",
+     "line": 652
+    },
+    {
+     "scene": "seen7400",
+     "line": 15132
+    },
+    {
+     "scene": "seen7500",
+     "line": 7987
+    },
+    {
+     "scene": "seen7600",
+     "line": 9693
+    },
+    {
+     "scene": "seen9071",
+     "line": 706
+    },
+    {
+     "scene": "seen9079",
+     "line": 348
+    },
+    {
+     "scene": "seen9079",
+     "line": 352
+    },
+    {
+     "scene": "seen9999",
+     "line": 1004
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "steam_name": "ACH_NAGISA",
+   "sites": [
+    {
+     "scene": "seen6514",
+     "line": 714
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "steam_name": "ACH_FUKO",
+   "sites": [
+    {
+     "scene": "seen1518",
+     "line": 1082
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "steam_name": "ACH_KOTOMI",
+   "sites": [
+    {
+     "scene": "seen4800",
+     "line": 362
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "steam_name": "ACH_KYOU",
+   "sites": [
+    {
+     "scene": "seen3514",
+     "line": 4255
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "steam_name": "ACH_TOMOYO",
+   "sites": [
+    {
+     "scene": "seen2514",
+     "line": 2669
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "steam_name": "ACH_YUKINE",
+   "sites": [
+    {
+     "scene": "seen5430",
+     "line": 6687
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "steam_name": "ACH_MISAE",
+   "sites": [
+    {
+     "scene": "seen7500",
+     "line": 7986
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "steam_name": "ACH_MEI",
+   "sites": [
+    {
+     "scene": "seen7400",
+     "line": 15131
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "steam_name": "ACH_KAPPEI",
+   "sites": [
+    {
+     "scene": "seen7600",
+     "line": 9692
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "steam_name": "ACH_KOUMURA",
+   "sites": [
+    {
+     "scene": "seen7300",
+     "line": 651
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "steam_name": "ACH_RYOU",
+   "sites": [
+    {
+     "scene": "seen3505",
+     "line": 1456
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "steam_name": "ACH_FIRST_LIGHT",
+   "sites": [
+    {
+     "scene": "seen9079",
+     "line": 347
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "steam_name": "ACH_ALL_LIGHTS",
+   "sites": [
+    {
+     "scene": "seen9079",
+     "line": 351
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "steam_name": "ACH_TRUE_END",
+   "sites": [
+    {
+     "scene": "seen6803",
+     "line": 650
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "steam_name": "ACH_FUKO_MASTER",
+   "sites": [
+    {
+     "scene": "seen1430",
+     "line": 1819
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "steam_name": "ACH_TOMOYO_FINAL_WEAPON",
+   "sites": [
+    {
+     "scene": "seen9071",
+     "line": 705
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "steam_name": "ACH_FURUKAWA_BAKERS",
+   "sites": [
+    {
+     "scene": "seen9999",
+     "line": 1003
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "steam_name": "ACH_GAMEBOOK",
+   "sites": [
+    {
+     "scene": "seen0555",
+     "line": 258
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "steam_name": "ACH_JET_SAITOU",
+   "sites": [
+    {
+     "scene": "seen0422",
+     "line": 1009
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "steam_name": "ACH_SUNOHARA_BADEND",
+   "sites": [
+    {
+     "scene": "seen0666",
+     "line": 560
+    }
+   ]
+  }
+ ]
+}

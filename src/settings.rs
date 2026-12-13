@@ -21,9 +21,12 @@ pub struct Settings {
     pub skip_unread: bool,
     pub wheel_advance: bool,
     pub bindings: crate::bindings::Bindings,
+    pub gamepad: clannad_remake::gamepad::Config,
     pub click_skip_transitions: bool,
     pub reduce_cpu: bool,
     pub hd_art: bool,
+    pub original_art: bool,
+    pub original_art_directory: Option<std::path::PathBuf>,
     pub fullscreen: bool,
     pub window_size: usize,
     pub audio: AudioSettings,
@@ -43,10 +46,13 @@ impl Default for Settings {
             skip_unread: false,
             wheel_advance: true,
             bindings: Default::default(),
+            gamepad: Default::default(),
             click_skip_transitions: false,
             reduce_cpu: false,
             // The Switch never draws the 4× pack. Desktop still defaults to on when a pack is installed.
             hd_art: cfg!(not(target_os = "horizon")),
+            original_art: false,
+            original_art_directory: None,
             fullscreen: false,
             window_size: 1,
             audio: AudioSettings::default(),
@@ -75,6 +81,7 @@ impl Settings {
         }
         self.audio.normalize();
         self.bindings.normalize();
+        self.gamepad.normalize();
     }
     pub fn auto_wait_ms(&self, characters: usize) -> u64 {
         let (per_char, minimum) = [(140, 600), (70, 300), (0, 100)][self.auto_speed.min(2)];

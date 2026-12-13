@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "source": "global.namae(%slot) assignments in SCN bytecode",
+ "rows": [
+  {
+   "slot": "％Ａ",
+   "flag": "@名前＿渚＿渚",
+   "default_values": [
+    "古河",
+    "女の子",
+    "渚"
+   ],
+   "sites": [
+    {
+     "scene": "seen0414",
+     "line": 14
+    },
+    {
+     "scene": "seen0415",
+     "line": 2018
+    },
+    {
+     "scene": "seen6425",
+     "line": 399
+    }
+   ]
+  },
+  {
+   "slot": "％Ｃ",
+   "flag": "@呼称＿朋也→渚＿渚",
+   "default_values": [
+    "古河",
+    "渚"
+   ],
+   "sites": [
+    {
+     "scene": "seen0415",
+     "line": 2019
+    },
+    {
+     "scene": "seen6425",
+     "line": 400
+    }
+   ]
+  },
+  {
+   "slot": "％Ｅ",
+   "flag": "@呼称＿渚→朋也＿朋也くん",
+   "default_values": [],
+   "sites": [
+    {
+     "scene": "seen0415",
+     "line": 2020
+    },
+    {
+     "scene": "seen6425",
+     "line": 401
+    }
+   ]
+  },
+  {
+   "slot": "％Ｆ",
+   "flag": "@呼称＿早苗→朋也＿朋也さん",
+   "default_values": [],
+   "sites": [
+    {
+     "scene": "seen1511",
+     "line": 1928
+    },
+    {
+     "scene": "seen6416",
+     "line": 1201
+    }
+   ]
+  },
+  {
+   "slot": "％Ｄ",
+   "flag": "@呼称＿朋也→公子＿伊吹先生",
+   "default_values": [
+    "伊吹さん",
+    "伊吹先生"
+   ],
+   "sites": [
+    {
+     "scene": "seen6802",
+     "line": 4580
+    },
+    {
+     "scene": "seen6802",
+     "line": 5024
+    }
+   ]
+  },
+  {
+   "slot": "％Ｂ",
+   "flag": "@名前＿秋生＿秋生",
+   "default_values": [
+    "男",
+    "秋生"
+   ],
+   "sites": [
+    {
+     "scene": "seen0414",
+     "line": 15
+    },
+    {
+     "scene": "seen6416",
+     "line": 1200
+    }
+   ]
+  }
+ ]
+}
