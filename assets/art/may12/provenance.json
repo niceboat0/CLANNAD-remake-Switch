@@ -445,30 +445,30 @@
       "output": "assets/art/may12/CGNG22BZ.png",
       "reference": "reference/original/images/cgng22bz/cgng22bz.png",
       "alpha": true,
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。保留闭眼浅笑。",
+      "prompt": "沿用 CGNG10BZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng22bz/cgng22bz.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "17cacd292ec16f033ddea010b38d42ea112e6089a9a6ddfad3cc076f6c057011"
         },
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "role": "同组形象对照",
-          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
+          "path": "assets/art/may12/CGNG10BZ.png",
+          "role": "同姿势母图",
+          "sha256": "4a2f4f09370b244b69fc8955cbc590fc28775198f5756388a11d078666e2ba40"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/cgng22bz-mint-expression-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG22BZ.png",
       "size": [
         1086,
         1264
       ],
-      "sha256": "850c552ef35c58caab6e8e75d6617db0b054c524f70a7a6c7bfb2735e7f00f0c",
+      "sha256": "e72a9848e40ec937cb8ea058bcb080b4008c28375080e2b8574a1bf9a0a50d95",
       "opaque_bounds": [
-        226,
-        23,
-        900,
+        225,
+        25,
+        889,
         1264
       ],
       "source_opaque_bounds": [
@@ -478,45 +478,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720,
-      "previous_sha256": "ac94c46d63816503e24e3c54b6d6b68d67b8612c8bfb35cd916eba4db7fe4bce",
+      "screen_bottom": 720.0,
+      "previous_sha256": "850c552ef35c58caab6e8e75d6617db0b054c524f70a7a6c7bfb2735e7f00f0c",
       "mode": "RGBA",
-      "revision": "nagisa-mint-cgng22b-bz-expression-v1",
+      "revision": "nagisa-mint-expressions-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgng22bz/cgng22bz.png",
-        "assets/art/may14/CGNG10B.png"
-      ]
+        "assets/art/may12/CGNG10BZ.png"
+      ],
+      "previous_revision": "nagisa-mint-cgng22b-bz-expression-v1"
     },
     {
       "resource": "CGNG30B",
       "output": "assets/art/may12/CGNG30B.png",
       "reference": "reference/original/images/cgng30b/cgng30b.png",
       "alpha": true,
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
+      "prompt": "沿用 CGNG33B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng30b/cgng30b.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "98d3af28742a54a652abf1b0da9da3a229501736284caa489c8aca5e52bd48c3"
         },
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "role": "同组形象对照",
-          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
+          "path": "assets/art/may12/CGNG33B.png",
+          "role": "同姿势母图",
+          "sha256": "ac44f200f97b4f6b3d9615b66fc7cfcc59667f855a2495d6e139fa9b3a7aa0aa"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/cgng30b-mint-latest-minimax-recolor-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG30B.png",
       "size": [
         1086,
         1264
       ],
-      "sha256": "e3438ff6047d0a6b25d243f26e3a2eb39dedf3b6d45750d48a0ec9038aeb774f",
+      "sha256": "5c1c693c0db4194d914963a9e0e9fe97cba360f1d959040b2167875a840ab363",
       "opaque_bounds": [
-        187,
-        28,
-        905,
+        175,
+        23,
+        921,
         1264
       ],
       "source_opaque_bounds": [
@@ -526,45 +527,46 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720,
-      "previous_sha256": "9aab0f86b6a805710f2f38e2d78a14e09d0a662090f46f3ca91792305b58cd57",
+      "screen_bottom": 720.0,
+      "previous_sha256": "e3438ff6047d0a6b25d243f26e3a2eb39dedf3b6d45750d48a0ec9038aeb774f",
       "mode": "RGBA",
-      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "revision": "nagisa-mint-expressions-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgng30b/cgng30b.png",
-        "assets/art/may14/CGNG10B.png"
-      ]
+        "assets/art/may12/CGNG33B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG31B",
       "output": "assets/art/may12/CGNG31B.png",
       "reference": "reference/original/images/cgng31b/cgng31b.png",
       "alpha": true,
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
+      "prompt": "沿用 CGNG33B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng31b/cgng31b.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "c1c0370ad6c52d7ebb9aec02c045d32637bec6050d9d91877938d61e69d30eb0"
         },
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "role": "同组形象对照",
-          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
+          "path": "assets/art/may12/CGNG33B.png",
+          "role": "同姿势母图",
+          "sha256": "ac44f200f97b4f6b3d9615b66fc7cfcc59667f855a2495d6e139fa9b3a7aa0aa"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/cgng31b-mint-latest-minimax-recolor-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG31B.png",
       "size": [
         1086,
         1264
       ],
-      "sha256": "963ab11b2a3c315777747ab684d454e59356ab92a05eac8a671b87e835ea6502",
+      "sha256": "756a276f35a9bf9facee077097b348218ee8dc478dc11d0a3acb19668bef24c9",
       "opaque_bounds": [
-        185,
-        28,
-        933,
+        175,
+        23,
+        921,
         1264
       ],
       "source_opaque_bounds": [
@@ -574,45 +576,46 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720,
-      "previous_sha256": "116fe10ca6cd62a3b9b18d2d868731280e4d5cda397061d252bcecff14368411",
+      "screen_bottom": 720.0,
+      "previous_sha256": "963ab11b2a3c315777747ab684d454e59356ab92a05eac8a671b87e835ea6502",
       "mode": "RGBA",
-      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "revision": "nagisa-mint-expressions-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgng31b/cgng31b.png",
-        "assets/art/may14/CGNG10B.png"
-      ]
+        "assets/art/may12/CGNG33B.png"
+      ],
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "CGNG32B",
       "output": "assets/art/may12/CGNG32B.png",
       "reference": "reference/original/images/cgng32b/cgng32b.png",
       "alpha": true,
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。保留原图愣住的神情。",
+      "prompt": "沿用 CGNG33B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng32b/cgng32b.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "629b6a218e7ba7b0253fe4bd34d401977678fcab39e26ccefa801d4368c73821"
         },
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "role": "同组形象对照",
-          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
+          "path": "assets/art/may12/CGNG33B.png",
+          "role": "同姿势母图",
+          "sha256": "ac44f200f97b4f6b3d9615b66fc7cfcc59667f855a2495d6e139fa9b3a7aa0aa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/cgng32b-mint-expression-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG32B.png",
       "size": [
         1086,
         1264
       ],
-      "sha256": "ed62a9e97f4ec0488e04a920b00eb723c48fadf4980ef3fa4ace18aac047801e",
+      "sha256": "ec1507df2b71efbea689ed9569dbe90fe0e9156348ae47c9b3e72d8f7c101d66",
       "opaque_bounds": [
-        183,
-        36,
-        914,
+        175,
+        23,
+        921,
         1264
       ],
       "source_opaque_bounds": [
@@ -622,15 +625,16 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720,
-      "previous_sha256": "a90b75acb11f15542087d49fa4f0d12af2b87e5a1b4d24d4357bcb9db5b13f64",
+      "screen_bottom": 720.0,
+      "previous_sha256": "ed62a9e97f4ec0488e04a920b00eb723c48fadf4980ef3fa4ace18aac047801e",
       "mode": "RGBA",
-      "revision": "nagisa-mint-cgng32b-expression-v1",
+      "revision": "nagisa-mint-expressions-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgng32b/cgng32b.png",
-        "assets/art/may14/CGNG10B.png"
-      ]
+        "assets/art/may12/CGNG33B.png"
+      ],
+      "previous_revision": "nagisa-mint-cgng32b-expression-v1"
     },
     {
       "resource": "CGNG33B",

@@ -76,13 +76,13 @@
     {
       "resource": "CGNG15A",
       "output": "assets/art/april29/CGNG15A.png",
-      "sha256": "e7e4f10cf386135ffe56989d10ad7ef6bbc25fc0c5d301024fab4f9e31b3eabd",
+      "sha256": "72e01d1adef5882cd46a7b561dcfcdbc899201abedd4735670873146293de15d",
       "new": false
     },
     {
       "resource": "CGNG16AZ",
       "output": "assets/art/april16-18/CGNG16AZ.png",
-      "sha256": "51dfec6525ad4db4841e56232efc498bbcbb018128e9d0143a66689fb901fa28",
+      "sha256": "3dc6c6a136467d8921caac1df3bd433fd7df03b53565e70b6d5ec625a284eacc",
       "new": false
     },
     {

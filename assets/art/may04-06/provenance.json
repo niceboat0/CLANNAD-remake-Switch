@@ -2957,35 +2957,35 @@
       "reference": "reference/original/images/cgng25az/cgng25az.png",
       "references": [
         "reference/original/images/cgng25az/cgng25az.png",
-        "assets/art/april16-18/CGNG10A.png"
+        "assets/art/april16-18/CGNG10AZ.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng25az/cgng25az.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "bab7ea6b73c51b18d0ff915de511d1b8b6e05f3c9e953c15e4ed9be2ab8d8300"
         },
         {
-          "path": "assets/art/april16-18/CGNG10A.png",
-          "role": "同组形象对照",
-          "sha256": "609e1ac7598be1ec6b71afcda77d491262f9fa3da095e96e677d2cdd04c2bc9d"
+          "path": "assets/art/april16-18/CGNG10AZ.png",
+          "role": "同姿势母图",
+          "sha256": "2f8c97df155fe31383944c20b293735565eecd1e2c24983348d32005fb6ade73"
         }
       ],
       "alpha": true,
       "variant": "Nagisa Furukawa, short brown hair with two ahoge and red side hairpins. Warm CLOSED smiling eyes and small CLOSED smile. Cream ribbed turtleneck beneath dark pinafore dress, both hands clasped at chest. Keep exact pose, hairpins and clothing; no school uniform.",
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。高领毛衣与吊带裙，按 CGNG10A 统一发色和发束。",
+      "prompt": "沿用 CGNG10AZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "09769bcd73d8d2ff2a7583649f0e54fa10e1e30e6acb7c29e229baefa171ede9",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/cgng25az-minimax-turtleneck-recolor-v1.png",
+      "sha256": "0b277998e700bb2b185c05b5747a17530fb2041a01c2af20b61b347a8116cfcf",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-turtleneck-expressions-v1/CGNG25AZ.png",
       "opaque_bounds": [
-        420,
-        122,
-        1046,
+        405,
+        28,
+        1066,
         1086
       ],
       "source_opaque_bounds": [
@@ -2994,11 +2994,12 @@
         923,
         960
       ],
-      "previous_sha256": "44be4f88e1bb13700906d78eeb4d5037c7c956a0a1f17c1022fbe8e2cb6a205b",
-      "revision": "nagisa-turtleneck-minimax-turtleneck-recolor-v1",
+      "previous_sha256": "09769bcd73d8d2ff2a7583649f0e54fa10e1e30e6acb7c29e229baefa171ede9",
+      "revision": "nagisa-turtleneck-expressions-v1",
       "status": "adopted",
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_revision": "nagisa-turtleneck-minimax-turtleneck-recolor-v1"
     },
     {
       "resource": "CGRY11G",

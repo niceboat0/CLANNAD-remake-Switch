@@ -216,18 +216,18 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。高领毛衣与吊带裙，按 CGNG10A 统一发色和发束。",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/cgng20a-minimax-turtleneck-recolor-v1.png",
+      "prompt": "沿用 CGNG10A 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-turtleneck-expressions-v1/CGNG20A.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng20a/cgng20a.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "0d036ae47bef729c44aac38e5a200dde24155f302c4299b68126486e4e70175b"
         },
         {
           "path": "assets/art/april16-18/CGNG10A.png",
-          "role": "同组形象对照",
+          "role": "同姿势母图",
           "sha256": "609e1ac7598be1ec6b71afcda77d491262f9fa3da095e96e677d2cdd04c2bc9d"
         }
       ],
@@ -236,30 +236,31 @@
         1086
       ],
       "opaque_bounds": [
-        415,
-        85,
-        1050,
+        411,
+        100,
+        1049,
         1086
       ],
-      "sha256": "43a0dcb29c5210f667c38ca77e129103393d2ce6fd7bfeb5fb7c1897603e982b",
-      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
+      "sha256": "3afbd0baaa3788f5dd10a9f5fc2bc4f4fed45b9e2672b08e957b1fab4b558216",
+      "visual_review": "沿用同姿势母图的画幅与定位。",
       "source_opaque_bounds": [
         380,
         112,
         924,
         960
       ],
-      "layout_reference": "CGNG17A",
+      "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720,
-      "previous_sha256": "65ab690b3e95db1e90e5b4b795c4c715a31167bca2787b58ef74c904454eb1e1",
+      "screen_bottom": 720.0,
+      "previous_sha256": "43a0dcb29c5210f667c38ca77e129103393d2ce6fd7bfeb5fb7c1897603e982b",
       "mode": "RGBA",
-      "revision": "nagisa-turtleneck-minimax-turtleneck-recolor-v1",
+      "revision": "nagisa-turtleneck-expressions-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgng20a/cgng20a.png",
         "assets/art/april16-18/CGNG10A.png"
-      ]
+      ],
+      "previous_revision": "nagisa-turtleneck-minimax-turtleneck-recolor-v1"
     },
     {
       "resource": "CGNG10FZ",

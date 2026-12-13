@@ -788,7 +788,7 @@
     {
       "resource": "CGNG17",
       "output": "assets/art/april16-18/CGNG17.png",
-      "sha256": "0922efb4743542c64f9167cb84da5f28ae4cb7c403c332b50acbc730c4a7ec8c",
+      "sha256": "bbe0a0eade9db74023b3e681ab04a925f2ebd937793254fe59449601664314f9",
       "new": false
     },
     {
@@ -800,13 +800,13 @@
     {
       "resource": "CGNG33",
       "output": "assets/art/chapter-two/CGNG33.png",
-      "sha256": "9729b77da1f1bb9b409a979f2599503aaf4bf83df6639c704c26fb45397eb888",
+      "sha256": "5e0dc87c65a50e192882ed0bf88c5b23542c5032dc2280a0fed1402b374c44e9",
       "new": false
     },
     {
       "resource": "CGNG34E",
       "output": "assets/art/may10/CGNG34E.png",
-      "sha256": "a1d300636e93d3744caa0dc33c2e9555eceea8fe0779e6557a25fd9e1d86a090",
+      "sha256": "f7d8124cf2030924d808d7e7b146b5cefd8b25d9bdab64bb46b60d89016b0d49",
       "new": false
     },
     {

@@ -44,37 +44,37 @@
     {
       "resource": "CGNG10AZ",
       "output": "assets/art/april16-18/CGNG10AZ.png",
-      "sha256": "06e4af7350ff11a920fd11d0def2163def8e4410984b42d570c3d6c30c773bdf",
+      "sha256": "2f8c97df155fe31383944c20b293735565eecd1e2c24983348d32005fb6ade73",
       "new": false
     },
     {
       "resource": "CGNG14A",
       "output": "assets/art/april16-18/CGNG14A.png",
-      "sha256": "b2308f0596ac6b44d51889209755a284ab6be9b09d9eb466aed2d684f074e730",
+      "sha256": "ac8eec8112118d0222d19e0787daccde7a5cd6c97fb6d6e1bbfe92fae55e8431",
       "new": false
     },
     {
       "resource": "CGNG16A",
       "output": "assets/art/april16-18/CGNG16A.png",
-      "sha256": "087b277b3d097536ea48e18b0f807bbf4adfccfd73e8aaad4c27e045aff050ad",
+      "sha256": "47129b2b4fcd00222bfd564b963e27533419632dc90d6e2622f6287a52dc94f5",
       "new": false
     },
     {
       "resource": "CGNG17A",
       "output": "assets/art/april16-18/CGNG17A.png",
-      "sha256": "2ff63292fb2d64c1af7a15e86d42d9eb4be6412117de4a83c095baded2e461b3",
+      "sha256": "c211ea5dc0923a38ab118c19eae15d2b4f782fa947d31098a78f3e00c81335f5",
       "new": false
     },
     {
       "resource": "CGNG18A",
       "output": "assets/art/april16-18/CGNG18A.png",
-      "sha256": "5199322cc63a0fec2d6082649c155d50e598e2c1be8f0a420936f80f0af6a4ce",
+      "sha256": "eeea20c1dc72acf2fede5f5349391c4ce7025fc8530fc07970d0fe0958270aa9",
       "new": false
     },
     {
       "resource": "CGNG31A",
       "output": "assets/art/april16-18/CGNG31A.png",
-      "sha256": "5cf05aaf091fac41eda30bb0c092c39aeda17ef5820c98f06804fd7c60437251",
+      "sha256": "5600726312b0beed657c4808376835dd95759f4ec8bcf832357a33024a9e47d1",
       "new": false
     },
     {
@@ -86,7 +86,7 @@
     {
       "resource": "CGNG33A",
       "output": "assets/art/april16-18/CGNG33A.png",
-      "sha256": "4576d489c29b01af9456b15cfdedac6c21fa4128f3552eb9485881afab2eff20",
+      "sha256": "590a19a3fc64eb4868e82885e3e75b03a8445fa7127d8e39a8c7b05d1481602a",
       "new": false
     },
     {

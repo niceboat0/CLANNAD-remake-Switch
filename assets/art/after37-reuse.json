@@ -105,13 +105,13 @@
     {
       "resource": "CGNG10D",
       "output": "assets/art/after35/CGNG10D.png",
-      "sha256": "154c04f07da31e8a21dd796ca43dd084c2b83ccf123ba9db228d7ea2642f731a",
+      "sha256": "4817559354d3b724bc48960fdad399f7f0fc8a4395940bb92fb8b2b676bf387b",
       "new": false
     },
     {
       "resource": "CGNG12D",
       "output": "assets/art/after36/CGNG12D.png",
-      "sha256": "40b616f2b2820c3d47e984cdaca291ebf4fc5ad75377a55dc5df00be66bcd097",
+      "sha256": "c661cc0bb2f66b591261518c70003c889e934c01d908f999965251924c241fe3",
       "new": false
     },
     {
@@ -123,7 +123,7 @@
     {
       "resource": "CGNG13D",
       "output": "assets/art/after35/CGNG13D.png",
-      "sha256": "cd240b44a2f0c353f53c9d527721f996e2db46548678a1cec0738038341f628a",
+      "sha256": "57c17796ec3609e611f2374e61e3c336b7c65bd955d42b239ed6e2d336af2d30",
       "new": false
     },
     {
@@ -135,13 +135,13 @@
     {
       "resource": "CGNG14D",
       "output": "assets/art/after35/CGNG14D.png",
-      "sha256": "02894211a63bbbb8a5bb3d189f6fca93da64ca03a76ad72bce9d68436000c74f",
+      "sha256": "6a5e3b49a271a8670c5c7276ec99dc490ffc41b6175d757712b37c07c09bca7d",
       "new": false
     },
     {
       "resource": "CGNG16D",
       "output": "assets/art/after35/CGNG16D.png",
-      "sha256": "f3bf0d1cc5267e16c898f509cea229f84b08733692512137bac2b18b93d0d60e",
+      "sha256": "7ef0b3f1544a8fb2adb7cd7bbe559fee0a4735e7aa0dd71d6bd57eb7143fde14",
       "new": false
     },
     {
@@ -153,7 +153,7 @@
     {
       "resource": "CGNG17D",
       "output": "assets/art/after35/CGNG17D.png",
-      "sha256": "8657af8581394012c5de396906426cc66451731947fc13003b3a037664f08694",
+      "sha256": "c49079e2df509a6fe0b0d70c461cabae561a168ca39071a04bb1899840a6a6e7",
       "new": false
     },
     {
@@ -171,7 +171,7 @@
     {
       "resource": "CGNG18D",
       "output": "assets/art/after35/CGNG18D.png",
-      "sha256": "5b6782d278919a76a094c0b0e816b72d05739a92b89700b7436f6062a068445a",
+      "sha256": "1a918a06e82665b5afe128ce4cc296c5985339c771fb206adc4e89e764fe6544",
       "new": false
     },
     {
@@ -183,19 +183,19 @@
     {
       "resource": "CGNG19D",
       "output": "assets/art/after37/CGNG19D.png",
-      "sha256": "a52de5224f884cf24b62f7b5ab39f022919d00f8b69b3ec5a362ecf1c28470b0",
+      "sha256": "f798df546dfd7d78f6bec75062dfb00c2328b2dbfc7d06fa9ad6b2279f208d98",
       "new": true
     },
     {
       "resource": "CGNG22D",
       "output": "assets/art/after37/CGNG22D.png",
-      "sha256": "a7292b195aa3628422252842b4c8e2366b38f057e739fea7100259b133418f98",
+      "sha256": "65c9967fc8278eb83432f49c7f35097b77aee1f58abdb63b255a9ac0891b063d",
       "new": true
     },
     {
       "resource": "CGNG23D",
       "output": "assets/art/after35/CGNG23D.png",
-      "sha256": "2a9f7299c8a56315c209d538b4049db3842db1163bf9a82c66929304302291e9",
+      "sha256": "3606be3e57494984a2a4b364924f448848d4b0c1683193752eeee27c5bb6dc67",
       "new": false
     },
     {
@@ -207,19 +207,19 @@
     {
       "resource": "CGNG26D",
       "output": "assets/art/after37/CGNG26D.png",
-      "sha256": "b1deff1a50f7ec8a70b3e831e5d3755d33211e914bc2285a91acfd4b1f1c778a",
+      "sha256": "d7b729674959d9b5047a80ee212fbdd727cf724f1a36f4f2b3138ae2a20054ea",
       "new": true
     },
     {
       "resource": "CGNG30D",
       "output": "assets/art/after36/CGNG30D.png",
-      "sha256": "b57d9a2fc83fb7b48b4375a0125a84c64143b09a5e0cd913316c0bf511fd40e9",
+      "sha256": "5cac7cdbf08d282948f8bf525a681b3ef8dd491ea58853a1664cb56142659e2c",
       "new": false
     },
     {
       "resource": "CGNG31D",
       "output": "assets/art/after35/CGNG31D.png",
-      "sha256": "f4dd333b9790deded5a5e35b890c78aa4d5bbb2adf62b20252daaec22ca57126",
+      "sha256": "0175c0a3c3af7809fa2182a500ff2b42474071bf0089b66f553290032ed1c659",
       "new": false
     },
     {
@@ -231,7 +231,7 @@
     {
       "resource": "CGNG33D",
       "output": "assets/art/after35/CGNG33D.png",
-      "sha256": "077f60381288b9994206a1e01b159e441c93e10401dfaeee73c872aaddb38fa4",
+      "sha256": "b686ad000a7670b15c6d107be01bdbc8269dedaa3bb894e5574fb8d1f6fcdee2",
       "new": false
     },
     {

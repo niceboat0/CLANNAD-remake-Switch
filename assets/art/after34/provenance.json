@@ -306,41 +306,41 @@
       "alpha": true,
       "kind": "sprite",
       "presentation": "portrait",
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
+      "prompt": "沿用 CGNG10BZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng19bz/cgng19bz.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "02a252f138977466ddb0fff8e61e1787d48370f4cef4172a57d5f5a3098bef69"
         },
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "role": "同组形象对照",
-          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
+          "path": "assets/art/may12/CGNG10BZ.png",
+          "role": "同姿势母图",
+          "sha256": "4a2f4f09370b244b69fc8955cbc590fc28775198f5756388a11d078666e2ba40"
         }
       ],
       "references": [
         "reference/original/images/cgng19bz/cgng19bz.png",
-        "assets/art/may14/CGNG10B.png"
+        "assets/art/may12/CGNG10BZ.png"
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/cgng19bz-mint-latest-minimax-recolor-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG19BZ.png",
       "size": [
         1086,
         1264
       ],
       "opaque_bounds": [
-        224,
-        20,
-        892,
+        225,
+        25,
+        889,
         1264
       ],
-      "sha256": "6a22071e867376edbdbcb01fb03e28ce54facea2bb5c3d6fb4cf7cba729865c8",
+      "sha256": "3b67d876c3c9efdfa427f6b237277e36796092ca4eff591570e774d8336bb468",
       "actual_people": [
         "古河渚"
       ],
       "picture_form": "Independent transparent portrait",
-      "layout_reference": "CGNG16BZ",
+      "layout_reference": "CGNG10BZ",
       "source_opaque_bounds": [
         380,
         112,
@@ -348,11 +348,12 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720,
-      "previous_sha256": "00e464fd281e395d7b9bf4e9d6174debbe2210263cc42ebee7503186e273b621",
+      "screen_bottom": 720.0,
+      "previous_sha256": "6a22071e867376edbdbcb01fb03e28ce54facea2bb5c3d6fb4cf7cba729865c8",
       "mode": "RGBA",
-      "revision": "nagisa-mint-minimax-current-recolor-v1",
-      "status": "adopted"
+      "revision": "nagisa-mint-expressions-v1",
+      "status": "adopted",
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "BG035AY",

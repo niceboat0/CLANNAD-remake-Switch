@@ -182,50 +182,51 @@
       "people": [
         "Nagisa Furukawa"
       ],
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/cgng22e-yellow-homewear-in-use-recal-v1.png",
+      "prompt": "沿用 CGNG13E 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-front-expressions-v1/CGNG22E.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng22e/cgng22e.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "12cf1fc8dc5d817248c505a3bf3a10e9511359bdd97391d554d3f3089c4ed144"
         },
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "role": "同组形象对照",
-          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
+          "path": "assets/art/may10/CGNG13E.png",
+          "role": "同姿势母图",
+          "sha256": "919a9d06529c2764bf8884ef94f5f5482c9c2f430d7dc684bb3d19642ce5f3bb"
         }
       ],
       "size": [
-        1448,
-        1086
+        1086,
+        1448
       ],
       "opaque_bounds": [
-        445,
-        16,
-        1004,
-        1086
+        199,
+        13,
+        899,
+        1448
       ],
-      "sha256": "2e8496496ce5b5d17c95549a49eef79c582cba381b9ea7ef7f57bc348df317b1",
-      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
+      "sha256": "91edcefac83734e952744b6b6e5fe1c643839558a5728e115f65742268876356",
+      "visual_review": "沿用同姿势母图的画幅与定位。",
       "source_opaque_bounds": [
         380,
         112,
         928,
         960
       ],
-      "layout_reference": "CGNG10E",
+      "layout_reference": "CGNG13E",
       "screen_top": 84.75,
-      "screen_bottom": 720,
-      "previous_sha256": "d4b36c9ac56fce6422f581cf38924696a8db373bdb71f8f8c3135e483ce46d54",
+      "screen_bottom": 720.0,
+      "previous_sha256": "2e8496496ce5b5d17c95549a49eef79c582cba381b9ea7ef7f57bc348df317b1",
       "mode": "RGBA",
-      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "revision": "nagisa-yellow-front-expressions-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgng22e/cgng22e.png",
-        "assets/art/may10/CGNG10E.png"
-      ]
+        "assets/art/may10/CGNG13E.png"
+      ],
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "CGAK14C",

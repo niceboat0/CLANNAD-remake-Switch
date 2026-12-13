@@ -66,35 +66,35 @@
       "output": "assets/art/after33/CGNG18BZ.png",
       "reference": "reference/original/images/cgng18bz/cgng18bz.png",
       "alpha": true,
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
+      "prompt": "沿用 CGNG10BZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng18bz/cgng18bz.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "8fd088babd49fcf5cdcdb061530ce60e01134a1d6b5c6769ac3f35a5421005dc"
         },
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "role": "同组形象对照",
-          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
+          "path": "assets/art/may12/CGNG10BZ.png",
+          "role": "同姿势母图",
+          "sha256": "4a2f4f09370b244b69fc8955cbc590fc28775198f5756388a11d078666e2ba40"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/cgng18bz-mint-latest-minimax-recolor-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-expressions-v1/CGNG18BZ.png",
       "size": [
         1086,
         1264
       ],
-      "sha256": "f60a8f2e4a77f1b06f285dc17cb835a7c30edf9fa889d22a56cf739235ee8087",
+      "sha256": "1678efaf005a6aba781ef40a0a857694b5769356a8b4279fd5ea778c19abb32e",
       "references": [
         "reference/original/images/cgng18bz/cgng18bz.png",
-        "assets/art/may14/CGNG10B.png"
+        "assets/art/may12/CGNG10BZ.png"
       ],
-      "layout_reference": "CGNG16BZ",
+      "layout_reference": "CGNG10BZ",
       "opaque_bounds": [
-        210,
-        18,
-        908,
+        225,
+        25,
+        889,
         1264
       ],
       "actual_people": [
@@ -110,11 +110,12 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720,
-      "previous_sha256": "2a99764dca4eea05f29ecb8ddaa35cf1134d027b953132d5239d6a8929a6cdc4",
+      "screen_bottom": 720.0,
+      "previous_sha256": "f60a8f2e4a77f1b06f285dc17cb835a7c30edf9fa889d22a56cf739235ee8087",
       "mode": "RGBA",
-      "revision": "nagisa-mint-minimax-current-recolor-v1",
-      "status": "adopted"
+      "revision": "nagisa-mint-expressions-v1",
+      "status": "adopted",
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     }
   ],
   "verification": "assets/art/after33-verification.json"

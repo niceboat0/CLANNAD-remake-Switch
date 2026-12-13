@@ -20,13 +20,13 @@
     {
       "resource": "CGNG16A",
       "output": "assets/art/april16-18/CGNG16A.png",
-      "sha256": "087b277b3d097536ea48e18b0f807bbf4adfccfd73e8aaad4c27e045aff050ad",
+      "sha256": "47129b2b4fcd00222bfd564b963e27533419632dc90d6e2622f6287a52dc94f5",
       "new": false
     },
     {
       "resource": "CGNG31A",
       "output": "assets/art/april16-18/CGNG31A.png",
-      "sha256": "5cf05aaf091fac41eda30bb0c092c39aeda17ef5820c98f06804fd7c60437251",
+      "sha256": "5600726312b0beed657c4808376835dd95759f4ec8bcf832357a33024a9e47d1",
       "new": false
     },
     {
@@ -38,7 +38,7 @@
     {
       "resource": "CGNG34A",
       "output": "assets/art/april16-18/CGNG34A.png",
-      "sha256": "2e5e885753b315d2c2b6a7c63b5409687605524a331d85ec22ae7e4b52220594",
+      "sha256": "04e9b084b9408e37457eadf1331afc3e38e23cba221ccdcff195c85121102635",
       "new": false
     },
     {

@@ -89,43 +89,44 @@
       "output": "assets/art/after13/CGNG17EZ.png",
       "reference": "reference/original/images/cgng17ez/cgng17ez.png",
       "alpha": true,
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
+      "prompt": "沿用 CGNG10EZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng17ez/cgng17ez.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "c51d820424e6c99b92844d910220c8b9effc37b1a1ed6a4c72002d875973a487"
         },
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "role": "同组形象对照",
-          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
+          "path": "assets/art/may10/CGNG10EZ.png",
+          "role": "同姿势母图",
+          "sha256": "73c7c0b900c1a516974b064b55d98a71cfce280be767ea5caecc2574d5e38155"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/cgng17ez-yellow-homewear-in-use-recal-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-yellow-expressions-v1/CGNG17EZ.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1448
       ],
-      "sha256": "dc0dd9938d3e714ade358d0c93abc09d77197994e87ff4bee4b1bce370468e7d",
+      "sha256": "cbee6cd4cf8e4a1f6986b97b9e6c58707187e483aa26cc676d11a9492eead71f",
       "references": [
         "reference/original/images/cgng17ez/cgng17ez.png",
-        "assets/art/may10/CGNG10E.png"
+        "assets/art/may10/CGNG10EZ.png"
       ],
-      "layout_reference": "CGNG17E",
+      "layout_reference": "CGNG10EZ",
       "opaque_bounds": [
-        395,
-        3,
-        1066,
-        1086
+        198,
+        19,
+        904,
+        1448
       ],
-      "previous_sha256": "6faaad74f2785c1874ce654d962d19f35e8a5057dc8469e291143630974ca646",
+      "previous_sha256": "dc0dd9938d3e714ade358d0c93abc09d77197994e87ff4bee4b1bce370468e7d",
       "mode": "RGBA",
-      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "revision": "nagisa-yellow-expressions-v1",
       "status": "adopted",
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_revision": "nagisa-yellow-homewear-in-use-recal-v1"
     },
     {
       "resource": "BG044N1",

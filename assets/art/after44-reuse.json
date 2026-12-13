@@ -106,7 +106,7 @@
     {
       "resource": "CGNG10",
       "output": "assets/art/chapter-two/CGNG10.png",
-      "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533",
+      "sha256": "fecc932422e625a02c29f89d75957f340b69500bf41cbb1e7106c174d27986f3",
       "new": false
     },
     {
@@ -118,7 +118,7 @@
     {
       "resource": "CGNG10E",
       "output": "assets/art/may10/CGNG10E.png",
-      "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e",
+      "sha256": "0ba30bda3022750ae9d4087d75b31d580fab1565377f4a41c9ced445c90090a3",
       "new": false
     },
     {
@@ -130,67 +130,67 @@
     {
       "resource": "CGNG12E",
       "output": "assets/art/after44/CGNG12E.png",
-      "sha256": "c5130d6027b365bc7093f7bc24e1549ba9d40494795dbf0698dea5650f7776b9",
+      "sha256": "19826be75af818cb56d806a4f24b0cb050adc3acf9a7bb5fca0ca71330381a8a",
       "new": true
     },
     {
       "resource": "CGNG13",
       "output": "assets/art/april16-18/CGNG13.png",
-      "sha256": "c5139dd1c6d011996622b0784aa7a78f75c6cb150e03e64bf2ed69140aae861d",
+      "sha256": "678a757a8a52b6baf4f17ae1685b4800197a05fad162c702c0024c696f9939a3",
       "new": false
     },
     {
       "resource": "CGNG13A",
       "output": "assets/art/april16-18/CGNG13A.png",
-      "sha256": "7cb967f03a50624821c03d57f5d0bf3fcf50e61d708c6a3f87fb86fe28775b3c",
+      "sha256": "d277bb94ed9b1af224312525313db630a898d80e96eae08bcf63f5f04e35a101",
       "new": false
     },
     {
       "resource": "CGNG13Z",
       "output": "assets/art/chapter-two/CGNG13Z.png",
-      "sha256": "8b00f8fef515c7ed65991841754e548950cf028eaa6b045627ff01fca0b12a24",
+      "sha256": "830e6dc58e898bd0b42be11219f1c194c94f0368b410368df596e7bd06d16934",
       "new": false
     },
     {
       "resource": "CGNG16E",
       "output": "assets/art/may14/CGNG16E.png",
-      "sha256": "29e41445559bc55732b062f5523516b68a534a547515f07423b9a17d7d91492f",
+      "sha256": "b90b2c3d76aaf177c85bb4837af1f747c3118ae28b21a196f4bc1d05b72c9aec",
       "new": false
     },
     {
       "resource": "CGNG23",
       "output": "assets/art/april16-18/CGNG23.png",
-      "sha256": "10fc77037ecc2a960c86cc3179614bcc2a5eaf3baf8eaa3ee67662425a9a101e",
+      "sha256": "6953ed09e195d52d9917c89c778a4b192f5f69d63e74b43b0c71d9eda7e53944",
       "new": false
     },
     {
       "resource": "CGNG23A",
       "output": "assets/art/april16-18/CGNG23A.png",
-      "sha256": "5496fd01cc51b4317fe9abdfcf83ba2d77cb546bc47d3bc51af0cd990029b6e5",
+      "sha256": "e84996eb4d23d45ef37a6f29839bf6497faddbaa99ae93c417f60c026200f2a1",
       "new": false
     },
     {
       "resource": "CGNG25",
       "output": "assets/art/april16-18/CGNG25.png",
-      "sha256": "f1b97ef6a4b5af41a0442d35dfa6fc5d07300b67496b1eb848cb20d765814a85",
+      "sha256": "6bf71a873f3cbbca8d3248c70f3fb0678665c3b85406e041d387c50fc59ffd2e",
       "new": false
     },
     {
       "resource": "CGNG25Z",
       "output": "assets/art/april16-18/CGNG25Z.png",
-      "sha256": "03589852464c37a303de53a84b6ae19877edd094e393f087f2eec15e0f336772",
+      "sha256": "2aa630c2403468950e3845e3945f46d3780164000c2f16cf5e0bb8de8c27f974",
       "new": false
     },
     {
       "resource": "CGNG30",
       "output": "assets/art/chapter-two/CGNG30.png",
-      "sha256": "c96207d59379c50f397dc968c110f17de896bbafc63b9431008992407d96a39f",
+      "sha256": "fb5ed3c4415129c43e3e5c35426034bda26aa704f8b8beb8bd4daffe19987f1c",
       "new": false
     },
     {
       "resource": "CGNG31E",
       "output": "assets/art/may10/CGNG31E.png",
-      "sha256": "aecb314818d44f83352a088832b8010dac19919dbe9de4ede681afac5b0a7090",
+      "sha256": "303cc26286e42f7ba30fea34a23526a0b7550be726834423d824142fb483f1b9",
       "new": false
     },
     {
@@ -208,7 +208,7 @@
     {
       "resource": "CGNG33E",
       "output": "assets/art/may14/CGNG33E.png",
-      "sha256": "a6ff5bb67a4700f9ed5d888e37fb6e147cf6f52b4554094786db291538085f10",
+      "sha256": "d02d1b8fd929f1378c1d57eda0433dff20068eb44be57fb4a7c7f841b32343fe",
       "new": false
     },
     {

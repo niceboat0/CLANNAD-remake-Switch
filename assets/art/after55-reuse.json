@@ -69,13 +69,13 @@
     {
       "resource": "CGNG10D",
       "output": "assets/art/after35/CGNG10D.png",
-      "sha256": "154c04f07da31e8a21dd796ca43dd084c2b83ccf123ba9db228d7ea2642f731a",
+      "sha256": "4817559354d3b724bc48960fdad399f7f0fc8a4395940bb92fb8b2b676bf387b",
       "new": false
     },
     {
       "resource": "CGNG10E",
       "output": "assets/art/may10/CGNG10E.png",
-      "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e",
+      "sha256": "0ba30bda3022750ae9d4087d75b31d580fab1565377f4a41c9ced445c90090a3",
       "new": false
     },
     {
@@ -87,13 +87,13 @@
     {
       "resource": "CGNG14D",
       "output": "assets/art/after35/CGNG14D.png",
-      "sha256": "02894211a63bbbb8a5bb3d189f6fca93da64ca03a76ad72bce9d68436000c74f",
+      "sha256": "6a5e3b49a271a8670c5c7276ec99dc490ffc41b6175d757712b37c07c09bca7d",
       "new": false
     },
     {
       "resource": "CGNG23D",
       "output": "assets/art/after35/CGNG23D.png",
-      "sha256": "2a9f7299c8a56315c209d538b4049db3842db1163bf9a82c66929304302291e9",
+      "sha256": "3606be3e57494984a2a4b364924f448848d4b0c1683193752eeee27c5bb6dc67",
       "new": false
     },
     {
@@ -105,13 +105,13 @@
     {
       "resource": "CGNG23E",
       "output": "assets/art/may10/CGNG23E.png",
-      "sha256": "6d10d417765ea7af2ba7c766d835f90e81778c1aeddc3727775b20899b095a3e",
+      "sha256": "35499c5039dcb8ad25202501cfa893ac06a15cb19e5b5b5c42e3555b7f89cd68",
       "new": false
     },
     {
       "resource": "CGNG25D",
       "output": "assets/art/after35/CGNG25D.png",
-      "sha256": "a96d56eb404892fbf55b7935ee9927500cdb403eaf3aff28cd4105338c9a9b86",
+      "sha256": "8160578532cbdef70d28510fca54cafb00cb039ffc2cccfd2494b3e1d2cae78e",
       "new": false
     },
     {
@@ -123,13 +123,13 @@
     {
       "resource": "CGNG33D",
       "output": "assets/art/after35/CGNG33D.png",
-      "sha256": "077f60381288b9994206a1e01b159e441c93e10401dfaeee73c872aaddb38fa4",
+      "sha256": "b686ad000a7670b15c6d107be01bdbc8269dedaa3bb894e5574fb8d1f6fcdee2",
       "new": false
     },
     {
       "resource": "CGNG36E",
       "output": "assets/art/may10/CGNG36E.png",
-      "sha256": "08430e41f1ea2e09ecce931c11f3722251d2652c8a537e9237d04765e2108229",
+      "sha256": "33da511da780d817afa0b55a01f24c814b32d716975841e6d902473014483f36",
       "new": false
     },
     {
