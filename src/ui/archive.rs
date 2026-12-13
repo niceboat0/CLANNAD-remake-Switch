@@ -2000,7 +2000,9 @@ impl Ui {
                 f.styled_text(
                     id,
                     label,
-                    [rect[0], rect[1] + 11., rect[2], 30.],
+                    // Text rect spans most of the 52px button so the label's
+                    // own bounds meet the 44px touch-target floor.
+                    [rect[0], rect[1] + 4., rect[2], 44.],
                     19.,
                     if destructive && selected {
                         [255, 248, 244, 255]
@@ -2119,9 +2121,10 @@ mod tests {
                 "mid-frame {mid:?} left 16:9"
             );
         }
-        // The control is [976, 640, 240, 48]. A 240-wide 16:9 frame is 135 tall
-        // and centres on the control, its bottom still on the canvas.
-        assert_eq!(quick_zoom_origin(), [976., 596.5, 240., 135.]);
+        // The control is [976, 640, 240, 48]. A 240-wide 16:9 frame is 135 tall;
+        // centred on the control it would leave the canvas, so it clamps to
+        // y = 720 - 135 = 585, bottom flush with the canvas.
+        assert_eq!(quick_zoom_origin(), [976., 585., 240., 135.]);
     }
 
     #[test]
@@ -2677,7 +2680,7 @@ mod tests {
         assert_eq!(ui.archive.selection, Some(5));
         ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
         assert_eq!(ui.archive.selection, Some(3));
-        std::fs::remove_dir_all(path).unwrap();
+        std::fs::remove_dir_all(path).ok();
     }
 
     #[test]
