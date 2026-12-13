@@ -281,35 +281,41 @@
       "output": "assets/art/may01-02/CGKT30B.png",
       "reference": "reference/original/images/cgkt30b/cgkt30b.png",
       "references": [
-        "assets/art/may01-02/CGKT30B.png",
-        "output/imagegen/cgkt15b-single-pass-v9.png"
+        "reference/original/images/cgkt30b/cgkt30b.png",
+        "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
+        "assets/art/april22/CGKT30A.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may01-02/CGKT30B.png",
-          "role": "该编号替换前的最新重绘底图",
-          "sha256": "db915daff81b61f1988b7b9e3a070e742d4137547a342b7b1314209079db625f"
+          "path": "reference/original/images/cgkt30b/cgkt30b.png",
+          "role": "原版表情、动作与服装对照",
+          "sha256": "d50cfe243518ec174e621ef5c3c5ae0f88ccb185a5bc18143e3b8ed5d208e681"
         },
         {
-          "path": "output/imagegen/cgkt15b-single-pass-v9.png",
-          "role": "本轮校服肩颈与发色参考",
-          "sha256": "dca4b92ed7f10273b65b599a78a1b9494f45ce7e3c01c2c0271edbc5e105b204"
+          "path": "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
+          "role": "调整前母图",
+          "sha256": "45807cc475e18106b64059fa9aedf8859645963d0457da30a2c5190a51f378b8"
+        },
+        {
+          "path": "assets/art/april22/CGKT30A.png",
+          "role": "头部、发色与构图对照",
+          "sha256": "f7d2947f25f1e0f6c15efc4e66a418754a271d18c6941e8fbc1914416978b5e2"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; open purple eyes, small closed neutral mouth, shy blush, hands softly clasped in front of chest. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "调整要求摘要：按校服组确认的肩颈角度与动作重做，参照 CGKT15B 收敛刘海和侧发的银白高光，保留各差分的表情、衣着及道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
+      "prompt": "沿用校服侧身组的头部和发色，保留双手交握动作，衔接衣袖与肘部阴影。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/kotomi-expression-30b-v1/CGKT30B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "45807cc475e18106b64059fa9aedf8859645963d0457da30a2c5190a51f378b8",
+      "sha256": "9a6a57968f6e87cdb181e12b9e1adfe7c8f987d265ec898c58316badc9206258",
       "opaque_bounds": [
-        251,
+        243,
         94,
-        1051,
+        1079,
         1086
       ],
       "source_opaque_bounds": [
@@ -319,45 +325,48 @@
         960
       ],
       "mode": "RGBA",
-      "previous_sha256": "db915daff81b61f1988b7b9e3a070e742d4137547a342b7b1314209079db625f",
-      "revision": "kotomi-school-shoulders-v2",
+      "previous_sha256": "45807cc475e18106b64059fa9aedf8859645963d0457da30a2c5190a51f378b8",
+      "revision": "kotomi-expression-30b-v1",
       "status": "adopted",
-      "generation_reference": "assets/art/may01-02/CGKT30B.png"
+      "generation_reference": "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
+      "previous_revision": "kotomi-school-shoulders-v2",
+      "screen_top": 75.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "CGKT33A",
       "output": "assets/art/may01-02/CGKT33A.png",
       "reference": "reference/original/images/cgkt33a/cgkt33a.png",
       "references": [
-        "assets/art/may01-02/CGKT33A.png",
-        "output/imagegen/cgkt15b-single-pass-v9.png"
+        "reference/original/images/cgkt33a/cgkt33a.png",
+        "assets/art/april22/CGKT30A.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may01-02/CGKT33A.png",
-          "role": "该编号替换前的最新重绘底图",
-          "sha256": "45ec7713b35c703b800f2f67496ab96df3284cde088c60f7692f387b67bbcbb4"
+          "path": "reference/original/images/cgkt33a/cgkt33a.png",
+          "role": "原版表情、动作与服装对照",
+          "sha256": "9db58cf767944f97bff5ad3c9f38309b09bf2dde83554031e137c05b093e09b1"
         },
         {
-          "path": "output/imagegen/cgkt15b-single-pass-v9.png",
-          "role": "本轮校服肩颈与发色参考",
-          "sha256": "dca4b92ed7f10273b65b599a78a1b9494f45ce7e3c01c2c0271edbc5e105b204"
+          "path": "assets/art/april22/CGKT30A.png",
+          "role": "同姿势母图",
+          "sha256": "f7d2947f25f1e0f6c15efc4e66a418754a271d18c6941e8fbc1914416978b5e2"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, arms lowered out of view. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "调整要求摘要：按校服组确认的肩颈角度与动作重做，参照 CGKT15B 收敛刘海和侧发的银白高光，保留各差分的表情、衣着及道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kotomi-school-shoulders-v2/CGKT33A.png",
+      "prompt": "沿用 CGKT30A 的头发、服装、动作和构图，仅在面部蒙版内合入对应表情。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/kotomi-expression-30a-v1/CGKT33A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "d8226554aa1222c94bf80f8f7aa19b40ee6cf0818eaa911d664fb96b5be74ca8",
+      "sha256": "8a50d5952bee836a82b8d80581bdd1f394742ddd06c49a2b42fd07c79d28fa7f",
       "opaque_bounds": [
-        235,
-        93,
-        1070,
+        243,
+        94,
+        1079,
         1086
       ],
       "source_opaque_bounds": [
@@ -367,45 +376,54 @@
         960
       ],
       "mode": "RGBA",
-      "previous_sha256": "45ec7713b35c703b800f2f67496ab96df3284cde088c60f7692f387b67bbcbb4",
-      "revision": "kotomi-school-shoulders-v2",
+      "previous_sha256": "d8226554aa1222c94bf80f8f7aa19b40ee6cf0818eaa911d664fb96b5be74ca8",
+      "revision": "kotomi-expression-30a-v1",
       "status": "adopted",
-      "generation_reference": "assets/art/may01-02/CGKT33A.png"
+      "generation_reference": "assets/art/april22/CGKT30A.png",
+      "previous_revision": "kotomi-school-shoulders-v2",
+      "screen_top": 75.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "CGKT33B",
       "output": "assets/art/may01-02/CGKT33B.png",
       "reference": "reference/original/images/cgkt33b/cgkt33b.png",
       "references": [
-        "assets/art/may01-02/CGKT33B.png",
-        "output/imagegen/cgkt15b-single-pass-v9.png"
+        "reference/original/images/cgkt33b/cgkt33b.png",
+        "assets/art/may01-02/CGKT30B.png",
+        "assets/art/may01-02/CGKT33A.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may01-02/CGKT33B.png",
-          "role": "该编号替换前的最新重绘底图",
-          "sha256": "13714758cad9f8cd72b051331a51544f6478b0ec89bfc55c5972d4557a6e74fe"
+          "path": "reference/original/images/cgkt33b/cgkt33b.png",
+          "role": "原版表情、动作与服装对照",
+          "sha256": "671d7190b15e06272e0f5d1994b6e67aac94327808d2973f66968a153e351cc7"
         },
         {
-          "path": "output/imagegen/cgkt15b-single-pass-v9.png",
-          "role": "本轮校服肩颈与发色参考",
-          "sha256": "dca4b92ed7f10273b65b599a78a1b9494f45ce7e3c01c2c0271edbc5e105b204"
+          "path": "assets/art/may01-02/CGKT30B.png",
+          "role": "同姿势母图",
+          "sha256": "9a6a57968f6e87cdb181e12b9e1adfe7c8f987d265ec898c58316badc9206258"
+        },
+        {
+          "path": "assets/art/may01-02/CGKT33A.png",
+          "role": "同一表情对照",
+          "sha256": "8a50d5952bee836a82b8d80581bdd1f394742ddd06c49a2b42fd07c79d28fa7f"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, hands softly clasped at chest. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "调整要求摘要：按校服组确认的肩颈角度与动作重做，参照 CGKT15B 收敛刘海和侧发的银白高光，保留各差分的表情、衣着及道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/kotomi-school-shoulders-v2/CGKT33B.png",
+      "prompt": "沿用 CGKT30B 的头发、服装、动作和构图，仅在面部蒙版内合入对应表情。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/kotomi-expression-30b-v1/CGKT33B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "afacac703309d25332b5c11e381978c44990405208ee58a656e480304066cf55",
+      "sha256": "66997644e720988866bfc1d956ff323688e30b39fbc4d4cf53c2a9ae88e081f0",
       "opaque_bounds": [
-        244,
-        90,
-        1058,
+        243,
+        94,
+        1079,
         1086
       ],
       "source_opaque_bounds": [
@@ -415,10 +433,13 @@
         960
       ],
       "mode": "RGBA",
-      "previous_sha256": "13714758cad9f8cd72b051331a51544f6478b0ec89bfc55c5972d4557a6e74fe",
-      "revision": "kotomi-school-shoulders-v2",
+      "previous_sha256": "afacac703309d25332b5c11e381978c44990405208ee58a656e480304066cf55",
+      "revision": "kotomi-expression-30b-v1",
       "status": "adopted",
-      "generation_reference": "assets/art/may01-02/CGKT33B.png"
+      "generation_reference": "assets/art/may01-02/CGKT30B.png",
+      "previous_revision": "kotomi-school-shoulders-v2",
+      "screen_top": 75.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "CGKY13B",
