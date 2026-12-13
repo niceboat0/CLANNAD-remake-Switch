@@ -3006,31 +3006,42 @@
       "output": "assets/art/may04-06/CGRY11G.png",
       "reference": "reference/original/images/cgry11g/cgry11g.png",
       "references": [
-        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11G.png"
+        "assets/art/april29/CGRY16D.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
+        "reference/original/images/cgry11g/cgry11g.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11G.png",
-          "sha256": "221cebc9d16a70f0ecfbab9282103cfc5a18b66446d3a2d453270ed3713decb6",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
+          "sha256": "a0f1e1c5ebbcc7fb5630300bb8fa1048833e3aab357b596296f5a03f16f2218e",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry11g/cgry11g.png",
+          "sha256": "efe6e1e05f8635809f545f8e101111f49a2a5ddaba35f34feb4be15342300c96",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：11 组发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服持牌 · CGRY11G 表情",
+      "prompt": "藤林椋 · 蓝白便服持牌。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留 15G 的双手、袖口和牌扇。按原版 CGRY11G 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "b625a67d0772d1ebb9ed211e262d62d47290f475e22a0460a17369cb430b26fe",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-cgry11-simple-hair/CGRY11G.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "4e71aee161c82ff78040cb154f3041f4da68d0c6accd3b05b832b02aeb7a3e70",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY11G.png",
       "opaque_bounds": [
-        410,
-        89,
-        1052,
+        420,
+        97,
+        1051,
         1086
       ],
       "source_opaque_bounds": [
@@ -3039,38 +3050,57 @@
         926,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry15g-v1",
+      "layout_reference": "CGRY16D",
+      "layout_bounds": [
+        420,
+        97,
+        1011,
+        1086
+      ]
     },
     {
       "resource": "CGRY12E",
       "output": "assets/art/may04-06/CGRY12E.png",
       "reference": "reference/original/images/cgry12e/cgry12e.png",
       "references": [
-        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12E.png"
+        "assets/art/april29/CGRY16D.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14E.png",
+        "reference/original/images/cgry12e/cgry12e.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12E.png",
-          "sha256": "d4004d4d9414b0b9e392ef37044e9aada20ed6bb5ceefebf8e9bbd4e98d1feff",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14E.png",
+          "sha256": "d466f70aa8ff50d9ea75897bfa89ff1af9cecb79ffb1dead187207918901c6e5",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry12e/cgry12e.png",
+          "sha256": "c653102d33923ec001c210379c1a797ad8c4956e96edcdc05b4d9912ea3e6a36",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服抬手 · CGRY12E 表情",
+      "prompt": "藤林椋 · 蓝白便服抬手。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留 14E 的抬手动作、指尖与袖口。按原版 CGRY12E 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "7e4c3a98ada55d19c5e583831587acb4d0a90d869a5900e0367285fc6118ac9d",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY12E.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "c1bf456e88d183c25af00e4fb55b29bb25915c48129d239ab4c8f298938e657a",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY12E.png",
       "opaque_bounds": [
-        418,
-        93,
-        1047,
+        421,
+        97,
+        1052,
         1086
       ],
       "source_opaque_bounds": [
@@ -3079,38 +3109,57 @@
         924,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry14e-v1",
+      "layout_reference": "CGRY16D",
+      "layout_bounds": [
+        420,
+        97,
+        1011,
+        1086
+      ]
     },
     {
       "resource": "CGRY12G",
       "output": "assets/art/may04-06/CGRY12G.png",
       "reference": "reference/original/images/cgry12g/cgry12g.png",
       "references": [
-        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12G.png"
+        "assets/art/april29/CGRY16D.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
+        "reference/original/images/cgry12g/cgry12g.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12G.png",
-          "sha256": "a2b83320bf962f6e878f99467e7f1f8216a82802084a38cdfc133bf0880a6aba",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
+          "sha256": "a0f1e1c5ebbcc7fb5630300bb8fa1048833e3aab357b596296f5a03f16f2218e",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry12g/cgry12g.png",
+          "sha256": "89fcc7ee304e0ff6a4c481164dd31c1bd3cad1e78911d65fe905937cbff796c8",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服持牌 · CGRY12G 表情",
+      "prompt": "藤林椋 · 蓝白便服持牌。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留 15G 的双手、袖口和牌扇。按原版 CGRY12G 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "b844c22cef0096396541b2de6250ec12789afce921e6d51a94392f9387b24e09",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY12G.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "d0e7937558ba1a5abecd6d5e7d0f792e7671d495462a987cac0de9c21f5eb9d4",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY12G.png",
       "opaque_bounds": [
-        421,
-        92,
-        1057,
+        420,
+        97,
+        1051,
         1086
       ],
       "source_opaque_bounds": [
@@ -3119,39 +3168,52 @@
         926,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry15g-v1",
+      "layout_reference": "CGRY16D",
+      "layout_bounds": [
+        420,
+        97,
+        1011,
+        1086
+      ]
     },
     {
       "resource": "CGRY13D",
       "output": "assets/art/may04-06/CGRY13D.png",
       "reference": "reference/original/images/cgry13d/cgry13d.png",
       "references": [
-        "output/imagegen/cgry13d-sunburst-max-face-hair-v1.png"
+        "assets/art/april29/CGRY16D.png",
+        "reference/original/images/cgry13d/cgry13d.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/cgry13d-sunburst-max-face-hair-v1.png",
-          "sha256": "1d2ae72d3a7ce5b5aad5c92932662d9f2b77fd5aa956a2a13e691d5a10606809",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry13d/cgry13d.png",
+          "sha256": "13c3e67ab7a9cfd13b0cd867c190d1259bb5fb04ef19da943ee8df08fb317594",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服常规 · CGRY13D 表情",
+      "prompt": "藤林椋 · 蓝白便服常规。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 16D 的衣领、肩线和姿态。按原版 CGRY13D 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
-        1447,
-        1087
+        1448,
+        1086
       ],
       "mode": "RGBA",
-      "sha256": "a9a542397c8ed482bb644aef15b80849afadba41f0e086b3b349cfc8e68f443c",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY13D.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "eb338df41c000dd17a0decf5ed32ed62c2d4f70a09520c308709fb35aa6f4929",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY13D.png",
       "opaque_bounds": [
-        411,
-        94,
-        1025,
-        1087
+        420,
+        97,
+        1011,
+        1086
       ],
       "source_opaque_bounds": [
         375,
@@ -3159,7 +3221,9 @@
         896,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry16d-v1",
+      "layout_reference": "CGRY16D"
     },
     {
       "resource": "CGRY14B",
@@ -3212,30 +3276,41 @@
       "output": "assets/art/may04-06/CGRY15G.png",
       "reference": "reference/original/images/cgry15g/cgry15g.png",
       "references": [
-        "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY15G.png"
+        "assets/art/april29/CGRY16D.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
+        "reference/original/images/cgry15g/cgry15g.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY15G.png",
-          "sha256": "ebc24d07102f5ae2084a1b98169599ced55a22836ff35aa0ee4219c5b37e16fc",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
+          "sha256": "a0f1e1c5ebbcc7fb5630300bb8fa1048833e3aab357b596296f5a03f16f2218e",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry15g/cgry15g.png",
+          "sha256": "3e82f1dc6a33be295c5f0a78039327d01e44840c418e8aac71e1412789378081",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服持牌 · CGRY15G 表情",
+      "prompt": "藤林椋 · 蓝白便服持牌。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留 15G 的双手、袖口和牌扇。按原版 CGRY15G 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "a0f1e1c5ebbcc7fb5630300bb8fa1048833e3aab357b596296f5a03f16f2218e",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "845d332685d69a8c68d9cf17c52d4364e23201c34633e2a5562176ab53e9d0a7",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY15G.png",
       "opaque_bounds": [
         420,
-        109,
+        97,
         1051,
         1086
       ],
@@ -3245,37 +3320,50 @@
         926,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry15g-v1",
+      "layout_reference": "CGRY16D",
+      "layout_bounds": [
+        420,
+        97,
+        1011,
+        1086
+      ]
     },
     {
       "resource": "CGRY18D",
       "output": "assets/art/may04-06/CGRY18D.png",
       "reference": "reference/original/images/cgry18d/cgry18d.png",
       "references": [
-        "output/imagegen/cgry18d-eye-spacing-v2.png"
+        "assets/art/april29/CGRY16D.png",
+        "reference/original/images/cgry18d/cgry18d.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/cgry18d-eye-spacing-v2.png",
-          "sha256": "fc6452c9a698cad87e2395c443736486534cd7145b07b049ad2eda46279bf2e3",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry18d/cgry18d.png",
+          "sha256": "0409abf3c02693a0ed11ea7d2e6307463d3e86adb323a9a5849a2361b5631129",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服常规 · CGRY18D 表情",
+      "prompt": "藤林椋 · 蓝白便服常规。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 16D 的衣领、肩线和姿态。按原版 CGRY18D 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "9773a5d755ddb389cd42c329e531a06da208628f0fc8097914346c672d48b0dd",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18D.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "0b2ab02cbe53b69e0736ff7609e4ba748ab63877c57481212b386ee5e4d0ddea",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY18D.png",
       "opaque_bounds": [
-        421,
-        93,
+        420,
+        97,
         1011,
         1086
       ],
@@ -3285,39 +3373,52 @@
         896,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry16d-v1",
+      "layout_reference": "CGRY16D"
     },
     {
       "resource": "CGRY20E",
       "output": "assets/art/may04-06/CGRY20E.png",
       "reference": "reference/original/images/cgry20e/cgry20e.png",
       "references": [
-        "output/imagegen/ryou-cgry20-eye-spacing/CGRY20E.png"
+        "assets/art/april29/CGRY16D.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14E.png",
+        "reference/original/images/cgry20e/cgry20e.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry20-eye-spacing/CGRY20E.png",
-          "sha256": "1e1e66c2ca79bf1057237abfdc1b65ed04faf54bde994d056d904f28d8a03264",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14E.png",
+          "sha256": "d466f70aa8ff50d9ea75897bfa89ff1af9cecb79ffb1dead187207918901c6e5",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry20e/cgry20e.png",
+          "sha256": "21b48b07da5dc60b07f530c4233d274d007ecc93033a4cf173c2b9fd1d3f4108",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服抬手 · CGRY20E 表情",
+      "prompt": "藤林椋 · 蓝白便服抬手。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留 14E 的抬手动作、指尖与袖口。按原版 CGRY20E 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
-        1446,
-        1087
+        1448,
+        1086
       ],
       "mode": "RGBA",
-      "sha256": "d48924f3d47e7631c96ebec15023f763814919ff8bc290cbba985fc756449487",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20E.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "d6ef88283f1e6410e19ccb4e472ef268a20924c5e8593dabe9652c0b1be493dd",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY20E.png",
       "opaque_bounds": [
-        415,
-        93,
-        1044,
-        1087
+        421,
+        97,
+        1052,
+        1086
       ],
       "source_opaque_bounds": [
         375,
@@ -3325,38 +3426,57 @@
         924,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry14e-v1",
+      "layout_reference": "CGRY16D",
+      "layout_bounds": [
+        420,
+        97,
+        1011,
+        1086
+      ]
     },
     {
       "resource": "CGRY22E",
       "output": "assets/art/may04-06/CGRY22E.png",
       "reference": "reference/original/images/cgry22e/cgry22e.png",
       "references": [
-        "output/imagegen/ryou-cgry22-cgry26-face-reference/CGRY22E.png"
+        "assets/art/april29/CGRY16D.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14E.png",
+        "reference/original/images/cgry22e/cgry22e.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry22-cgry26-face-reference/CGRY22E.png",
-          "sha256": "99cbb1eeebd51697f8d386a0351a20a8c1805a4dca91e7281b873bf8d69086bd",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14E.png",
+          "sha256": "d466f70aa8ff50d9ea75897bfa89ff1af9cecb79ffb1dead187207918901c6e5",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry22e/cgry22e.png",
+          "sha256": "24962e01750cbb5f9b9fda7ecb81f1881832b18223b172bfd716c02fc365c308",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 蓝白便服抬手 · CGRY22E 表情",
+      "prompt": "藤林椋 · 蓝白便服抬手。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保留 14E 的抬手动作、指尖与袖口。按原版 CGRY22E 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "cb0fec7de217ff2e38682308d9ef21866a2d5a13c6de2286f100ed8fa28b6139",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22E.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "9ee1c8dc7dea65fd5a0e8293b4b74fa19d96db15f2c92eebb02eddfebf873bce",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY22E.png",
       "opaque_bounds": [
-        412,
-        100,
-        1051,
+        421,
+        97,
+        1052,
         1086
       ],
       "source_opaque_bounds": [
@@ -3365,7 +3485,15 @@
         924,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-casual-ry14e-v1",
+      "layout_reference": "CGRY16D",
+      "layout_bounds": [
+        420,
+        97,
+        1011,
+        1086
+      ]
     },
     {
       "resource": "CGRY24E",

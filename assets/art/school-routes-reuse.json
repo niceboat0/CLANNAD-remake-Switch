@@ -818,13 +818,13 @@
     {
       "resource": "CGRY11D",
       "output": "assets/art/april29/CGRY11D.png",
-      "sha256": "4d337bf3b01e1f11b07a4dab1ff4620c7a5cd1ee3278f11b6cdff47046502033",
+      "sha256": "85ee816a6daa7f5a06800961a7a8d8ab78b8f72c236ce66e8423eaea585960d3",
       "new": false
     },
     {
       "resource": "CGRY11H",
       "output": "assets/art/school-routes/CGRY11H.png",
-      "sha256": "7b595a21ac5cf7c99ab224be6dddff2be860b0c416d85298e256065dc231aad4",
+      "sha256": "2af5de73447663a94f6490a0f181be253de38ad3e683d6baf8e1fdcc8d069277",
       "new": true
     },
     {
@@ -836,13 +836,13 @@
     {
       "resource": "CGRY12D",
       "output": "assets/art/april29/CGRY12D.png",
-      "sha256": "1dde085a90a952b458e02b7e4ead94354b4a2d290c5d649dfa404d2d30fd5b78",
+      "sha256": "55bf61b0c46a9451b2149d75394b8b1f2d0f27afe53d221ca599f5a88b41fcae",
       "new": false
     },
     {
       "resource": "CGRY12H",
       "output": "assets/art/school-routes/CGRY12H.png",
-      "sha256": "1fb3a4677693b8488e923ed219eac1fe4a1fed4d0965bebfae038b0b76cdeac8",
+      "sha256": "3f03ad5a252043ffcba6588364c6ef4323fad14361e58909cafb458f78d2af14",
       "new": true
     },
     {
@@ -854,7 +854,7 @@
     {
       "resource": "CGRY14D",
       "output": "assets/art/april29/CGRY14D.png",
-      "sha256": "6b73a1655663e82d1e5fa3095889a6caa8ce40db4d1841c7d41162e6fe95ecb9",
+      "sha256": "930093c0ef4a2910abfb9d12c673763689504aca5dece7878612e9b06850b3f1",
       "new": false
     },
     {
@@ -866,37 +866,37 @@
     {
       "resource": "CGRY15D",
       "output": "assets/art/april29/CGRY15D.png",
-      "sha256": "f970795f4990a3003ab8b19725485048d6bfb6c6d4621e5b5620668cbff8318c",
+      "sha256": "616da09e26ccef04dd052cff37a2c638bd194c5ffb74ef0b429c58880d45c0a1",
       "new": false
     },
     {
       "resource": "CGRY15H",
       "output": "assets/art/school-routes/CGRY15H.png",
-      "sha256": "3ae48da1ee62a52ce2be10206535582301aa95df025728f667b49c0abfd94280",
+      "sha256": "428abece528d4abd81dc3e113116ce53340604b3e4537c91d10ba6d54f5a6a56",
       "new": true
     },
     {
       "resource": "CGRY17D",
       "output": "assets/art/may12/CGRY17D.png",
-      "sha256": "7887fc38dd26ff9b4821e118af6c0e319d839dadd52c7f1152ae54238c0a6dcf",
+      "sha256": "07b403ad1e40de206ae3f36c81096eb136759e1115a3d747fbbfdf5bb60c345f",
       "new": false
     },
     {
       "resource": "CGRY17H",
       "output": "assets/art/school-routes/CGRY17H.png",
-      "sha256": "293f983ec234ac4654e7237e424357b4b990b36ef57b0c43bb88a971ae542286",
+      "sha256": "b0ce4970f96dee4eca18ad7564a0b812474041dca0cf78f312fa9e8d06fe9cb1",
       "new": true
     },
     {
       "resource": "CGRY18D",
       "output": "assets/art/may04-06/CGRY18D.png",
-      "sha256": "9773a5d755ddb389cd42c329e531a06da208628f0fc8097914346c672d48b0dd",
+      "sha256": "0b2ab02cbe53b69e0736ff7609e4ba748ab63877c57481212b386ee5e4d0ddea",
       "new": false
     },
     {
       "resource": "CGRY18H",
       "output": "assets/art/school-routes/CGRY18H.png",
-      "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+      "sha256": "a37e2e8db85f228c1bb88c344cec0907979643aec8db9befc71cf5c333068a7e",
       "new": true
     },
     {
@@ -914,13 +914,13 @@
     {
       "resource": "CGRY19D",
       "output": "assets/art/april29/CGRY19D.png",
-      "sha256": "7024206fea0cac0be64983d741d7878a9b55effc23e858f3976fcb8a8a1e2688",
+      "sha256": "011a3c375ed20e0397f98fd3dd80112b9971ae5e49fc51cba75cf01286789ef6",
       "new": false
     },
     {
       "resource": "CGRY19H",
       "output": "assets/art/school-routes/CGRY19H.png",
-      "sha256": "f6b7455b7393a1590efe0bf3c5af5c1456cd5b56254a30c1f3b69a2f7f15eafa",
+      "sha256": "6c3d144e1b80b8f94fd1d2f2aa11b59333f2f306b467fb41794ae75b411be2ca",
       "new": true
     },
     {
@@ -932,13 +932,13 @@
     {
       "resource": "CGRY20D",
       "output": "assets/art/april29/CGRY20D.png",
-      "sha256": "1c5c7d83c8ff2890b72764b0fc41e1b7a36ef2e0368eeaa38fe2d202d04b02ce",
+      "sha256": "8d597cff54cbf582051a7c30b4a5dbe0c4d509e9db5f53a4c81cf23c1dfdbf83",
       "new": false
     },
     {
       "resource": "CGRY20I",
       "output": "assets/art/school-routes/CGRY20I.png",
-      "sha256": "a0d43dcb1c3a4d35b89ca10e9beca80a2a976c5733357f16171d056865e1cac8",
+      "sha256": "0fac126e5bd276219bb1f5a6b3930e10e6ea642f406355689c03906dcb9fa8a7",
       "new": true
     },
     {
@@ -950,19 +950,19 @@
     {
       "resource": "CGRY21D",
       "output": "assets/art/april29/CGRY21D.png",
-      "sha256": "56fc38e9e09168bcf84fdbe482d86a8951591ec06fd5357a65ce7c810a1c7be2",
+      "sha256": "98416b8ebb3ebe22ddc540ab82d014ca50356514314b33508e68b6c1f6326228",
       "new": false
     },
     {
       "resource": "CGRY21H",
       "output": "assets/art/school-routes/CGRY21H.png",
-      "sha256": "7228d28f98f0624df15cb31327232df2491411f3a1ecc54dcf37d7ffb39ddba1",
+      "sha256": "a91c7a0282f036565a849d977cd11f07857c7545031a1e29b4cec010dc29c5be",
       "new": true
     },
     {
       "resource": "CGRY21I",
       "output": "assets/art/school-routes/CGRY21I.png",
-      "sha256": "83b2470343f39896c3cc94d94d831c7c6390bba170138d2b4019e4ee7e4fd48e",
+      "sha256": "466c6ae4781761c165788fd24cc4237c31fbeaf538e20f7b6489ad634c8b94bc",
       "new": true
     },
     {
@@ -974,19 +974,19 @@
     {
       "resource": "CGRY22D",
       "output": "assets/art/april29/CGRY22D.png",
-      "sha256": "bc69d2b035a00474cf827813c652654fd4a710c2d2b2127d350c7cb2654e1496",
+      "sha256": "23c474dbfaea13a0f749da0c96ad5652b029549c985d5e3b98668c08b41bcee9",
       "new": false
     },
     {
       "resource": "CGRY22H",
       "output": "assets/art/school-routes/CGRY22H.png",
-      "sha256": "0d85ea1fb0698858c9f085a24d8e49017b84dd86650ca916960b25f614c1c973",
+      "sha256": "b60bc247afdf776e5d88ff4b41a41fcb12086d7af3ace3fdc66b39dd49290d2e",
       "new": true
     },
     {
       "resource": "CGRY22I",
       "output": "assets/art/school-routes/CGRY22I.png",
-      "sha256": "d0f3d60dd5fd0762d2e3aa1bfa721c9294fc2823de1d1b5826ab99a491a9ac50",
+      "sha256": "799bdf990ea56cabf33481f9f04dcefb5a0db7890d9486f190ea5d91cc34ec3f",
       "new": true
     },
     {
@@ -1022,13 +1022,13 @@
     {
       "resource": "CGRY26D",
       "output": "assets/art/school-routes/CGRY26D.png",
-      "sha256": "5472b7280188ac58fc42d77bab7ecfd713cc7ff1cca378e8cb40d76a53ffe21b",
+      "sha256": "3a1e6b1cc892a5532625e1982e01f347736cadcc7e4e90b7814b2a63a0c8d04a",
       "new": true
     },
     {
       "resource": "CGRY26H",
       "output": "assets/art/school-routes/CGRY26H.png",
-      "sha256": "0189ffa1d96e057e20931211aaf9218744e0bec971df69fdd629468c278ac6ba",
+      "sha256": "2f691964744e133672e00312c88ae362f40b938d18cb9d87244f0e35b39785d4",
       "new": true
     },
     {

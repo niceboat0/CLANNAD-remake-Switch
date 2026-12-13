@@ -689,25 +689,30 @@
       "output": "assets/art/may12/CGRY17D.png",
       "reference": "reference/original/images/cgry17d/cgry17d.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 蓝白便服常规。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 16D 的衣领、肩线和姿态。按原版 CGRY17D 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/cgry17d-framing-11d-v1.png",
-          "sha256": "d13e71b19a2b4ba05f5d0d252f55a672da47f5a48e0c23ce20329d5f65b66f90",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry17d/cgry17d.png",
+          "sha256": "a858562d4742ced2cf8732385ba9536264f811347ddb85da12d33ba2cb81467d",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY17D.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may12/CGRY17D.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "7887fc38dd26ff9b4821e118af6c0e319d839dadd52c7f1152ae54238c0a6dcf",
+      "sha256": "07b403ad1e40de206ae3f36c81096eb136759e1115a3d747fbbfdf5bb60c345f",
       "opaque_bounds": [
-        416,
-        105,
-        1002,
+        420,
+        97,
+        1011,
         1086
       ],
       "source_opaque_bounds": [
@@ -719,9 +724,13 @@
       "screen_top": 72.75,
       "screen_bottom": 720.0,
       "references": [
-        "output/imagegen/cgry17d-framing-11d-v1.png"
+        "assets/art/april29/CGRY16D.png",
+        "reference/original/images/cgry17d/cgry17d.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 蓝白便服常规 · CGRY17D 表情",
+      "revision": "ryou-casual-ry16d-v1",
+      "layout_reference": "CGRY16D"
     },
     {
       "resource": "FGKT06A",

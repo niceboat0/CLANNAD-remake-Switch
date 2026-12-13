@@ -1504,169 +1504,26 @@
       "output": "assets/art/school-routes/CGRY11H.png",
       "reference": "reference/original/images/cgry11h/cgry11h.png",
       "alpha": true,
-      "prompt": "调整要求摘要：11 组发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY11H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11H.png",
-          "sha256": "b4ec1210ab1d1d326a85a2bda6bed1bce305151c29689216657996c2b5691e14",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry11h/cgry11h.png",
+          "sha256": "b47227688db78c95ca0ad2cf1595b98d4e44f04623a0f21fcd6c6a9f3b993d47",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-cgry11-simple-hair/CGRY11H.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY11H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "7b595a21ac5cf7c99ab224be6dddff2be860b0c416d85298e256065dc231aad4",
-      "opaque_bounds": [
-        367,
-        17,
-        1011,
-        1086
-      ],
-      "source_opaque_bounds": [
-        327,
-        23,
-        896,
-        960
-      ],
-      "references": [
-        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11H.png"
-      ],
-      "status": "adopted"
-    },
-    {
-      "resource": "CGRY12H",
-      "output": "assets/art/school-routes/CGRY12H.png",
-      "reference": "reference/original/images/cgry12h/cgry12h.png",
-      "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-      "reference_inputs": [
-        {
-          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12H.png",
-          "sha256": "9d3dec0f7c7c514e9ae48b7d2ab1567afd22db74489f74ae330a92ec2b1af249",
-          "role": "重上色前的参考立绘"
-        }
-      ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY12H.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "1fb3a4677693b8488e923ed219eac1fe4a1fed4d0965bebfae038b0b76cdeac8",
-      "opaque_bounds": [
-        365,
-        12,
-        1015,
-        1086
-      ],
-      "source_opaque_bounds": [
-        327,
-        23,
-        896,
-        960
-      ],
-      "references": [
-        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12H.png"
-      ],
-      "status": "adopted"
-    },
-    {
-      "resource": "CGRY15H",
-      "output": "assets/art/school-routes/CGRY15H.png",
-      "reference": "reference/original/images/cgry15h/cgry15h.png",
-      "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-      "reference_inputs": [
-        {
-          "path": "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY15H.png",
-          "sha256": "ca4d454cdf64f48ff34110d005d48aa855a4feb76e813e4e55e987e14dadc8f5",
-          "role": "重上色前的参考立绘"
-        }
-      ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15H.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "3ae48da1ee62a52ce2be10206535582301aa95df025728f667b49c0abfd94280",
-      "opaque_bounds": [
-        361,
-        17,
-        1019,
-        1086
-      ],
-      "source_opaque_bounds": [
-        327,
-        23,
-        896,
-        960
-      ],
-      "references": [
-        "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY15H.png"
-      ],
-      "status": "adopted"
-    },
-    {
-      "resource": "CGRY17H",
-      "output": "assets/art/school-routes/CGRY17H.png",
-      "reference": "reference/original/images/cgry17h/cgry17h.png",
-      "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-      "reference_inputs": [
-        {
-          "path": "output/imagegen/ryou-cgry17-cgry19/CGRY17H.png",
-          "sha256": "6cec4b16bc12267ac609f7b36ffd3ab5cb8b9599090d70e78bd7dd3e4e5c6c9f",
-          "role": "重上色前的参考立绘"
-        }
-      ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY17H.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "293f983ec234ac4654e7237e424357b4b990b36ef57b0c43bb88a971ae542286",
-      "opaque_bounds": [
-        363,
-        15,
-        1016,
-        1086
-      ],
-      "source_opaque_bounds": [
-        327,
-        23,
-        896,
-        960
-      ],
-      "references": [
-        "output/imagegen/ryou-cgry17-cgry19/CGRY17H.png"
-      ],
-      "status": "adopted"
-    },
-    {
-      "resource": "CGRY18H",
-      "output": "assets/art/school-routes/CGRY18H.png",
-      "reference": "reference/original/images/cgry18h/cgry18h.png",
-      "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-      "reference_inputs": [
-        {
-          "path": "output/imagegen/ryou-cgry17-cgry19/CGRY18H.png",
-          "sha256": "c9c389c68eedc81388964fad178203befea73d8135318413a165ab857f186ae0",
-          "role": "重上色前的参考立绘"
-        }
-      ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+      "sha256": "2af5de73447663a94f6490a0f181be253de38ad3e683d6baf8e1fdcc8d069277",
       "opaque_bounds": [
         360,
         15,
@@ -1680,34 +1537,226 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry17-cgry19/CGRY18H.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry11h/cgry11h.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY11H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
+    },
+    {
+      "resource": "CGRY12H",
+      "output": "assets/art/school-routes/CGRY12H.png",
+      "reference": "reference/original/images/cgry12h/cgry12h.png",
+      "alpha": true,
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY12H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
+      "reference_inputs": [
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry12h/cgry12h.png",
+          "sha256": "8d17cfe2fd8de218c0fc478b1a11d9fbe47f46957fb785b50cae7c53808bb434",
+          "role": "原版表情参考"
+        }
+      ],
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY12H.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "3f03ad5a252043ffcba6588364c6ef4323fad14361e58909cafb458f78d2af14",
+      "opaque_bounds": [
+        360,
+        15,
+        1022,
+        1086
+      ],
+      "source_opaque_bounds": [
+        327,
+        23,
+        896,
+        960
+      ],
+      "references": [
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry12h/cgry12h.png"
+      ],
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY12H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
+    },
+    {
+      "resource": "CGRY15H",
+      "output": "assets/art/school-routes/CGRY15H.png",
+      "reference": "reference/original/images/cgry15h/cgry15h.png",
+      "alpha": true,
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY15H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
+      "reference_inputs": [
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry15h/cgry15h.png",
+          "sha256": "39df084043bf5ef09c52e5e4a6e9c64cf0ee07837ffea35f0626f64233f6986d",
+          "role": "原版表情参考"
+        }
+      ],
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY15H.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "428abece528d4abd81dc3e113116ce53340604b3e4537c91d10ba6d54f5a6a56",
+      "opaque_bounds": [
+        360,
+        15,
+        1022,
+        1086
+      ],
+      "source_opaque_bounds": [
+        327,
+        23,
+        896,
+        960
+      ],
+      "references": [
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry15h/cgry15h.png"
+      ],
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY15H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
+    },
+    {
+      "resource": "CGRY17H",
+      "output": "assets/art/school-routes/CGRY17H.png",
+      "reference": "reference/original/images/cgry17h/cgry17h.png",
+      "alpha": true,
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY17H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
+      "reference_inputs": [
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry17h/cgry17h.png",
+          "sha256": "5dce80a6baabb1db2926132bca516051ce4327979acc7c7fb5f8a510fbaf7788",
+          "role": "原版表情参考"
+        }
+      ],
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY17H.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "b0ce4970f96dee4eca18ad7564a0b812474041dca0cf78f312fa9e8d06fe9cb1",
+      "opaque_bounds": [
+        360,
+        15,
+        1022,
+        1086
+      ],
+      "source_opaque_bounds": [
+        327,
+        23,
+        896,
+        960
+      ],
+      "references": [
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry17h/cgry17h.png"
+      ],
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY17H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
+    },
+    {
+      "resource": "CGRY18H",
+      "output": "assets/art/school-routes/CGRY18H.png",
+      "reference": "reference/original/images/cgry18h/cgry18h.png",
+      "alpha": true,
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY18H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
+      "reference_inputs": [
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry18h/cgry18h.png",
+          "sha256": "b865484b2a9d33b35ab20b2c9983b1fee0e007fba40df2ff30b04602473f3375",
+          "role": "原版表情参考"
+        }
+      ],
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY18H.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "a37e2e8db85f228c1bb88c344cec0907979643aec8db9befc71cf5c333068a7e",
+      "opaque_bounds": [
+        360,
+        15,
+        1022,
+        1086
+      ],
+      "source_opaque_bounds": [
+        327,
+        23,
+        896,
+        960
+      ],
+      "references": [
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry18h/cgry18h.png"
+      ],
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY18H 表情",
+      "revision": "ryou-nurse-ry18h-v1"
     },
     {
       "resource": "CGRY19H",
       "output": "assets/art/school-routes/CGRY19H.png",
       "reference": "reference/original/images/cgry19h/cgry19h.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY19H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry11h-face-alignment/CGRY19H.png",
-          "sha256": "969edeb78234952019b65ce73106a0d11a5913b369250604ae9b0425b4596f22",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry19h/cgry19h.png",
+          "sha256": "a8e21927aef5dd8ab217aca9adcd4bdce014a67688fd9ae36641a485b8ea6b73",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY19H.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY19H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "f6b7455b7393a1590efe0bf3c5af5c1456cd5b56254a30c1f3b69a2f7f15eafa",
+      "sha256": "6c3d144e1b80b8f94fd1d2f2aa11b59333f2f306b467fb41794ae75b411be2ca",
       "opaque_bounds": [
-        365,
-        10,
-        1026,
+        360,
+        15,
+        1022,
         1086
       ],
       "source_opaque_bounds": [
@@ -1717,34 +1766,48 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry11h-face-alignment/CGRY19H.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry19h/cgry19h.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY19H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
     },
     {
       "resource": "CGRY20I",
       "output": "assets/art/school-routes/CGRY20I.png",
       "reference": "reference/original/images/cgry20i/cgry20i.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服抬手。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。沿用 18H 的护士帽、发饰与护士服，保留 20I 的抬手动作和戒指。按原版 CGRY20I 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry11h-face-alignment/CGRY20I.png",
-          "sha256": "c56a0bc55dc0c0e59ada18f3ab5128862464d33d7bc234b6cec94fa6965fbf6d",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20I.png",
+          "sha256": "a0d43dcb1c3a4d35b89ca10e9beca80a2a976c5733357f16171d056865e1cac8",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry20i/cgry20i.png",
+          "sha256": "3103f78d8ab4a2bf893df188657626127dea495628d921540ed227a0ceb8b81b",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20I.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY20I.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a0d43dcb1c3a4d35b89ca10e9beca80a2a976c5733357f16171d056865e1cac8",
+      "sha256": "0fac126e5bd276219bb1f5a6b3930e10e6ea642f406355689c03906dcb9fa8a7",
       "opaque_bounds": [
-        353,
-        10,
-        1032,
+        360,
+        15,
+        1022,
         1086
       ],
       "source_opaque_bounds": [
@@ -1754,34 +1817,44 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry11h-face-alignment/CGRY20I.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20I.png",
+        "reference/original/images/cgry20i/cgry20i.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服抬手 · CGRY20I 表情",
+      "revision": "ryou-nurse-ry20i-v1",
+      "layout_reference": "CGRY18H"
     },
     {
       "resource": "CGRY21H",
       "output": "assets/art/school-routes/CGRY21H.png",
       "reference": "reference/original/images/cgry21h/cgry21h.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY21H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry21-head-alignment/CGRY21H.png",
-          "sha256": "779f54816bdc75fdde9e3bfa99a2627d9097b86827b17ece3169f630e26589f2",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry21h/cgry21h.png",
+          "sha256": "a30bdda32787d6b85777befb7e9f7c4cf9ceace8861f97dd40ec6602fd4100e5",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY21H.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY21H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "7228d28f98f0624df15cb31327232df2491411f3a1ecc54dcf37d7ffb39ddba1",
+      "sha256": "a91c7a0282f036565a849d977cd11f07857c7545031a1e29b4cec010dc29c5be",
       "opaque_bounds": [
-        359,
-        13,
-        1024,
+        360,
+        15,
+        1022,
         1086
       ],
       "source_opaque_bounds": [
@@ -1791,34 +1864,48 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry21-head-alignment/CGRY21H.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry21h/cgry21h.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY21H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
     },
     {
       "resource": "CGRY21I",
       "output": "assets/art/school-routes/CGRY21I.png",
       "reference": "reference/original/images/cgry21i/cgry21i.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服抬手。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。沿用 18H 的护士帽、发饰与护士服，保留 20I 的抬手动作和戒指。按原版 CGRY21I 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry21-head-alignment/CGRY21I.png",
-          "sha256": "45d40734f6e235ccb776952d93ef096593795c8d71b317d51a94e0322bf39792",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20I.png",
+          "sha256": "a0d43dcb1c3a4d35b89ca10e9beca80a2a976c5733357f16171d056865e1cac8",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry21i/cgry21i.png",
+          "sha256": "c5f83735d60dc8f0945e8f21d13e458705a5243f9dd363f5403716ff55abc11b",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY21I.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY21I.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "83b2470343f39896c3cc94d94d831c7c6390bba170138d2b4019e4ee7e4fd48e",
+      "sha256": "466c6ae4781761c165788fd24cc4237c31fbeaf538e20f7b6489ad634c8b94bc",
       "opaque_bounds": [
-        362,
-        12,
-        1038,
+        360,
+        15,
+        1022,
         1086
       ],
       "source_opaque_bounds": [
@@ -1828,34 +1915,44 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry21-head-alignment/CGRY21I.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20I.png",
+        "reference/original/images/cgry21i/cgry21i.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服抬手 · CGRY21I 表情",
+      "revision": "ryou-nurse-ry20i-v1",
+      "layout_reference": "CGRY18H"
     },
     {
       "resource": "CGRY22H",
       "output": "assets/art/school-routes/CGRY22H.png",
       "reference": "reference/original/images/cgry22h/cgry22h.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY22H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22H.png",
-          "sha256": "ae9b373871310f538cad7c76013a746d7cb4edf6e30666ed580f079a0d466b40",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry22h/cgry22h.png",
+          "sha256": "5475eceb81d86d9f94f76efaa876eb54b102208c9646a41b5d09c7aee745db3a",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22H.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY22H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "0d85ea1fb0698858c9f085a24d8e49017b84dd86650ca916960b25f614c1c973",
+      "sha256": "b60bc247afdf776e5d88ff4b41a41fcb12086d7af3ace3fdc66b39dd49290d2e",
       "opaque_bounds": [
         360,
-        8,
-        1028,
+        15,
+        1022,
         1086
       ],
       "source_opaque_bounds": [
@@ -1865,34 +1962,48 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22H.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry22h/cgry22h.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY22H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
     },
     {
       "resource": "CGRY22I",
       "output": "assets/art/school-routes/CGRY22I.png",
       "reference": "reference/original/images/cgry22i/cgry22i.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服抬手。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。沿用 18H 的护士帽、发饰与护士服，保留 20I 的抬手动作和戒指。按原版 CGRY22I 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22I.png",
-          "sha256": "3d5f8808ac88a7f8c204338b4612631ceaf02662e2f61afc9f6713fed979876c",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20I.png",
+          "sha256": "a0d43dcb1c3a4d35b89ca10e9beca80a2a976c5733357f16171d056865e1cac8",
+          "role": "动作与道具母本"
+        },
+        {
+          "path": "reference/original/images/cgry22i/cgry22i.png",
+          "sha256": "c1c9289625132c59fd87d3e9db66978420ca32db8530f986b778a478135b749b",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22I.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY22I.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "d0f3d60dd5fd0762d2e3aa1bfa721c9294fc2823de1d1b5826ab99a491a9ac50",
+      "sha256": "799bdf990ea56cabf33481f9f04dcefb5a0db7890d9486f190ea5d91cc34ec3f",
       "opaque_bounds": [
-        352,
-        6,
-        1038,
+        360,
+        15,
+        1022,
         1086
       ],
       "source_opaque_bounds": [
@@ -1902,34 +2013,44 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22I.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20I.png",
+        "reference/original/images/cgry22i/cgry22i.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服抬手 · CGRY22I 表情",
+      "revision": "ryou-nurse-ry20i-v1",
+      "layout_reference": "CGRY18H"
     },
     {
       "resource": "CGRY26D",
       "output": "assets/art/school-routes/CGRY26D.png",
       "reference": "reference/original/images/cgry26d/cgry26d.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 蓝白便服常规。以 CGRY16D 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 16D 的衣领、肩线和姿态。按原版 CGRY26D 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry24-cgry26-face-hair-alignment/CGRY26D.png",
-          "sha256": "c70866f539f524bbce2cefa40441315d363c033e5a8935f01790545daa1548aa",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/april29/CGRY16D.png",
+          "sha256": "1b8a60c6be23fc79f59177db6766d92dc4c675f03fcaed1277c13af00547d9d7",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry26d/cgry26d.png",
+          "sha256": "c808b2a79131f4a776c8126eb2390087657b24a915293fd9bd25f5eb069f2088",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY26D.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY26D.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "5472b7280188ac58fc42d77bab7ecfd713cc7ff1cca378e8cb40d76a53ffe21b",
+      "sha256": "3a1e6b1cc892a5532625e1982e01f347736cadcc7e4e90b7814b2a63a0c8d04a",
       "opaque_bounds": [
-        417,
+        420,
         97,
-        1014,
+        1011,
         1086
       ],
       "source_opaque_bounds": [
@@ -1939,34 +2060,43 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry24-cgry26-face-hair-alignment/CGRY26D.png"
+        "assets/art/april29/CGRY16D.png",
+        "reference/original/images/cgry26d/cgry26d.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 蓝白便服常规 · CGRY26D 表情",
+      "revision": "ryou-casual-ry16d-v1",
+      "layout_reference": "CGRY16D"
     },
     {
       "resource": "CGRY26H",
       "output": "assets/art/school-routes/CGRY26H.png",
       "reference": "reference/original/images/cgry26h/cgry26h.png",
       "alpha": true,
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "prompt": "藤林椋 · 护士服常规。以 CGRY18H 为头部与定位母本，固定发型、发色、高光、发饰与脸型。保持 18H 的护士帽、发饰和护士服。按原版 CGRY26H 的表情调整眉眼、嘴型和脸红，保持同姿势下的透明轮廓一致。",
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry23-cgry26-face-hair-v2/CGRY26H.png",
-          "sha256": "cddd523901796039d182fcd6c4111a2885541fcc3f5e52871719d8244f2c6719",
-          "role": "重上色前的参考立绘"
+          "path": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+          "sha256": "7b48005a8411b3e68cb87bcc1ebd3a407ec49fc4ade6c8978ecb04df7dc33687",
+          "role": "头部与定位母本"
+        },
+        {
+          "path": "reference/original/images/cgry26h/cgry26h.png",
+          "sha256": "58c053c70f850aaf0f7b2c8c9fa1a328d1a74d078454f41c864c81b61f46f66a",
+          "role": "原版表情参考"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY26H.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/school-routes/CGRY26H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "0189ffa1d96e057e20931211aaf9218744e0bec971df69fdd629468c278ac6ba",
+      "sha256": "2f691964744e133672e00312c88ae362f40b938d18cb9d87244f0e35b39785d4",
       "opaque_bounds": [
-        363,
-        12,
-        1018,
+        360,
+        15,
+        1022,
         1086
       ],
       "source_opaque_bounds": [
@@ -1976,9 +2106,13 @@
         960
       ],
       "references": [
-        "output/imagegen/ryou-cgry23-cgry26-face-hair-v2/CGRY26H.png"
+        "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18H.png",
+        "reference/original/images/cgry26h/cgry26h.png"
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "variant": "藤林椋 · 护士服常规 · CGRY26H 表情",
+      "revision": "ryou-nurse-ry18h-v1",
+      "layout_reference": "CGRY18H"
     },
     {
       "resource": "FGKY11A",
