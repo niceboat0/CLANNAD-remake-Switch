@@ -1183,7 +1183,10 @@ impl Ui {
                 if painted {
                     f.menu_underlay_end = Some((f.quads.len(), f.text.len()));
                 }
-                let opacity = if self.menu.rigid(layer.pause) {
+                // Rigid only means "never scales": the pause paper still
+                // fades with its clock (rise + fade). Horizon sheets keep
+                // full opacity while they follow the finger.
+                let opacity = if !layer.pause && self.menu.rigid(layer.pause) {
                     1.
                 } else {
                     motion.amount
