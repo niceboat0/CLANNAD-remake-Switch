@@ -602,7 +602,7 @@ mod tests {
             if ui
                 .panel
                 .focus
-                .is_some_and(|r| same_rect(r, super::settings_design::settings_nav_hit_rect(1)))
+                .is_some_and(|r| same_rect(r, super::super::settings_design::settings_nav_hit_rect(1)))
             {
                 break;
             }
@@ -834,8 +834,8 @@ mod tests {
         ui.menu.tick(440, true);
         ui.settings_design.tick(400, true);
         ui.frame();
-        let first = super::settings_design::settings_nav_hit_rect(0);
-        let second = super::settings_design::settings_nav_hit_rect(5);
+        let first = super::super::settings_design::settings_nav_hit_rect(0);
+        let second = super::super::settings_design::settings_nav_hit_rect(5);
         ui.panel.focus = Some(first);
         ui.tick_settings_focus(16);
         assert_eq!(ui.panel.focus_shown, Some(first));
