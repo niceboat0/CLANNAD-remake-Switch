@@ -195,43 +195,44 @@
       "output": "assets/art/after17/CGNG19B.png",
       "reference": "reference/original/images/cgng19b/cgng19b.png",
       "alpha": true,
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
+      "prompt": "沿用 CGNG18B 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng19b/cgng19b.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "772df8373e8c7ac549eb283e5d31eae6a3bcb834b8ab0a15736892e5e0f641ec"
         },
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "role": "同组形象对照",
-          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
+          "path": "assets/art/after33/CGNG18B.png",
+          "role": "同姿势母图",
+          "sha256": "0aec2e6c80f8eb757b517aab9da7cd0d8a1b7c1db2709a7d8ff6fb759c0589f1"
         }
       ],
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/cgng19b-mint-latest-minimax-recolor-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-mint-front-expressions-v1/CGNG19B.png",
       "size": [
         1086,
         1264
       ],
-      "sha256": "0c4eaaf8ca3f9a4b7fad25e4ea756c59186cbf213773f69d790d82c543959c0c",
+      "sha256": "070c0bb4d243531dba5d590d989b10fe6c1fe7b23634c906db6dcd2daffcd191",
       "references": [
         "reference/original/images/cgng19b/cgng19b.png",
-        "assets/art/may14/CGNG10B.png"
+        "assets/art/after33/CGNG18B.png"
       ],
-      "layout_reference": "CGNG16B",
+      "layout_reference": "CGNG18B",
       "opaque_bounds": [
-        226,
-        21,
+        227,
+        28,
         889,
         1264
       ],
-      "previous_sha256": "8518684ab595ca74ea80c8bb8452c2bd27cf70f90c56ce92ce2a84f166a3bb39",
+      "previous_sha256": "0c4eaaf8ca3f9a4b7fad25e4ea756c59186cbf213773f69d790d82c543959c0c",
       "mode": "RGBA",
-      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "revision": "nagisa-mint-front-expressions-v1",
       "status": "adopted",
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "previous_revision": "nagisa-mint-minimax-current-recolor-v1"
     },
     {
       "resource": "SCLBP06",

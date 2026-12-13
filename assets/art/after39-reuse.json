@@ -51,7 +51,7 @@
     {
       "resource": "CGNG10DZ",
       "output": "assets/art/after36/CGNG10DZ.png",
-      "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1",
+      "sha256": "9ec23cd06d65685b1fbe8e4094266e67ff543d35702780bda22aa5db2381de95",
       "new": false
     },
     {
@@ -63,7 +63,7 @@
     {
       "resource": "CGNG16DZ",
       "output": "assets/art/after35/CGNG16DZ.png",
-      "sha256": "645fc44b6218b0b9aceebb6b7169e25f30adda8e3f97d0db5338346393d91a0b",
+      "sha256": "773ad77c5fd9135f262bc39f0a89b4de3d2bc79c152700efbd44046c922f4431",
       "new": false
     },
     {
@@ -81,7 +81,7 @@
     {
       "resource": "CGNG18DZ",
       "output": "assets/art/after37/CGNG18DZ.png",
-      "sha256": "c9a79718bba312c07de50bd41148d5dd13f96b98eca8d2962ec00c723dc0f76a",
+      "sha256": "f24079493e3f7f26e90b4d9e794f2cfdc6704d328cc41960ba87909bcfa7308c",
       "new": false
     },
     {

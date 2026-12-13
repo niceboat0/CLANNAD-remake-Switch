@@ -152,25 +152,25 @@
     {
       "resource": "CGNG10B",
       "output": "assets/art/may14/CGNG10B.png",
-      "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa",
+      "sha256": "687157bfb18dd0514183c76a69ca4f1058f232e04125b297d940e841e7b392a2",
       "new": false
     },
     {
       "resource": "CGNG12B",
       "output": "assets/art/may12/CGNG12B.png",
-      "sha256": "551c3fc0d1eb505d413b3c55de1614e43cb0fb638d272f871661c9f44cb1e943",
+      "sha256": "20d309c1d7229ea2898865ab7cedef73d204344c14c3e0bc1c33e484dc8355de",
       "new": false
     },
     {
       "resource": "CGNG13B",
       "output": "assets/art/may12/CGNG13B.png",
-      "sha256": "4cd2158e80987bd91d853f9d76d7d6603b7de356e573d97d61dfae513cae5adf",
+      "sha256": "0425641edb93f96507f9b4f4fb46919acf028086762576cf733cb6f7ab8e7cb8",
       "new": false
     },
     {
       "resource": "CGNG16B",
       "output": "assets/art/may12/CGNG16B.png",
-      "sha256": "617c872863e34cde54db8d871cd26b77a6088f36a0a9411e51931130a64ad55c",
+      "sha256": "95e01660741927096444f52efcf0f58cf1a3756a5606bb9b848e400deddac4d3",
       "new": false
     },
     {
@@ -182,7 +182,7 @@
     {
       "resource": "CGNG17B",
       "output": "assets/art/may12/CGNG17B.png",
-      "sha256": "d13675fe34ac3fefe0c445a3ecb414b9875d9cac1b66cec858a2d6b12aeb5cdf",
+      "sha256": "1d4e8a7ffb600f88f06a81edeac85eade0bc0317cf4598516077f562c94031b8",
       "new": false
     },
     {
@@ -194,13 +194,13 @@
     {
       "resource": "CGNG19B",
       "output": "assets/art/after17/CGNG19B.png",
-      "sha256": "0c4eaaf8ca3f9a4b7fad25e4ea756c59186cbf213773f69d790d82c543959c0c",
+      "sha256": "070c0bb4d243531dba5d590d989b10fe6c1fe7b23634c906db6dcd2daffcd191",
       "new": true
     },
     {
       "resource": "CGNG23B",
       "output": "assets/art/may14/CGNG23B.png",
-      "sha256": "628faece68639e95d107af3f6f29f31f74d48b27220a0c0453444fe7355ecbce",
+      "sha256": "13e57db234751c853cbc68d96064be32b2436cb82eaa477b0bf2a3e13d5dd168",
       "new": false
     },
     {

@@ -169,19 +169,19 @@
         "古河渚"
       ],
       "layout_reference": "CGNG16DZ",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/cgng12dz-pink-homewear-selected-recal-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-pink-hands-expressions-v1/CGNG12DZ.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        395,
-        3,
-        1061,
+        398,
+        7,
+        1059,
         1086
       ],
-      "sha256": "bc39b0e760fee79deb1434d820283206daed9429d4da3fc7c8353d7d3d6581e7",
+      "sha256": "0e01a2a14b22092ace572a824590b9380f5de3071214322a9692577abf1cec34",
       "source_opaque_bounds": [
         380,
         112,
@@ -189,30 +189,31 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720,
+      "screen_bottom": 720.0,
       "mode": "RGBA",
       "references": [
         "reference/original/images/cgng12dz/cgng12dz.png",
-        "assets/art/after36/CGNG10DZ.png"
+        "assets/art/after35/CGNG16DZ.png"
       ],
       "status": "adopted",
       "user_acceptance": "approved",
       "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
-      "previous_sha256": "264fe294d563ecbfdad264adf63e80c1a3d574b06f3c35c4ed79a826f1329c1f",
-      "revision": "nagisa-pink-homewear-selected-recal-v1",
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "previous_sha256": "bc39b0e760fee79deb1434d820283206daed9429d4da3fc7c8353d7d3d6581e7",
+      "revision": "nagisa-pink-hands-expressions-v1",
+      "prompt": "沿用 CGNG16DZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng12dz/cgng12dz.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "9605a55f162859ef6fb13077e62934d9cda91e7be2f3814f58c64a20157fc23d"
         },
         {
-          "path": "assets/art/after36/CGNG10DZ.png",
-          "role": "同组形象对照",
-          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+          "path": "assets/art/after35/CGNG16DZ.png",
+          "role": "同姿势母图",
+          "sha256": "773ad77c5fd9135f262bc39f0a89b4de3d2bc79c152700efbd44046c922f4431"
         }
-      ]
+      ],
+      "previous_revision": "nagisa-pink-homewear-selected-recal-v1"
     },
     {
       "resource": "CGNG18DZ",
@@ -225,19 +226,19 @@
         "古河渚"
       ],
       "layout_reference": "CGNG16DZ",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/cgng18dz-pink-homewear-selected-recal-v1.png",
+      "generator": "built-in image_gen + local expression mask",
+      "generated_source": "output/imagegen/nagisa-pink-hands-expressions-v1/CGNG18DZ.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        395,
-        3,
-        1060,
+        398,
+        7,
+        1059,
         1086
       ],
-      "sha256": "c9a79718bba312c07de50bd41148d5dd13f96b98eca8d2962ec00c723dc0f76a",
+      "sha256": "f24079493e3f7f26e90b4d9e794f2cfdc6704d328cc41960ba87909bcfa7308c",
       "source_opaque_bounds": [
         380,
         112,
@@ -245,30 +246,31 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720,
+      "screen_bottom": 720.0,
       "mode": "RGBA",
       "references": [
         "reference/original/images/cgng18dz/cgng18dz.png",
-        "assets/art/after36/CGNG10DZ.png"
+        "assets/art/after35/CGNG16DZ.png"
       ],
       "status": "adopted",
       "user_acceptance": "approved",
       "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
-      "previous_sha256": "6190a0a00f8cf71f6e35306f265ab01d82775549146cb7bd74549153f05c5b4f",
-      "revision": "nagisa-pink-homewear-selected-recal-v1",
-      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "previous_sha256": "c9a79718bba312c07de50bd41148d5dd13f96b98eca8d2962ec00c723dc0f76a",
+      "revision": "nagisa-pink-hands-expressions-v1",
+      "prompt": "沿用 CGNG16DZ 的发色、高光、服饰、姿势和取景。对照原版表情绘制眉眼、嘴型和脸部细节，仅合入表情区域。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng18dz/cgng18dz.png",
-          "role": "原版表情、姿势和服饰对照",
+          "role": "原版表情、动作与服装对照",
           "sha256": "9238c6dbd9e41192ead1e8449e801283204b114107cb3d2147a1dcd8658beb84"
         },
         {
-          "path": "assets/art/after36/CGNG10DZ.png",
-          "role": "同组形象对照",
-          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+          "path": "assets/art/after35/CGNG16DZ.png",
+          "role": "同姿势母图",
+          "sha256": "773ad77c5fd9135f262bc39f0a89b4de3d2bc79c152700efbd44046c922f4431"
         }
-      ]
+      ],
+      "previous_revision": "nagisa-pink-homewear-selected-recal-v1"
     },
     {
       "resource": "CGNG19D",
