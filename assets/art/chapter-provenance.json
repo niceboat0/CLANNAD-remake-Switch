@@ -220,33 +220,41 @@
   {
     "resource": "CGRY15",
     "output": "assets/art/chapter-two/CGRY15.png",
-    "sha256": "36f6b7117c215100bffbf1175b265bc536ebb317590fb940ec6040d795d8317b",
+    "sha256": "a119731558776449d5e0eaf8dc3674cf3d6ddcde3f8ed508f8e308c6ec4c7340",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY15 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry15/cgry15.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15.png",
+    "generated_source": "assets/art/chapter-two/CGRY15.png",
     "opaque_bounds": [
-      399,
-      109,
-      1001,
+      383,
+      90,
+      1026,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry14-cgry15-hair/CGRY15.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry15/cgry15.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry14-cgry15-hair/CGRY15.png",
-        "sha256": "58955471e09a3dba09f7b61d756493dbec15f4100938a0a15cc72bc29eca8552",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry15/cgry15.png",
+        "sha256": "8a72b3acf81a3d58fe8f0874eede65b1436e49f2417d3b0206894b065553dacf",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry11-v1",
+    "review_notes": "常规组按游戏布局对照教室 BG021B、公园 BG057E、走廊 BG018 与夕景 BG033Y。沿用母本柔和受光。"
   },
   {
     "resource": "BG021B",
@@ -1091,33 +1099,40 @@
   {
     "resource": "CGRY10B",
     "output": "assets/art/chapter-two/CGRY10B.png",
-    "sha256": "efe89d5fa4347e99a73d2f5058443866a975f30a0c53760c17f17bf2641f6077",
+    "sha256": "9a5efb0d5be4002366e1cc35845b2ea9173a31d77876135de66154a0a99558cd",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：精简发束线条与侧发高光。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY10B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry10b/cgry10b.png",
-    "generated_source": "output/imagegen/cgry10b-minimax-simple-lines-v1.png",
+    "generated_source": "assets/art/chapter-two/CGRY10B.png",
     "opaque_bounds": [
-      378,
-      103,
-      1040,
+      363,
+      90,
+      1065,
       1086
     ],
     "references": [
-      "output/imagegen/cgry10b-eye-width-v1.png"
+      "assets/art/chapter-two/CGRY19B.png",
+      "reference/original/images/cgry10b/cgry10b.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/cgry10b-eye-width-v1.png",
-        "sha256": "aebf5f2f46f3498b5928949368530b5ff2b19c8af681fd5dba59333bb9fe6a7a",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY19B.png",
+        "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry10b/cgry10b.png",
+        "sha256": "453f6a33ad5370bbe26dbd62db6ce9fc4dad53000dada5cda74ad0ca26f64bda",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry19b-v1"
   },
   {
     "resource": "CGRY11",
@@ -1153,33 +1168,40 @@
   {
     "resource": "CGRY14",
     "output": "assets/art/chapter-two/CGRY14.png",
-    "sha256": "dc3a0d22bb34366091449f7ab6a2084505f3d90bc38feecc00ae6273acf7daa3",
+    "sha256": "61e5e3eedb7f07165d77049578caaf42306faa957cb9087e34cd05d3358618ee",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY14 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry14/cgry14.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14.png",
+    "generated_source": "assets/art/chapter-two/CGRY14.png",
     "opaque_bounds": [
-      371,
-      51,
-      1044,
+      383,
+      90,
+      1026,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry14-cgry15-hair/CGRY14.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry14/cgry14.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry14-cgry15-hair/CGRY14.png",
-        "sha256": "533ce2d76fcc71278104818902400967bdc1838f171fc7993127312b9290bc40",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry14/cgry14.png",
+        "sha256": "17fe5673a0f646383eaca8114b91c8c61cb9c6a0afda00a0f33db51d0821e7b3",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGRY14A",
@@ -1215,95 +1237,116 @@
   {
     "resource": "CGRY15A",
     "output": "assets/art/chapter-two/CGRY15A.png",
-    "sha256": "84546942ee15895e0bb1133897eaf691bf71d35ce27ab9a04f3046ddae222bce",
+    "sha256": "197cd12f4fc3249b8290d25b836cee638cb97df09a7116d1b25adeb79ad31dc7",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY15A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry15a/cgry15a.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15A.png",
+    "generated_source": "assets/art/chapter-two/CGRY15A.png",
     "opaque_bounds": [
-      393,
-      101,
-      1031,
+      361,
+      7,
+      1053,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry14-cgry15-hair/CGRY15A.png"
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry15a/cgry15a.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry14-cgry15-hair/CGRY15A.png",
-        "sha256": "af749fb4098f4bab76f18f089345c2e9c649add8b6d3b69287b494fad6aabf65",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry15a/cgry15a.png",
+        "sha256": "fb265976a3992ce63ebc1669b2df4f061abcef0f03224fc49af913f834dfd316",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry14a-v1"
   },
   {
     "resource": "CGRY18",
     "output": "assets/art/chapter-two/CGRY18.png",
-    "sha256": "c598b6e36ff9b58adc3348a45713decf0bfc34338b91869847cc5791d2382e62",
+    "sha256": "0bcc7000bc04b6adc40ee3e36c2018eee5e6da03308336b8b8486f31b2d6ebd3",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY18 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry18/cgry18.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18.png",
+    "generated_source": "assets/art/chapter-two/CGRY18.png",
     "opaque_bounds": [
-      391,
-      86,
-      1017,
+      383,
+      90,
+      1026,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry18-eye-spacing/CGRY18.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry18/cgry18.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry18-eye-spacing/CGRY18.png",
-        "sha256": "36ebc3f843893e862a4004c19f92827d1a025cc51f8739ba46160ed76772e450",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry18/cgry18.png",
+        "sha256": "477521815ef7a93425c0329db6179422573b0c1b99a3a63d5d2670e4d066c9ed",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGRY18A",
     "output": "assets/art/chapter-two/CGRY18A.png",
-    "sha256": "1147a49c6dbf0cb08d764208289093765484f221f4c9e05760fa684fbc74004e",
+    "sha256": "89afe4b41d2c6943aea2e481bfdf2f187ce22ce4936077886c46d31c006f312f",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY18A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry18a/cgry18a.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18A.png",
+    "generated_source": "assets/art/chapter-two/CGRY18A.png",
     "opaque_bounds": [
-      353,
-      12,
-      1051,
+      361,
+      7,
+      1053,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry18-eye-spacing/CGRY18A.png"
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry18a/cgry18a.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry18-eye-spacing/CGRY18A.png",
-        "sha256": "ec575567753393c3f963ee8b6fb57c8210a746e348068136fb021c13542c53a4",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry18a/cgry18a.png",
+        "sha256": "de1c72a6bd85ffe511ef1a8abfe8ac9388eee2de5769d2a393bbe8b17a0516e1",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry14a-v1"
   },
   {
     "resource": "CGRY19B",
@@ -1339,95 +1382,117 @@
   {
     "resource": "CGRY20",
     "output": "assets/art/chapter-two/CGRY20.png",
-    "sha256": "0fa375da7affeebe832c3b6259a2c7ba252f61c249cac2de1b049a9ddbb3009b",
+    "sha256": "ea1dce9a47cf809c34b131464c310a56b4e0318560dd508a790256040356fa7d",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY20 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry20/cgry20.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20.png",
+    "generated_source": "assets/art/chapter-two/CGRY20.png",
     "opaque_bounds": [
-      371,
-      5,
-      1057,
+      383,
+      90,
+      1026,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry20-eye-spacing/CGRY20.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry20/cgry20.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry20-eye-spacing/CGRY20.png",
-        "sha256": "16b751751deb139c52974092f441c8b9a9e028cfe9fb757e543e799a2fbf9128",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry20/cgry20.png",
+        "sha256": "891de75c99c690d3eef467c89525cfb8f2f8fb1f23f92895839cf1b49a641793",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGRY21",
     "output": "assets/art/chapter-two/CGRY21.png",
-    "sha256": "c67890306c0ccd5526a1ab2f9c38e0814bd2b106aa34b6da8e34e4853b0ba96b",
+    "sha256": "187ab91bc7755dca2ed06fa3d8d586f3bb43fa0a99f2d14abff3580e2763e513",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY21 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry21/cgry21.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY21.png",
+    "generated_source": "assets/art/chapter-two/CGRY21.png",
     "opaque_bounds": [
-      396,
-      107,
-      1004,
+      383,
+      90,
+      1026,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry19-cgry26/CGRY21.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry21/cgry21.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry19-cgry26/CGRY21.png",
-        "sha256": "aa31994304702bbfac890b4ce9013eeaa54c0e6fe86a1fce8825538b960f0d15",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry21/cgry21.png",
+        "sha256": "0b189bb2ce6e2f71c49b3f86e5078b1345683a2c0d56b73392705d48d2b311bc",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGRY21B",
     "output": "assets/art/chapter-two/CGRY21B.png",
-    "sha256": "607a20251a4e543f666e7619c7564d3ddebacdd1ce8b792fab459a749cb2231b",
+    "sha256": "c2d94fa1513c9c59825f682dbe6d22f14bd648c91cc7b3d36d1d5052e7ecdf02",
     "size": [
       1448,
       1086
     ],
     "alpha": true,
-    "generator": "MiniMax",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY21B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry21b/cgry21b.png",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY21B.png",
+    "generated_source": "assets/art/chapter-two/CGRY21B.png",
     "opaque_bounds": [
-      335,
-      6,
-      1094,
+      363,
+      90,
+      1065,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry19-cgry26/CGRY21B.png"
+      "assets/art/chapter-two/CGRY19B.png",
+      "reference/original/images/cgry21b/cgry21b.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry19-cgry26/CGRY21B.png",
-        "sha256": "752afa2afaf3d065be3778d60937a5c8962a404200709039b6eb1a5d9bb8049e",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY19B.png",
+        "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry21b/cgry21b.png",
+        "sha256": "cc50c93bf6894bfd56b6e6732e8fc3610a1388fb6008c4da554a65fed7bd57a6",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry19b-v1",
+    "review_notes": "持牌组按游戏布局对照教室 BG021B。沿用母本柔和受光，双手与牌扇位置一致。"
   },
   {
     "resource": "CGRY23",
@@ -10277,20 +10342,21 @@
   },
   {
     "resource": "CGRY16",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY16 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry16/cgry16.png",
     "references": [
-      "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY16.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry16/cgry16.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGRY16.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY16.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY16.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "4b5e2bb55a4b27369d14cbf2fa61ed148e0818c8337cd8715326697175830641",
+    "sha256": "85e6709708a2f00186c8319f24b5217160bf166657b13dfcd99a9c14e7151b62",
     "source_opaque_bounds": [
       358,
       97,
@@ -10298,295 +10364,44 @@
       960
     ],
     "opaque_bounds": [
-      392,
-      86,
-      1003,
-      1086
-    ],
-    "reference_inputs": [
-      {
-        "path": "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY16.png",
-        "sha256": "7d31721280ea3c1616db6f45d39567754e52c7d21cb38320694a8bfc6cdb85ae",
-        "role": "重上色前的参考立绘"
-      }
-    ],
-    "status": "adopted"
-  },
-  {
-    "resource": "CGRY16A",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry16a/cgry16a.png",
-    "references": [
-      "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY16A.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGRY16A.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY16A.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "64d5b2164e2b740df7bb4636e58d2bcc7b823b633fc2e5361e1fd406a0bbd7c7",
-    "source_opaque_bounds": [
-      358,
-      97,
-      914,
-      960
-    ],
-    "opaque_bounds": [
-      389,
-      100,
-      1047,
-      1086
-    ],
-    "reference_inputs": [
-      {
-        "path": "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY16A.png",
-        "sha256": "2e89a52cdf59960dc0b3c75dadd4fa4a9e7bf0f882a8147498fccecd584cb776",
-        "role": "重上色前的参考立绘"
-      }
-    ],
-    "status": "adopted"
-  },
-  {
-    "resource": "CGRY17",
-    "prompt": "调整要求摘要：MiniMax 重绘发束高光与色块。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry17/cgry17.png",
-    "references": [
-      "output/imagegen/ryou-cgry17-cgry19/CGRY17.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGRY17.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/cgry17-minimax-repaint-v2.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "74c3c982814715829c2720eeff9ba7b8c5c81de3c132cf3e420ba6ee99b826f5",
-    "source_opaque_bounds": [
-      358,
-      97,
-      896,
-      960
-    ],
-    "opaque_bounds": [
-      393,
-      104,
-      1014,
-      1086
-    ],
-    "reference_inputs": [
-      {
-        "path": "output/imagegen/ryou-cgry17-cgry19/CGRY17.png",
-        "sha256": "cee979eee51613666dff006d48b3d72a832a57c408f3518b0c823ac9deebf208",
-        "role": "重上色前的参考立绘"
-      }
-    ],
-    "status": "adopted"
-  },
-  {
-    "resource": "CGRY17A",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry17a/cgry17a.png",
-    "references": [
-      "output/imagegen/ryou-cgry17-cgry19/CGRY17A.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGRY17A.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY17A.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "4523bfd8bc77418f7abc8cbcf07771d857b0af26e635c1beee4f96a1605091dc",
-    "source_opaque_bounds": [
-      358,
-      97,
-      914,
-      960
-    ],
-    "opaque_bounds": [
-      402,
-      107,
-      1046,
-      1086
-    ],
-    "reference_inputs": [
-      {
-        "path": "output/imagegen/ryou-cgry17-cgry19/CGRY17A.png",
-        "sha256": "d2f5c36b118fb3164782c9e414f058ebb1533f22351df687263626dcbb770c35",
-        "role": "重上色前的参考立绘"
-      }
-    ],
-    "status": "adopted"
-  },
-  {
-    "resource": "CGRY19",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry19/cgry19.png",
-    "references": [
-      "output/imagegen/ryou-cgry19-eye-spacing/CGRY19.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGRY19.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY19.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "ab46e3bda1315a1fab7e87fa10f1f492991de981ad0b3a30ca5978596c6355e5",
-    "source_opaque_bounds": [
-      358,
-      97,
-      896,
-      960
-    ],
-    "opaque_bounds": [
-      396,
-      97,
-      1009,
-      1086
-    ],
-    "reference_inputs": [
-      {
-        "path": "output/imagegen/ryou-cgry19-eye-spacing/CGRY19.png",
-        "sha256": "427d28151b56280110e8efde1ffc478962d8bf191c80331c25396e49265afbc1",
-        "role": "重上色前的参考立绘"
-      }
-    ],
-    "status": "adopted"
-  },
-  {
-    "resource": "CGRY19A",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry19a/cgry19a.png",
-    "references": [
-      "output/imagegen/ryou-cgry19-eye-spacing/CGRY19A.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGRY19A.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY19A.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "c634342d430ff68494b1c5f86cf86b90739356d03ff6b838b84f473bc5925e07",
-    "source_opaque_bounds": [
-      358,
-      97,
-      914,
-      960
-    ],
-    "opaque_bounds": [
-      409,
-      98,
-      1025,
-      1086
-    ],
-    "reference_inputs": [
-      {
-        "path": "output/imagegen/ryou-cgry19-eye-spacing/CGRY19A.png",
-        "sha256": "bdf988947b94c8b97cb28ee81d8172fc0bbdb2151ec166976e9851a12ac056e1",
-        "role": "重上色前的参考立绘"
-      }
-    ],
-    "status": "adopted"
-  },
-  {
-    "resource": "CGRY21A",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry21a/cgry21a.png",
-    "references": [
-      "output/imagegen/ryou-cgry21-head-alignment/CGRY21A.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGRY21A.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY21A.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "16b8f4c0bec0b7c08a5f27987cef15dd3bad33253e941a6bfb64227ec36dd226",
-    "source_opaque_bounds": [
-      358,
-      97,
-      914,
-      960
-    ],
-    "opaque_bounds": [
-      396,
-      104,
+      383,
+      90,
       1026,
       1086
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry21-head-alignment/CGRY21A.png",
-        "sha256": "d03c541053d7052a087bfe412534baa9c54810ff0590751c658d5176cdfd7cb7",
-        "role": "重上色前的参考立绘"
-      }
-    ],
-    "status": "adopted"
-  },
-  {
-    "resource": "CGRY22",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry22/cgry22.png",
-    "references": [
-      "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGRY22.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "cf9d68ac29ec56bc7df2308ac82ba44d5bb9b94823a862e6bf33eddf8b34f55a",
-    "source_opaque_bounds": [
-      358,
-      97,
-      896,
-      960
-    ],
-    "opaque_bounds": [
-      397,
-      93,
-      1014,
-      1086
-    ],
-    "reference_inputs": [
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
       {
-        "path": "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22.png",
-        "sha256": "e669140206228229f2356ce4f98d8c6b94ae18449dacaa4a96513785e324ead8",
-        "role": "重上色前的参考立绘"
+        "path": "reference/original/images/cgry16/cgry16.png",
+        "sha256": "2f7d2463a79cd05ffd56db8d15fbb6d448677d0020309d2fb4ad7b51c978251c",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
   },
   {
-    "resource": "CGRY22A",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "reference": "reference/original/images/cgry22a/cgry22a.png",
+    "resource": "CGRY16A",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY16A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry16a/cgry16a.png",
     "references": [
-      "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22A.png"
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry16a/cgry16a.png"
     ],
     "alpha": true,
-    "output": "assets/art/april16-18/CGRY22A.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22A.png",
+    "output": "assets/art/april16-18/CGRY16A.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY16A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "bfbcf4c5ef9e36a7007130c164fa852afb73a7c979b368a21e6952d10bf56da2",
+    "sha256": "040c4e7afb8062055b29c0978ddbc8a62b31c393a062111fcf8589206bac34d1",
     "source_opaque_bounds": [
       358,
       97,
@@ -10594,19 +10409,342 @@
       960
     ],
     "opaque_bounds": [
-      392,
-      94,
-      1037,
+      361,
+      7,
+      1053,
       1086
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22A.png",
-        "sha256": "0862558e9a50172194358f0f2965cf37b6ca9ac8b5d691333982f8c601df0740",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry16a/cgry16a.png",
+        "sha256": "c3b6e7ee954bef07e4c7224cfc9323d4a6c801b16e6aa6d48ab01f3969831db5",
+        "role": "原版表情参考"
       }
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1"
+  },
+  {
+    "resource": "CGRY17",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY17 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry17/cgry17.png",
+    "references": [
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry17/cgry17.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGRY17.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY17.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "7c1065ffa61a422e039592cf6190046e3ce2a0523937b4b99b7adf689bb2ef23",
+    "source_opaque_bounds": [
+      358,
+      97,
+      896,
+      960
+    ],
+    "opaque_bounds": [
+      383,
+      90,
+      1026,
+      1086
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry17/cgry17.png",
+        "sha256": "f67b61cc7659b15fe822db431731627d69ed1652c6fc2510a69e3551e41fb9a3",
+        "role": "原版表情参考"
+      }
+    ],
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
+  },
+  {
+    "resource": "CGRY17A",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY17A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry17a/cgry17a.png",
+    "references": [
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry17a/cgry17a.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGRY17A.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY17A.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "c5b99d50657f4ea687e08ed53640dfe3f4dd4fe97ea0701919ab3f5b69133097",
+    "source_opaque_bounds": [
+      358,
+      97,
+      914,
+      960
+    ],
+    "opaque_bounds": [
+      361,
+      7,
+      1053,
+      1086
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry17a/cgry17a.png",
+        "sha256": "d5ede8fa8fa33a9c5bffb63d27e0cca566284eceef1c8bbc290db3a97c8ecd7c",
+        "role": "原版表情参考"
+      }
+    ],
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1"
+  },
+  {
+    "resource": "CGRY19",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY19 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry19/cgry19.png",
+    "references": [
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry19/cgry19.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGRY19.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY19.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "6b2e60aa999218b9620ec7b7dff3f7d0408fe3aadb170620446278e7f4334093",
+    "source_opaque_bounds": [
+      358,
+      97,
+      896,
+      960
+    ],
+    "opaque_bounds": [
+      383,
+      90,
+      1026,
+      1086
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry19/cgry19.png",
+        "sha256": "8277cfd1c8071a68c69eda599fbfaae5c01b7bc80da4680832344dd3eaceeccb",
+        "role": "原版表情参考"
+      }
+    ],
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
+  },
+  {
+    "resource": "CGRY19A",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY19A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry19a/cgry19a.png",
+    "references": [
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry19a/cgry19a.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGRY19A.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY19A.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "69c82fd2357672580839163ed00dc7e591877f9addedb51950bff450873b3e82",
+    "source_opaque_bounds": [
+      358,
+      97,
+      914,
+      960
+    ],
+    "opaque_bounds": [
+      361,
+      7,
+      1053,
+      1086
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry19a/cgry19a.png",
+        "sha256": "ae836325000d546977ccf5a54995084ec5845b8a26f0619b2b180151dbd2fdf3",
+        "role": "原版表情参考"
+      }
+    ],
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1",
+    "review_notes": "抬手组按游戏布局对照教室 BG021B、室外 BG024 与夕景 BG034Y。沿用母本柔和受光，手指与袖口位置一致。"
+  },
+  {
+    "resource": "CGRY21A",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY21A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry21a/cgry21a.png",
+    "references": [
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry21a/cgry21a.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGRY21A.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY21A.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "302289cde85644b08a0eea3084408583edbb0f41c301c6ee7294c0fd5f968b22",
+    "source_opaque_bounds": [
+      358,
+      97,
+      914,
+      960
+    ],
+    "opaque_bounds": [
+      361,
+      7,
+      1053,
+      1086
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry21a/cgry21a.png",
+        "sha256": "c8ed2618959789c52a81fe1961eb1541a5b5019f50dd1e76bc854f8e306d0fba",
+        "role": "原版表情参考"
+      }
+    ],
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1"
+  },
+  {
+    "resource": "CGRY22",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY22 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry22/cgry22.png",
+    "references": [
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry22/cgry22.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGRY22.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY22.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "c9359c22d604c4802750c7c33c9fe9c813b0eae3fd61f692359c6fd8265d1bf3",
+    "source_opaque_bounds": [
+      358,
+      97,
+      896,
+      960
+    ],
+    "opaque_bounds": [
+      383,
+      90,
+      1026,
+      1086
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry22/cgry22.png",
+        "sha256": "e98444440e6381f38c5308f3f540d96a6866e5c61e4ee1c37a42da77e5fcddf1",
+        "role": "原版表情参考"
+      }
+    ],
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
+  },
+  {
+    "resource": "CGRY22A",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY22A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "reference": "reference/original/images/cgry22a/cgry22a.png",
+    "references": [
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry22a/cgry22a.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGRY22A.png",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april16-18/CGRY22A.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "2e2040c7ffe98b1ecd1baba62dddefc825a0a4a97c66fd2f418268713333678d",
+    "source_opaque_bounds": [
+      358,
+      97,
+      914,
+      960
+    ],
+    "opaque_bounds": [
+      361,
+      7,
+      1053,
+      1086
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry22a/cgry22a.png",
+        "sha256": "7b5efefd61b730c23ddf7f7978d4883ed25987a0e51195f2097e278b67e1c63d",
+        "role": "原版表情参考"
+      }
+    ],
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1"
   },
   {
     "resource": "CGSH11",
@@ -22806,28 +22944,34 @@
     "output": "assets/art/april23-25/CGRY10.png",
     "reference": "reference/original/images/cgry10/cgry10.png",
     "references": [
-      "output/imagegen/cgry10-sunburst-max-face-hair-v1.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry10/cgry10.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/cgry10-sunburst-max-face-hair-v1.png",
-        "sha256": "47d166cbffe8ad4d68f34ea052903db36f579b4844c103e4c76c4f6473fbf067",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry10/cgry10.png",
+        "sha256": "862dd5b39b3691aa703d7c803708ae966d7d934d34dd48467b46dd64160feadd",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
     "characters": [
       "Ryou Fujibayashi"
     ],
-    "variant": "front open blue eyes, shy small closed mouth, arms below crop",
-    "prompt": "调整要求摘要：MiniMax 重新上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/cgry10-minimax-standard-recolor-v1.png",
+    "variant": "藤林椋 · 校服常规 · CGRY10 表情",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY10 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april23-25/CGRY10.png",
     "size": [
-      1280,
-      960
+      1448,
+      1086
     ],
-    "sha256": "fbe91ae9a2446b064767b1295e9886684e7bf8e16c4b5de86e3d26e2a934c334",
+    "sha256": "3ead6913ca47eed5fb53963763db12dce13a2b39d00516c83366ba2b2b3991ce",
     "source_opaque_bounds": [
       358,
       97,
@@ -22835,40 +22979,48 @@
       960
     ],
     "opaque_bounds": [
-      345,
+      383,
       90,
-      902,
-      960
+      1026,
+      1086
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGRY11B",
     "output": "assets/art/april23-25/CGRY11B.png",
     "reference": "reference/original/images/cgry11b/cgry11b.png",
     "references": [
-      "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11B.png"
+      "assets/art/chapter-two/CGRY19B.png",
+      "reference/original/images/cgry11b/cgry11b.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11B.png",
-        "sha256": "dddca67430fd15399618490709601e63913f0856300b59808719694c02cbfc2f",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY19B.png",
+        "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry11b/cgry11b.png",
+        "sha256": "ff85dd680adf39315aafe2dd633bf9ed6a034b6f9a740a2c55aa27d514d2b155",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
     "characters": [
       "Ryou Fujibayashi"
     ],
-    "variant": "front open blue eyes, speaking smile, both hands together up at chest",
-    "prompt": "调整要求摘要：11 组发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-cgry11-simple-hair/CGRY11B.png",
+    "variant": "藤林椋 · 校服持牌 · CGRY11B 表情",
+    "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY11B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april23-25/CGRY11B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "8f284b50a263dd8815fe004e486c2b769a5353801925f578b599123fb8692f07",
+    "sha256": "dffd0592497be826ca5878ff55c57ff6c2d1e14ad2249b2b79eb1e88876fcd38",
     "source_opaque_bounds": [
       356,
       97,
@@ -22876,40 +23028,48 @@
       960
     ],
     "opaque_bounds": [
-      394,
-      97,
-      1032,
+      363,
+      90,
+      1065,
       1086
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY19B",
+    "revision": "ryou-school-ry19b-v1"
   },
   {
     "resource": "CGRY12",
     "output": "assets/art/april23-25/CGRY12.png",
     "reference": "reference/original/images/cgry12/cgry12.png",
     "references": [
-      "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry12/cgry12.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12.png",
-        "sha256": "729797cb2f274d78829d7db34d90abbff579c0e6a5ef117a86bc0d3c3689d2ae",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry12/cgry12.png",
+        "sha256": "d4d71728c275193b84dd25facfb4db31df4985629b304dad91f17343ca7c662d",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
     "characters": [
       "Ryou Fujibayashi"
     ],
-    "variant": "front closed smiling eyes, small round open mouth, arms below crop",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY12.png",
+    "variant": "藤林椋 · 校服常规 · CGRY12 表情",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY12 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april23-25/CGRY12.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "ec94ebb0be7ca9dab9b49fd0d62d5704771f2019242639981565f38aaedfda15",
+    "sha256": "6860d7eb67c363f87b4009f23535d10213b60a2e48a35a7ee948dee6fed41d8a",
     "source_opaque_bounds": [
       358,
       97,
@@ -22917,40 +23077,48 @@
       960
     ],
     "opaque_bounds": [
-      401,
-      92,
-      1017,
+      383,
+      90,
+      1026,
       1086
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGRY12A",
     "output": "assets/art/april23-25/CGRY12A.png",
     "reference": "reference/original/images/cgry12a/cgry12a.png",
     "references": [
-      "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12A.png"
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry12a/cgry12a.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12A.png",
-        "sha256": "4926cb19761ebb89f7355b97b8bd1eafd35a13f9a962a1d5a24c5cf7c22ea844",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry12a/cgry12a.png",
+        "sha256": "7856e3cd3e30df36fcc2cef353e210807effa7f951dfcbb530969a0b24d6b666",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
     "characters": [
       "Ryou Fujibayashi"
     ],
-    "variant": "front closed smiling eyes, small round open mouth, one finger at chin",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY12A.png",
+    "variant": "藤林椋 · 校服抬手 · CGRY12A 表情",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY12A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april23-25/CGRY12A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "a54e6561928635fc87376211a1e79b95ff19a8896f1ff23ee6a42818b001a16e",
+    "sha256": "27abb78534002e1135f577be09ce0e5ca4120edcd5f38b03ef755ac84d46470e",
     "source_opaque_bounds": [
       358,
       97,
@@ -22958,40 +23126,48 @@
       960
     ],
     "opaque_bounds": [
-      398,
-      94,
-      1034,
+      361,
+      7,
+      1053,
       1086
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1"
   },
   {
     "resource": "CGRY20A",
     "output": "assets/art/april23-25/CGRY20A.png",
     "reference": "reference/original/images/cgry20a/cgry20a.png",
     "references": [
-      "output/imagegen/ryou-cgry20-eye-spacing/CGRY20A.png"
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry20a/cgry20a.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry20-eye-spacing/CGRY20A.png",
-        "sha256": "a2281618c586c220cf0d22ee0a1c23deb78b93d8831832247b16661a5c76b200",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry20a/cgry20a.png",
+        "sha256": "34f9148db96d1df894d6fe738ee706ff27d6ffccf47e7f3e990def67969a009e",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
     "characters": [
       "Ryou Fujibayashi"
     ],
-    "variant": "front wide blue eyes, surprised round mouth, one hand at chin",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20A.png",
+    "variant": "藤林椋 · 校服抬手 · CGRY20A 表情",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY20A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april23-25/CGRY20A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "2cabde58893acefbe3868dabf5bfc64773a638f1a0eb14095cf04addc0e4ac33",
+    "sha256": "70bcb4e0458866d01dbc8b842687c8f46965006b9e356749563a135109cc6202",
     "source_opaque_bounds": [
       358,
       97,
@@ -22999,40 +23175,48 @@
       960
     ],
     "opaque_bounds": [
-      398,
-      97,
-      1044,
+      361,
+      7,
+      1053,
       1086
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1"
   },
   {
     "resource": "CGRY26",
     "output": "assets/art/april23-25/CGRY26.png",
     "reference": "reference/original/images/cgry26/cgry26.png",
     "references": [
-      "output/imagegen/ryou-cgry22-cgry26-face-reference/CGRY26.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry26/cgry26.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry22-cgry26-face-reference/CGRY26.png",
-        "sha256": "10693cdee671eb25a42c661e26cf40f999c4ec9fd527eae91e167f8bd864a553",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry26/cgry26.png",
+        "sha256": "ee8eecb6c44ff04bdf8f60432481e06df924eb0f7a5c94a6b40048909b1288ff",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
     "characters": [
       "Ryou Fujibayashi"
     ],
-    "variant": "front wide blue eyes and tight anxious mouth, arms below crop",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY26.png",
+    "variant": "藤林椋 · 校服常规 · CGRY26 表情",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY26 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april23-25/CGRY26.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "44b913ceaf4b64e8282f1d75b19f4fc028782a488f991b97d66e436415da4c38",
+    "sha256": "7074cb8e7af261d6887e6a053483e5c515193b7ed8de0621d1121f6868aa8eef",
     "source_opaque_bounds": [
       358,
       97,
@@ -23040,12 +23224,14 @@
       960
     ],
     "opaque_bounds": [
-      396,
-      98,
-      1022,
+      383,
+      90,
+      1026,
       1086
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGSH28",
@@ -23951,28 +24137,34 @@
     "reference": "reference/original/images/cgry13/cgry13.png",
     "output": "assets/art/april23-25/CGRY13.png",
     "alpha": true,
-    "variant": "short lavender bob, the exact white ribbon with scalloped lace tails on her right side (viewer left), large blue eyes, quiet hesitant look and tiny slightly pursed closed mouth, soft blush. Head and torso turn slightly three-quarter toward viewer right as in the reference. Cream sailor school uniform, white collar and burgundy double trim, dark navy high-neck knit, buttons and school crest. Arms lowered below crop.",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY13.png",
+    "variant": "藤林椋 · 校服常规 · CGRY13 表情",
+    "prompt": "藤林椋 · 校服常规。以 CGRY11 为母本，保留发型、肩线和校服，保持透明轮廓不变。按原版 CGRY13 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generated_source": "assets/art/april23-25/CGRY13.png",
     "references": [
-      "output/imagegen/cgry13-sunburst-max-face-hair-v1.png"
+      "assets/art/chapter-two/CGRY11.png",
+      "reference/original/images/cgry13/cgry13.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/cgry13-sunburst-max-face-hair-v1.png",
-        "sha256": "2604c269c8263664ce91a7a4e6a9f5922f12518cb7a4d0730cafa9c89595fe3c",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY11.png",
+        "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry13/cgry13.png",
+        "sha256": "35cf0670f959efcb93e3b202691b2125b5e5d5efa2191108ef8a639e7823be02",
+        "role": "原版表情参考"
       }
     ],
     "characters": [
       "Ryou Fujibayashi"
     ],
-    "generator": "MiniMax",
+    "generator": "built-in image_gen + expression compositing",
     "size": [
       1448,
       1086
     ],
-    "sha256": "5dde269327091293f0c18807e7d3c59d8405d8c1679d51465be5b48e1f9c2f3b",
+    "sha256": "d5ac59a8c7106c134c3b17c71c8485f2b68271e15cede6ae4a3aeca0799e83a4",
     "source_opaque_bounds": [
       358,
       97,
@@ -23980,12 +24172,14 @@
       960
     ],
     "opaque_bounds": [
-      403,
-      94,
-      1025,
+      383,
+      90,
+      1026,
       1086
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY11",
+    "revision": "ryou-school-ry11-v1"
   },
   {
     "resource": "CGTM17",
@@ -26161,22 +26355,27 @@
     "reference": "reference/original/images/cgry11a/cgry11a.png",
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11A.png",
-        "sha256": "b65db581030a44ff95152a036a3b128f8f09c8824680282b166167a6dfd1bd4a",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY14A.png",
+        "sha256": "3f561ae65fb4dfc4796b0d15d820ca07fd41662ba12839c52fa891e72e7e6d33",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry11a/cgry11a.png",
+        "sha256": "c66b831aa32cd042b61fb6a7354437f21a8dcac9b9156623b146c6652b8e8705",
+        "role": "原版表情参考"
       }
     ],
     "output": "assets/art/april26/CGRY11A.png",
     "alpha": true,
-    "variant": "body turned three-quarters toward her right, head turned toward viewer, open blue eyes, small quiet closed mouth, one hand gently held at her chin, white-purple fabric ribbon with tiny blue dotted design beside her bob on viewer left",
-    "prompt": "调整要求摘要：11 组发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-cgry11-simple-hair/CGRY11A.png",
+    "variant": "藤林椋 · 校服抬手 · CGRY11A 表情",
+    "prompt": "藤林椋 · 校服抬手。以 CGRY14A 为母本，保留发型、肩线、领口、抬手姿势和袖口，保持透明轮廓不变。按原版 CGRY11A 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april26/CGRY11A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "569a22930e7b400e3e7d018a3d56204bb4409e5fbbdb7d90c997b374533789fa",
+    "sha256": "3645a082eb02336410d8bb703a06d2ba329b6a3745eee47c92c2f492b87c4e5c",
     "source_opaque_bounds": [
       358,
       97,
@@ -26184,15 +26383,18 @@
       960
     ],
     "opaque_bounds": [
-      400,
-      103,
-      1039,
+      361,
+      7,
+      1053,
       1086
     ],
     "references": [
-      "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11A.png"
+      "assets/art/chapter-two/CGRY14A.png",
+      "reference/original/images/cgry11a/cgry11a.png"
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY14A",
+    "revision": "ryou-school-ry14a-v1"
   },
   {
     "resource": "CGSN10HE",
@@ -27977,24 +28179,29 @@
   },
   {
     "resource": "CGRY26B",
-    "repair_prompt": "Precise accessory-only correction of Ryou Fujibayashi sprite CGRY26B. IMAGE 1 is the EDIT TARGET. IMAGE 2 is the original resource, used ONLY to verify the white fabric hair bow and its bead strands. Remove the invented two small WHITE FLOWERS and GREEN LEAVES above the bow on the viewer-left side of her lavender hair. There must be NO flowers and NO leaves. Restore lavender hair behind those removed additions, with the existing WHITE FABRIC BOW and its silver/white hanging bead strands attached naturally to the hair exactly as the original. Change nothing else: retain the exact face and blue eyes, small mouth, shy expression, blush, head angle, lavender layered hair and existing soft shading, cream school sailor uniform with burgundy-striped white collar and cuffs, navy high neck, both hands and entire fan of BLUE-BACKED PLAYING CARDS, body proportions, canvas and alpha boundary. Do not replace the playing cards with a folding fan. Keep 1448x1086 transparent PNG, same placement and crop. No new accessories, background, text, watermark or collage.",
     "output": "assets/art/april28/CGRY26B.png",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY26B.png",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/april28/CGRY26B.png",
+    "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY26B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "reference": "reference/original/images/cgry26b/cgry26b.png",
     "alpha": true,
     "character": "Ryou Fujibayashi",
-    "variant": "short lavender hair, open blue eyes, shy tiny mouth, holding a fan of playing cards at upper chest; cream sailor school uniform with white/burgundy collar, navy high-neck undershirt and striped cuffs",
-    "sha256": "5118e08dd804d416f1cefb3788f3f916fae83a623da54733e4b19a11e2ddd4dc",
+    "variant": "藤林椋 · 校服持牌 · CGRY26B 表情",
+    "sha256": "397c4bdd8496991590f2a3302fca9be146bb437472219d475e00b5cd867b778b",
     "references": [
-      "output/imagegen/ryou-cgry23-cgry26-face-hair-v2/CGRY26B.png"
+      "assets/art/chapter-two/CGRY19B.png",
+      "reference/original/images/cgry26b/cgry26b.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry23-cgry26-face-hair-v2/CGRY26B.png",
-        "sha256": "667fc88aebcb3a63949e7fe454f230e1196a939034c4535e976012d04e2d4b26",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY19B.png",
+        "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry26b/cgry26b.png",
+        "sha256": "0b8f4566287544e15c7c1fd405571ca6271bc9bc9c67f51bc2e80cc5645968a8",
+        "role": "原版表情参考"
       }
     ],
     "size": [
@@ -28002,9 +28209,9 @@
       1086
     ],
     "opaque_bounds": [
-      395,
-      100,
-      1031,
+      363,
+      90,
+      1065,
       1086
     ],
     "source_opaque_bounds": [
@@ -28013,9 +28220,9 @@
       903,
       960
     ],
-    "prior_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b3afb2b3-c5d7-4629-8cce-5b25dafc6ada.png",
-    "review_followup": "原生逐张核对后去掉原图没有的花朵与绿叶，保留白色蝴蝶结、珠串、校服及扇形扑克牌。",
-    "status": "adopted"
+    "status": "adopted",
+    "layout_reference": "CGRY19B",
+    "revision": "ryou-school-ry19b-v1"
   },
   {
     "resource": "CGYK18A",
@@ -34220,30 +34427,35 @@
     "output": "assets/art/may01-02/CGRY22B.png",
     "reference": "reference/original/images/cgry22b/cgry22b.png",
     "references": [
-      "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22B.png"
+      "assets/art/chapter-two/CGRY19B.png",
+      "reference/original/images/cgry22b/cgry22b.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22B.png",
-        "sha256": "1a0762c2711e8571a1e934268e3518a761f4f3953ec0a531a933022909f1b4ef",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY19B.png",
+        "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry22b/cgry22b.png",
+        "sha256": "66ec84a6112bac966e2019ef34a8aa0d2f9e80bd8e702716de5a6fee1d169c84",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
-    "variant": "Ryou holds a fan of blue-backed cards in both hands at upper chest; open blue eyes, tiny closed neutral mouth, blush and small sweat bead. The source clearly contains cards.",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22B.png",
+    "variant": "藤林椋 · 校服持牌 · CGRY22B 表情",
+    "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY22B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/may01-02/CGRY22B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "5eac4e2d1a0fad8b9cff00ea434ab7f875b17e0262aefed7c68e5e3530aa4a28",
-    "review_notes": "Full-size original and selected output both inspected: blue-backed fan of cards is correctly retained. The initial written hand-only interpretation in the prompt was mistaken; the generated image correctly followed the original. Do not remove the cards.",
+    "sha256": "09fb3021cc8a8b9d158f76b1dd8d01703fae088d890e452f74e49131da7641e5",
     "opaque_bounds": [
-      395,
-      97,
-      1025,
+      363,
+      90,
+      1065,
       1086
     ],
     "source_opaque_bounds": [
@@ -34252,7 +34464,8 @@
       903,
       960
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry19b-v1"
   },
   {
     "resource": "CGRY25A",
@@ -40162,31 +40375,36 @@
     "output": "assets/art/may04-06/CGRY14B.png",
     "reference": "reference/original/images/cgry14b/cgry14b.png",
     "references": [
-      "output/imagegen/ryou-cgry14-face-hair/CGRY14B.png"
+      "assets/art/chapter-two/CGRY19B.png",
+      "reference/original/images/cgry14b/cgry14b.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/ryou-cgry14-face-hair/CGRY14B.png",
-        "sha256": "ffb204c537a1f18e11c1f665bed0eeebcd35197476c81a27148585d0426896e0",
-        "role": "重上色前的参考立绘"
+        "path": "assets/art/chapter-two/CGRY19B.png",
+        "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+        "role": "同姿势母本"
+      },
+      {
+        "path": "reference/original/images/cgry14b/cgry14b.png",
+        "sha256": "006bbf96b06f4cc784d851d11ff8e1d0690243d02949521f1a10f1022b3c6cf9",
+        "role": "原版表情参考"
       }
     ],
     "alpha": true,
-    "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-    "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+    "variant": "藤林椋 · 校服持牌 · CGRY14B 表情",
+    "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY14B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
     "size": [
       1448,
       1086
     ],
     "mode": "RGBA",
-    "sha256": "70605f9eaf68a313a5638696f16196aa8a11fc2154bac6915ced250cd5c377e8",
-    "generator": "MiniMax",
-    "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14B.png",
-    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "sha256": "20057f613e0ba8780f5283d5a546bf38ebddabc148ef1ce2118ea3cfa06d617e",
+    "generator": "built-in image_gen + expression compositing",
+    "generated_source": "assets/art/may04-06/CGRY14B.png",
     "opaque_bounds": [
-      399,
-      99,
-      1026,
+      363,
+      90,
+      1065,
       1086
     ],
     "source_opaque_bounds": [
@@ -40195,7 +40413,8 @@
       903,
       960
     ],
-    "status": "adopted"
+    "status": "adopted",
+    "revision": "ryou-school-ry19b-v1"
   },
   {
     "resource": "CGRY15G",

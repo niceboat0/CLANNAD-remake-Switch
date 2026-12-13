@@ -690,30 +690,35 @@
       "output": "assets/art/may01-02/CGRY22B.png",
       "reference": "reference/original/images/cgry22b/cgry22b.png",
       "references": [
-        "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22B.png"
+        "assets/art/chapter-two/CGRY19B.png",
+        "reference/original/images/cgry22b/cgry22b.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22B.png",
-          "sha256": "1a0762c2711e8571a1e934268e3518a761f4f3953ec0a531a933022909f1b4ef",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/chapter-two/CGRY19B.png",
+          "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+          "role": "同姿势母本"
+        },
+        {
+          "path": "reference/original/images/cgry22b/cgry22b.png",
+          "sha256": "66ec84a6112bac966e2019ef34a8aa0d2f9e80bd8e702716de5a6fee1d169c84",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou holds a fan of blue-backed cards in both hands at upper chest; open blue eyes, tiny closed neutral mouth, blush and small sweat bead. The source clearly contains cards.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22B.png",
+      "variant": "藤林椋 · 校服持牌 · CGRY22B 表情",
+      "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY22B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may01-02/CGRY22B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "5eac4e2d1a0fad8b9cff00ea434ab7f875b17e0262aefed7c68e5e3530aa4a28",
-      "review_notes": "Full-size original and selected output both inspected: blue-backed fan of cards is correctly retained. The initial written hand-only interpretation in the prompt was mistaken; the generated image correctly followed the original. Do not remove the cards.",
+      "sha256": "09fb3021cc8a8b9d158f76b1dd8d01703fae088d890e452f74e49131da7641e5",
       "opaque_bounds": [
-        395,
-        97,
-        1025,
+        363,
+        90,
+        1065,
         1086
       ],
       "source_opaque_bounds": [
@@ -722,7 +727,8 @@
         903,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-school-ry19b-v1"
     },
     {
       "resource": "CGRY25A",

@@ -3165,31 +3165,36 @@
       "output": "assets/art/may04-06/CGRY14B.png",
       "reference": "reference/original/images/cgry14b/cgry14b.png",
       "references": [
-        "output/imagegen/ryou-cgry14-face-hair/CGRY14B.png"
+        "assets/art/chapter-two/CGRY19B.png",
+        "reference/original/images/cgry14b/cgry14b.png"
       ],
       "reference_inputs": [
         {
-          "path": "output/imagegen/ryou-cgry14-face-hair/CGRY14B.png",
-          "sha256": "ffb204c537a1f18e11c1f665bed0eeebcd35197476c81a27148585d0426896e0",
-          "role": "重上色前的参考立绘"
+          "path": "assets/art/chapter-two/CGRY19B.png",
+          "sha256": "3ef16656708fce1f9ac74c7d22b00218e44a4f0dcf648c652abdf9b901310621",
+          "role": "同姿势母本"
+        },
+        {
+          "path": "reference/original/images/cgry14b/cgry14b.png",
+          "sha256": "006bbf96b06f4cc784d851d11ff8e1d0690243d02949521f1a10f1022b3c6cf9",
+          "role": "原版表情参考"
         }
       ],
       "alpha": true,
-      "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "variant": "藤林椋 · 校服持牌 · CGRY14B 表情",
+      "prompt": "藤林椋 · 校服持牌。以 CGRY19B 为母本，保留发型、肩线、校服、双手和整扇扑克牌，保持透明轮廓不变。按原版 CGRY14B 的表情调整眉眼、嘴型和脸红，同组立绘共用母本的位置和比例。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "70605f9eaf68a313a5638696f16196aa8a11fc2154bac6915ced250cd5c377e8",
-      "generator": "MiniMax",
-      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14B.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "20057f613e0ba8780f5283d5a546bf38ebddabc148ef1ce2118ea3cfa06d617e",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may04-06/CGRY14B.png",
       "opaque_bounds": [
-        399,
-        99,
-        1026,
+        363,
+        90,
+        1065,
         1086
       ],
       "source_opaque_bounds": [
@@ -3198,7 +3203,8 @@
         903,
         960
       ],
-      "status": "adopted"
+      "status": "adopted",
+      "revision": "ryou-school-ry19b-v1"
     },
     {
       "resource": "CGRY15G",
