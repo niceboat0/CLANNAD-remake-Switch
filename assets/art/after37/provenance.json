@@ -16,15 +16,25 @@
       "actual_people": [
         "古河早苗"
       ],
-      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
+      "prompt": "保留 CGSN10A 的薄荷绿无袖衫、肩线及发型及原图表情，参照 CGSN12 的米黄菱格衫组发色统一同组差分。",
       "layout_reference": "CGSN10E",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after37/CGSN10A.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn10a/cgsn10a.png",
           "sha256": "0e1a336685cf3127a98898f6f55697f075955ea2e2076df574fdec1a05f42b3f",
           "role": "原图表情、姿势、着装与取景"
+        },
+        {
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN10A.png",
+          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGSN12.png",
+          "sha256": "d6ec55f0dba9cb2ff4883e1be3e8a4e35795fa4160b42a8967ac745bb92a35ec",
+          "role": "米黄菱格衫组发色"
         }
       ],
       "size": [
@@ -37,7 +47,7 @@
         1108,
         1086
       ],
-      "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+      "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -49,11 +59,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3",
-      "revision": "sanae-cgsn10a-mint-linework",
+      "previous_sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+      "revision": "sanae-mint-10a-v1",
       "status": "adopted",
       "references": [
-        "reference/original/images/cgsn10a/cgsn10a.png"
+        "reference/original/images/cgsn10a/cgsn10a.png",
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN10A.png",
+        "assets/art/april16-18/CGSN12.png"
       ]
     },
     {
@@ -454,8 +466,8 @@
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10A 的发型、服装、姿态与取景，按 CGSN11A 原图保留眉眼、脸红及口型差分。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after37/CGSN11A.png",
       "reference_inputs": [
         {
@@ -465,8 +477,8 @@
         },
         {
           "path": "assets/art/after37/CGSN10A.png",
-          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -474,12 +486,12 @@
         1086
       ],
       "opaque_bounds": [
-        321,
-        22,
-        1105,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "ced6b0924c6f9ca4db9888d42bc85e9dcc8386d9356e62a4ace2f285b8471240",
+      "sha256": "52ee6343e81b1956a6d7ad9f3fa4fc07e5db6008b3366e3b25c4489a4e1a4166",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -491,8 +503,8 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "8df80ec45a1f11581b8a5db3e0b1a7dc37025f969b78a6a5dc7f165eb22b9dae",
-      "revision": "sanae-cgsn11a-mint-palette-match",
+      "previous_sha256": "ced6b0924c6f9ca4db9888d42bc85e9dcc8386d9356e62a4ace2f285b8471240",
+      "revision": "sanae-mint-10a-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn11a/cgsn11a.png",
@@ -510,8 +522,8 @@
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10A 的发型、服装、姿态与取景，按 CGSN12A 原图保留眉眼、脸红及口型差分。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after37/CGSN12A.png",
       "reference_inputs": [
         {
@@ -521,8 +533,8 @@
         },
         {
           "path": "assets/art/after37/CGSN10A.png",
-          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -530,12 +542,12 @@
         1086
       ],
       "opaque_bounds": [
-        321,
-        30,
+        323,
+        19,
         1108,
         1086
       ],
-      "sha256": "b24ce2b99e715cc65accb253cfc063a27d23847c7a251e91eaa879a904edc4c8",
+      "sha256": "821dd0e7c133cad1d083ecc9e45d2cd722a32418ad973803477d67c3431b0776",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -547,8 +559,8 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "b58ba00bed9408a7b869178fcb28ebfe89a9c1563d099941a687f4792d0de82f",
-      "revision": "sanae-mint-palette-batch-v1",
+      "previous_sha256": "b24ce2b99e715cc65accb253cfc063a27d23847c7a251e91eaa879a904edc4c8",
+      "revision": "sanae-mint-10a-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn12a/cgsn12a.png",
@@ -566,8 +578,8 @@
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10AH 的发型、服装、姿态与取景，沿用 CGSN12A 的表情，对照 CGSN12AH 原图。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after37/CGSN12AH.png",
       "reference_inputs": [
         {
@@ -576,9 +588,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/after54/CGSN10AH.png",
+          "sha256": "dfc9000f80e340c9ca58c9e1b2a00448cd1f6c65b13df4640dc36d7d0c45f7aa",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after37/CGSN12A.png",
+          "sha256": "821dd0e7c133cad1d083ecc9e45d2cd722a32418ad973803477d67c3431b0776",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -586,12 +603,12 @@
         1086
       ],
       "opaque_bounds": [
-        319,
-        27,
-        1103,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "c6b859ded2ab9501daa5786672119b1d7b3c1f8eb3eb3eba62b91a7fb65ae0e2",
+      "sha256": "6f1ff6f43b4ced9061fc2b50fd033f46e5bae28de09439bae2fa5bd2f54dd9f7",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -603,12 +620,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "36f82f224c2264b17ad811a5128104a2365c1482289f22f53c0271f4b0a2c984",
-      "revision": "sanae-mint-palette-batch-v1",
+      "previous_sha256": "c6b859ded2ab9501daa5786672119b1d7b3c1f8eb3eb3eba62b91a7fb65ae0e2",
+      "revision": "sanae-mint-10ah-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn12ah/cgsn12ah.png",
-        "assets/art/after37/CGSN10A.png"
+        "assets/art/after54/CGSN10AH.png",
+        "assets/art/after37/CGSN12A.png"
       ]
     }
   ],

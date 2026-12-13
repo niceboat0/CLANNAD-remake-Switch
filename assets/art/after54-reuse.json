@@ -207,13 +207,13 @@
     {
       "resource": "CGSN10A",
       "output": "assets/art/after37/CGSN10A.png",
-      "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+      "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
       "new": false
     },
     {
       "resource": "CGSN10AH",
       "output": "assets/art/after54/CGSN10AH.png",
-      "sha256": "3c6764046a4236b1c7c9bab727c75f4e0faedd676ae5e438d904ab1a8730538d",
+      "sha256": "dfc9000f80e340c9ca58c9e1b2a00448cd1f6c65b13df4640dc36d7d0c45f7aa",
       "new": true
     },
     {

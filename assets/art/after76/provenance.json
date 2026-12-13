@@ -101,19 +101,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：以已核准的便服或校服立绘色调为准，调整灰棕发色，保留原有表情和姿势，并以透明立绘接入。",
-      "generator": "MiniMax H3 Image API; transparent sprite preparation",
-      "generated_source": "output/imagegen/fuko-hoodie-minimax-api-color-v1/CGFU10C-transparent.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU10 的表情并对照原版 CGFU10C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU10C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU10.png",
+          "sha256": "030bba65c1b5e29b8e1fc11ce9a489dc775dded2de92d4f924e2095ee811aef7",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu10c/cgfu10c.png",
           "sha256": "b09a2b81413c9e00b4e2f937a641f84539441973ff624a487e6ef28ce1f45b6d",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -121,13 +126,12 @@
         1086
       ],
       "opaque_bounds": [
-        268,
-        265,
-        1046,
+        259,
+        272,
+        1050,
         1086
       ],
-      "sha256": "4780769dd616e1e1142c4f3c7a1e2ff2a392e46ce9cfafabdad388d97c5a6f78",
-      "raw_generated_png_preserved": true,
+      "sha256": "f57a4c86bebf604f85509fef8bf09bb6c49f21681ff6322e98c65fd4d60699b4",
       "source_opaque_bounds": [
         248,
         246,
@@ -136,16 +140,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu10c/cgfu10c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april16-18/CGFU10.png",
+        "reference/original/images/cgfu10c/cgfu10c.png"
       ],
-      "previous_sha256": "81d8ae4d81ee4b80613783ff128b71e1c759394930bd2de482774ffe8e4f92bd",
-      "revision": "fuko-hoodie-minimax-api-color-v1",
+      "previous_sha256": "4780769dd616e1e1142c4f3c7a1e2ff2a392e46ce9cfafabdad388d97c5a6f78",
+      "revision": "fuko-school-fu20C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-minimax-api-color-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU10C 表情"
     },
     {
       "resource": "CGFU13C",
@@ -156,19 +164,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU13C.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU13 的表情并对照原版 CGFU13C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU13C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april19-21/CGFU13.png",
+          "sha256": "4c5d8b05971013f3b9ae796821997f61668220008a7258ce0a370ec33bbac019",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu13c/cgfu13c.png",
           "sha256": "cc2bc1f47749fea65ef8cc804ab0c3cd4919d19f84de59d100448831edee835c",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -176,13 +189,12 @@
         1086
       ],
       "opaque_bounds": [
+        259,
         272,
-        270,
-        1035,
+        1050,
         1086
       ],
-      "sha256": "fe32e3858a875b3e83200847709a21d54bc4a62d1f3ea8534f78b4fe1fd65b8c",
-      "raw_generated_png_preserved": true,
+      "sha256": "0c60b77241a7da4c7676b2a562e4544c488c8e2810ca2bd3e09f7fa43b1939e1",
       "source_opaque_bounds": [
         248,
         246,
@@ -191,16 +203,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu13c/cgfu13c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april19-21/CGFU13.png",
+        "reference/original/images/cgfu13c/cgfu13c.png"
       ],
-      "previous_sha256": "a0995fb56e8ae926092d3cf2742eb7e2a323f5a317a448f4c9c1e3711b5b2834",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "fe32e3858a875b3e83200847709a21d54bc4a62d1f3ea8534f78b4fe1fd65b8c",
+      "revision": "fuko-school-fu20C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU13C 表情"
     },
     {
       "resource": "CGFU16C",
@@ -211,19 +227,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU16C.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU16 的表情并对照原版 CGFU16C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU16C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april22/CGFU16.png",
+          "sha256": "ce58d076fc1b9f6b99b19d73f2d135c2c1a00c25a306285ab21ecfca3066aa08",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu16c/cgfu16c.png",
           "sha256": "880233edae46f6d8b16074e6d4e630f7184bb7648485e6e5d4f5fa5a47e47df5",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -231,13 +252,12 @@
         1086
       ],
       "opaque_bounds": [
-        269,
-        273,
-        1037,
+        259,
+        272,
+        1050,
         1086
       ],
-      "sha256": "ee3c6c5832953b6ea81b8754185c3d698f8495e4e5c8b3664271c2142fcd002c",
-      "raw_generated_png_preserved": true,
+      "sha256": "6b308a1e6456d85356fba42f59d9967b8f0b9a9f876e86078faaf3addf4733a9",
       "source_opaque_bounds": [
         248,
         246,
@@ -246,16 +266,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu16c/cgfu16c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april22/CGFU16.png",
+        "reference/original/images/cgfu16c/cgfu16c.png"
       ],
-      "previous_sha256": "8681e990538e90daeec6f34f99b1d5c570f327fa308d4690c915b6e19db2dcd7",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "ee3c6c5832953b6ea81b8754185c3d698f8495e4e5c8b3664271c2142fcd002c",
+      "revision": "fuko-school-fu20C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU16C 表情"
     },
     {
       "resource": "CGFU19C",
@@ -266,19 +290,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU19C.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU19 的表情并对照原版 CGFU19C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU19C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU19.png",
+          "sha256": "d69987505d6616c85b8042524d91cb9538bd38aed458a1861321f305fe8cc432",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu19c/cgfu19c.png",
           "sha256": "a11d52620e9d61e3550f0d346d5d081be04946176b5bf99b8d3ef4906fe15e3a",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -286,13 +315,12 @@
         1086
       ],
       "opaque_bounds": [
-        273,
-        264,
-        1043,
+        259,
+        272,
+        1050,
         1086
       ],
-      "sha256": "c1cfe982c98750c5bdeae11078e2da871787671c0b25b04014f62426ef235cc4",
-      "raw_generated_png_preserved": true,
+      "sha256": "e5c1ebf6d623f6133cdc6bc17744f506df0d20d307a5b1fcd51697a4cfae8e63",
       "source_opaque_bounds": [
         248,
         246,
@@ -301,16 +329,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu19c/cgfu19c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april16-18/CGFU19.png",
+        "reference/original/images/cgfu19c/cgfu19c.png"
       ],
-      "previous_sha256": "28d0827bbb38af13a291be1e696e8de9b01e79a48a9f2d9bf4ccd0e1bb7c4668",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "c1cfe982c98750c5bdeae11078e2da871787671c0b25b04014f62426ef235cc4",
+      "revision": "fuko-school-fu20C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU19C 表情"
     },
     {
       "resource": "CGFU20C",
@@ -321,19 +353,29 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU20C.png",
+      "prompt": "只给图一原位换装。保持图一整张透明立绘的原画幅、原坐标、原裁切和留白。把图一的校服和深蓝高领完全替换成图二的红色连帽拉链外套和白底淡蓝淡粉细格纹衬衫，照搬图二的领口开合、颈部阴影、格纹、纽扣、银色拉链和布料褶皱。保留图一的紫色背后蝴蝶结，连帽衫的帽子放在背后。脸和头发完全使用图一，保留图一灰棕发色、发旋、发丝、琥珀眼睛、小圆嘴和表情。两边的长发沿原位置垂在新衣服前面。头、脸、肩膀都不移动。输出一张原尺寸 4:3 横向透明 PNG 立绘。无背景、文字、海星或派对帽。 保留已定稿的脸部和下巴轮廓，在颈部及长发处衔接衣领。",
+      "generator": "built-in image_gen + sprite layer compositing",
+      "generated_source": "assets/art/after76/CGFU20C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/april16-18/CGFU20.png",
+          "sha256": "a16ad2ce056ef88e3b64d9ffb506052396ab1139862a9612fd7905686a2bf1f2",
+          "role": "已定稿的同编号校服表情与发色"
+        },
+        {
+          "path": "artifacts/review-history/fuko-school-before-fu20C-v1/CGFU20C.png",
+          "sha256": "0b266c864b03d385be658b1c5bfc20b7bac1d9ad737ddccf0e93ecdd3172fb85",
+          "role": "连帽衫款式及领口参考"
+        },
         {
           "path": "reference/original/images/cgfu20c/cgfu20c.png",
           "sha256": "6b90e2524e0e865ef7011d798d2d7e2fd68f0746fa6d74acec6960a9ec7d8bb4",
-          "role": "原版立绘，表情、姿态及着装参考"
+          "role": "原版姿势、服装与表情"
         },
         {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-78363b06-b182-41c7-801f-73d6de95fd31.png",
+          "sha256": "f573a18313a0fac605e40999f1d2d53ba21221603448d0ce0a3cc10793759366",
+          "role": "正面连帽衫、衬衫与颈部换装图"
         }
       ],
       "size": [
@@ -341,13 +383,12 @@
         1086
       ],
       "opaque_bounds": [
-        267,
-        269,
-        1036,
+        259,
+        272,
+        1050,
         1086
       ],
-      "sha256": "0b266c864b03d385be658b1c5bfc20b7bac1d9ad737ddccf0e93ecdd3172fb85",
-      "raw_generated_png_preserved": true,
+      "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
       "source_opaque_bounds": [
         248,
         246,
@@ -356,16 +397,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
+        "assets/art/april16-18/CGFU20.png",
+        "artifacts/review-history/fuko-school-before-fu20C-v1/CGFU20C.png",
         "reference/original/images/cgfu20c/cgfu20c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-78363b06-b182-41c7-801f-73d6de95fd31.png"
       ],
-      "previous_sha256": "ba630af9e19aa2e1d3aa3f91c5e754893832308a04efb478f83d55592889eb5c",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "0b266c864b03d385be658b1c5bfc20b7bac1d9ad737ddccf0e93ecdd3172fb85",
+      "revision": "fuko-school-fu20C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/april16-18/CGFU20.png",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU20C 母图"
     },
     {
       "resource": "CGFU21C",
@@ -376,19 +421,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU21C.png",
+      "prompt": "伊吹风子红色连帽衫正面。保留 CGFU20C 的整体形象、发色、服饰和姿态，沿用 CGFU21 的表情并对照原版 CGFU21C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU21C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april19-21/CGFU21.png",
+          "sha256": "c90bc39f1fcdd43168be43ff4472cb6a24c620892371597d53b0b367b46de2d5",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu21c/cgfu21c.png",
           "sha256": "e89a8b2a5e586a122143e54cc7cda51d1bde8a78688eb56a586d1b5b40dcfe93",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -396,13 +446,12 @@
         1086
       ],
       "opaque_bounds": [
-        271,
-        267,
-        1046,
+        259,
+        272,
+        1050,
         1086
       ],
-      "sha256": "06faf20fda18c16338245e7838cf796f5474b150226f735c03c3ade515da6121",
-      "raw_generated_png_preserved": true,
+      "sha256": "aefb3ddda7f54a7d1ab88136bd814c19a67f7b869098d4eb1781ad993053ff9d",
       "source_opaque_bounds": [
         248,
         246,
@@ -411,16 +460,20 @@
       ],
       "screen_top": 184.5,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu21c/cgfu21c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU20C.png",
+        "assets/art/april19-21/CGFU21.png",
+        "reference/original/images/cgfu21c/cgfu21c.png"
       ],
-      "previous_sha256": "44df3f36b6b18094701ed2dc4c930e6c70a938446448315ccbe81afa70f2342d",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "06faf20fda18c16338245e7838cf796f5474b150226f735c03c3ade515da6121",
+      "revision": "fuko-school-fu20C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU20C.png",
+      "layout_reference": "CGFU20C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫正面 · CGFU21C 表情"
     },
     {
       "resource": "CGFU30C",
@@ -431,19 +484,34 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU30C.png",
+      "prompt": "仅对图一侧身人物进行原位换装。完全保留图一的灰棕长发、发根、刘海、头部轮廓、眼睛、脸型、表情、头部角度和身体位置。用图二的红色连帽外套、白底细格纹衬衫和自然颈部替换校服及深蓝高领，严格保持图二的侧身领口、肩线、背后帽兜、银色拉链与遮挡。图三只用于对齐红外套颜色、淡蓝淡粉格纹和拉链质感。长发自然垂在衣服前，紫色蝴蝶结仍在背后。保留图一横向4:3透明画布的原尺寸、原位、原留白和底部裁切。无其他道具、文字或背景。 保留已定稿的脸部和下巴轮廓，在颈部及长发处衔接衣领。",
+      "generator": "built-in image_gen + sprite layer compositing",
+      "generated_source": "assets/art/after76/CGFU30C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/april16-18/CGFU30.png",
+          "sha256": "41fa16aabbbbaabdf4d674a183102c27d383b881e2c546f3e3b7da323f5f9a52",
+          "role": "已定稿的同编号校服表情与发色"
+        },
+        {
+          "path": "artifacts/review-history/fuko-school-before-fu30C-v1/CGFU30C.png",
+          "sha256": "42fffad7a463d21cda9da7189689e58248112954533b2d22dd2905017eecdc38",
+          "role": "连帽衫款式及领口参考"
+        },
+        {
+          "path": "assets/art/after76/CGFU20C.png",
+          "sha256": "00a35f6a65804da22b665110ceb85347cb1ac599968de847f6a28dc2d7a71fb6",
+          "role": "正面连帽衫、格纹衬衫及拉链配色"
+        },
         {
           "path": "reference/original/images/cgfu30c/cgfu30c.png",
           "sha256": "a5401dff9bb0742201118aa55b65ca0459cb7428be9c522770c777743b8b74be",
-          "role": "原版立绘，表情、姿态及着装参考"
+          "role": "原版姿势、服装与表情"
         },
         {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9f89eb8f-3047-40b9-b938-5ca8610cf039.png",
+          "sha256": "2126087ed69310bea253631e90ff195699a553a94187d6025eeeaa90c24995e2",
+          "role": "侧身连帽衫、衬衫与颈部换装图"
         }
       ],
       "size": [
@@ -451,13 +519,12 @@
         1086
       ],
       "opaque_bounds": [
-        244,
-        270,
-        1029,
+        242,
+        273,
+        1033,
         1086
       ],
-      "sha256": "42fffad7a463d21cda9da7189689e58248112954533b2d22dd2905017eecdc38",
-      "raw_generated_png_preserved": true,
+      "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
       "source_opaque_bounds": [
         226,
         252,
@@ -466,16 +533,21 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
+        "assets/art/april16-18/CGFU30.png",
+        "artifacts/review-history/fuko-school-before-fu30C-v1/CGFU30C.png",
+        "assets/art/after76/CGFU20C.png",
         "reference/original/images/cgfu30c/cgfu30c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9f89eb8f-3047-40b9-b938-5ca8610cf039.png"
       ],
-      "previous_sha256": "8249aebea20a86796ebd900c6e00e6451fb929e148474efdfa0c5e314fc3ffa9",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "42fffad7a463d21cda9da7189689e58248112954533b2d22dd2905017eecdc38",
+      "revision": "fuko-school-fu30C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/april16-18/CGFU30.png",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU30C 母图"
     },
     {
       "resource": "CGFU31C",
@@ -486,19 +558,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU31C.png",
+      "prompt": "伊吹风子红色连帽衫侧身。保留 CGFU30C 的整体形象、发色、服饰和姿态，沿用 CGFU31 的表情并对照原版 CGFU31C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU31C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU30C.png",
+          "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU31.png",
+          "sha256": "1d13eb7af58b21f70d0e6bd8949bfbcae10aa84ad76934d41bae8c2efaa43bad",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu31c/cgfu31c.png",
           "sha256": "2a266ad254cff046c1e82c469ccb21f3d85b3e31af37132648cd577e41be2133",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -506,13 +583,12 @@
         1086
       ],
       "opaque_bounds": [
-        244,
-        268,
-        1036,
+        242,
+        273,
+        1033,
         1086
       ],
-      "sha256": "0ed7911b7b12a0e313707bf2361911e83a02a7d2a8141b3d11411b919087f742",
-      "raw_generated_png_preserved": true,
+      "sha256": "60abd63b8ab4cc2a6028a588b2364bdafbe7970ba8bf9d1cea04761dca90f40a",
       "source_opaque_bounds": [
         226,
         252,
@@ -521,16 +597,20 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu31c/cgfu31c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU30C.png",
+        "assets/art/april16-18/CGFU31.png",
+        "reference/original/images/cgfu31c/cgfu31c.png"
       ],
-      "previous_sha256": "15ecefe1f167c21cda8c5afecb0c60c82ee826c4b57c4c274caf8fc018ab24aa",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "0ed7911b7b12a0e313707bf2361911e83a02a7d2a8141b3d11411b919087f742",
+      "revision": "fuko-school-fu30C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU30C.png",
+      "layout_reference": "CGFU30C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU31C 表情"
     },
     {
       "resource": "CGFU32C",
@@ -541,19 +621,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU32C.png",
+      "prompt": "伊吹风子红色连帽衫侧身。保留 CGFU30C 的整体形象、发色、服饰和姿态，沿用 CGFU32 的表情并对照原版 CGFU32C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU32C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU30C.png",
+          "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april16-18/CGFU32.png",
+          "sha256": "7e50b811041a593cb0098179e0c8c977cf4f04dc90a24002d69a1e58f2dca947",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu32c/cgfu32c.png",
           "sha256": "ede90246f61f2d38ef0dee5b61786544996936e08fa1cc751ce292a3fa7b3f88",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -561,13 +646,12 @@
         1086
       ],
       "opaque_bounds": [
-        253,
-        269,
-        1041,
+        242,
+        273,
+        1033,
         1086
       ],
-      "sha256": "1ff683bf293af9afcebb5f55134a7b45f52daa1e6a5aad13e2da35ad6f8e355d",
-      "raw_generated_png_preserved": true,
+      "sha256": "36c3b1977ab4a222441d27a56784e04228bd75d882ec76e7c96111b757c4941f",
       "source_opaque_bounds": [
         226,
         252,
@@ -576,16 +660,20 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu32c/cgfu32c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU30C.png",
+        "assets/art/april16-18/CGFU32.png",
+        "reference/original/images/cgfu32c/cgfu32c.png"
       ],
-      "previous_sha256": "14baaf75a2e16feb64e1bfe8dbdeb64b16017a1d97eeeccc2dcf46b76ddf1650",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "1ff683bf293af9afcebb5f55134a7b45f52daa1e6a5aad13e2da35ad6f8e355d",
+      "revision": "fuko-school-fu30C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU30C.png",
+      "layout_reference": "CGFU30C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU32C 表情"
     },
     {
       "resource": "CGFU33C",
@@ -596,19 +684,24 @@
       "people": [
         "Fuko Ibuki"
       ],
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-hoodie-original-group-style-v1/CGFU33C.png",
+      "prompt": "伊吹风子红色连帽衫侧身。保留 CGFU30C 的整体形象、发色、服饰和姿态，沿用 CGFU33 的表情并对照原版 CGFU33C，保留眉眼、嘴形和腮红差分。",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/after76/CGFU33C.png",
       "reference_inputs": [
+        {
+          "path": "assets/art/after76/CGFU30C.png",
+          "sha256": "cc8aa6059285103827405a3968d50fee70bd4a918cb12747e4cb34e3280cc28a",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april23-25/CGFU33.png",
+          "sha256": "e581825a92e23f3bd5f7f02404c82bff1fd7b0008d0c72f9d6070755138afdd6",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu33c/cgfu33c.png",
           "sha256": "b803bc2cc4d7b6914be731f549d3fa3b7e4057490a28635dc54eca99b0e670dd",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "output/imagegen/cgfu10c-original-hoodie-style-v1.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "7cf8593ac8e5e63895346ccec45b066993e19cdeaae5f2e3e371190ffdaace71"
+          "role": "原版姿势、服装与表情"
         }
       ],
       "size": [
@@ -616,13 +709,12 @@
         1086
       ],
       "opaque_bounds": [
-        241,
-        268,
-        1035,
+        242,
+        273,
+        1033,
         1086
       ],
-      "sha256": "1254262eeccc77600f99722d0c3af4b5912e16ccbaa75b644dde6909a908b0da",
-      "raw_generated_png_preserved": true,
+      "sha256": "9b485fb811629747df76dd19ec36af8296ee62a375fb2bac7111256008d769eb",
       "source_opaque_bounds": [
         226,
         252,
@@ -631,16 +723,20 @@
       ],
       "screen_top": 189.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+      "source_layout": "沿用原版立绘的屏幕上下边界，同组立绘按母图透明边界对齐。",
       "mode": "RGBA",
       "references": [
-        "reference/original/images/cgfu33c/cgfu33c.png",
-        "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+        "assets/art/after76/CGFU30C.png",
+        "assets/art/april23-25/CGFU33.png",
+        "reference/original/images/cgfu33c/cgfu33c.png"
       ],
-      "previous_sha256": "4dfcd20b60ebe6d3caec3ee5cb958b64103fb211435e7f614e788330c9c7fa5d",
-      "revision": "fuko-hoodie-original-group-style-v1",
+      "previous_sha256": "1254262eeccc77600f99722d0c3af4b5912e16ccbaa75b644dde6909a908b0da",
+      "revision": "fuko-school-fu30C-v1",
       "status": "adopted",
-      "generation_reference": "output/imagegen/cgfu10c-original-hoodie-style-v1.png"
+      "generation_reference": "assets/art/after76/CGFU30C.png",
+      "layout_reference": "CGFU30C",
+      "previous_revision": "fuko-hoodie-original-group-style-v1",
+      "variant": "伊吹风子 · 红色连帽衫侧身 · CGFU33C 表情"
     },
     {
       "resource": "CGUS10A",

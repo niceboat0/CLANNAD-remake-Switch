@@ -125,8 +125,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保留 CGSN10C 的黄色蝴蝶结、双铃项链和灰白罗纹高领衫及原图表情，参照 CGSN10B 的浅紫高领衫组头部统一同组差分。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN10C.png",
       "reference_inputs": [
         {
@@ -135,9 +135,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN10C.png",
+          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "浅紫高领衫组头部"
         }
       ],
       "size": [
@@ -146,11 +151,11 @@
       ],
       "opaque_bounds": [
         323,
-        20,
+        19,
         1101,
         1086
       ],
-      "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
+      "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -163,12 +168,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c",
-      "revision": "sanae-cgsn10c-ribbed-knitwear-white",
+      "previous_sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
+      "revision": "sanae-ribbed-10c-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn10c/cgsn10c.png",
-        "assets/art/after37/CGSN10A.png"
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN10C.png",
+        "assets/art/after42/CGSN10B.png"
       ]
     },
     {
@@ -180,8 +186,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN11B 的表情，对照 CGSN11C 原图。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN11C.png",
       "reference_inputs": [
         {
@@ -191,8 +197,13 @@
         },
         {
           "path": "assets/art/after69/CGSN10C.png",
-          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN11B.png",
+          "sha256": "5131d07aabfd9d3f3c31875916fcfb45adb311ffcd2711f101cf5c639eb8bf98",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -200,12 +211,12 @@
         1086
       ],
       "opaque_bounds": [
-        320,
-        24,
-        1099,
+        323,
+        19,
+        1101,
         1086
       ],
-      "sha256": "95c3bbda0967b76df04dd81998bec56d957d524772c96c70fc4e3b5567b04d65",
+      "sha256": "6bbfcb2900ab947d5dcdb18289211e40dd8f827ecc5e4f346699d401add6eaf0",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -218,12 +229,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "0181c8f4820afc9396d013fc10623d809c8c83fddfc299339317e99201ed21bb",
-      "revision": "sanae-white-knitwear-batch-v1",
+      "previous_sha256": "95c3bbda0967b76df04dd81998bec56d957d524772c96c70fc4e3b5567b04d65",
+      "revision": "sanae-ribbed-10c-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn11c/cgsn11c.png",
-        "assets/art/after69/CGSN10C.png"
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN11B.png"
       ]
     },
     {
@@ -235,8 +247,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN12B 的表情，对照 CGSN12C 原图。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN12C.png",
       "reference_inputs": [
         {
@@ -246,8 +258,13 @@
         },
         {
           "path": "assets/art/after69/CGSN10C.png",
-          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN12B.png",
+          "sha256": "4d3fc0296c769e54c586db6d29fa7e11a16b57d05612d552a8e8bf3aa369f6d5",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -255,12 +272,12 @@
         1086
       ],
       "opaque_bounds": [
-        313,
-        25,
-        1096,
+        323,
+        19,
+        1101,
         1086
       ],
-      "sha256": "d720e9e404f8c8b3e3a35500980114f9c5c84806cd946d7f5f06cf098cb8b0d5",
+      "sha256": "c290786af59f421129dea0c67f2d43f843a71623a844786de4ec86b94f3de20d",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -273,12 +290,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "966b41d8f56a642e8dd2cc316dd5b7210a68820332fcf9e12774b28a0620faf7",
-      "revision": "sanae-white-knitwear-batch-v1",
+      "previous_sha256": "d720e9e404f8c8b3e3a35500980114f9c5c84806cd946d7f5f06cf098cb8b0d5",
+      "revision": "sanae-ribbed-10c-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn12c/cgsn12c.png",
-        "assets/art/after69/CGSN10C.png"
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN12B.png"
       ]
     },
     {
@@ -332,8 +350,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN14A 的表情，对照 CGSN14C 原图。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN14C.png",
       "reference_inputs": [
         {
@@ -343,8 +361,13 @@
         },
         {
           "path": "assets/art/after69/CGSN10C.png",
-          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after40/CGSN14A.png",
+          "sha256": "3373f9134b54f8d082a82debb26ff4317b8cf46939575719f5889a62e4f77853",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -352,12 +375,12 @@
         1086
       ],
       "opaque_bounds": [
-        322,
-        17,
-        1102,
+        323,
+        19,
+        1101,
         1086
       ],
-      "sha256": "e4dbf670ace09ecf8db9fbd1e940a608b1df23f57cbe7069a9f1654feab4c739",
+      "sha256": "602921be6429f223aff5f74d2de87f80f1e37db3719cc4042dc705e7b022a0e4",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -370,12 +393,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "c0eb2087f8e092ab3ac71eef8e1ee41f2e63b326d331117e40abb7cd4c033990",
-      "revision": "sanae-white-knitwear-batch-v1",
+      "previous_sha256": "e4dbf670ace09ecf8db9fbd1e940a608b1df23f57cbe7069a9f1654feab4c739",
+      "revision": "sanae-ribbed-10c-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn14c/cgsn14c.png",
-        "assets/art/after69/CGSN10C.png"
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after40/CGSN14A.png"
       ]
     },
     {
@@ -387,8 +411,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN15B 的表情，对照 CGSN15C 原图。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN15C.png",
       "reference_inputs": [
         {
@@ -398,8 +422,13 @@
         },
         {
           "path": "assets/art/after69/CGSN10C.png",
-          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN15B.png",
+          "sha256": "34349c4111f4bfc5254b214f814e96ed886809c6579d78997c471c5b39b056a3",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -407,12 +436,12 @@
         1086
       ],
       "opaque_bounds": [
-        320,
-        26,
-        1108,
+        323,
+        19,
+        1101,
         1086
       ],
-      "sha256": "84827e272faa501c87bad1405f2e846d288dd5e0d467d55a3bb48dd1b4ca1b84",
+      "sha256": "af45af0fce77b55c3ea708bca6e9f71ea91e9f2e2efc67dc74de70471bb070fa",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -425,12 +454,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "b9973cd5e0a4fbe727baf3f0b15b01a8315efd8d9403cbc95f860b7874178327",
-      "revision": "sanae-white-knitwear-batch-v1",
+      "previous_sha256": "84827e272faa501c87bad1405f2e846d288dd5e0d467d55a3bb48dd1b4ca1b84",
+      "revision": "sanae-ribbed-10c-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn15c/cgsn15c.png",
-        "assets/art/after69/CGSN10C.png"
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN15B.png"
       ]
     },
     {
@@ -442,8 +472,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10C 的发型、服装、姿态与取景，沿用 CGSN21B 的表情，对照 CGSN21C 原图。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN21C.png",
       "reference_inputs": [
         {
@@ -453,8 +483,13 @@
         },
         {
           "path": "assets/art/after69/CGSN10C.png",
-          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "8903a4908d162f7c450dbe3484585c5f37133abbf1db9e683769297a20f54780",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN21B.png",
+          "sha256": "cca08dcec0af92fc9e88a90bc793dd5224e299efc8338bdefa2e865f34d6dc38",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -462,12 +497,12 @@
         1086
       ],
       "opaque_bounds": [
-        314,
-        16,
-        1100,
+        323,
+        19,
+        1101,
         1086
       ],
-      "sha256": "09133e29a665fe9a4c87436f0f8734ce630946a992ec599e2b7cc03fcb2e28b6",
+      "sha256": "2601693b4d294b66c029695e0e2ffe5142af1e103b331ff89a699880f590c231",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -480,12 +515,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "1b649420ae81b7f2c2a4d8f1b096c6f2e9d66116e5f9d505b1e8af1eac48cde9",
-      "revision": "sanae-white-knitwear-batch-v1",
+      "previous_sha256": "09133e29a665fe9a4c87436f0f8734ce630946a992ec599e2b7cc03fcb2e28b6",
+      "revision": "sanae-ribbed-10c-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn21c/cgsn21c.png",
-        "assets/art/after69/CGSN10C.png"
+        "assets/art/after69/CGSN10C.png",
+        "assets/art/after42/CGSN21B.png"
       ]
     },
     {
@@ -497,8 +533,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保留 CGSN11CH 的双手交叠、手指位置和手腕及原图表情，参照 CGSN11C 的灰白罗纹高领衫组头部与衣着统一同组差分。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN11CH.png",
       "reference_inputs": [
         {
@@ -507,9 +543,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after69/CGSN10C.png",
-          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN11CH.png",
+          "sha256": "842a5ec3bdce6b234f4e0ec9066d7b7c678869bd71fd21fadc1ceb9da31e91ae",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
+          "path": "assets/art/after69/CGSN11C.png",
+          "sha256": "6bbfcb2900ab947d5dcdb18289211e40dd8f827ecc5e4f346699d401add6eaf0",
+          "role": "灰白罗纹高领衫组头部与衣着"
         }
       ],
       "size": [
@@ -517,12 +558,12 @@
         1086
       ],
       "opaque_bounds": [
-        331,
-        25,
-        1100,
+        323,
+        19,
+        1101,
         1086
       ],
-      "sha256": "842a5ec3bdce6b234f4e0ec9066d7b7c678869bd71fd21fadc1ceb9da31e91ae",
+      "sha256": "c724b96edbce25f06f9c9fef89852b963d26ace64ea92bfe997717992da8b911",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -535,12 +576,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "63a97291d58fac2d275d0e76bf84ab6c33fb000f59573a0b83f5cc592aec8c1f",
-      "revision": "sanae-white-knitwear-batch-v1",
+      "previous_sha256": "842a5ec3bdce6b234f4e0ec9066d7b7c678869bd71fd21fadc1ceb9da31e91ae",
+      "revision": "sanae-ribbed-11ch-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn11ch/cgsn11ch.png",
-        "assets/art/after69/CGSN10C.png"
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN11CH.png",
+        "assets/art/after69/CGSN11C.png"
       ]
     },
     {
@@ -552,8 +594,8 @@
       "people": [
         "Sanae Furukawa (adult)"
       ],
-      "prompt": "保持黄色蝴蝶结与双铃项链，调整白色罗纹高领衫的织纹、浅灰褶皱和肩袖接缝，保留原图身形与表情。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN11CH 的发型、服装、姿态与取景，沿用 CGSN12C 的口型，其余部分固定。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after69/CGSN12CH.png",
       "reference_inputs": [
         {
@@ -562,9 +604,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after69/CGSN10C.png",
-          "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/after69/CGSN11CH.png",
+          "sha256": "c724b96edbce25f06f9c9fef89852b963d26ace64ea92bfe997717992da8b911",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after69/CGSN12C.png",
+          "sha256": "c290786af59f421129dea0c67f2d43f843a71623a844786de4ec86b94f3de20d",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -572,12 +619,12 @@
         1086
       ],
       "opaque_bounds": [
-        324,
-        25,
-        1097,
+        323,
+        19,
+        1101,
         1086
       ],
-      "sha256": "13d744636b9e1a027f96ef23da8726116995ce786d933fa465b1aee2b46c131f",
+      "sha256": "7c3dbab69ddf89be6fbeea452a231b54dc6a1d2a1f4ca682c78f5fdba39b20a8",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -590,12 +637,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "9592951fdaf9dc056097fcd946bde3df917c151f98f3bfd3adaeb73e5d88d97a",
-      "revision": "sanae-white-knitwear-batch-v1",
+      "previous_sha256": "13d744636b9e1a027f96ef23da8726116995ce786d933fa465b1aee2b46c131f",
+      "revision": "sanae-ribbed-11ch-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn12ch/cgsn12ch.png",
-        "assets/art/after69/CGSN10C.png"
+        "assets/art/after69/CGSN11CH.png",
+        "assets/art/after69/CGSN12C.png"
       ]
     }
   ],

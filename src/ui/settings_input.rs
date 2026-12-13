@@ -147,6 +147,9 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.hd_import.prompt.is_some() || self.panel.reset.is_some() {
+            self.menu.keyboard = true;
+        }
         if self.hd_import.prompt.is_some() && matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
             let delta = if matches!(key, Key::Named(NamedKey::PageUp)) { -1 } else { 1 };
             self.hd_control(super::hd_import::Control::Page(delta));

@@ -817,7 +817,7 @@
       "output": "assets/art/may14/CGTM13A.png",
       "reference": "reference/original/images/cgtm13a/cgtm13a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM16A 统一同组服装、姿态及取景，沿用 CGTM13 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm13a/cgtm13a.png",
@@ -825,22 +825,27 @@
           "sha256": "113f41e1b7c15d6ea9af324eb5a60d993dc29951da793f82e39cb50eb5a6162b"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/may14/CGTM16A.png",
+          "sha256": "9bf0b9edef8386e688d9cb1c1888c5d23471fb0eaa6e94fb2210e9e4551571f0",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/chapter-two/CGTM13.png",
+          "sha256": "0c6e69f35a1490c0236ebf369ef381584b8447bf1d3da18e53afe6e4aaf73d4f",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM13A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM13A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "791e3f204ebdae7da81ba54e5a36aef56723074c4064f5f30c845d3909d7a8f1",
+      "sha256": "dc5ff5432da85081a902ca6d78acfdf6c34094f604e482471fbc0c23a3a35890",
       "opaque_bounds": [
-        326,
-        79,
-        1228,
+        325,
+        77,
+        1236,
         1086
       ],
       "source_opaque_bounds": [
@@ -850,14 +855,15 @@
         960
       ],
       "screen_top": 59.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm13a/cgtm13a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may14/CGTM16A.png",
+        "assets/art/chapter-two/CGTM13.png"
       ],
-      "previous_sha256": "6a10ac6954670b3523ba5b503415d8a72c9fe66d898c61fd2b139f83c3522b07",
+      "previous_sha256": "791e3f204ebdae7da81ba54e5a36aef56723074c4064f5f30c845d3909d7a8f1",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-16A-v1",
       "status": "adopted"
     },
     {
@@ -865,7 +871,7 @@
       "output": "assets/art/may14/CGTM16A.png",
       "reference": "reference/original/images/cgtm16a/cgtm16a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM16A 统一同组服装、姿态及取景，沿用 CGTM16 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm16a/cgtm16a.png",
@@ -873,22 +879,27 @@
           "sha256": "82666dcc43d66f144e5c26a820fa2e72ab744da096dcf18885f9367d9c1ae831"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/style-trials/tomoyo-before-expression-v1/CGTM16A.png",
+          "sha256": "781b9cd091d71851efdc42e4c9e716c6a36892ceed3dae20e0ea2ff981a35b92",
+          "role": "蓝色校徽母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM16.png",
+          "sha256": "dc9e7a88ffd64e2502b533a60c39ed804a89a92c4cc3a715d2154740624e77c3",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM16A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM16A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "781b9cd091d71851efdc42e4c9e716c6a36892ceed3dae20e0ea2ff981a35b92",
+      "sha256": "9bf0b9edef8386e688d9cb1c1888c5d23471fb0eaa6e94fb2210e9e4551571f0",
       "opaque_bounds": [
-        323,
-        76,
-        1230,
+        325,
+        77,
+        1236,
         1086
       ],
       "source_opaque_bounds": [
@@ -898,14 +909,15 @@
         960
       ],
       "screen_top": 59.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm16a/cgtm16a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/style-trials/tomoyo-before-expression-v1/CGTM16A.png",
+        "assets/art/april16-18/CGTM16.png"
       ],
-      "previous_sha256": "ab8f525c1bbdda76bfb5eee9e5a0b373c44dbfd84faeb2c29e40c5df170407e3",
+      "previous_sha256": "781b9cd091d71851efdc42e4c9e716c6a36892ceed3dae20e0ea2ff981a35b92",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-16A-v1",
       "status": "adopted"
     },
     {
@@ -913,7 +925,7 @@
       "output": "assets/art/may14/CGTM17A.png",
       "reference": "reference/original/images/cgtm17a/cgtm17a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM16A 统一同组服装、姿态及取景，沿用 CGTM17 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm17a/cgtm17a.png",
@@ -921,22 +933,27 @@
           "sha256": "e0e1853806d73a60e53267392758d993815bffc09ecb804a4f510d0297dd2110"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/may14/CGTM16A.png",
+          "sha256": "9bf0b9edef8386e688d9cb1c1888c5d23471fb0eaa6e94fb2210e9e4551571f0",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april23-25/CGTM17.png",
+          "sha256": "aa5019f6f0c676c8761c96234e3e1be88a8c4f36c038117aab4293a29964ce69",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM17A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM17A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "9dd948e3098f4fa46857009434db19deb8f1bb34aaba2491cf5fba5533364755",
+      "sha256": "8db1c2750d6f2a2b7303feaf9137be0a2630074c042f0631976966adaa96d977",
       "opaque_bounds": [
-        321,
+        325,
         77,
-        1227,
+        1236,
         1086
       ],
       "source_opaque_bounds": [
@@ -946,14 +963,15 @@
         960
       ],
       "screen_top": 59.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm17a/cgtm17a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may14/CGTM16A.png",
+        "assets/art/april23-25/CGTM17.png"
       ],
-      "previous_sha256": "4a078bb1f0e0d92862d87dc1b118d6fbe99fba297653bb4d768ed863c2319936",
+      "previous_sha256": "9dd948e3098f4fa46857009434db19deb8f1bb34aaba2491cf5fba5533364755",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-16A-v1",
       "status": "adopted"
     },
     {
@@ -961,7 +979,7 @@
       "output": "assets/art/may14/CGTM18A.png",
       "reference": "reference/original/images/cgtm18a/cgtm18a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM16A 统一同组服装、姿态及取景，沿用 CGTM18 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm18a/cgtm18a.png",
@@ -969,22 +987,27 @@
           "sha256": "3933be67595d3b727a0d9d196cd0d134bdb3143d5079c1501f706f1e8067f30f"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/may14/CGTM16A.png",
+          "sha256": "9bf0b9edef8386e688d9cb1c1888c5d23471fb0eaa6e94fb2210e9e4551571f0",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/chapter-two/CGTM18.png",
+          "sha256": "4af5beb6c529ef8f650530744ffbac47f3ebc13585c8b05419e26f11b7cf4939",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM18A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM18A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "fe2fe99942fb9aa6113bedbe0103707dbd15af868ce2b6f16871d66327c62b55",
+      "sha256": "28e64d4fc5976a077bd7ce8f05e24faaaae5ef19e8bc66ef107e182a42497d73",
       "opaque_bounds": [
-        329,
-        73,
-        1244,
+        325,
+        77,
+        1236,
         1086
       ],
       "source_opaque_bounds": [
@@ -994,14 +1017,15 @@
         960
       ],
       "screen_top": 59.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm18a/cgtm18a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may14/CGTM16A.png",
+        "assets/art/chapter-two/CGTM18.png"
       ],
-      "previous_sha256": "36a4a2a12a7d9faffa03eca1262129c1229dfebb945434c340de48da18822b80",
+      "previous_sha256": "fe2fe99942fb9aa6113bedbe0103707dbd15af868ce2b6f16871d66327c62b55",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-16A-v1",
       "status": "adopted"
     },
     {
@@ -1009,7 +1033,7 @@
       "output": "assets/art/may14/CGTM19A.png",
       "reference": "reference/original/images/cgtm19a/cgtm19a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM16A 统一同组服装、姿态及取景，沿用 CGTM19 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm19a/cgtm19a.png",
@@ -1017,21 +1041,26 @@
           "sha256": "78ae7ac9facc0212ff2ea7850cd4805768626eddeaa5a1e5d4e360013bbabf29"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/may14/CGTM16A.png",
+          "sha256": "9bf0b9edef8386e688d9cb1c1888c5d23471fb0eaa6e94fb2210e9e4551571f0",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM19.png",
+          "sha256": "50671e3f1df292a97bd6665434ff825db04030219ca000bcac7df1a7969c6a87",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM19A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM19A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a6e73f02c35bff3db149d422f1bf4ba6d260e78b3ad66d9788c97ba41d7c0786",
+      "sha256": "e96a074746f100999efa551c64e40a253163ba165e353ecd41118080183b7f8d",
       "opaque_bounds": [
-        318,
-        75,
+        325,
+        77,
         1236,
         1086
       ],
@@ -1042,14 +1071,15 @@
         960
       ],
       "screen_top": 59.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm19a/cgtm19a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may14/CGTM16A.png",
+        "assets/art/april16-18/CGTM19.png"
       ],
-      "previous_sha256": "6f6fe923a9e6d5c1277557247b331e0f859efe95a773eedd84f77966aea27a8d",
+      "previous_sha256": "a6e73f02c35bff3db149d422f1bf4ba6d260e78b3ad66d9788c97ba41d7c0786",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-16A-v1",
       "status": "adopted"
     },
     {
@@ -1057,7 +1087,7 @@
       "output": "assets/art/may14/CGTM22A.png",
       "reference": "reference/original/images/cgtm22a/cgtm22a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM16A 统一同组服装、姿态及取景，沿用 CGTM22 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm22a/cgtm22a.png",
@@ -1065,69 +1095,26 @@
           "sha256": "547ff246cd575cbc5851a702284c06856aa7f61763f7f4e3117ba5706bcd6581"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM22A.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "28a73452ab0b890d1570d72ca1a64dffb1e8b4030b5319bdd30751bddb028538",
-      "opaque_bounds": [
-        327,
-        75,
-        1231,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ],
-      "screen_top": 59.25,
-      "screen_bottom": 720.0,
-      "references": [
-        "reference/original/images/cgtm22a/cgtm22a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
-      ],
-      "previous_sha256": "b4fc0b24788e2843c6018a2e0b2f4daf0efd206069d0f3e6641a32c2b2be95e2",
-      "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
-      "status": "adopted"
-    },
-    {
-      "resource": "CGTM24A",
-      "output": "assets/art/may14/CGTM24A.png",
-      "reference": "reference/original/images/cgtm24a/cgtm24a.png",
-      "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm24a/cgtm24a.png",
-          "role": "原版底图，保留表情、姿势与着装",
-          "sha256": "f4a6ffaf220173c8128dbc786738af0868dc097f015e0db65605bb301931244e"
+          "path": "assets/art/may14/CGTM16A.png",
+          "sha256": "9bf0b9edef8386e688d9cb1c1888c5d23471fb0eaa6e94fb2210e9e4551571f0",
+          "role": "同组服装、姿态及构图母本"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/april19-21/CGTM22.png",
+          "sha256": "93c1ed97ea54cbb6438c8fe33d7a834bd3d977466d62adb2da9ee6239c7e3ea4",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM24A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM22A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "b2e00f747bb635ab31dd748ad2368e6f7f716a6e34414d807a870ec1417aa2cd",
+      "sha256": "c59c9ef34ffac9ef1456137a0f010bdca32acad6c16b61f3d5b376eb25016c4d",
       "opaque_bounds": [
-        334,
-        74,
+        325,
+        77,
         1236,
         1086
       ],
@@ -1138,14 +1125,69 @@
         960
       ],
       "screen_top": 59.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgtm22a/cgtm22a.png",
+        "assets/art/may14/CGTM16A.png",
+        "assets/art/april19-21/CGTM22.png"
+      ],
+      "previous_sha256": "28a73452ab0b890d1570d72ca1a64dffb1e8b4030b5319bdd30751bddb028538",
+      "mode": "RGBA",
+      "revision": "tomoyo-expression-16A-v1",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM24A",
+      "output": "assets/art/may14/CGTM24A.png",
+      "reference": "reference/original/images/cgtm24a/cgtm24a.png",
+      "alpha": true,
+      "prompt": "以 CGTM16A 统一同组服装、姿态及取景，沿用 CGTM24 的发型和表情。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm24a/cgtm24a.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "f4a6ffaf220173c8128dbc786738af0868dc097f015e0db65605bb301931244e"
+        },
+        {
+          "path": "assets/art/may14/CGTM16A.png",
+          "sha256": "9bf0b9edef8386e688d9cb1c1888c5d23471fb0eaa6e94fb2210e9e4551571f0",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM24.png",
+          "sha256": "43b9e07001370b752f4ae92319d1737349e66b4f26912d5efd346390ad4bdfe7",
+          "role": "同朝向、同编号的校服表情"
+        }
+      ],
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM24A.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "08cd99394fc97bca427f92a6800ad49c3d379c7716c5ec4e0406e9e4863280a0",
+      "opaque_bounds": [
+        325,
+        77,
+        1236,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "screen_top": 59.25,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm24a/cgtm24a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may14/CGTM16A.png",
+        "assets/art/april16-18/CGTM24.png"
       ],
-      "previous_sha256": "bfd078a97089012db89c3acc8afc0f40a2f886985c0aae3287c95019e4f7749d",
+      "previous_sha256": "b2e00f747bb635ab31dd748ad2368e6f7f716a6e34414d807a870ec1417aa2cd",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-16A-v1",
       "status": "adopted"
     },
     {
@@ -1153,7 +1195,7 @@
       "output": "assets/art/may14/CGTM30A.png",
       "reference": "reference/original/images/cgtm30a/cgtm30a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM30A 统一同组服装、姿态及取景，沿用 CGTM30 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm30a/cgtm30a.png",
@@ -1161,22 +1203,27 @@
           "sha256": "68ff3d0ed7ddc830e15316a3c53a3718b50408d4694eed5672cf69ace53745ce"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/style-trials/tomoyo-before-expression-v1/CGTM30A.png",
+          "sha256": "10d26fbdc5ad0fe676423b26a762565cd6af9381f7ce72c89eca6b1151db189d",
+          "role": "蓝色校徽母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM30.png",
+          "sha256": "1f6dacc12e80d31ad75d4551142458f12b1c0dea93a8c13bcab2979db9908813",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM30A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM30A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "10d26fbdc5ad0fe676423b26a762565cd6af9381f7ce72c89eca6b1151db189d",
+      "sha256": "b8392c881da9778c34240421984ccc94df25ec125171a84deb1db923dc329427",
       "opaque_bounds": [
-        313,
-        83,
-        1164,
+        311,
+        85,
+        1174,
         1086
       ],
       "source_opaque_bounds": [
@@ -1186,14 +1233,15 @@
         960
       ],
       "screen_top": 62.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm30a/cgtm30a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/style-trials/tomoyo-before-expression-v1/CGTM30A.png",
+        "assets/art/april16-18/CGTM30.png"
       ],
-      "previous_sha256": "ddca2bd65d13a3390d98da0a3dec0fad8b19125c027267ab74d97bff752eca18",
+      "previous_sha256": "10d26fbdc5ad0fe676423b26a762565cd6af9381f7ce72c89eca6b1151db189d",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-30A-v1",
       "status": "adopted"
     },
     {
@@ -1201,7 +1249,7 @@
       "output": "assets/art/may14/CGTM31A.png",
       "reference": "reference/original/images/cgtm31a/cgtm31a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM30A 统一同组服装、姿态及取景，沿用 CGTM31 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm31a/cgtm31a.png",
@@ -1209,22 +1257,27 @@
           "sha256": "8b28643b75de153143b9fa703d08bffbb0e97a251f32cab50573b1fbbe515ff4"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/may14/CGTM30A.png",
+          "sha256": "b8392c881da9778c34240421984ccc94df25ec125171a84deb1db923dc329427",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM31.png",
+          "sha256": "e1f1228adaf9a95c406dd6b607fb910950e33bc3df0574278466827378012b7b",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM31A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM31A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "f2170f1d7a0bcf4c06406ee4e53866217df3eaa00f5543f55ec26d86415581a8",
+      "sha256": "ea51e401e7bb722039bc057b354c720f712802183a810682a0741d5729ff145b",
       "opaque_bounds": [
-        298,
-        82,
-        1179,
+        311,
+        85,
+        1174,
         1086
       ],
       "source_opaque_bounds": [
@@ -1234,14 +1287,15 @@
         960
       ],
       "screen_top": 62.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm31a/cgtm31a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may14/CGTM30A.png",
+        "assets/art/april16-18/CGTM31.png"
       ],
-      "previous_sha256": "45e85e327a1dd6a3d015d41ab4f4edd984411eb547fb92a9593706a81a1192b7",
+      "previous_sha256": "f2170f1d7a0bcf4c06406ee4e53866217df3eaa00f5543f55ec26d86415581a8",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-30A-v1",
       "status": "adopted"
     },
     {
@@ -1249,7 +1303,7 @@
       "output": "assets/art/may14/CGTM33A.png",
       "reference": "reference/original/images/cgtm33a/cgtm33a.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。",
+      "prompt": "以 CGTM30A 统一同组服装、姿态及取景，沿用 CGTM33 的发型和表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm33a/cgtm33a.png",
@@ -1257,22 +1311,27 @@
           "sha256": "da322d663fc1739f869fcf6ded6c4d6d9231207a38e0738436d07acafd2b5619"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
+          "path": "assets/art/may14/CGTM30A.png",
+          "sha256": "b8392c881da9778c34240421984ccc94df25ec125171a84deb1db923dc329427",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april22/CGTM33.png",
+          "sha256": "ae57578555310713df6b25814f4252425149bdee146b7be777259880227ae4d9",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-school-original-reference/CGTM33A.png",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may14/CGTM33A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "c03719218f577f3f3430a2558cf02a5335029b3908f8aa778e85de0ec4acb7fe",
+      "sha256": "8912222b21ff77105b0d8a40a39701e9ff66ecece369546da7baa11bebb58112",
       "opaque_bounds": [
-        293,
-        86,
-        1187,
+        311,
+        85,
+        1174,
         1086
       ],
       "source_opaque_bounds": [
@@ -1282,14 +1341,15 @@
         960
       ],
       "screen_top": 62.25,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "references": [
         "reference/original/images/cgtm33a/cgtm33a.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may14/CGTM30A.png",
+        "assets/art/april22/CGTM33.png"
       ],
-      "previous_sha256": "1a65400676b5f6fd09e0843dfebca977cbbfe1305ada61d29f7e17fe32759c06",
+      "previous_sha256": "c03719218f577f3f3430a2558cf02a5335029b3908f8aa778e85de0ec4acb7fe",
       "mode": "RGBA",
-      "revision": "tomoyo-cgtm10-original-reference-highlights",
+      "revision": "tomoyo-expression-30A-v1",
       "status": "adopted"
     },
     {

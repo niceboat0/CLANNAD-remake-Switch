@@ -14,13 +14,13 @@ pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
 const EDGE: f32 = 716.8;
 const ROW_HEIGHT: f32 = 60.;
 const ROW_TOP: f32 = 312.;
-const ENTRIES: [(Action, &str, &str, &str); 6] = [
-    (Action::Open(View::MusicRoom), "音乐鉴赏", "Music Room", "BG303"),
-    (Action::Open(View::CgGallery), "CG 鉴赏", "CG Gallery", "FGKT01A"),
-    (Action::StartAfterStory, "后日谈", "After Story", "BG315"),
-    (Action::Open(View::Credits), "制作人员", "Staff", "uphill"),
-    (Action::Open(View::Achievements), "本地成就", "Achievements", "grove"),
-    (Action::Open(View::LegacyImport), "导入原版存档", "Import Saves", "uphill"),
+const ENTRIES: [(Action, Option<&str>, &str, &str); 6] = [
+    (Action::Open(View::MusicRoom), Some("音乐鉴赏"), "Music Room", "BG303"),
+    (Action::Open(View::CgGallery), Some("CG 鉴赏"), "CG Gallery", "FGKT01A"),
+    (Action::StartAfterStory, None, "After Story", "BG315"),
+    (Action::Open(View::Credits), Some("制作人员"), "Staff", "uphill"),
+    (Action::Open(View::Achievements), Some("本地成就"), "Achievements", "grove"),
+    (Action::Open(View::LegacyImport), Some("导入原版存档"), "Import Saves", "uphill"),
 ];
 
 fn row(index: usize) -> Rect {
@@ -330,24 +330,39 @@ impl Ui {
                 }
             }
             let tx = 843. + dx + 4. * self.extras.scenery[i];
-            ui_label(
-                f,
-                &format!("extras.cn{i}"),
-                cn,
-                [tx, y + 8., 300., 41.],
-                25.,
-                GREEN,
-                ink,
-            );
-            ui_label(
-                f,
-                &format!("extras.en{i}"),
-                en,
-                [tx, y + 40., 300., 23.],
-                18.,
-                MUTED_GREEN,
-                ink,
-            );
+            if let Some(cn) = cn {
+                ui_label(
+                    f,
+                    &format!("extras.cn{i}"),
+                    cn,
+                    [tx, y + 8., 300., 41.],
+                    25.,
+                    GREEN,
+                    ink,
+                );
+                ui_label(
+                    f,
+                    &format!("extras.en{i}"),
+                    en,
+                    [tx, y + 40., 300., 23.],
+                    18.,
+                    MUTED_GREEN,
+                    ink,
+                );
+            } else {
+                let size = 32.;
+                let height = size * 1.5;
+                label(
+                    f,
+                    &format!("extras.title{i}"),
+                    en,
+                    [tx, r[1] + (r[3] - height) / 2., 300., height],
+                    size,
+                    ROMAN,
+                    GREEN,
+                    ink,
+                );
+            }
             line(f, [1200. + dx, y + 34.], [1205. + dx, y + 39.], tint);
             line(f, [1205. + dx, y + 39.], [1200. + dx, y + 44.], tint);
             if opening && t >= 1. {
@@ -369,7 +384,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn extras_entry_typography_uses_ui_preferences() {
+    fn extras_uses_a_single_centered_after_story_title_and_localized_ui_labels() {
         let (mut ui, directory) = super::super::tests::temporary_ui("extras-ui-font");
         ui.settings.no_window_animation = true;
         ui.font_preferences.ui = "Noto Sans CJK SC".into();
@@ -377,6 +392,24 @@ mod tests {
         ui.perform(Action::Open(View::Extras));
         ui.extras.progress = 1.;
         let frame = ui.frame();
+        let after = ui
+            .buttons
+            .iter()
+            .find(|button| matches!(button.action, Action::StartAfterStory))
+            .unwrap()
+            .rect;
+        let mut titles = frame
+            .text
+            .iter()
+            .filter(|text| contains(after, (text.rect[0], text.rect[1])));
+        let title = titles.next().unwrap();
+        assert_eq!(title.value, "After Story");
+        assert!(titles.next().is_none());
+        assert_eq!(title.effective_size(&frame.fonts), title.size);
+        assert_eq!(title.rect[1] + title.rect[3] / 2., after[1] + after[3] / 2.);
+        let first = frame.text.iter().find(|text| text.id == "extras.cn0").unwrap();
+        assert_eq!(title.rect[0], first.rect[0]);
+        assert!(title.size > first.size);
         for text in frame.text.iter().filter(|text| {
             text.id.starts_with("extras.cn") || text.id.starts_with("extras.en") || text.id == "extras.back"
         }) {

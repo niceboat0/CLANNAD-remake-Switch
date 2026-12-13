@@ -36,7 +36,8 @@ pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
+pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -595,6 +596,7 @@ impl Renderer {
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
             Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
             Some(include_bytes!("../assets/ui/gamepad/controllers.png").as_slice()),
+            Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));

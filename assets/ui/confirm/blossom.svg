@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="384" height="144" viewBox="0 0 384 144">
+  <!-- Export at 4x with inkscape blossom.svg -w 1536 -o blossom.png. -->
+  <defs>
+    <linearGradient id="petal" x2=".28" y2="1">
+      <stop stop-color="#ffe0e6"/><stop offset=".35" stop-color="#fff6f5"/><stop offset=".68" stop-color="#ffcdd7"/><stop offset="1" stop-color="#e87899"/>
+    </linearGradient>
+    <linearGradient id="bud" x2=".65" y2="1"><stop stop-color="#fffafa"/><stop offset=".4" stop-color="#ffd1dc"/><stop offset="1" stop-color="#e989a5"/></linearGradient>
+    <linearGradient id="leaf" x2=".95" y2=".4"><stop stop-color="#5da496"/><stop offset=".65" stop-color="#99cfaf"/><stop offset="1" stop-color="#e2eebc"/></linearGradient>
+    <g id="one">
+      <path d="M0 1 C-6 -4 -17 -14 -11 -24 Q-8 -29 -3 -29 L0 -24 Q1 -26 4 -29 C18 -26 15 -10 0 1Z" fill="url(#petal)" stroke="#fffdf4" stroke-width=".75" stroke-linejoin="round"/>
+      <path d="M-1 -3 Q-7 -14 -5 -21 M1 -4 Q8 -12 7 -22" stroke="#fff" stroke-width=".9" fill="none" opacity=".56"/>
+    </g>
+    <g id="pollen">
+      <path d="M0 0L-3 -11 M0 0L3 -8" stroke="#fff5c7" stroke-width=".9"/>
+      <circle cx="-3" cy="-11" r="1.45" fill="#ffe7a0"/><circle cx="3" cy="-8" r="1.15" fill="#fff4c4"/>
+    </g>
+    <g id="flower">
+      <use xlink:href="#one"/><use xlink:href="#one" transform="rotate(72)"/><use xlink:href="#one" transform="rotate(144)"/><use xlink:href="#one" transform="rotate(216)"/><use xlink:href="#one" transform="rotate(288)"/>
+      <circle r="6" fill="#db6785" opacity=".72"/>
+      <use xlink:href="#pollen"/><use xlink:href="#pollen" transform="rotate(72)"/><use xlink:href="#pollen" transform="rotate(144)"/><use xlink:href="#pollen" transform="rotate(216)"/><use xlink:href="#pollen" transform="rotate(288)"/>
+      <circle r="2.6" fill="#fff2c7"/>
+    </g>
+    <g id="sprout">
+      <path d="M0 0Q9 -15 33 -9Q14 8 0 0Z" fill="url(#leaf)" stroke="#f5ffee" stroke-width=".8"/>
+      <path d="M1 0L26 -8" stroke="#fffcec" opacity=".8" fill="none" stroke-width=".7"/>
+    </g>
+    <g id="tip">
+      <path d="M0 0 C-3 -9 7 -17 16 -14 C17 -7 12 2 0 0Z" fill="url(#bud)" stroke="#fff" stroke-width=".9"/>
+      <path d="M-2 2 L0 -6 L3 -3 L9 0Z" fill="#97b194"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#95ab89" stroke-width="1.5" stroke-linecap="round">
+    <path d="M17 115Q24 75 65 49Q104 26 152 36M79 43L105 19M35 76L30 47M24 93Q41 75 72 72"/>
+  </g>
+  <use xlink:href="#sprout" transform="translate(42 65) rotate(-96) scale(1.24)"/>
+  <use xlink:href="#sprout" transform="translate(28 87) rotate(-152) scale(.87)"/>
+  <use xlink:href="#sprout" transform="translate(18 111) rotate(-112) scale(.68)"/>
+  <use xlink:href="#sprout" transform="translate(20 104) rotate(-15) scale(.78)"/>
+  <use xlink:href="#sprout" transform="translate(80 43) rotate(-59) scale(1.04)"/>
+  <use xlink:href="#sprout" transform="translate(89 40) rotate(27) scale(1.15)"/>
+  <use xlink:href="#sprout" transform="translate(127 34) rotate(-4) scale(.92)"/>
+  <use xlink:href="#tip" transform="translate(30 48) rotate(-56) scale(.85)"/>
+  <use xlink:href="#tip" transform="translate(104 20) rotate(26) scale(.75)"/>
+  <use xlink:href="#flower" transform="translate(112 34) rotate(-20) scale(.62 .55)"/>
+  <use xlink:href="#flower" transform="translate(41 78) rotate(-16) scale(.74 .67)"/>
+  <use xlink:href="#flower" transform="translate(65 46) rotate(11) scale(1.05 1.01)"/>
+  <g fill="url(#bud)" stroke="#fff" stroke-width=".7">
+    <path d="M164 40q12 -9 24 0l-5 2 1 3q-10 3 -20 -5Z"/>
+    <path d="M29 113q0 16 -12 22v-4h-4q2 -12 16 -18Z"/>
+    <path d="M76 85q14 1 17 11l-4 -1 -1 3q-8 -2 -12 -13Z"/>
+  </g>
+  <g transform="translate(200 0)">
+  <defs>
+    <linearGradient id="wash" x2=".86" y2=".4"><stop stop-color="#f99db5"/><stop offset=".7" stop-color="#ffdee6"/><stop offset="1" stop-color="#fff5f9"/></linearGradient>
+    <g id="p"><path d="M0 0C4 -10 17 -14 26 -10L23 -6L28 -5Q19 5 0 0Z" fill="url(#wash)" stroke="#fff" stroke-width=".85"/><path d="M0 0Q17 -1 21 -7" stroke="#fff1f6" fill="none"/></g>
+  </defs>
+  <use xlink:href="#p" transform="translate(74 68) rotate(-28) scale(1.3)"/>
+  <use xlink:href="#p" transform="translate(76 70) rotate(35) scale(1.14)"/>
+  <use xlink:href="#p" transform="translate(67 67) rotate(-119) scale(.82)"/>
+  <use xlink:href="#p" transform="translate(112 34) rotate(-46) scale(.88)"/>
+  <use xlink:href="#p" transform="translate(9 53) rotate(42) scale(.7)"/>
+  </g>
+  <defs><path id="gleam" d="M0 -10 C1.1 -2 1.5 -1.7 7 0 C1.5 1.7 1.1 2 0 10 C-1.1 2 -1.5 1.7 -7 0 C-1.5 -1.7 -1.1 -2 0 -10Z"/></defs>
+  <g fill="white">
+    <g transform="translate(201 104)"><circle cx="4" cy="12" r="1.25"/><use xlink:href="#gleam" transform="translate(13 12) scale(.5)"/><use xlink:href="#gleam" transform="translate(27 12)"/><use xlink:href="#gleam" transform="translate(41 12) scale(.5)"/><circle cx="50" cy="12" r="1.25"/></g>
+    <use xlink:href="#gleam" x="280" y="116"/>
+  </g>
+</svg>

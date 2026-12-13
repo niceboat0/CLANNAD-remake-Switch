@@ -10,30 +10,35 @@
       "output": "assets/art/may18/CGFU15B.png",
       "reference": "reference/original/images/cgfu15b/cgfu15b.png",
       "alpha": true,
-      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
+      "prompt": "伊吹风子派对帽正面。保留 CGFU20B 的整体形象、发色、服饰和姿态，沿用 CGFU15 的表情并对照原版 CGFU15B，保留眉眼、嘴形和腮红差分。",
       "reference_inputs": [
+        {
+          "path": "assets/art/may16/CGFU20B.png",
+          "sha256": "ee8a9d7efb30bb3f1a88b082064c5636322daaf8c8577b4b359d42b4c0bc1e04",
+          "role": "同组人物、服装与定位母图"
+        },
+        {
+          "path": "assets/art/april19-21/CGFU15.png",
+          "sha256": "dd917f601797fc0c3eecce27cfc55b5ae8b77574de5fc8002f1e367f5c3ff7b7",
+          "role": "已定稿的同编号校服表情与发色"
+        },
         {
           "path": "reference/original/images/cgfu15b/cgfu15b.png",
           "sha256": "40d3bc407d105f44426fc5010f2152a4fc2eb583c81e68447259853759459e11",
-          "role": "原版立绘，表情、姿态及着装参考"
-        },
-        {
-          "path": "assets/art/may16/CGFU12B.png",
-          "role": "该组发色、片状高光、发束和肩线的审定基准",
-          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
+          "role": "原版姿势、服装与表情"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU15B.png",
+      "generator": "expression layer compositing",
+      "generated_source": "assets/art/may18/CGFU15B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "f84c7af916895e1f316dcf39032158d231e1caaef7361338e3fe68d72def655e",
+      "sha256": "a8dae8a8afb9dfdcc1b9d0a7501dcdffe77ac7a4e9caa556f5949661472c7213",
       "opaque_bounds": [
         264,
-        8,
-        1052,
+        9,
+        1050,
         1086
       ],
       "source_opaque_bounds": [
@@ -43,15 +48,18 @@
         960
       ],
       "mode": "RGBA",
-      "raw_generated_png_preserved": true,
       "references": [
-        "reference/original/images/cgfu15b/cgfu15b.png",
-        "assets/art/may16/CGFU12B.png"
+        "assets/art/may16/CGFU20B.png",
+        "assets/art/april19-21/CGFU15.png",
+        "reference/original/images/cgfu15b/cgfu15b.png"
       ],
-      "previous_sha256": "cfd8cccfdac5fd3b9db1bc897ad5de714f596c3d2a1372ee344d99c4a6474e91",
-      "revision": "fuko-party-original-group-style-v1",
+      "previous_sha256": "f84c7af916895e1f316dcf39032158d231e1caaef7361338e3fe68d72def655e",
+      "revision": "fuko-school-fu20B-v2",
       "status": "adopted",
-      "generation_reference": "assets/art/may16/CGFU12B.png"
+      "generation_reference": "assets/art/may16/CGFU20B.png",
+      "layout_reference": "CGFU20B",
+      "previous_revision": "fuko-party-original-group-style-v1",
+      "variant": "伊吹风子 · 派对帽正面 · CGFU15B 表情"
     },
     {
       "resource": "CGKO10B",

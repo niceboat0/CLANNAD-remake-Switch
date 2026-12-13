@@ -739,21 +739,31 @@
       "output": "assets/art/school-routes/CGMS12.png",
       "reference": "reference/original/images/cgms12/cgms12.png",
       "alpha": true,
-      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
+      "prompt": "相乐美佐枝 CGMS12。仅用 12EH 的左侧嘴角清除叠线，保留本张的张嘴幅度、牙齿和舌头。",
       "reference_inputs": [
         {
           "path": "output/imagegen/misae-apron-expression-v2/CGMS12.png",
-          "role": "用户确认的透明立绘成图",
+          "role": "修复前的同编号立绘，保留发色、衣服、动作和原始站位",
           "sha256": "f3bf44f497fae993dc4291dfc114afbbe280ce41515f653a169d61a9845218dd"
+        },
+        {
+          "path": "reference/original/images/cgms12/cgms12.png",
+          "role": "原版的表情、姿势和服装",
+          "sha256": "bed97b048d8e5a528b2526309d70b915d0a5c3c4174297eebf2e731748b20c25"
+        },
+        {
+          "path": "assets/art/april19-21/CGMS12EH.png",
+          "role": "左侧嘴角局部",
+          "sha256": "e011b6c044786bad38ebdf155872497740f1514b99f6f2533ddb00236cf88e21"
         }
       ],
-      "generator": "built-in image_gen with localized compositing",
-      "generated_source": "output/imagegen/misae-apron-expression-v2/CGMS12.png",
+      "generator": "expression layer compositing",
+      "generated_source": "output/imagegen/misae-expression-repair-v1/CGMS12.png",
       "size": [
         1152,
         862
       ],
-      "sha256": "f3bf44f497fae993dc4291dfc114afbbe280ce41515f653a169d61a9845218dd",
+      "sha256": "798b6d3e4ce278073446693af47c44efeeca8635e3f52fee54141d19fc8a0164",
       "opaque_bounds": [
         287,
         34,
@@ -767,13 +777,16 @@
         960
       ],
       "references": [
-        "output/imagegen/misae-apron-expression-v2/CGMS12.png"
+        "output/imagegen/misae-apron-expression-v2/CGMS12.png",
+        "reference/original/images/cgms12/cgms12.png",
+        "assets/art/april19-21/CGMS12EH.png"
       ],
       "generation_reference": "output/imagegen/misae-apron-expression-v2/CGMS12.png",
       "mode": "RGBA",
-      "previous_sha256": "edc3ce2f72c228daaeead486e9ad23fc5610c41b5d88e9b892969bf9fe3c4ad2",
-      "revision": "misae-apron-expression-v1",
-      "status": "adopted"
+      "previous_sha256": "f3bf44f497fae993dc4291dfc114afbbe280ce41515f653a169d61a9845218dd",
+      "revision": "misae-expression-repair-v1",
+      "status": "adopted",
+      "previous_revision": "misae-apron-expression-v1"
     },
     {
       "resource": "CGMS31",
@@ -821,21 +834,46 @@
       "output": "assets/art/school-routes/CGMS31H.png",
       "reference": "reference/original/images/cgms31h/cgms31h.png",
       "alpha": true,
-      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
+      "prompt": "相乐美佐枝 CGMS31H。修复图一的刘海接缝和脸颊下缘，图二只参考同一人物干净的发束和下巴轮廓。图一左眉上方的蓝灰刘海与额头有一条横向模糊的接缝，把这条接缝接成从发根连续垂到发尖的清晰发束与肤色交界。左下颌只保留单条连续光滑的细线，去掉多出的肤色小突起。维持图一原先的刘海方向与每根发尖位置，保留闭眼、下垂眼眉、微张小口、脸型、肤色、头发颜色、高光、红色发带、抬手、衣服和原坐标。透明底，原4比3画布，不移动人物，不加文字。制作这张透明立绘的无眉底层，用于后续叠加眉毛表情。仅擦掉左右两条细长的眉毛线，包括头发上那两条细眉线，用原来连续的刘海发束、阴影和额头皮肤无缝补齐。保持原有闭眼睫毛、双眼皮、眼角、鼻子、小嘴以及精细发梢的全部轮廓，不改动其他任何区域。原尺寸透明底，原坐标，无文字。按同组位置合成刘海底层、原表情眉毛和 42H 下颌，保留本张眼睛、嘴和抬手动作。",
       "reference_inputs": [
         {
+          "path": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+          "role": "校服抬手组刘海接缝修复的底图",
+          "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006"
+        },
+        {
+          "path": "assets/art/school-routes/CGMS42H.png",
+          "role": "同组发束轮廓参考与下颌边缘",
+          "sha256": "f392287f14a98526475fac1aab98c11c270c3d2de2c461e54da8f76b046b2dcb"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+          "role": "接续刘海后的闭眼图",
+          "sha256": "aea86604b967de36b25de092610ac79d486e5c2bf286d0a1563ede8bd156d014"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+          "role": "无眉毛的共用刘海和额头底层",
+          "sha256": "7cf9e026fbf3fe55be5129ba06b118ed18d90c04602f5869d2aa12393503665b"
+        },
+        {
           "path": "output/imagegen/misae-school-expression-v1/CGMS31H.png",
-          "role": "用户确认的透明立绘成图",
+          "role": "修复前的同编号立绘，保留发色、衣服、动作和原始站位",
           "sha256": "2dd5227b6d7403db71369d1d16fcc86608e2791acb68ff3c563ac0ce6fbfa2f4"
+        },
+        {
+          "path": "reference/original/images/cgms31h/cgms31h.png",
+          "role": "原版的表情、姿势和服装",
+          "sha256": "8152733fe945b970db412ab39c70bff25e5b826970545bf04cd8a61bb0496efd"
         }
       ],
       "generator": "built-in image_gen with localized compositing",
-      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS31H.png",
+      "generated_source": "output/imagegen/misae-expression-repair-v1/CGMS31H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "2dd5227b6d7403db71369d1d16fcc86608e2791acb68ff3c563ac0ce6fbfa2f4",
+      "sha256": "69fc89bc4f68de2e9f27669d98e3eeeba0e99486f7a75a8bcef258cc6f544fcd",
       "opaque_bounds": [
         183,
         86,
@@ -849,13 +887,19 @@
         960
       ],
       "references": [
-        "output/imagegen/misae-school-expression-v1/CGMS31H.png"
+        "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+        "assets/art/school-routes/CGMS42H.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+        "output/imagegen/misae-school-expression-v1/CGMS31H.png",
+        "reference/original/images/cgms31h/cgms31h.png"
       ],
       "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS31H.png",
       "mode": "RGBA",
-      "previous_sha256": "3263763e17bdd3049b71126041110a35cf0e332735e3f66a95b6c4d5da34b338",
-      "revision": "misae-school-expression-v1",
-      "status": "adopted"
+      "previous_sha256": "2dd5227b6d7403db71369d1d16fcc86608e2791acb68ff3c563ac0ce6fbfa2f4",
+      "revision": "misae-expression-repair-v1",
+      "status": "adopted",
+      "previous_revision": "misae-school-expression-v1"
     },
     {
       "resource": "CGMS33",
@@ -903,21 +947,41 @@
       "output": "assets/art/school-routes/CGMS33H.png",
       "reference": "reference/original/images/cgms33h/cgms33h.png",
       "alpha": true,
-      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
+      "prompt": "相乐美佐枝 CGMS33H。修复图一的刘海接缝和脸颊下缘，图二只参考同一人物干净的发束和下巴轮廓。图一左眉上方的蓝灰刘海与额头有一条横向模糊的接缝，把这条接缝接成从发根连续垂到发尖的清晰发束与肤色交界。左下颌只保留单条连续光滑的细线，去掉多出的肤色小突起。维持图一原先的刘海方向与每根发尖位置，保留闭眼、下垂眼眉、微张小口、脸型、肤色、头发颜色、高光、红色发带、抬手、衣服和原坐标。透明底，原4比3画布，不移动人物，不加文字。制作这张透明立绘的无眉底层，用于后续叠加眉毛表情。仅擦掉左右两条细长的眉毛线，包括头发上那两条细眉线，用原来连续的刘海发束、阴影和额头皮肤无缝补齐。保持原有闭眼睫毛、双眼皮、眼角、鼻子、小嘴以及精细发梢的全部轮廓，不改动其他任何区域。原尺寸透明底，原坐标，无文字。按同组位置合成刘海底层、原表情眉毛和 42H 下颌，保留本张眼睛、嘴和抬手动作。",
       "reference_inputs": [
         {
           "path": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
-          "role": "用户确认的透明立绘成图",
+          "role": "校服抬手组刘海接缝修复的底图",
           "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006"
+        },
+        {
+          "path": "assets/art/school-routes/CGMS42H.png",
+          "role": "同组发束轮廓参考与下颌边缘",
+          "sha256": "f392287f14a98526475fac1aab98c11c270c3d2de2c461e54da8f76b046b2dcb"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+          "role": "接续刘海后的闭眼图",
+          "sha256": "aea86604b967de36b25de092610ac79d486e5c2bf286d0a1563ede8bd156d014"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+          "role": "无眉毛的共用刘海和额头底层",
+          "sha256": "7cf9e026fbf3fe55be5129ba06b118ed18d90c04602f5869d2aa12393503665b"
+        },
+        {
+          "path": "reference/original/images/cgms33h/cgms33h.png",
+          "role": "原版的表情、姿势和服装",
+          "sha256": "2e5ba5cf31bc33ae148b4cb313c66e8c3b34a8aa31f666349eb6bd8cbdcdbdcd"
         }
       ],
       "generator": "built-in image_gen with localized compositing",
-      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+      "generated_source": "output/imagegen/misae-expression-repair-v1/CGMS33H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006",
+      "sha256": "e5173f5d22716a075f56b54cd145b2db1120861c30278ab0b2a57fe8fd763ec0",
       "opaque_bounds": [
         183,
         86,
@@ -931,13 +995,18 @@
         960
       ],
       "references": [
-        "output/imagegen/misae-school-expression-v1/CGMS33H.png"
+        "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+        "assets/art/school-routes/CGMS42H.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+        "reference/original/images/cgms33h/cgms33h.png"
       ],
       "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
       "mode": "RGBA",
-      "previous_sha256": "830887b5dcd44fa8fc556ca7e7e314d8f1bcb59f7fbdb83ebbb6a58fe1f164d1",
-      "revision": "misae-school-expression-v1",
-      "status": "adopted"
+      "previous_sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006",
+      "revision": "misae-expression-repair-v1",
+      "status": "adopted",
+      "previous_revision": "misae-school-expression-v1"
     },
     {
       "resource": "CGMS34",
@@ -985,21 +1054,46 @@
       "output": "assets/art/school-routes/CGMS34H.png",
       "reference": "reference/original/images/cgms34h/cgms34h.png",
       "alpha": true,
-      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
+      "prompt": "相乐美佐枝 CGMS34H。修复图一的刘海接缝和脸颊下缘，图二只参考同一人物干净的发束和下巴轮廓。图一左眉上方的蓝灰刘海与额头有一条横向模糊的接缝，把这条接缝接成从发根连续垂到发尖的清晰发束与肤色交界。左下颌只保留单条连续光滑的细线，去掉多出的肤色小突起。维持图一原先的刘海方向与每根发尖位置，保留闭眼、下垂眼眉、微张小口、脸型、肤色、头发颜色、高光、红色发带、抬手、衣服和原坐标。透明底，原4比3画布，不移动人物，不加文字。制作这张透明立绘的无眉底层，用于后续叠加眉毛表情。仅擦掉左右两条细长的眉毛线，包括头发上那两条细眉线，用原来连续的刘海发束、阴影和额头皮肤无缝补齐。保持原有闭眼睫毛、双眼皮、眼角、鼻子、小嘴以及精细发梢的全部轮廓，不改动其他任何区域。原尺寸透明底，原坐标，无文字。按同组位置合成刘海底层、原表情眉毛和 42H 下颌，保留本张眼睛、嘴和抬手动作。",
       "reference_inputs": [
         {
+          "path": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+          "role": "校服抬手组刘海接缝修复的底图",
+          "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006"
+        },
+        {
+          "path": "assets/art/school-routes/CGMS42H.png",
+          "role": "同组发束轮廓参考与下颌边缘",
+          "sha256": "f392287f14a98526475fac1aab98c11c270c3d2de2c461e54da8f76b046b2dcb"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+          "role": "接续刘海后的闭眼图",
+          "sha256": "aea86604b967de36b25de092610ac79d486e5c2bf286d0a1563ede8bd156d014"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+          "role": "无眉毛的共用刘海和额头底层",
+          "sha256": "7cf9e026fbf3fe55be5129ba06b118ed18d90c04602f5869d2aa12393503665b"
+        },
+        {
           "path": "output/imagegen/misae-school-expression-v1/CGMS34H.png",
-          "role": "用户确认的透明立绘成图",
+          "role": "修复前的同编号立绘，保留发色、衣服、动作和原始站位",
           "sha256": "a1bbf658f5d31cd9d632e6a6ae8edce81975d2698c549d95ef8fb598709216bc"
+        },
+        {
+          "path": "reference/original/images/cgms34h/cgms34h.png",
+          "role": "原版的表情、姿势和服装",
+          "sha256": "e2291a4f898843065f2d3bff93df13afbee1b15e0fbd8e13e5e4b7cf7b659316"
         }
       ],
       "generator": "built-in image_gen with localized compositing",
-      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS34H.png",
+      "generated_source": "output/imagegen/misae-expression-repair-v1/CGMS34H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a1bbf658f5d31cd9d632e6a6ae8edce81975d2698c549d95ef8fb598709216bc",
+      "sha256": "a58f347a2c2041bf17cfb72c5e920f4ce89b54e3470c399aff59abc229a37ae5",
       "opaque_bounds": [
         183,
         86,
@@ -1013,13 +1107,19 @@
         960
       ],
       "references": [
-        "output/imagegen/misae-school-expression-v1/CGMS34H.png"
+        "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+        "assets/art/school-routes/CGMS42H.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+        "output/imagegen/misae-school-expression-v1/CGMS34H.png",
+        "reference/original/images/cgms34h/cgms34h.png"
       ],
       "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS34H.png",
       "mode": "RGBA",
-      "previous_sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
-      "revision": "misae-school-expression-v1",
-      "status": "adopted"
+      "previous_sha256": "a1bbf658f5d31cd9d632e6a6ae8edce81975d2698c549d95ef8fb598709216bc",
+      "revision": "misae-expression-repair-v1",
+      "status": "adopted",
+      "previous_revision": "misae-school-expression-v1"
     },
     {
       "resource": "CGMS35",
@@ -1108,21 +1208,31 @@
       "output": "assets/art/school-routes/CGMS37.png",
       "reference": "reference/original/images/cgms37/cgms37.png",
       "alpha": true,
-      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
+      "prompt": "相乐美佐枝 CGMS37。仅修正图二的嘴。图一是原版表情，图二是要保留的透明立绘。把图二的闭嘴改成图一那样轻微张开、略向右下倾斜的扁椭圆小口，宽约一只眼睛的四分之一，高约口宽的一半，暗豆沙红内侧和柔和的下唇小亮点。保留图二严肃的眉眼和视线、脸型、蓝灰刘海、发带、校服、姿势、色彩、光影、透明画幅与原坐标。无文字。只合成嘴部与下唇，不改动其余区域。",
       "reference_inputs": [
         {
+          "path": "reference/original/images/cgms37/cgms37.png",
+          "role": "原版的表情、姿势和服装",
+          "sha256": "2d5f5aeb8a42b329698ac52c6e573275c52a0d8604ed30d2554f054631d4b634"
+        },
+        {
           "path": "output/imagegen/misae-school-expression-v1/CGMS37.png",
-          "role": "用户确认的透明立绘成图",
+          "role": "修复前的同编号立绘，保留发色、衣服、动作和原始站位",
           "sha256": "e4dbb7390f67247a7ef4ef43a241d36682043eb3cab6ff0a788c2c907fdd3ba6"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-f9fe6fd1-d2df-4465-ac40-e8fad73a8b37.png",
+          "role": "微张嘴与下唇亮点",
+          "sha256": "1fc1e8cde7a1fcb12e5695c7bf99963416e5fbf01d595aa5b598f8400ed4c5d6"
         }
       ],
       "generator": "built-in image_gen with localized compositing",
-      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS37.png",
+      "generated_source": "output/imagegen/misae-expression-repair-v1/CGMS37.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "e4dbb7390f67247a7ef4ef43a241d36682043eb3cab6ff0a788c2c907fdd3ba6",
+      "sha256": "816d1b916daa9261e7e075d7dc9369aa3c7ce0fd9badfe101baef0070acc423d",
       "opaque_bounds": [
         350,
         88,
@@ -1136,13 +1246,16 @@
         960
       ],
       "references": [
-        "output/imagegen/misae-school-expression-v1/CGMS37.png"
+        "reference/original/images/cgms37/cgms37.png",
+        "output/imagegen/misae-school-expression-v1/CGMS37.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-f9fe6fd1-d2df-4465-ac40-e8fad73a8b37.png"
       ],
       "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS37.png",
       "mode": "RGBA",
-      "previous_sha256": "4d77bd80363ebc600c255173887ae5d4913a17a3c8bec1e9f5a3eea735e3cac4",
-      "revision": "misae-school-expression-v1",
-      "status": "adopted"
+      "previous_sha256": "e4dbb7390f67247a7ef4ef43a241d36682043eb3cab6ff0a788c2c907fdd3ba6",
+      "revision": "misae-expression-repair-v1",
+      "status": "adopted",
+      "previous_revision": "misae-school-expression-v1"
     },
     {
       "resource": "CGMS38",
@@ -1272,21 +1385,46 @@
       "output": "assets/art/school-routes/CGMS39H.png",
       "reference": "reference/original/images/cgms39h/cgms39h.png",
       "alpha": true,
-      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
+      "prompt": "相乐美佐枝 CGMS39H。修复图一的刘海接缝和脸颊下缘，图二只参考同一人物干净的发束和下巴轮廓。图一左眉上方的蓝灰刘海与额头有一条横向模糊的接缝，把这条接缝接成从发根连续垂到发尖的清晰发束与肤色交界。左下颌只保留单条连续光滑的细线，去掉多出的肤色小突起。维持图一原先的刘海方向与每根发尖位置，保留闭眼、下垂眼眉、微张小口、脸型、肤色、头发颜色、高光、红色发带、抬手、衣服和原坐标。透明底，原4比3画布，不移动人物，不加文字。制作这张透明立绘的无眉底层，用于后续叠加眉毛表情。仅擦掉左右两条细长的眉毛线，包括头发上那两条细眉线，用原来连续的刘海发束、阴影和额头皮肤无缝补齐。保持原有闭眼睫毛、双眼皮、眼角、鼻子、小嘴以及精细发梢的全部轮廓，不改动其他任何区域。原尺寸透明底，原坐标，无文字。按同组位置合成刘海底层、原表情眉毛和 42H 下颌，保留本张眼睛、嘴和抬手动作。",
       "reference_inputs": [
         {
+          "path": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+          "role": "校服抬手组刘海接缝修复的底图",
+          "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006"
+        },
+        {
+          "path": "assets/art/school-routes/CGMS42H.png",
+          "role": "同组发束轮廓参考与下颌边缘",
+          "sha256": "f392287f14a98526475fac1aab98c11c270c3d2de2c461e54da8f76b046b2dcb"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+          "role": "接续刘海后的闭眼图",
+          "sha256": "aea86604b967de36b25de092610ac79d486e5c2bf286d0a1563ede8bd156d014"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+          "role": "无眉毛的共用刘海和额头底层",
+          "sha256": "7cf9e026fbf3fe55be5129ba06b118ed18d90c04602f5869d2aa12393503665b"
+        },
+        {
           "path": "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png",
-          "role": "用户确认的透明立绘成图",
+          "role": "修复前的同编号立绘，保留发色、衣服、动作和原始站位",
           "sha256": "3ada420032f24c84d1d45b1298262eff0ce85950565e28becf87ee319097de65"
+        },
+        {
+          "path": "reference/original/images/cgms39h/cgms39h.png",
+          "role": "原版的表情、姿势和服装",
+          "sha256": "c454b1726452cd90d4dbaf28c47a2d855a4876207c6d84287b1d3ab5b5d56dbf"
         }
       ],
       "generator": "built-in image_gen with localized compositing",
-      "generated_source": "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png",
+      "generated_source": "output/imagegen/misae-expression-repair-v1/CGMS39H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "3ada420032f24c84d1d45b1298262eff0ce85950565e28becf87ee319097de65",
+      "sha256": "467221065feb9737a879e590e054d098870a3674432e4c19c5fe1520f425747b",
       "opaque_bounds": [
         183,
         86,
@@ -1300,13 +1438,19 @@
         960
       ],
       "references": [
-        "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png"
+        "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+        "assets/art/school-routes/CGMS42H.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+        "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png",
+        "reference/original/images/cgms39h/cgms39h.png"
       ],
       "generation_reference": "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png",
       "mode": "RGBA",
-      "previous_sha256": "697c9eeb027db9d73b55353e37fba3e82d49c7fca567249ba3b87a4c6867969e",
-      "revision": "misae-school-expression-v1",
-      "status": "adopted"
+      "previous_sha256": "3ada420032f24c84d1d45b1298262eff0ce85950565e28becf87ee319097de65",
+      "revision": "misae-expression-repair-v1",
+      "status": "adopted",
+      "previous_revision": "misae-school-expression-v1"
     },
     {
       "resource": "CGMS40",
@@ -1354,21 +1498,46 @@
       "output": "assets/art/school-routes/CGMS40H.png",
       "reference": "reference/original/images/cgms40h/cgms40h.png",
       "alpha": true,
-      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
+      "prompt": "相乐美佐枝 CGMS40H。修复图一的刘海接缝和脸颊下缘，图二只参考同一人物干净的发束和下巴轮廓。图一左眉上方的蓝灰刘海与额头有一条横向模糊的接缝，把这条接缝接成从发根连续垂到发尖的清晰发束与肤色交界。左下颌只保留单条连续光滑的细线，去掉多出的肤色小突起。维持图一原先的刘海方向与每根发尖位置，保留闭眼、下垂眼眉、微张小口、脸型、肤色、头发颜色、高光、红色发带、抬手、衣服和原坐标。透明底，原4比3画布，不移动人物，不加文字。制作这张透明立绘的无眉底层，用于后续叠加眉毛表情。仅擦掉左右两条细长的眉毛线，包括头发上那两条细眉线，用原来连续的刘海发束、阴影和额头皮肤无缝补齐。保持原有闭眼睫毛、双眼皮、眼角、鼻子、小嘴以及精细发梢的全部轮廓，不改动其他任何区域。原尺寸透明底，原坐标，无文字。按同组位置合成刘海底层、原表情眉毛和 42H 下颌，保留本张眼睛、嘴和抬手动作。",
       "reference_inputs": [
         {
+          "path": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+          "role": "校服抬手组刘海接缝修复的底图",
+          "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006"
+        },
+        {
+          "path": "assets/art/school-routes/CGMS42H.png",
+          "role": "同组发束轮廓参考与下颌边缘",
+          "sha256": "f392287f14a98526475fac1aab98c11c270c3d2de2c461e54da8f76b046b2dcb"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+          "role": "接续刘海后的闭眼图",
+          "sha256": "aea86604b967de36b25de092610ac79d486e5c2bf286d0a1563ede8bd156d014"
+        },
+        {
+          "path": "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+          "role": "无眉毛的共用刘海和额头底层",
+          "sha256": "7cf9e026fbf3fe55be5129ba06b118ed18d90c04602f5869d2aa12393503665b"
+        },
+        {
           "path": "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png",
-          "role": "用户确认的透明立绘成图",
+          "role": "修复前的同编号立绘，保留发色、衣服、动作和原始站位",
           "sha256": "12af3d7c771d365994ad6172e0a10122813d2240dfe86b83389ac4f61e9a5188"
+        },
+        {
+          "path": "reference/original/images/cgms40h/cgms40h.png",
+          "role": "原版的表情、姿势和服装",
+          "sha256": "543719c15d7bd649dbae7d39c1aab2e108e0eae9839955f0b8adc9c18fa2cc4f"
         }
       ],
       "generator": "built-in image_gen with localized compositing",
-      "generated_source": "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png",
+      "generated_source": "output/imagegen/misae-expression-repair-v1/CGMS40H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "12af3d7c771d365994ad6172e0a10122813d2240dfe86b83389ac4f61e9a5188",
+      "sha256": "d97b0d19b3ea9de4b1b7c7cb862fa48c6279e0559d5cdad06042b3dd560bb1b7",
       "opaque_bounds": [
         183,
         86,
@@ -1382,13 +1551,19 @@
         960
       ],
       "references": [
-        "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png"
+        "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+        "assets/art/school-routes/CGMS42H.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-b86f4402-6002-46c7-80ef-083ba281e06d.png",
+        "~/.codex/generated_images/01a267b5-c575-7810-911e-f6053f570cc4/exec-9fb9de42-b098-4d8f-8b79-c1543ec1158f.png",
+        "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png",
+        "reference/original/images/cgms40h/cgms40h.png"
       ],
       "generation_reference": "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png",
       "mode": "RGBA",
-      "previous_sha256": "a7d5510401e028b31181285080f675a1a865ed2c25a2440e2062c3dc53948fc3",
-      "revision": "misae-school-expression-v1",
-      "status": "adopted"
+      "previous_sha256": "12af3d7c771d365994ad6172e0a10122813d2240dfe86b83389ac4f61e9a5188",
+      "revision": "misae-expression-repair-v1",
+      "status": "adopted",
+      "previous_revision": "misae-school-expression-v1"
     },
     {
       "resource": "CGMS41",

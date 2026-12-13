@@ -128,8 +128,8 @@
       "people": [
         "Sanae Furukawa"
       ],
-      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
-      "generator": "built-in image_gen",
+      "prompt": "保留 CGSN10AH 的双手交叠、手腕和无袖衫及原图表情，参照 CGSN10A 的薄荷绿无袖衫组头部与衣着统一同组差分。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after54/CGSN10AH.png",
       "reference_inputs": [
         {
@@ -138,9 +138,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN10AH.png",
+          "sha256": "3c6764046a4236b1c7c9bab727c75f4e0faedd676ae5e438d904ab1a8730538d",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
           "path": "assets/art/after37/CGSN10A.png",
-          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "薄荷绿无袖衫组头部与衣着"
         }
       ],
       "size": [
@@ -148,12 +153,12 @@
         1086
       ],
       "opaque_bounds": [
-        319,
-        23,
-        1105,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "3c6764046a4236b1c7c9bab727c75f4e0faedd676ae5e438d904ab1a8730538d",
+      "sha256": "dfc9000f80e340c9ca58c9e1b2a00448cd1f6c65b13df4640dc36d7d0c45f7aa",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -166,11 +171,12 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "0a4c07fdc93d35e6a03010eb38ce842a29ceeeb0f32775b0c40196f6971a23a5",
-      "revision": "sanae-cgsn10ah-mint-reduced-streaks",
+      "previous_sha256": "3c6764046a4236b1c7c9bab727c75f4e0faedd676ae5e438d904ab1a8730538d",
+      "revision": "sanae-mint-10ah-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn10ah/cgsn10ah.png",
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN10AH.png",
         "assets/art/after37/CGSN10A.png"
       ]
     }

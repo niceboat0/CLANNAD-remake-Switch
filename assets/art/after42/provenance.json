@@ -112,12 +112,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN12BH.png",
       "reference": "reference/original/images/cgsn12bh/cgsn12bh.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN11BH 的发型、服装、姿态与取景，沿用 CGSN12B 的表情，对照 CGSN12BH 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN12AH",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN12BH.png",
       "reference_inputs": [
         {
@@ -126,9 +126,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/after42/CGSN11BH.png",
+          "sha256": "d715ec2ecf169c1012a57383cc875acd960ad5a5550951cfbf29cf8b5a753544",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN12B.png",
+          "sha256": "4d3fc0296c769e54c586db6d29fa7e11a16b57d05612d552a8e8bf3aa369f6d5",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -136,12 +141,12 @@
         1086
       ],
       "opaque_bounds": [
-        318,
-        27,
-        1097,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "255df9437e892f85fb9e79c25e0464a7625844941cd6a0a3b13c37304a33adc8",
+      "sha256": "f08994bfc50db21a39a58c08f230047eac097d49bcee35c4f593fe6006556989",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -153,12 +158,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "9b59aa52637d7b49bff74ce980555031dbb4e1f310b8cef08923dd3f4e6103d0",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "255df9437e892f85fb9e79c25e0464a7625844941cd6a0a3b13c37304a33adc8",
+      "revision": "sanae-lavender-11bh-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn12bh/cgsn12bh.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/after42/CGSN11BH.png",
+        "assets/art/after42/CGSN12B.png"
       ]
     },
     {
@@ -167,12 +173,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN10B.png",
       "reference": "reference/original/images/cgsn10b/cgsn10b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保留 CGSN10B 的浅紫高领衫、领口和肩线及原图表情，参照 CGSN10A 的薄荷绿无袖衫组头部统一同组差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN10B.png",
       "reference_inputs": [
         {
@@ -181,9 +187,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
           "path": "assets/art/after37/CGSN10A.png",
-          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "23c3cd913459f4da834973fb33a77a8dd4971785e898ac62add52a157e4bd0e3",
+          "role": "薄荷绿无袖衫组头部"
         }
       ],
       "size": [
@@ -191,12 +202,12 @@
         1086
       ],
       "opaque_bounds": [
-        319,
-        25,
-        1102,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+      "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -208,11 +219,12 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352",
-      "revision": "sanae-cgsn10b-lavender-shoulder-seams",
+      "previous_sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn10b/cgsn10b.png",
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN10B.png",
         "assets/art/after37/CGSN10A.png"
       ]
     },
@@ -744,12 +756,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN11B.png",
       "reference": "reference/original/images/cgsn11b/cgsn11b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN10B 的发型、服装、姿态与取景，沿用 CGSN11A 的表情，对照 CGSN11B 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN11B.png",
       "reference_inputs": [
         {
@@ -759,8 +771,13 @@
         },
         {
           "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after37/CGSN11A.png",
+          "sha256": "52ee6343e81b1956a6d7ad9f3fa4fc07e5db6008b3366e3b25c4489a4e1a4166",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -768,12 +785,12 @@
         1086
       ],
       "opaque_bounds": [
-        319,
-        22,
-        1103,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "266fa043a56421d11459f6ab9a2d8718e823e109d65003388088028d691b316d",
+      "sha256": "5131d07aabfd9d3f3c31875916fcfb45adb311ffcd2711f101cf5c639eb8bf98",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -785,12 +802,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "195b6b7c5212c163480d7549a73cb0ea72c09eaf79b677c3c34d251ee0bcacfd",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "266fa043a56421d11459f6ab9a2d8718e823e109d65003388088028d691b316d",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn11b/cgsn11b.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/after42/CGSN10B.png",
+        "assets/art/after37/CGSN11A.png"
       ]
     },
     {
@@ -799,12 +817,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN11BH.png",
       "reference": "reference/original/images/cgsn11bh/cgsn11bh.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保留 CGSN11BH 的双手交叠、绒面袖口和手腕及原图表情，参照 CGSN11B 的浅紫高领衫组头部与衣着统一同组差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN12AH",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN11BH.png",
       "reference_inputs": [
         {
@@ -813,9 +831,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/style-trials/sanae-before-expression-v1/CGSN11BH.png",
+          "sha256": "b5bda3451103dcb4ca200e0399a3bc54a2e0aee16d6f5cec5b7b738020c0018d",
+          "role": "表情统一前的服装与姿态母本"
+        },
+        {
+          "path": "assets/art/after42/CGSN11B.png",
+          "sha256": "5131d07aabfd9d3f3c31875916fcfb45adb311ffcd2711f101cf5c639eb8bf98",
+          "role": "浅紫高领衫组头部与衣着"
         }
       ],
       "size": [
@@ -823,12 +846,12 @@
         1086
       ],
       "opaque_bounds": [
-        317,
-        24,
-        1098,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "b5bda3451103dcb4ca200e0399a3bc54a2e0aee16d6f5cec5b7b738020c0018d",
+      "sha256": "d715ec2ecf169c1012a57383cc875acd960ad5a5550951cfbf29cf8b5a753544",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -840,12 +863,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "9127e3d92c5a64d6fc242f8a63e3e6f02d69abfacb86e7969cf160dda3294254",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "b5bda3451103dcb4ca200e0399a3bc54a2e0aee16d6f5cec5b7b738020c0018d",
+      "revision": "sanae-lavender-11bh-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn11bh/cgsn11bh.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/style-trials/sanae-before-expression-v1/CGSN11BH.png",
+        "assets/art/after42/CGSN11B.png"
       ]
     },
     {
@@ -854,12 +878,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN12B.png",
       "reference": "reference/original/images/cgsn12b/cgsn12b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN10B 的发型、服装、姿态与取景，沿用 CGSN12A 的表情，对照 CGSN12B 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN12B.png",
       "reference_inputs": [
         {
@@ -869,8 +893,13 @@
         },
         {
           "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after37/CGSN12A.png",
+          "sha256": "821dd0e7c133cad1d083ecc9e45d2cd722a32418ad973803477d67c3431b0776",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -878,12 +907,12 @@
         1086
       ],
       "opaque_bounds": [
-        317,
-        33,
-        1094,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "ef81e6ca17078ba262f6576774ee85ee095eea7098054c3095017dd91afebad4",
+      "sha256": "4d3fc0296c769e54c586db6d29fa7e11a16b57d05612d552a8e8bf3aa369f6d5",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -895,12 +924,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "c56f386334afa52dda61e65970ff4ffda55d9e472da51be20e3a1866e01826b6",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "ef81e6ca17078ba262f6576774ee85ee095eea7098054c3095017dd91afebad4",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn12b/cgsn12b.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/after42/CGSN10B.png",
+        "assets/art/after37/CGSN12A.png"
       ]
     },
     {
@@ -909,12 +939,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN15B.png",
       "reference": "reference/original/images/cgsn15b/cgsn15b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN10B 的发型、服装、姿态与取景，沿用 CGSN15A 的表情，对照 CGSN15B 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN15B.png",
       "reference_inputs": [
         {
@@ -924,8 +954,13 @@
         },
         {
           "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after40/CGSN15A.png",
+          "sha256": "6c92bed0003ccae8bf061b04968daf77a455912abf1670c5d0d875a636004c93",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -933,12 +968,12 @@
         1086
       ],
       "opaque_bounds": [
-        316,
-        22,
-        1100,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "8ae1c4f34da7555fc9330c613f03505beb1a16f108ba9279c42a51b7d1c3a440",
+      "sha256": "34349c4111f4bfc5254b214f814e96ed886809c6579d78997c471c5b39b056a3",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -950,12 +985,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "497568d801b8198c528f791a8bd8901d4de28103c84e0aa9e36da2a4e1e41e9d",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "8ae1c4f34da7555fc9330c613f03505beb1a16f108ba9279c42a51b7d1c3a440",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn15b/cgsn15b.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/after42/CGSN10B.png",
+        "assets/art/after40/CGSN15A.png"
       ]
     },
     {
@@ -964,12 +1000,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN18BH.png",
       "reference": "reference/original/images/cgsn18bh/cgsn18bh.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN11BH 的发型、服装、姿态与取景，沿用 CGSN18AE 的表情，对照 CGSN18BH 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN12AH",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN18BH.png",
       "reference_inputs": [
         {
@@ -978,9 +1014,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/after42/CGSN11BH.png",
+          "sha256": "d715ec2ecf169c1012a57383cc875acd960ad5a5550951cfbf29cf8b5a753544",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after40/CGSN18AE.png",
+          "sha256": "9c95c986114637e417ffda541cd1ef26950ca800ab2df6770a34dc4e5223d025",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -988,12 +1029,12 @@
         1086
       ],
       "opaque_bounds": [
-        316,
-        31,
-        1101,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "d00b8756b78f6991c9de02f3774898b0b1ed0d0614fdea7b10fbf36413be7128",
+      "sha256": "1c25c09ad0a04c7e64f4128b8f3aadcd11d8dd3c98e3382324695f0bb3dc9dc4",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -1005,12 +1046,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "f752956444eb37d33486b6bf6b47747dcd5dc9eee0a31557b8a7314ebb01f429",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "d00b8756b78f6991c9de02f3774898b0b1ed0d0614fdea7b10fbf36413be7128",
+      "revision": "sanae-lavender-11bh-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn18bh/cgsn18bh.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/after42/CGSN11BH.png",
+        "assets/art/after40/CGSN18AE.png"
       ]
     },
     {
@@ -1019,12 +1061,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN20B.png",
       "reference": "reference/original/images/cgsn20b/cgsn20b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN10B 的发型、服装、姿态与取景，沿用 CGSN20A 的表情，对照 CGSN20B 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN20B.png",
       "reference_inputs": [
         {
@@ -1034,8 +1076,13 @@
         },
         {
           "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after40/CGSN20A.png",
+          "sha256": "5551c88373fbd88fd450a80b91ab9f80ba8e0648853a046201e7dfde1c69d1d6",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -1043,12 +1090,12 @@
         1086
       ],
       "opaque_bounds": [
-        313,
-        20,
-        1107,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "e422cac20961c0a7dc6ce24d06cf551bc7d47d75cfd20890ea4df3685f94312f",
+      "sha256": "39015ef91cbe22b0b2d414355e97eee23b6e750fac3a795ff3d066b5ddfba2a0",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -1060,12 +1107,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "81b0dd0374dd43bc83ae5e922696953f674402d025775113456b3f15d2645270",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "e422cac20961c0a7dc6ce24d06cf551bc7d47d75cfd20890ea4df3685f94312f",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn20b/cgsn20b.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/after42/CGSN10B.png",
+        "assets/art/after40/CGSN20A.png"
       ]
     },
     {
@@ -1074,12 +1122,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN21B.png",
       "reference": "reference/original/images/cgsn21b/cgsn21b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN10B 的发型、服装、姿态与取景，沿用 CGSN21A 的表情，对照 CGSN21B 原图。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN21B.png",
       "reference_inputs": [
         {
@@ -1089,8 +1137,13 @@
         },
         {
           "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after52/CGSN21A.png",
+          "sha256": "67b5dc4afc0af846c2f8b5e65c3d32bab8be6a48ef162e43f4678d1a9a21b836",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -1098,12 +1151,12 @@
         1086
       ],
       "opaque_bounds": [
-        326,
-        23,
-        1106,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "8bb2151a65d6d4fd2d4558c94a82ea087856cd732d4c99ac3ca299c0116cbe34",
+      "sha256": "cca08dcec0af92fc9e88a90bc793dd5224e299efc8338bdefa2e865f34d6dc38",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -1115,12 +1168,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "e080905301dca28a851cf1908d3d6326f86b756cf297759ef783f6edd8b4e1d7",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "8bb2151a65d6d4fd2d4558c94a82ea087856cd732d4c99ac3ca299c0116cbe34",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn21b/cgsn21b.png",
-        "assets/art/after42/CGSN10B.png"
+        "assets/art/after42/CGSN10B.png",
+        "assets/art/after52/CGSN21A.png"
       ]
     },
     {
@@ -1129,12 +1183,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN22B.png",
       "reference": "reference/original/images/cgsn22b/cgsn22b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN10B 的发型、服装、姿态与取景，按 CGSN22B 原图保留眉眼、脸红及口型差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN22B.png",
       "reference_inputs": [
         {
@@ -1144,8 +1198,8 @@
         },
         {
           "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -1153,12 +1207,12 @@
         1086
       ],
       "opaque_bounds": [
-        315,
-        23,
-        1102,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "732ff7a1ef0131f24579028057141278d8cca2bb36e442035f733ce561e179e2",
+      "sha256": "6395c9eb63d1cc59131c20ab20698bcab4340504d37e5d98d7c9d4ad002ac560",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -1170,8 +1224,8 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "a7ca3effc7b76a0cd53533c8cb20f20b4bc7c8978a0a0349eaef30135c6eb703",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "732ff7a1ef0131f24579028057141278d8cca2bb36e442035f733ce561e179e2",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn22b/cgsn22b.png",
@@ -1184,12 +1238,12 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN23B.png",
       "reference": "reference/original/images/cgsn23b/cgsn23b.png",
-      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
+      "prompt": "保持 CGSN10B 的发型、服装、姿态与取景，按 CGSN23B 原图保留眉眼、脸红及口型差分。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "generator": "built-in image_gen",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after42/CGSN23B.png",
       "reference_inputs": [
         {
@@ -1199,8 +1253,8 @@
         },
         {
           "path": "assets/art/after42/CGSN10B.png",
-          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
-          "role": "同角色发色、线条或服装画法参考"
+          "sha256": "30e97487182ee857ea37330e6298cd74e71d4b1c0b97f2ed92238f13db5dfda1",
+          "role": "同组表情差分母本"
         }
       ],
       "size": [
@@ -1208,12 +1262,12 @@
         1086
       ],
       "opaque_bounds": [
-        319,
-        29,
-        1100,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "88c9ddf1ba10281868dc5b7278b9c281ab0e9d66b57ba4c717a6823b4ded72a4",
+      "sha256": "dbfbece5847a555ea93034d1743d375f998e0bae123361f8ee2a2893627b0ce9",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -1225,8 +1279,8 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "5a3105c79189555f6f2c5b9f411470a27436fa8ef84f34eda41ddc03b47c0ada",
-      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "previous_sha256": "88c9ddf1ba10281868dc5b7278b9c281ab0e9d66b57ba4c717a6823b4ded72a4",
+      "revision": "sanae-lavender-10b-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn23b/cgsn23b.png",

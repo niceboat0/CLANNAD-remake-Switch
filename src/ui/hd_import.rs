@@ -31,7 +31,8 @@ pub(super) struct State {
 
 pub(super) struct Prompt {
     pub title: &'static str,
-    pub pages: Vec<String>,
+    pub detail: String,
+    pub sections: Vec<String>,
     pub page: usize,
 }
 
@@ -39,6 +40,19 @@ struct Job {
     cancel: Arc<AtomicBool>,
     progress: Receiver<Progress>,
     result: Receiver<anyhow::Result<String>>,
+}
+
+impl Prompt {
+    pub const PAGE_SIZE: usize = 6;
+
+    pub fn page_count(&self) -> usize {
+        self.sections.len().div_ceil(Self::PAGE_SIZE).max(1)
+    }
+
+    pub fn visible_sections(&self) -> &[String] {
+        let first = self.page * Self::PAGE_SIZE;
+        &self.sections[first..(first + Self::PAGE_SIZE).min(self.sections.len())]
+    }
 }
 
 impl Drop for Job {
@@ -179,48 +193,39 @@ impl Ui {
         }
         let pack = hd_art::installed();
         let c = pack.coverage();
-        let (title, pages) = if c.installed() == 0 {
-            ("导入高清素材", vec!["尚未安装高清素材。下一步将打开文件选择窗口。\n请选择全部高清 ZIP，可混选 2× 和 4×。\n游戏会自动解压并启用，无需重启。".into()])
+        let mut sections = Vec::new();
+        let (title, detail) = if c.installed() == 0 {
+            (
+                "导入高清素材",
+                "尚未安装高清素材。下一步将打开文件选择窗口。\n请选择全部高清 ZIP，可混选 2× 和 4×。\n游戏会自动解压并启用，无需重启。".into(),
+            )
         } else if c.missing() > 0 {
-            let sections = self.missing_sections(&pack);
-            let pages = sections
-                .chunks(6)
-                .enumerate()
-                .map(|(i, lines)| {
-                    let mut body = format!("缺少 {} 张高清图，涉及以下章节或场景", c.missing());
-                    if sections.len() > 6 {
-                        body.push_str(&format!("  {}/{}", i + 1, sections.len().div_ceil(6)));
-                    }
-                    for line in lines {
-                        body.push_str(&format!("\n  · {line}"));
-                    }
-                    body.push_str("\n可多选 2× 或 4× ZIP，已有高清图不会降级。");
-                    body
-                })
-                .collect();
-            ("补充高清素材", pages)
+            sections = self.missing_sections(&pack);
+            (
+                "补充高清素材",
+                format!("缺少 {} 张高清图，涉及以下章节或场景", c.missing()),
+            )
         } else if c.double > 0 {
             (
                 "升级高清素材",
-                vec![format!(
+                format!(
                     "还有 {} 张图片可从 2× 升级至 4×。\n请在接下来的窗口中选择一个或多个 4× ZIP。\n未升级的图片将继续使用 2× 素材。",
                     c.double
-                )],
+                ),
             )
         } else {
             (
                 "重新导入高清素材",
-                vec![
-                    "当前已安装完整的 4× 高清素材。\n请选择要更新或修复的 ZIP，已有素材不会降级。"
-                        .into(),
-                ],
+                "当前已安装完整的 4× 高清素材。\n请选择要更新或修复的 ZIP，已有素材不会降级。".into(),
             )
         };
+        self.confirmation.begin_overlay();
         self.panel.focus = None;
         self.buttons.clear();
         self.hd_import.prompt = Some(Prompt {
             title,
-            pages,
+            detail,
+            sections,
             page: 0,
         });
     }
@@ -230,7 +235,7 @@ impl Ui {
             Control::Open => self.open_hd_import(),
             Control::Page(delta) => {
                 if let Some(prompt) = &mut self.hd_import.prompt {
-                    let next = (prompt.page as i32 + delta).clamp(0, prompt.pages.len() as i32 - 1)
+                    let next = (prompt.page as i32 + delta).clamp(0, prompt.page_count() as i32 - 1)
                         as usize;
                     if next != prompt.page {
                         prompt.page = next;
@@ -446,7 +451,7 @@ mod tests {
             frame
                 .text
                 .iter()
-                .any(|t| t.id == "confirm_detail" && t.value == prompt.pages[0])
+                .any(|t| t.id == "confirm_detail" && t.value == prompt.detail)
         );
         assert!(
             frame
@@ -455,7 +460,7 @@ mod tests {
                 .any(|t| t.id == "hd_import_heading" && t.value == prompt.title)
         );
         assert!(ui.buttons.iter().all(|b| matches!(b.action, Action::Hd(_))));
-        if prompt.pages.len() > 1 {
+        if prompt.page_count() > 1 {
             ui.key_pressed(&Key::Named(NamedKey::PageDown));
             assert_eq!(ui.hd_import.prompt.as_ref().unwrap().page, 1);
             ui.wheel(1.);

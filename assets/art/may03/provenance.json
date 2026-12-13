@@ -63,7 +63,8 @@
       "reference": "reference/original/images/cgtm10s/cgtm10s.png",
       "references": [
         "reference/original/images/cgtm10s/cgtm10s.png",
-        "output/imagegen/cgtm10-original-reference-highlights.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april16-18/CGTM10.png"
       ],
       "reference_inputs": [
         {
@@ -72,74 +73,31 @@
           "sha256": "e23e4e7d850b891f1bb6be6ee5d1d79b850547f88a989651bf5814c5a5e083c7"
         },
         {
-          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-      "storage": "One project source PNG; generator location is a symbolic link to it, no staged or page copy.",
-      "opaque_bounds": [
-        328,
-        78,
-        1241,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ],
-      "previous_sha256": "0a832348cdfbc94adbe650e1977a1061fa4e7f8d29783b5191f5ff0172c21997",
-      "revision": "tomoyo-turtleneck-original-reference",
-      "status": "adopted"
-    },
-    {
-      "resource": "CGTM11S",
-      "output": "assets/art/may03/CGTM11S.png",
-      "reference": "reference/original/images/cgtm11s/cgtm11s.png",
-      "references": [
-        "reference/original/images/cgtm11s/cgtm11s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm11s/cgtm11s.png",
-          "role": "原版底图，保留表情、姿势与着装",
-          "sha256": "3316614510da30ef459446026acd68c6d527496b657d7b8120442dad0c6f2f3f"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/april16-18/CGTM10.png",
+          "sha256": "4d1d85d09deead5850f42b9d428c737ad3aedca3e57e507c2b4b21235ebed84f",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。采用原版综合调整稿，保留胸前中央衣褶。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM10 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "e387a42a8bad0caa6e9ff3d982c79d9d78a6316fb83ecc314526c3745dfb719b",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM11S-consolidated.png",
-      "storage": "One project source PNG; generator location links to it.",
+      "sha256": "5d2dd45100267702f4c6deaec0a0d790c75f56598b22e4a084b01aa9d83ab0d4",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM10S.png",
+      "storage": "One project source PNG; generator location is a symbolic link to it, no staged or page copy.",
       "opaque_bounds": [
-        327,
-        78,
+        325,
+        77,
         1246,
         1086
       ],
@@ -149,8 +107,62 @@
         1076,
         960
       ],
-      "previous_sha256": "ea4df78cb7a1afdc60c39bb08beb1fdfdc9cbb5206090a111f40d1459f923baa",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b",
+      "revision": "tomoyo-expression-11S-v1",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM11S",
+      "output": "assets/art/may03/CGTM11S.png",
+      "reference": "reference/original/images/cgtm11s/cgtm11s.png",
+      "references": [
+        "reference/original/images/cgtm11s/cgtm11s.png",
+        "assets/art/style-trials/tomoyo-before-expression-v1/CGTM11S.png",
+        "assets/art/chapter-two/CGTM11.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm11s/cgtm11s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "3316614510da30ef459446026acd68c6d527496b657d7b8120442dad0c6f2f3f"
+        },
+        {
+          "path": "assets/art/style-trials/tomoyo-before-expression-v1/CGTM11S.png",
+          "sha256": "e387a42a8bad0caa6e9ff3d982c79d9d78a6316fb83ecc314526c3745dfb719b",
+          "role": "黑色高领衫母本"
+        },
+        {
+          "path": "assets/art/chapter-two/CGTM11.png",
+          "sha256": "a40d8c36ff6415c8f1ddc55d876f7d7d299e202b51c80f18fda385b799b70a37",
+          "role": "同朝向、同编号的校服表情"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM11 的发型和表情。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM11S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        325,
+        77,
+        1246,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "previous_sha256": "e387a42a8bad0caa6e9ff3d982c79d9d78a6316fb83ecc314526c3745dfb719b",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -159,7 +171,8 @@
       "reference": "reference/original/images/cgtm18s/cgtm18s.png",
       "references": [
         "reference/original/images/cgtm18s/cgtm18s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/chapter-two/CGTM18.png"
       ],
       "reference_inputs": [
         {
@@ -168,27 +181,32 @@
           "sha256": "0133fed24cd90070a638a86d6d28591a6822dbbfd7ef10ea1bafdb2c11a48f69"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/chapter-two/CGTM18.png",
+          "sha256": "4af5beb6c529ef8f650530744ffbac47f3ebc13585c8b05419e26f11b7cf4939",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM18 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "7dc81092691d63df41a2119b28ef300f8cff44eadbff8bb185097fee6f6cc0f6",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM18S.png",
+      "sha256": "7fcf558187f481722d8ea99b99c53377fe02f98c318b8f1e37a4e91724234d23",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM18S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        327,
+        325,
         77,
-        1242,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -197,8 +215,8 @@
         1076,
         960
       ],
-      "previous_sha256": "79a91205eb1748a2ff63a31526b219c17856a42e3be13f4f87ee0cb712048ab7",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "7dc81092691d63df41a2119b28ef300f8cff44eadbff8bb185097fee6f6cc0f6",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -207,7 +225,8 @@
       "reference": "reference/original/images/cgtm13s/cgtm13s.png",
       "references": [
         "reference/original/images/cgtm13s/cgtm13s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/chapter-two/CGTM13.png"
       ],
       "reference_inputs": [
         {
@@ -216,27 +235,32 @@
           "sha256": "9a7d148e41c56b38e2b6b87469d818a3294b64afe06d7d8238ff7b3d0b61c5ed"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/chapter-two/CGTM13.png",
+          "sha256": "0c6e69f35a1490c0236ebf369ef381584b8447bf1d3da18e53afe6e4aaf73d4f",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM13 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "4f2d64508f0a4e234993f9aff8ff2563b4870905e5c7ae2586166110e810c6f7",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM13S.png",
+      "sha256": "a99571bdde412a20a472d89dbabd09458bdfd53f64f666c7719ab4d824ceb542",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM13S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        336,
-        79,
-        1226,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -245,8 +269,8 @@
         1076,
         960
       ],
-      "previous_sha256": "cc7a35816b93cf240e4c8e6de333336ef0e6028712d0322ef06b268cb1b11f12",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "4f2d64508f0a4e234993f9aff8ff2563b4870905e5c7ae2586166110e810c6f7",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -435,7 +459,8 @@
       "reference": "reference/original/images/cgtm20s/cgtm20s.png",
       "references": [
         "reference/original/images/cgtm20s/cgtm20s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april16-18/CGTM20.png"
       ],
       "reference_inputs": [
         {
@@ -444,27 +469,32 @@
           "sha256": "c1cca2e2aeafe1ec5172f683f5190e92204afc0f949941d6865ef919558d7039"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM20.png",
+          "sha256": "658308ca68a74cd1a514322adad2ae79334e10aad996fbd24888a12b7644f30b",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM20 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "28ad7dd9c0c6fc59b29a1a814655a132a41f29784f5420e40651026766b114e3",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM20S.png",
+      "sha256": "47a9e99c7d5c0d8f95f97da16a5824c9a2846ce0cb2c3b583cc33200668d4a0a",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM20S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        333,
-        78,
-        1236,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -473,8 +503,8 @@
         1076,
         960
       ],
-      "previous_sha256": "74f70b76e9312eb1dfb6c56991429f5a855b2275553dc806ad31df5315d08f83",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "28ad7dd9c0c6fc59b29a1a814655a132a41f29784f5420e40651026766b114e3",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -483,7 +513,8 @@
       "reference": "reference/original/images/cgtm22s/cgtm22s.png",
       "references": [
         "reference/original/images/cgtm22s/cgtm22s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april19-21/CGTM22.png"
       ],
       "reference_inputs": [
         {
@@ -492,27 +523,32 @@
           "sha256": "d16f449c0419f0dadb52021244e34600a3e2e51dd395179e879346ae8fe8936a"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april19-21/CGTM22.png",
+          "sha256": "93c1ed97ea54cbb6438c8fe33d7a834bd3d977466d62adb2da9ee6239c7e3ea4",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM22 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "3b6c6ead5630390948ad9001cb06f66f4f73809aafbaf05384221dd27fa0a8c7",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM22S.png",
+      "sha256": "49751dd03b86de0d9f23a5c64c3d357770e34df3ba9fb58a89a9af8d53329c64",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM22S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        338,
-        78,
-        1229,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -521,8 +557,8 @@
         1076,
         960
       ],
-      "previous_sha256": "5d2ddaab561c70dbf1c499e73614b617218542af8578c9bcbfcd2dbd353b86fb",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "3b6c6ead5630390948ad9001cb06f66f4f73809aafbaf05384221dd27fa0a8c7",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -531,7 +567,8 @@
       "reference": "reference/original/images/cgtm14s/cgtm14s.png",
       "references": [
         "reference/original/images/cgtm14s/cgtm14s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april16-18/CGTM14.png"
       ],
       "reference_inputs": [
         {
@@ -540,27 +577,32 @@
           "sha256": "6cb4b61dee6366083879dc8d6ee8fa4ec7c0ea5f5ff337ec414e446ea234b006"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM14.png",
+          "sha256": "819aa0f7aafe17a861304f55d293ee39212d2758ae79070595f566e89b56f865",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM14 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "8c228652e82e154a0c00a081b240bcadcc6bede546e90145a6d72e39fd28e937",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM14S.png",
+      "sha256": "2c5c448d9fe2dc12c0f7583d0a2db09656b3e39105af1a7497b080397d66335c",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM14S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        338,
-        76,
-        1228,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -569,8 +611,8 @@
         1076,
         960
       ],
-      "previous_sha256": "9ce7f5ff3b6ae29beded7522ed0a2ea6f2e435423870e5b61f1a2025a1e72aa5",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "8c228652e82e154a0c00a081b240bcadcc6bede546e90145a6d72e39fd28e937",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -579,7 +621,8 @@
       "reference": "reference/original/images/cgtm33s/cgtm33s.png",
       "references": [
         "reference/original/images/cgtm33s/cgtm33s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM30S.png",
+        "assets/art/april22/CGTM33.png"
       ],
       "reference_inputs": [
         {
@@ -588,26 +631,31 @@
           "sha256": "cbe1abcc66fea1edc4d0d16b5bea252bf41d8461ba1e91e70e40023030aca511"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM30S.png",
+          "sha256": "96365b878efacd6160f99d0b3020795fcac03e3d38b6a94f90799ea8bdbf2b6d",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april22/CGTM33.png",
+          "sha256": "ae57578555310713df6b25814f4252425149bdee146b7be777259880227ae4d9",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM30S 统一同组服装、姿态及取景，沿用 CGTM33 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "0fceb2c9aa537cc0289ea7892c72b7aa9cc5a94e823f84778e906c4e05bce91d",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM33S.png",
+      "sha256": "1db67d9e2742d0909c0b716023a05549643c0f7a4789894518396f2105e73d93",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM33S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
         311,
-        88,
+        85,
         1173,
         1086
       ],
@@ -617,8 +665,8 @@
         1024,
         960
       ],
-      "previous_sha256": "fda4ef2067b18a0854bc89f5134f246884e16c99ef1ab3f5348fe9a7b2018e5a",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "0fceb2c9aa537cc0289ea7892c72b7aa9cc5a94e823f84778e906c4e05bce91d",
+      "revision": "tomoyo-expression-30S-v1",
       "status": "adopted"
     },
     {
@@ -627,7 +675,8 @@
       "reference": "reference/original/images/cgtm24s/cgtm24s.png",
       "references": [
         "reference/original/images/cgtm24s/cgtm24s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april16-18/CGTM24.png"
       ],
       "reference_inputs": [
         {
@@ -636,27 +685,32 @@
           "sha256": "68dd7b3da901b82430a575224c3d509a44eff0f58d9ab150a33ed5bec39f9d21"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM24.png",
+          "sha256": "43b9e07001370b752f4ae92319d1737349e66b4f26912d5efd346390ad4bdfe7",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM24 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "0a4353bde508764be26e53e48cb9663c1f8b69dec03716b2b3af97b1d03d0a90",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM24S.png",
+      "sha256": "4958b0cc87b1d2fab55b9c9bfe503d645007b8f3e643a2080309d165edbdfd4b",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM24S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        330,
-        79,
-        1243,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -665,8 +719,8 @@
         1076,
         960
       ],
-      "previous_sha256": "98a398d67cde43e080b927998cd2f91fea3742a143a37516103f1381c61efde1",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "0a4353bde508764be26e53e48cb9663c1f8b69dec03716b2b3af97b1d03d0a90",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -675,7 +729,8 @@
       "reference": "reference/original/images/cgtm15s/cgtm15s.png",
       "references": [
         "reference/original/images/cgtm15s/cgtm15s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april16-18/CGTM15.png"
       ],
       "reference_inputs": [
         {
@@ -684,27 +739,32 @@
           "sha256": "89405022f94be76125f5d0408930c1ea5e3795afde265ee623ed9646815a52d0"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM15.png",
+          "sha256": "e6dc9893386962a5ff9d99a1c50ec8e332690a15841b97411624bd1347081c15",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM15 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "a19b012e32d412c6ed89c4904ef2c35679e7620ae29f814f981b3d968d533365",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM15S.png",
+      "sha256": "320f31672918a27421791baa9ced28a5341441df947e3339bc76292bcdb547dd",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM15S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        335,
-        79,
-        1220,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -713,8 +773,8 @@
         1076,
         960
       ],
-      "previous_sha256": "68d980af1c5b5fb06b14442430b73a70eb843420d543ae45302fe65ead170124",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "a19b012e32d412c6ed89c4904ef2c35679e7620ae29f814f981b3d968d533365",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -723,7 +783,8 @@
       "reference": "reference/original/images/cgtm25s/cgtm25s.png",
       "references": [
         "reference/original/images/cgtm25s/cgtm25s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april22/CGTM25.png"
       ],
       "reference_inputs": [
         {
@@ -732,27 +793,32 @@
           "sha256": "12cbbc90e6c09eecd29bf80ef4f248e37f62ef451825943133ea317a0b263693"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april22/CGTM25.png",
+          "sha256": "669d8327b5f1d93ada9c31a71fe06cf4d3282dee48d37dc03452057de33cdff6",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM25 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "5b6f125b921c5cedbebd873d0a59421a9accdfad24776579d21941c0e6198c4e",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM25S.png",
+      "sha256": "358a1c173d4a53a85dac1ff06c44873c7d8a447758b10fba182e32a182e8f299",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM25S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        337,
-        79,
-        1239,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -761,8 +827,8 @@
         1076,
         960
       ],
-      "previous_sha256": "343333d2a8581371fa90f9476309cc1b404c5e605c6513d3ef09ea1e64a305fd",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "5b6f125b921c5cedbebd873d0a59421a9accdfad24776579d21941c0e6198c4e",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {
@@ -771,7 +837,8 @@
       "reference": "reference/original/images/cgtm31s/cgtm31s.png",
       "references": [
         "reference/original/images/cgtm31s/cgtm31s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM30S.png",
+        "assets/art/april16-18/CGTM31.png"
       ],
       "reference_inputs": [
         {
@@ -780,74 +847,31 @@
           "sha256": "5ee5ba19e065270e7f55d01b6e8a3d2c9374c6046fba6b5b87a0204d116eb154"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "2a9f8662a4053454731ef373e8c5543be18a80c9c3f837093924533df6543748",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM31S.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        319,
-        87,
-        1171,
-        1086
-      ],
-      "source_opaque_bounds": [
-        282,
-        83,
-        1024,
-        960
-      ],
-      "previous_sha256": "abce29bcd9ebc9de3b570c170c6bce8a5c3112650fe0c2a8953d2693c63ca162",
-      "revision": "tomoyo-turtleneck-original-reference",
-      "status": "adopted"
-    },
-    {
-      "resource": "CGTM30S",
-      "output": "assets/art/may03/CGTM30S.png",
-      "reference": "reference/original/images/cgtm30s/cgtm30s.png",
-      "references": [
-        "reference/original/images/cgtm30s/cgtm30s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm30s/cgtm30s.png",
-          "role": "原版底图，保留表情、姿势与着装",
-          "sha256": "85cedd6bfcd1759bc5b6bf4b6787f890ee2ff87e7413076f5786c5b0017fc904"
+          "path": "assets/art/may03/CGTM30S.png",
+          "sha256": "96365b878efacd6160f99d0b3020795fcac03e3d38b6a94f90799ea8bdbf2b6d",
+          "role": "同组服装、姿态及构图母本"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/april16-18/CGTM31.png",
+          "sha256": "e1f1228adaf9a95c406dd6b607fb910950e33bc3df0574278466827378012b7b",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM30S 统一同组服装、姿态及取景，沿用 CGTM31 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "7072dc2b27a7a4dec878b569ed00551ee3753f0175dcf6ef8cfe55ccc4eca620",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM30S.png",
+      "sha256": "65350e51d8c971d8a7df784b62f4c130049be3ab19038428efa806dccbb2949e",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM31S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
         311,
-        83,
+        85,
         1173,
         1086
       ],
@@ -857,8 +881,62 @@
         1024,
         960
       ],
-      "previous_sha256": "3d813bd31f4f6b6a8ed03ca587a5cce3606d5ecc5e79ae46175f0be31c50c4ac",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "2a9f8662a4053454731ef373e8c5543be18a80c9c3f837093924533df6543748",
+      "revision": "tomoyo-expression-30S-v1",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM30S",
+      "output": "assets/art/may03/CGTM30S.png",
+      "reference": "reference/original/images/cgtm30s/cgtm30s.png",
+      "references": [
+        "reference/original/images/cgtm30s/cgtm30s.png",
+        "assets/art/style-trials/tomoyo-before-expression-v1/CGTM30S.png",
+        "assets/art/april16-18/CGTM30.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm30s/cgtm30s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "85cedd6bfcd1759bc5b6bf4b6787f890ee2ff87e7413076f5786c5b0017fc904"
+        },
+        {
+          "path": "assets/art/style-trials/tomoyo-before-expression-v1/CGTM30S.png",
+          "sha256": "7072dc2b27a7a4dec878b569ed00551ee3753f0175dcf6ef8cfe55ccc4eca620",
+          "role": "黑色高领衫母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM30.png",
+          "sha256": "1f6dacc12e80d31ad75d4551142458f12b1c0dea93a8c13bcab2979db9908813",
+          "role": "同朝向、同编号的校服表情"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "以 CGTM30S 统一同组服装、姿态及取景，沿用 CGTM30 的发型和表情。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "96365b878efacd6160f99d0b3020795fcac03e3d38b6a94f90799ea8bdbf2b6d",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM30S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        311,
+        85,
+        1173,
+        1086
+      ],
+      "source_opaque_bounds": [
+        282,
+        83,
+        1024,
+        960
+      ],
+      "previous_sha256": "7072dc2b27a7a4dec878b569ed00551ee3753f0175dcf6ef8cfe55ccc4eca620",
+      "revision": "tomoyo-expression-30S-v1",
       "status": "adopted"
     },
     {
@@ -867,7 +945,8 @@
       "reference": "reference/original/images/cgtm21s/cgtm21s.png",
       "references": [
         "reference/original/images/cgtm21s/cgtm21s.png",
-        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+        "assets/art/may03/CGTM11S.png",
+        "assets/art/april16-18/CGTM21.png"
       ],
       "reference_inputs": [
         {
@@ -876,27 +955,32 @@
           "sha256": "f4bf7327bdfc2c871287f8fe9d4ceec41fc277e61e7212880fe3757bd32014e4"
         },
         {
-          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
-          "role": "银灰发束、片状高光与肩颈线的画法基准",
-          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+          "path": "assets/art/may03/CGTM11S.png",
+          "sha256": "cdebd2c3877e57f72bb18ae4d1c3ce8ef2451e1c0b8fe723ef1894b6d5009db8",
+          "role": "同组服装、姿态及构图母本"
+        },
+        {
+          "path": "assets/art/april16-18/CGTM21.png",
+          "sha256": "967f64f7d3c2450e4e26c80de58b2e42630d923d062bfd4454c186adf1a82ad4",
+          "role": "同朝向、同编号的校服表情"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "prompt": "以 CGTM11S 统一同组服装、姿态及取景，沿用 CGTM21 的发型和表情。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "81ef1ff6994514ab310a231e566e84c8fc8e5f61318989eb01ac4c31e2cb2db9",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM21S.png",
+      "sha256": "4276ace80154a145159f80ba338610dcca1834ea1a40247ddff84dc46962a13f",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/may03/CGTM21S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        336,
-        80,
-        1241,
+        325,
+        77,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -905,8 +989,8 @@
         1076,
         960
       ],
-      "previous_sha256": "acfd9d2155b102b7a9bb50d6e0ffa23f2a2cb5deb9738e536e4603609bc87bf8",
-      "revision": "tomoyo-turtleneck-original-reference",
+      "previous_sha256": "81ef1ff6994514ab310a231e566e84c8fc8e5f61318989eb01ac4c31e2cb2db9",
+      "revision": "tomoyo-expression-11S-v1",
       "status": "adopted"
     },
     {

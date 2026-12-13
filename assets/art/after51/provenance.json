@@ -167,8 +167,8 @@
       "people": [
         "Sanae Furukawa"
       ],
-      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
-      "generator": "built-in image_gen",
+      "prompt": "保持 CGSN10AH 的发型、服装、姿态与取景，沿用 CGSN11A 的表情，对照 CGSN11AH 原图。",
+      "generator": "built-in image_gen + expression compositing",
       "generated_source": "assets/art/after51/CGSN11AH.png",
       "reference_inputs": [
         {
@@ -177,9 +177,14 @@
           "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
-          "role": "同角色发色、线条或服装画法参考"
+          "path": "assets/art/after54/CGSN10AH.png",
+          "sha256": "dfc9000f80e340c9ca58c9e1b2a00448cd1f6c65b13df4640dc36d7d0c45f7aa",
+          "role": "同组表情差分母本"
+        },
+        {
+          "path": "assets/art/after37/CGSN11A.png",
+          "sha256": "52ee6343e81b1956a6d7ad9f3fa4fc07e5db6008b3366e3b25c4489a4e1a4166",
+          "role": "已校准的同编号表情"
         }
       ],
       "size": [
@@ -187,12 +192,12 @@
         1086
       ],
       "opaque_bounds": [
-        322,
-        26,
-        1104,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "c86f0ede9c48eb4f29e1b98760d52c7bd59d4a428e15a1539ce16de74120f0c6",
+      "sha256": "84ee7f5993c83ec2f7b1f91599aee210a0c93ae13debba2ee04b63609b145e6e",
       "raw_generated_png_preserved": true,
       "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
@@ -205,12 +210,13 @@
       "screen_top": 26.25,
       "screen_bottom": 720.0,
       "mode": "RGBA",
-      "previous_sha256": "5577e8d5320501a590d0c69a78fb36886016cdcdb3279bbeaf3fdd9a84ff731f",
-      "revision": "sanae-mint-palette-batch-v1",
+      "previous_sha256": "c86f0ede9c48eb4f29e1b98760d52c7bd59d4a428e15a1539ce16de74120f0c6",
+      "revision": "sanae-mint-10ah-v1",
       "status": "adopted",
       "references": [
         "reference/original/images/cgsn11ah/cgsn11ah.png",
-        "assets/art/after37/CGSN10A.png"
+        "assets/art/after54/CGSN10AH.png",
+        "assets/art/after37/CGSN11A.png"
       ]
     }
   ],

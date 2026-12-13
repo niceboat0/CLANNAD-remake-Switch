@@ -100,7 +100,7 @@
     {
       "resource": "CGMS12",
       "output": "assets/art/school-routes/CGMS12.png",
-      "sha256": "f3bf44f497fae993dc4291dfc114afbbe280ce41515f653a169d61a9845218dd",
+      "sha256": "798b6d3e4ce278073446693af47c44efeeca8635e3f52fee54141d19fc8a0164",
       "new": false
     },
     {
@@ -244,7 +244,7 @@
     {
       "resource": "CGTM22",
       "output": "assets/art/april19-21/CGTM22.png",
-      "sha256": "504bc5b637041b0c3f5d39fd8f84a63f5bff35f7f2a11b04865a134b2175f131",
+      "sha256": "93c1ed97ea54cbb6438c8fe33d7a834bd3d977466d62adb2da9ee6239c7e3ea4",
       "new": false
     },
     {
