@@ -85,10 +85,14 @@ impl EmbeddedBytes {
                 .files
                 .iter()
                 .map(|p| {
-                    if let Ok(relative) = p.strip_prefix(&root) {
+                    // OUT_DIR lives under the repository (target/.../out), so it must be
+                    // checked before the repository root; otherwise generated files such
+                    // as tv-ending/*.mjpg are written as target/... paths that only exist
+                    // on the machine that built the kit, and make-data.sh cannot find them.
+                    if let Ok(relative) = p.strip_prefix(&out_canonical) {
+                        format!("@OUT/{}", relative.to_str().unwrap().replace('\\', "/"))
+                    } else if let Ok(relative) = p.strip_prefix(&root) {
                         relative.to_str().unwrap().replace('\\', "/")
-                    } else if let Ok(relative) = p.strip_prefix(&out_canonical) {
-                        format!("@OUT/{}", relative.to_str().unwrap())
                     } else {
                         p.to_str().unwrap().to_owned()
                     }
