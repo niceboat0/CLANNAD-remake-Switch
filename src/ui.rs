@@ -1489,8 +1489,9 @@ impl Ui {
             Action::Load(slot) => {
                 if self.try_begin_zoom_load(slot) {
                     // The zoom delivers the load when the picture fills.
-                } else if self.view == View::Load && slot == 0 {
-                    // Quick load from the windowed page asks first (upstream).
+                } else if self.view == View::Load && slot == 0 && !self.archive.is_delivering() {
+                    // Quick load from the windowed page asks first (upstream); the
+                    // zoom delivery already confirmed by growing to full screen.
                     self.request_archive(0);
                 } else {
                     self.load(slot);
