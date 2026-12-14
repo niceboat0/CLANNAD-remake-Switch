@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse,os,platform,shutil,subprocess,plistlib,tarfile,zipfile
 from release_metadata import metadata, signing_identity, sign_archive
-from verify_audio_policy import check_binary, check_package
+from verify_audio_policy import check_binary, check_package, check_source
 
 base=Path(__file__).resolve().parents[1]
 FONT_NOTICES = [
@@ -14,6 +14,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
 parser.add_argument('--signing-config', type=Path, help='local publisher signing.json (never packaged)')
 args=parser.parse_args()
+check_source(base)
 release=metadata()
 identity=signing_identity(args.signing_config) if args.profile=='release' else None
 system=platform.system().lower()

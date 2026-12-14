@@ -21,7 +21,7 @@ const USAGE: &str = "\
   --steam-stats <文件>    Steam 成就统计 (UserGameStats_<id>_324160.bin)，用于原始时间戳
   --saves <目录>          重制版存档目录（默认自动定位）
   --select <规格>         导入范围: 空=全部, \"7\"=单个, \"3-17\"=区间
-  --conflict <策略>       append | skip（默认 skip）
+  --conflict <策略>       append（默认，依次填入空位）| skip（跳过序列中已占用的位置）
   --dry-run               只报告，不写入（默认）
   --apply                 实际写入
   --report <文件>         同时把报告写成 JSON
@@ -118,7 +118,7 @@ impl Default for Options {
             steam_stats: None,
             saves: None,
             select: String::new(),
-            conflict: Conflict::Skip,
+            conflict: Conflict::default(),
             mode: Mode::DryRun,
             report: None,
         }
@@ -139,7 +139,7 @@ fn execute(root: &Path, options: &Options) -> anyhow::Result<i32> {
     let occupied: BTreeSet<usize> = apply::occupied_slots(&save_dir);
     let selection = Selection::parse(&options.select)?;
     let plan = plan::build(&snapshot, &selection, options.conflict, &occupied)?;
-    apply::ensure_capacity(&plan)?;
+    apply::ensure_unique_targets(&plan)?;
 
     let report = Report::from(&plan, &snapshot, &save_dir, options.mode);
     println!("{}", report.text);

@@ -338,40 +338,34 @@
         941
       ],
       "references": [
-        "reference/original/images/ED2_02/ED2_02.png",
-        "artifacts/review-history/nagisa-cg-before-adoption/ED2_02.png",
-        "assets/art/chapter-two/CGNG10.png"
+        "output/imagegen/ed2_02-nagisa-family-v1.png",
+        "reference/original/images/ED2_02/ED2_02.png"
       ],
       "reference_inputs": [
         {
+          "path": "output/imagegen/ed2_02-nagisa-family-v1.png",
+          "role": "现用片尾画面，保留两人的坐姿、神情和树下光影",
+          "sha256": "13d8084540851ae9f6b12b46e1ed2bb1c2e72b1d19485bad93cc5dbf68d4e189"
+        },
+        {
           "path": "reference/original/images/ED2_02/ED2_02.png",
-          "role": "原版表情与场景对照",
+          "role": "原作连衣裙的腰线、门襟和裙褶走向",
           "sha256": "e6d28e0474ca1769b1b46a31c1e23135247889fd6b70c32b0098c5692fad2f35"
-        },
-        {
-          "path": "artifacts/review-history/nagisa-cg-before-adoption/ED2_02.png",
-          "role": "接入前画面与构图对照",
-          "sha256": "df565d518b5238eae6cdd8d7f45a58e8869bd4059f183e92463e2cab4112c6d7"
-        },
-        {
-          "path": "assets/art/chapter-two/CGNG10.png",
-          "role": "古河渚现用立绘形象对照",
-          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
         }
       ],
       "alpha": false,
       "variant": "片尾，扎着马尾的渚与朋也坐在树下。",
-      "prompt": "制作要求摘要：片尾，扎着马尾的渚与朋也坐在树下。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保留渚的马尾、发带、夏装和两人坐姿。背景：保留树荫与草地的斑驳日光。",
-      "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/ed2_02-nagisa-family-v1.png",
+      "prompt": "参照原作片尾的坐姿，局部调整渚的浅蓝色连衣裙。腰线下移，纽扣门襟沿躯干自然垂落，腰间保留轻柔的斜褶，裙摆随腿面铺开，去掉腹前向外鼓起的圆弧和高光。保留两人的表情、发型、坐姿与夏日草地的斑驳树影。",
+      "generator": "built-in image_gen + local mask composite",
+      "generated_source": "output/imagegen/ed2_02-nagisa-summer-waist-v2.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "13d8084540851ae9f6b12b46e1ed2bb1c2e72b1d19485bad93cc5dbf68d4e189",
-      "previous_sha256": "df565d518b5238eae6cdd8d7f45a58e8869bd4059f183e92463e2cab4112c6d7",
-      "revision": "ed2_02-nagisa-family-v1",
+      "sha256": "b4137f1f226b4f5e6c4f893e67320249a1453e46739bd5bebd7cf83a7bf689b6",
+      "previous_sha256": "13d8084540851ae9f6b12b46e1ed2bb1c2e72b1d19485bad93cc5dbf68d4e189",
+      "revision": "ed2_02-nagisa-summer-waist-v2",
       "status": "adopted",
       "user_acceptance": "approved"
     },

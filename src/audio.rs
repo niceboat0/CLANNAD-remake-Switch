@@ -14,10 +14,12 @@ mod music;
 use decoder::decode_audio;
 mod settings;
 pub(crate) mod setup;
-mod sources;
+pub(crate) mod sources;
 pub(crate) use sources::take_failure as take_source_failure;
-use clannad_remake::movies::TV_ENDING;
 use music::MusicSource;
+// TV ending soundtrack theme: a Switch bank slot there, the bundled
+// soundtrack on desktop (see music_bytes).
+use clannad_remake::movies::TV_ENDING;
 pub use settings::{
     AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, seed_voice_metadata, voice_actor,
     voice_preview_id,
@@ -361,6 +363,9 @@ impl Audio {
         {
             self.decoded_music = None;
         }
+        // The TV film's soundtrack is one seekable stream on both paths:
+        // the Switch bank slot, or the bundled desktop soundtrack
+        // (music_bytes below picks the source).
         if theme == TV_ENDING {
             // Movie sound is a single seekable stream, including dialogue and music.
             let bytes = music_bytes(theme);
@@ -390,7 +395,11 @@ impl Audio {
         let loaded = if let Some((_, source)) = &self.decoded_music {
             Ok(source.clone())
         } else {
-            MusicSource::decode(music_bytes(theme), music::specification(theme))
+            let bytes = music_bytes(theme);
+            if theme == "OP00" && bytes.is_empty() {
+                return;
+            }
+            MusicSource::decode(bytes, music::specification(theme))
         };
         match loaded {
             Ok(mut source) => {
@@ -405,7 +414,9 @@ impl Audio {
                 self.music = Some(player);
             }
             Err(error) => {
-                eprintln!("Music decode failed: {error}");
+                if theme != "OP00" {
+                    eprintln!("Music decode failed: {error}");
+                }
                 sources::failed("music", theme, &error);
             }
         }
@@ -671,13 +682,8 @@ impl Audio {
             ));
         }
         if self.theme == TV_ENDING {
-            result.push(track(
-                "bgm",
-                TV_ENDING,
-                "assets/cinematics/tv-ending/soundtrack.ogg".into(),
-                self.music.as_ref(),
-                self.music_output_gain(),
-            ));
+            result.push(track("bgm", TV_ENDING, "assets/cinematics/tv-ending/soundtrack.ogg".into(),
+                self.music.as_ref(), self.music_output_gain()));
         } else if !self.theme.is_empty() {
             let spec = music::specification(self.theme);
             result.push(track(
@@ -1025,33 +1031,28 @@ impl Audio {
     }
 }
 
-/// Music bytes supplied with the program, if any.
+/// Music bytes from the Switch asset banks, if bound.
 ///
-/// Desktop: only the independent TV material is embedded; original-game BGM comes from
-/// local files or the player's original game (see `music_bytes` below), never from here.
-/// The Switch reads music from the asset banks; the aliases match build.rs's bindings.
-/// Owned on the Switch (`load`), so the compressed file is dropped once `MusicSource` has
-/// decoded it.
+/// Horizon only: the banks are the distribution there (BGM30 title theme,
+/// TV_ENDING soundtrack, every BGM/OP00 track; aliases match build.rs).
+/// Desktop follows upstream: BGM comes from local files or the player's
+/// original game directory (see `music_bytes`); only the TV ending
+/// soundtrack is bundled there.
+/// Owned (`load`), so the compressed file is dropped once `MusicSource`
+/// has decoded it.
+#[cfg(target_os = "horizon")]
 fn embedded_music_bytes(theme: &str) -> Option<Cow<'static, [u8]>> {
-    #[cfg(target_os = "horizon")]
-    {
-        let resource = match theme {
-            // BGM30 is the title theme (ui.rs music_theme). It used to be read whole
-            // from the data folder as title.ogg, but upstream removed that file when
-            // original-game audio became external; the bank slot is the same track.
-            "title" => "BGM30",
-            "fantasy" => "BGM26A",
-            "town" => "BGM01",
-            "nagisa" => "BGM02A",
-            id => id,
-        };
-        clannad_remake::assets::music_bytes(resource)
-    }
-    #[cfg(not(target_os = "horizon"))]
-    {
-        // Independent TV material stays separate from the player's original-game audio.
-        clannad_remake::assets::music_bytes(theme).map(Cow::Borrowed)
-    }
+    let resource = match theme {
+        // BGM30 is the title theme (ui.rs music_theme). It used to be read whole
+        // from the data folder as title.ogg, but upstream removed that file when
+        // original-game audio became external; the bank slot is the same track.
+        "title" => "BGM30",
+        "fantasy" => "BGM26A",
+        "town" => "BGM01",
+        "nagisa" => "BGM02A",
+        id => id,
+    };
+    clannad_remake::assets::music_bytes(resource)
 }
 /// Headless verification uses the same source selection, decoding and seek code as gameplay.
 pub(crate) fn check_original_audio() -> anyhow::Result<()> {
@@ -1162,30 +1163,38 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
 // Normal play prefers real local files; original archives are opened only on demand.
 // Verification can force original-only reads.
 fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
-    // The Switch: the asset banks are the distribution, so read them directly instead of
-    // probing desktop local/original roots on the start-up path. A missing bank entry
-    // falls through to the shared loader below, which reports the failure.
+    // The Switch: the asset banks are the distribution, so read them directly
+    // instead of probing desktop local/original roots on the start-up path.
     #[cfg(target_os = "horizon")]
-    if let Some(bytes) = embedded_music_bytes(theme) {
-        return bytes;
+    {
+        if let Some(bytes) = embedded_music_bytes(theme) {
+            return bytes;
+        }
+        if theme == TV_ENDING {
+            // No desktop fallback and no music-loops spec for the TV theme:
+            // a missing bank entry is a broken data package, report silence.
+            eprintln!("Music load failed: resource={theme} error=missing TV ending bank");
+            return Cow::Borrowed(&[]);
+        }
     }
-    let (kind, id, local) = if theme == TV_ENDING {
-        ("anime", TV_ENDING, "assets/cinematics/tv-ending/soundtrack.ogg")
-    } else {
-        let spec = music::specification(theme);
-        ("music", spec.resource.as_str(), spec.asset.as_str())
-    };
+    // Desktop (upstream): the TV soundtrack is bundled and never goes
+    // through the player's game directory; other themes come from local
+    // files or the original directory, and a missing OP00 is silent.
+    #[cfg(not(target_os = "horizon"))]
+    if theme == TV_ENDING {
+        return Cow::Borrowed(
+            clannad_remake::assets::music_bytes(TV_ENDING)
+                .expect("bundled TV ending soundtrack"),
+        );
+    }
+    let spec = music::specification(theme);
+    let (kind, id, local) = ("music", spec.resource.as_str(), spec.asset.as_str());
     sources::current().load(kind, id, &[local.into()], None, |provider| {
         if theme == "OP00" { provider.opening_soundtrack() } else { provider.music(id) }
     }).unwrap_or_else(|error| {
-        // Desktop: a local TV soundtrack wins above; the embedded one is the fallback.
-        // (It is a `Cow` now, so it cannot ride through `sources::load` as a slice.)
-        if theme == TV_ENDING
-            && let Some(bytes) = embedded_music_bytes(theme)
-        {
-            return bytes;
+        if theme != "OP00" {
+            eprintln!("Music load failed: resource={theme} error={error}");
         }
-        eprintln!("Music load failed: resource={theme} error={error}");
         sources::failed(kind, id, &error);
         Cow::Borrowed(&[])
     })
@@ -1353,11 +1362,7 @@ mod tests {
             audio.update_mix(250, MusicContext::Pause);
             let player = audio.music.as_ref().unwrap();
             assert!(!player.empty(), "{theme}");
-            assert_eq!(
-                player.is_paused(),
-                matches!(theme, "OP00" | TV_ENDING),
-                "{theme}"
-            );
+            assert_eq!(player.is_paused(), matches!(theme, "OP00" | TV_ENDING), "{theme}");
             assert!(player.volume() > 0., "{theme}");
 
             audio.resume_scene_audio();

@@ -34,7 +34,6 @@
 /tools/**/*.py
 !/tools/prepare_linux.py
 !/tools/install_linux_desktop.py
-!/tools/import_tv_ending.py
 !/tools/export_timeline.py
 !/tools/chapter_dates.py
 !/tools/package.py
@@ -52,3 +51,32 @@ __pycache__/
 /.ci-cache/
 # Local-only reference copies of the original game and extracted scripts (never commit)
 /.legacy-ref/
+
+# Private development snapshots and local movies must never enter source releases.
+/assets/story/japanese.json
+/assets/story/opening-*.json
+/assets/story/timeline-*-v5.json
+/assets/story/after*-captions.json
+/assets/direction/opening-*.json
+/assets/cinematics/provenance.json
+/assets/cinematics/op00/
+/assets/cinematics/memories/
+# Only the two independently bundled ending clips and their metadata.
+/assets/cinematics/tv-ending/*
+!/assets/cinematics/tv-ending/After-Story-11m33s-16m17s-part1.mp4
+!/assets/cinematics/tv-ending/After-Story-11m33s-16m17s-part2.mp4
+!/assets/cinematics/tv-ending/source.json
+!/tools/import_tv_ending.py
+*.dbs
+*.wmv
+*.omv
+
+# Decoded in memory from the player’s installation.
+*.[gG]00
+/assets/cinematics/credits/*.png
+/assets/cinematics/true-credits/*.png
+/assets/cinematics/kotomi-letter/*.png
+/assets/branding/clannad-copyright.png
+/assets/branding/clannad-ruby.png
+/assets/branding/clannad-wordmark.png
+/assets/branding/key-presented.png

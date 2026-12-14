@@ -14,6 +14,7 @@ use clannad_remake::{
 use std::{path::PathBuf, time::Instant};
 mod achievements;
 mod archive;
+mod save_files;
 mod bindings;
 mod gamepad;
 mod hd_import;
@@ -31,6 +32,7 @@ mod diagnostics;
 mod extras;
 mod fonts;
 mod history;
+mod hill;
 mod menu;
 mod motion;
 mod music_room;
@@ -46,6 +48,8 @@ mod timeline;
 mod title;
 mod toast;
 mod touch;
+// Restored upstream TV ending: subtitles/draw run on every platform
+// (horizon streams the pictures, desktop uses the bundled film).
 mod true_credits;
 pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 
@@ -94,6 +98,9 @@ pub enum Action {
     Load(usize),
     ArchivePage(usize),
     PickArchive(usize),
+    ArchiveMode(bool),
+    ArchiveRead,
+    ArchiveDecide(bool),
     Auto,
     Replay,
     SelectFont(FontTarget, String),
@@ -277,23 +284,19 @@ fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
     }
 }
 
-/// Desktop: the files are already in the executable, so the direction score and the side
-/// catalogue parse on other threads with no card to share.
+/// Desktop: the @db skeleton is in the executable and the text comes from the
+/// player's original directory, so only the direction score parses aside.
 #[cfg(not(target_os = "horizon"))]
 fn parse_story_data_desktop(background: bool) -> anyhow::Result<StoryData> {
+    let _ = background;
     let director_job = spawn_director_parse();
-    // The Japanese catalogue and the animation bank parse on a third core meanwhile.
-    let side_job = if background { None } else { spawn_side_parse() };
-    let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
+    // Desktop ships only the @db story skeleton; the bilingual text is bound
+    // from the player's original directory by `bind_original` once it is
+    // verified, so there is no bundled japanese.json to attach here. The
+    // Switch path below still reads the full text from its data package.
+    let engine = Engine::embedded()?;
     clannad_remake::startup_mark("剧本已解析");
-    let (japanese, animations) = match side_job {
-        Some(job) => job
-            .join()
-            .map_err(|_| anyhow::anyhow!("日文文本解析线程异常退出"))?,
-        None => (parse_japanese(), AnimationBank::embedded()),
-    };
-    engine.attach_japanese_catalogue(japanese?)?;
-    let animations = animations?;
+    let animations = AnimationBank::embedded()?;
     clannad_remake::startup_mark("日文文本与动画已解析");
     let director = match director_job {
         Some(job) => job
@@ -416,40 +419,6 @@ fn spawn_story_parse() -> Option<std::thread::JoinHandle<anyhow::Result<StoryDat
         None
     }
 }
-#[cfg_attr(target_os = "horizon", allow(dead_code))]
-fn parse_japanese() -> anyhow::Result<clannad_remake::story::JapaneseCatalogue> {
-    clannad_remake::story::JapaneseCatalogue::parse(&clannad_remake::bundled_text!(
-        "assets/story/japanese.json"
-    )?)
-}
-
-type SideParse = (
-    anyhow::Result<clannad_remake::story::JapaneseCatalogue>,
-    anyhow::Result<AnimationBank>,
-);
-
-/// The Japanese catalogue and the animation bank on their own thread (core 2 on the Switch).
-#[cfg_attr(target_os = "horizon", allow(dead_code))]
-fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
-    #[cfg(target_os = "horizon")]
-    if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
-        return None;
-    }
-    std::thread::Builder::new()
-        .name("side-parse".into())
-        .stack_size(8 << 20)
-        .spawn(|| {
-            #[cfg(target_os = "horizon")]
-            clannad_remake::switch::pin_current_thread(2);
-            let japanese = parse_japanese();
-            clannad_remake::startup_mark("  [核心2] 日文文本解析完");
-            let animations = AnimationBank::embedded();
-            clannad_remake::startup_mark("  [核心2] 动画解析完");
-            (japanese, animations)
-        })
-        .ok()
-}
-
 /// Parses the direction score on its own thread (core 1 on the Switch). `None`: parse it on
 /// the caller's thread (no thread available, or the Switch .nro's small applet memory).
 /// Desktop only: the Switch reads the file first and parses the string, so the card is not
@@ -474,12 +443,23 @@ fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Direc
 }
 
 impl Ui {
+    pub fn bind_original(&mut self, db: clannad_remake::legacy::local_text::Catalogue) -> anyhow::Result<()> {
+        if clannad_remake::local_content::installed().is_none() {
+            self.director.bind_text(&db, &mut self.engine)?;
+            self.engine.bind_text(&db)?;
+            clannad_remake::local_content::install(db);
+            self.archive = archive::Archive::new(&self.engine)?;
+        }
+        Ok(())
+    }
     pub fn cursor_visible(&self) -> bool {
         !self.controller.presentation.gamepad
             && (self.view != View::Play || !self.director.state.effects.cursor_hidden)
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
         // The Switch shows the title on stand-ins while the real story parses behind it.
+        // Desktop installs synchronously below: the embedded @db skeleton, with
+        // the original directory's text bound afterwards by `bind_original`.
         let StoryData {
             engine,
             director,
@@ -765,11 +745,17 @@ impl Ui {
     }
     fn apply_cues(&mut self, cues: Vec<Cue>) {
         let ended = matches!(cues.last(), Some(Cue::End));
+        let mut day_changed = false;
         let mut message_changed = false;
         for cue in cues {
             match cue {
                 Cue::Message(id) => {
                     let entry = self.director.take_message_snapshot(&id);
+                    if let (Some(before), Some(after)) = (&self.departure, &entry) {
+                        day_changed |= !before.state.date.is_empty()
+                            && !after.state.date.is_empty()
+                            && before.state.date != after.state.date;
+                    }
                     if self.engine.node().id != id {
                         if let Some(saved) = self.departure.take() {
                             self.direction_history.push(saved);
@@ -839,8 +825,10 @@ impl Ui {
         }
         self.sync_story_progress();
         self.save_achievements();
-        if ended {
+        if ended || day_changed {
             self.autosave();
+        }
+        if ended {
             self.show_story_end();
         } else {
             self.sync_ambience();
@@ -856,16 +844,23 @@ impl Ui {
         }
     }
     fn slot(&self, slot: usize) -> PathBuf {
-        self.save_dir.join(format!("slot-{slot}.json"))
+        if slot == 0 {
+            self.save_dir.join("quick.json")
+        } else {
+            self.save_dir.join(format!("slot-{slot}.json"))
+        }
     }
     fn write_slot(&self, slot: usize) -> anyhow::Result<()> {
+        self.write_progress(&self.slot(slot))
+    }
+    fn write_progress(&self, path: &std::path::Path) -> anyhow::Result<()> {
         let mut snapshot = self.engine.snapshot();
         snapshot.review = self.review_mode;
         snapshot.timeline_visit = self.timeline.journal.cursor.filter(|_| !self.review_mode);
         snapshot.direction = Some(self.director.snapshot());
         snapshot.direction_history = self.direction_history.clone();
         snapshot.direction_pending = self.departure.clone();
-        persistence::write_snapshot(&self.slot(slot), &snapshot)
+        persistence::write_snapshot(path, &snapshot)
     }
     pub fn save(&mut self, slot: usize) {
         if self.director.gate == clannad_remake::direction::Gate::Ready {
@@ -887,9 +882,12 @@ impl Ui {
         }
     }
     pub fn load(&mut self, slot: usize) {
+        self.load_progress(self.slot(slot));
+    }
+    fn load_progress(&mut self, path: PathBuf) {
         let from_archive = matches!(self.view, View::Save | View::Load);
         let restored = (|| -> anyhow::Result<_> {
-            let mut saved = persistence::read_snapshot(&self.slot(slot))?;
+            let mut saved = persistence::read_snapshot(&path)?;
             if let Some(node) = self.engine.node_by_id(&saved.node_id) {
                 saved.node_id = node.id.clone();
             }
@@ -973,6 +971,8 @@ impl Ui {
                 self.toast = None;
                 self.stop_skipping();
                 self.review_mode = review;
+                self.choices = Default::default();
+                self.automatic = false;
                 if self.director.is_story_ending() {
                     self.restore_ending_progress();
                 } else {
@@ -1100,7 +1100,10 @@ fn story_action_waits(action: &Action) -> bool {
         | Action::Load(_)
         | Action::Open(_)
         | Action::PickArchive(_)
-        | Action::ArchivePage(_) => true,
+        | Action::ArchivePage(_)
+        | Action::ArchiveMode(_)
+        | Action::ArchiveRead
+        | Action::ArchiveDecide(_) => true,
         _ => false,
     }
 }
@@ -1120,7 +1123,11 @@ impl Ui {
         if self.archive_confirmation_open()
             && !matches!(
                 action,
-                Action::ConfirmArchiveSave | Action::Back | Action::Quit | Action::Fullscreen
+                Action::ConfirmArchiveSave
+                    | Action::ArchiveDecide(_)
+                    | Action::Back
+                    | Action::Quit
+                    | Action::Fullscreen
             )
         {
             return Signal::None;
@@ -1183,6 +1190,15 @@ impl Ui {
         signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
+            match action {
+                Action::Back => self.decide_archive(false),
+                Action::ArchiveDecide(yes) => self.decide_archive(yes),
+                Action::ConfirmArchiveSave => self.confirm_archive_save(),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.hd_import.prompt.is_some() {
             match action {
                 Action::Hd(control) => self.hd_control(control),
@@ -1260,7 +1276,8 @@ impl Ui {
                 }
                 Err(error) => self.notify(error.to_string()),
             },
-            Action::Continue => self.load(0),
+            Action::Continue if self.view == View::Load => self.request_resume(),
+            Action::Continue => self.load_progress(self.resume_path()),
             Action::Calendar(id) => match self.director.seek_calendar(&id) {
                 Ok(()) => {
                     let node = self
@@ -1460,10 +1477,22 @@ impl Ui {
             }
             Action::ArchivePage(page) => self.set_archive_page(page),
             Action::PickArchive(slot) => self.pick_archive(slot),
-            Action::Save(slot) => self.archive_save(slot),
+            Action::ArchiveMode(auto) => self.archive_mode(auto),
+            Action::ArchiveRead => self.read_selected(),
+            Action::ArchiveDecide(_) => {}
+            // Save page: the winter-letter flow (overwrite confirmation, slot
+            // zoom on the full-screen page); it also arms the upstream prompt
+            // so ArchiveDecide answers the same confirmation.
+            Action::Save(slot) if self.view == View::Save => self.archive_save(slot),
+            Action::Save(slot) => self.save(slot),
             Action::ConfirmArchiveSave => self.confirm_archive_save(),
             Action::Load(slot) => {
-                if !self.try_begin_zoom_load(slot) {
+                if self.try_begin_zoom_load(slot) {
+                    // The zoom delivers the load when the picture fills.
+                } else if self.view == View::Load && slot == 0 {
+                    // Quick load from the windowed page asks first (upstream).
+                    self.request_archive(0);
+                } else {
                     self.load(slot);
                 }
             }
@@ -1673,6 +1702,7 @@ impl Ui {
             Action::Scroll(delta) => self.history.scroll(delta),
             Action::Choice(i) => {
                 if self.view == View::Play {
+                    self.save_before_choice(i);
                     if let Ok(cues) = self.director.choose(i) {
                         if let Some(cursor) = &mut self.timeline.journal.cursor {
                             cursor.1 = Some(i);
@@ -2184,6 +2214,7 @@ impl Ui {
                 calendar::draw(f, calendar, now, in_play);
             }
         }
+        hill::draw(f, state, now);
         f.pillarbox_stage(start);
     }
 
@@ -2812,6 +2843,8 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
 
 fn music_theme(resource: &str) -> &'static str {
     match resource {
+        // The TV soundtrack is bundled separately from the original BGM catalog.
+        clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
         "BGM30" => "title",
         "BGM26A" => "fantasy",
         "BGM01" => "town",

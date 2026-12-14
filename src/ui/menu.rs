@@ -633,7 +633,7 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
         let art = ui.title_art();
         return (
             art.texture,
-            Some(clannad_remake::asset_data::resolve(art.bytes)),
+            art.bytes.map(clannad_remake::asset_data::resolve),
             art.size,
             [230, 240, 235],
         );
@@ -648,7 +648,7 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
     if let Some(art) = clannad_remake::assets::art(resource) {
         return (
             art.texture,
-            Some(clannad_remake::asset_data::resolve(art.bytes)),
+            art.bytes.map(clannad_remake::asset_data::resolve),
             art.size,
             [128, 128, 128],
         );

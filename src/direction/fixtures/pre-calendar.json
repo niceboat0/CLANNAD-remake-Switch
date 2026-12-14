@@ -1,0 +1,542 @@
+{
+  "version": 1,
+  "story_id": "clannad-april14-and-april15-two-scenes-v5",
+  "node_id": "chapter1.02520",
+  "history": [
+    "chapter1.00700",
+    "chapter1.01490",
+    "chapter1.02390"
+  ],
+  "review": false,
+  "direction": {
+    "fingerprint": "693158bf3c64ef11",
+    "cursor": 475,
+    "now_ms": 89150,
+    "state": {
+      "effects": {
+        "composition": {
+          "portraits": [],
+          "background_overlay": null
+        },
+        "background_name": null,
+        "background_filter": "",
+        "background_changed": false,
+        "background_close_window": false,
+        "combo": {
+          "visible": false,
+          "counter_visible": false,
+          "action": "",
+          "started_ms": 0,
+          "hits": 0,
+          "height": 0,
+          "text": "",
+          "slide": null
+        },
+        "flash": null,
+        "additive_white": null,
+        "fantasy_title": null,
+        "message_clear": false,
+        "message_instant": false,
+        "voice_started_ms": 88650,
+        "caption_voice": null,
+        "pending_voice": null,
+        "message_voice": null,
+        "message_voice_bound": true,
+        "ambient": {},
+        "pcm_volumes": {},
+        "botan": null,
+        "horizontal_beam": null,
+        "skill_master": null,
+        "diagonal_beam": null,
+        "transfer_student": null,
+        "death_title": null,
+        "fuko_teaser": null,
+        "continuous_shake": null,
+        "continuous_shake_y": 0,
+        "continuous_shake_stop": null,
+        "preserve_scene_voice": false,
+        "voice_scene_policy_stack": [],
+        "baseball_credits": null,
+        "light_release": null,
+        "movie": null,
+        "movie_fade_to_white": null,
+        "route_credits": null,
+        "true_credits": null,
+        "true_credits_skip_fade": null,
+        "real_clocks": {},
+        "graphic_captions": [],
+        "light_gain": null,
+        "light_gain_resource": null,
+        "cursor_hidden": false
+      },
+      "resource": "BG046N",
+      "portraits": [],
+      "flags": {
+        "@日付表示": 0,
+        "@選択": 0,
+        "@ラップ回数": 1
+      },
+      "return_stack": [],
+      "filter_mode": "",
+      "portrait_change": null,
+      "portrait_motion": null,
+      "date": "4月14日 · 第一章",
+      "shake": {
+        "pattern": 4,
+        "started_ms": 75750
+      },
+      "calendar": null,
+      "transition": {
+        "from_composition": {
+          "portraits": [],
+          "background_overlay": null
+        },
+        "to_composition": {
+          "portraits": [],
+          "background_overlay": null
+        },
+        "from": "BG046N",
+        "to": "BG046N",
+        "started_ms": 88650,
+        "duration_ms": 500,
+        "from_portraits": [
+          "CGSH18B"
+        ],
+        "to_portraits": [],
+        "from_calendar": null,
+        "from_filter": "",
+        "to_filter": "",
+        "from_tone": 0,
+        "to_tone": 0,
+        "from_motion": null
+      },
+      "window": {
+        "shown": true,
+        "was_shown": false,
+        "from_opacity": 0.0,
+        "changed_ms": 87650,
+        "duration_ms": 300,
+        "animation_ms": 300,
+        "animation_mode": 1,
+        "style": "normal"
+      },
+      "psc": [],
+      "music": {
+        "volume": {
+          "started_ms": 0,
+          "duration_ms": 0,
+          "from": 1.0,
+          "to": 1.0
+        },
+        "resource": "BGM10B",
+        "looping": true,
+        "started_ms": 89150,
+        "fade_started_ms": 89150,
+        "fade_duration_ms": 1000,
+        "fade_from": 1.0,
+        "fade_to": 0.0
+      },
+      "message": "chapter1.02520",
+      "message_started_ms": 89150
+    },
+    "gate": {
+      "kind": "choice"
+    }
+  },
+  "direction_history": [
+    {
+      "fingerprint": "693158bf3c64ef11",
+      "cursor": 176,
+      "now_ms": 57050,
+      "state": {
+        "effects": {
+          "composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "background_name": null,
+          "background_filter": "",
+          "background_changed": false,
+          "background_close_window": false,
+          "combo": {
+            "visible": false,
+            "counter_visible": false,
+            "action": "",
+            "started_ms": 0,
+            "hits": 0,
+            "height": 0,
+            "text": "",
+            "slide": null
+          },
+          "flash": null,
+          "additive_white": null,
+          "fantasy_title": null,
+          "message_clear": false,
+          "message_instant": false,
+          "voice_started_ms": 57050,
+          "caption_voice": null,
+          "pending_voice": null,
+          "message_voice": "041400260",
+          "message_voice_bound": true,
+          "ambient": {},
+          "pcm_volumes": {},
+          "botan": null,
+          "horizontal_beam": null,
+          "skill_master": null,
+          "diagonal_beam": null,
+          "transfer_student": null,
+          "death_title": null,
+          "fuko_teaser": null,
+          "continuous_shake": null,
+          "continuous_shake_y": 0,
+          "continuous_shake_stop": null,
+          "preserve_scene_voice": false,
+          "voice_scene_policy_stack": [],
+          "baseball_credits": null,
+          "light_release": null,
+          "movie": null,
+          "movie_fade_to_white": null,
+          "route_credits": null,
+          "true_credits": null,
+          "true_credits_skip_fade": null,
+          "real_clocks": {},
+          "graphic_captions": [],
+          "light_gain": null,
+          "light_gain_resource": null,
+          "cursor_hidden": false
+        },
+        "resource": "BG021A",
+        "portraits": [],
+        "flags": {
+          "@ラップ回数": 0,
+          "@日付表示": 1
+        },
+        "return_stack": [],
+        "filter_mode": "",
+        "portrait_change": null,
+        "portrait_motion": null,
+        "date": "4月14日 · 第一章",
+        "shake": null,
+        "calendar": null,
+        "transition": {
+          "from_composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "to_composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "from": "KURO",
+          "to": "BG021A",
+          "started_ms": 56550,
+          "duration_ms": 500,
+          "from_portraits": [],
+          "to_portraits": [],
+          "from_calendar": null,
+          "from_filter": "",
+          "to_filter": "",
+          "from_tone": 0,
+          "to_tone": 0,
+          "from_motion": null
+        },
+        "window": {
+          "shown": true,
+          "was_shown": false,
+          "from_opacity": 0.0,
+          "changed_ms": 57050,
+          "duration_ms": 300,
+          "animation_ms": 300,
+          "animation_mode": 1,
+          "style": "normal"
+        },
+        "psc": [],
+        "music": {
+          "volume": {
+            "started_ms": 0,
+            "duration_ms": 0,
+            "from": 1.0,
+            "to": 1.0
+          },
+          "resource": "BGM01",
+          "looping": true,
+          "started_ms": 57050,
+          "fade_started_ms": 57050,
+          "fade_duration_ms": 0,
+          "fade_from": 1.0,
+          "fade_to": 1.0
+        },
+        "message": "chapter1.00700",
+        "message_started_ms": 57050
+      },
+      "gate": {
+        "kind": "message"
+      }
+    },
+    {
+      "fingerprint": "693158bf3c64ef11",
+      "cursor": 297,
+      "now_ms": 72250,
+      "state": {
+        "effects": {
+          "composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "background_name": null,
+          "background_filter": "",
+          "background_changed": false,
+          "background_close_window": false,
+          "combo": {
+            "visible": false,
+            "counter_visible": false,
+            "action": "",
+            "started_ms": 0,
+            "hits": 0,
+            "height": 0,
+            "text": "",
+            "slide": null
+          },
+          "flash": null,
+          "additive_white": null,
+          "fantasy_title": null,
+          "message_clear": false,
+          "message_instant": false,
+          "voice_started_ms": 70050,
+          "caption_voice": null,
+          "pending_voice": null,
+          "message_voice": null,
+          "message_voice_bound": true,
+          "ambient": {},
+          "pcm_volumes": {},
+          "botan": null,
+          "horizontal_beam": null,
+          "skill_master": null,
+          "diagonal_beam": null,
+          "transfer_student": null,
+          "death_title": null,
+          "fuko_teaser": null,
+          "continuous_shake": null,
+          "continuous_shake_y": 0,
+          "continuous_shake_stop": null,
+          "preserve_scene_voice": false,
+          "voice_scene_policy_stack": [],
+          "baseball_credits": null,
+          "light_release": null,
+          "movie": null,
+          "movie_fade_to_white": null,
+          "route_credits": null,
+          "true_credits": null,
+          "true_credits_skip_fade": null,
+          "real_clocks": {},
+          "graphic_captions": [],
+          "light_gain": null,
+          "light_gain_resource": null,
+          "cursor_hidden": false
+        },
+        "resource": "BG046N",
+        "portraits": [],
+        "flags": {
+          "@日付表示": 1,
+          "@ラップ回数": 0
+        },
+        "return_stack": [],
+        "filter_mode": "",
+        "portrait_change": null,
+        "portrait_motion": null,
+        "date": "4月14日 · 第一章",
+        "shake": null,
+        "calendar": null,
+        "transition": {
+          "from_composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "to_composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "from": "BG045N",
+          "to": "BG046N",
+          "started_ms": 70750,
+          "duration_ms": 1500,
+          "from_portraits": [
+            "CGSH23B"
+          ],
+          "to_portraits": [],
+          "from_calendar": null,
+          "from_filter": "",
+          "to_filter": "",
+          "from_tone": 0,
+          "to_tone": 0,
+          "from_motion": null
+        },
+        "window": {
+          "shown": true,
+          "was_shown": false,
+          "from_opacity": 0.0,
+          "changed_ms": 72250,
+          "duration_ms": 300,
+          "animation_ms": 300,
+          "animation_mode": 1,
+          "style": "normal"
+        },
+        "psc": [],
+        "music": {
+          "volume": {
+            "started_ms": 0,
+            "duration_ms": 0,
+            "from": 1.0,
+            "to": 1.0
+          },
+          "resource": "BGM14",
+          "looping": true,
+          "started_ms": 66550,
+          "fade_started_ms": 66550,
+          "fade_duration_ms": 0,
+          "fade_from": 1.0,
+          "fade_to": 1.0
+        },
+        "message": "chapter1.01490",
+        "message_started_ms": 72250
+      },
+      "gate": {
+        "kind": "message"
+      }
+    },
+    {
+      "fingerprint": "693158bf3c64ef11",
+      "cursor": 460,
+      "now_ms": 89150,
+      "state": {
+        "effects": {
+          "composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "background_name": null,
+          "background_filter": "",
+          "background_changed": false,
+          "background_close_window": false,
+          "combo": {
+            "visible": false,
+            "counter_visible": false,
+            "action": "",
+            "started_ms": 0,
+            "hits": 0,
+            "height": 0,
+            "text": "",
+            "slide": null
+          },
+          "flash": null,
+          "additive_white": null,
+          "fantasy_title": null,
+          "message_clear": false,
+          "message_instant": false,
+          "voice_started_ms": 88650,
+          "caption_voice": null,
+          "pending_voice": null,
+          "message_voice": null,
+          "message_voice_bound": true,
+          "ambient": {},
+          "pcm_volumes": {},
+          "botan": null,
+          "horizontal_beam": null,
+          "skill_master": null,
+          "diagonal_beam": null,
+          "transfer_student": null,
+          "death_title": null,
+          "fuko_teaser": null,
+          "continuous_shake": null,
+          "continuous_shake_y": 0,
+          "continuous_shake_stop": null,
+          "preserve_scene_voice": false,
+          "voice_scene_policy_stack": [],
+          "baseball_credits": null,
+          "light_release": null,
+          "movie": null,
+          "movie_fade_to_white": null,
+          "route_credits": null,
+          "true_credits": null,
+          "true_credits_skip_fade": null,
+          "real_clocks": {},
+          "graphic_captions": [],
+          "light_gain": null,
+          "light_gain_resource": null,
+          "cursor_hidden": false
+        },
+        "resource": "BG046N",
+        "portraits": [],
+        "flags": {
+          "@日付表示": 0,
+          "@ラップ回数": 0
+        },
+        "return_stack": [],
+        "filter_mode": "",
+        "portrait_change": null,
+        "portrait_motion": null,
+        "date": "4月14日 · 第一章",
+        "shake": {
+          "pattern": 4,
+          "started_ms": 75750
+        },
+        "calendar": null,
+        "transition": {
+          "from_composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "to_composition": {
+            "portraits": [],
+            "background_overlay": null
+          },
+          "from": "BG046N",
+          "to": "BG046N",
+          "started_ms": 88650,
+          "duration_ms": 500,
+          "from_portraits": [
+            "CGSH18B"
+          ],
+          "to_portraits": [],
+          "from_calendar": null,
+          "from_filter": "",
+          "to_filter": "",
+          "from_tone": 0,
+          "to_tone": 0,
+          "from_motion": null
+        },
+        "window": {
+          "shown": true,
+          "was_shown": false,
+          "from_opacity": 0.0,
+          "changed_ms": 87650,
+          "duration_ms": 300,
+          "animation_ms": 300,
+          "animation_mode": 1,
+          "style": "normal"
+        },
+        "psc": [],
+        "music": {
+          "volume": {
+            "started_ms": 0,
+            "duration_ms": 0,
+            "from": 1.0,
+            "to": 1.0
+          },
+          "resource": "BGM10B",
+          "looping": true,
+          "started_ms": 89150,
+          "fade_started_ms": 89150,
+          "fade_duration_ms": 0,
+          "fade_from": 1.0,
+          "fade_to": 1.0
+        },
+        "message": "chapter1.02390",
+        "message_started_ms": 89150
+      },
+      "gate": {
+        "kind": "message"
+      }
+    }
+  ]
+}

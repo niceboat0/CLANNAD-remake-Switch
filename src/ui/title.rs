@@ -410,7 +410,7 @@ mod tests {
         );
         ui.perform(Action::PickArchive(0));
         assert_eq!(ui.view, View::Load);
-        ui.perform(Action::PickArchive(0));
+        ui.perform(Action::ArchiveDecide(true));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
         assert_eq!(ui.director.cursor(), cursor);
@@ -571,6 +571,9 @@ impl Ui {
         }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
         self.touch_moved(pointer);
+        if matches!(self.view, View::Save | View::Load) && pointer != (-1., -1.) {
+            self.archive_drag(pointer);
+        }
         if pointer != self.cursor {
             self.collection_pointer(pointer);
             if self.view == View::Title && self.title.menu_live() && self.extras.progress == 0. {
@@ -744,7 +747,11 @@ impl Ui {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            bytes: clannad_remake::asset_data::embedded(include_bytes!("../../assets/art/title-v1/grove.png")),
+            // bundled_asset!: a lazy data-pack file on the Switch (the same
+            // file base_textures draws), embedded on desktop.
+            bytes: Some(clannad_remake::bundled_asset!(
+                "assets/art/title-v1/grove.png"
+            )),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };

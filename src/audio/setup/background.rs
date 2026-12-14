@@ -1,6 +1,6 @@
 //! Optional copying starts after the first playable frame. The verified source stays live meanwhile.
 use super::{
-    INDEX_FILE, OriginalAudio, check_movie_path, import,
+    INDEX_FILE, OriginalAudio, import,
     index::{Index, Stamp},
     remember, remembered, sources,
 };
@@ -19,10 +19,28 @@ pub(super) struct Plan {
     pub source: PathBuf,
     pub roots: Vec<PathBuf>,
     pub force: bool,
+    pub opening_audio: sources::OpeningAudio,
     pub files: Vec<import::Input>,
     pub index: Index,
 }
 impl Plan {
+    pub(super) fn add_local_content(&mut self) -> io::Result<()> {
+        let mut extra = clannad_remake::legacy::local_text::FILES
+            .map(|i| format!("dat/text{i:02}.dbs")).collect::<Vec<_>>();
+        extra.extend(crate::render::original_art::required::paths().map(str::to_owned));
+        extra.push("mov/SZZC.omv".into());
+        if !self.files.iter().any(|file|file.movie) {
+            extra.push("mov/OP00_HIGH.wmv".into());
+        }
+        for name in extra {
+            let path=self.source.join(&name);
+            let stamp=Stamp::read(&path)?;
+            self.index.original.insert(path.clone(),(stamp.clone(), "local-content-v1".into()));
+            self.files.push(import::Input{path,name,stamp,movie:false});
+        }
+        Ok(())
+    }
+
     pub(super) fn copy(self, cancel: &AtomicBool, config: &Path) -> io::Result<sources::Sources> {
         let stage = import::Staging::new(&self.store)?;
         import::copy_files(&stage, &self.files, cancel)?;
@@ -36,8 +54,10 @@ impl Plan {
         for file in &self.files {
             import::interrupted(cancel)?;
             let target = staging.join(&file.name);
-            if file.movie {
-                check_movie_path(&target, cancel)?;
+            // copy_files already compared the hashes. Keep the video but never
+            // cache a successful audio check for a silent fallback.
+            if file.movie && self.opening_audio == sources::OpeningAudio::Silent {
+                continue;
             }
             imported.original.insert(
                 live.join(&file.name),
@@ -60,12 +80,14 @@ impl Plan {
         if let Err(error) = remember(config, &live, false) {
             eprintln!("后台资源导入完成，来源记录未能保存：{error}");
         }
-        Ok(sources::Sources::verified(
+        let mut sources = sources::Sources::verified(
             self.roots,
             Some(live),
             self.force,
             Some(provider),
-        ))
+        );
+        sources.opening_audio = self.opening_audio;
+        Ok(sources)
     }
 }
 

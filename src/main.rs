@@ -3,6 +3,7 @@
     windows_subsystem = "windows"
 )]
 mod audio;
+mod movie_stream;
 mod bindings;
 mod fonts;
 mod render;
@@ -691,7 +692,7 @@ impl ApplicationHandler for App {
                     }
                 }
                 if let Some(setup) = &mut self.audio_setup
-                    && let Some(verified) = setup.poll()
+                    && let Some(mut verified) = setup.poll()
                 {
                     if self.setup_smoke.is_some() {
                         assert_eq!(self.setup_smoke_stage, 2);
@@ -703,6 +704,13 @@ impl ApplicationHandler for App {
                             "SMOKE_AUDIO_SETUP_OK invalid_path=rejected auto_enter=verified remembered=verified"
                         );
                         self.setup_smoke = None;
+                    }
+                    if let Some(db) = verified.text.take()
+                        && let Err(e) = self.ui.bind_original(db)
+                    {
+                        *setup = ui::audio_setup::State::recover(self.audio_config.clone(),self.force_original,format!("{e:#}"));
+                        if let Some(renderer)=&self.renderer { setup.set_window(Arc::clone(&renderer.window)); }
+                        return;
                     }
                     let warning = setup.warning.take();
                     let offer_legacy_import = std::mem::take(&mut self.offer_legacy_import);
@@ -924,7 +932,7 @@ fn main() -> Result<()> {
     }
     if std::env::args().any(|arg| arg == "--audio-policy") {
         println!(
-            "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"local_audio_directory\":\"assets/audio\"}}"
+            "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"content_policy\":\"CLANNAD_EXTERNAL_CONTENT_V1\",\"local_audio_directory\":\"assets/audio\"}}"
         );
         return Ok(());
     }

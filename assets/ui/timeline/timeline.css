@@ -43,7 +43,7 @@
 }
 h1,h2,p{margin:0}
 .identity,.back{display:flex;align-items:center;flex:none}
-.identity img{width:clamp(94px,8.7vw,136px);height:auto;filter:brightness(0);opacity:.82}
+.identity .wordmark{font-size:clamp(16px,1.5vw,22px);letter-spacing:.16em;opacity:.82}
 .identity h1{
   border-left:1px solid #a8b0a3;margin-left:16px;padding-left:16px;
   white-space:nowrap;font:600 clamp(16px,1.4vw,21px)/1.3 var(--serif);letter-spacing:.12em;
@@ -98,7 +98,7 @@ footer{background:var(--panel);min-height:30px;padding:5px 18px;display:flex;gap
 @media(max-width:900px){:root{--rail:165px}.mast{gap:22px}.map-context,.tools{gap:3px}}
 @media(max-width:650px){
   .mast{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:64px;gap:2px 8px;padding:5px 12px}
-  .identity img{width:85px}.identity h1{margin-left:10px;padding-left:10px;font-size:16px}
+  .identity .wordmark{font-size:14px}.identity h1{margin-left:10px;padding-left:10px;font-size:16px}
   .saved{grid-area:2/1/3/-1;display:flex;gap:6px;align-items:baseline}
   .saved-label,.saved small{font-size:.67rem}#saved-route{flex:none;font-size:.76rem}
   .back{grid-area:1/2;min-height:28px;font-size:.74rem}
@@ -137,7 +137,7 @@ body[data-legend=after] .span-plot .atlas-span[data-book=school]::before{opacity
 .spring-scenery{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;container-type:size}
 .corner-wordmark{
   position:absolute;right:clamp(22px,3cqw,46px);bottom:clamp(10px,2.5cqh,22px);
-  width:clamp(84px,12cqw,148px);height:auto;opacity:.72;
+  font-size:clamp(14px,2cqw,24px);letter-spacing:.16em;color:#fff;opacity:.72;
 }
 #navigator{
   position:absolute;z-index:1;right:clamp(12px,2.4vw,34px);

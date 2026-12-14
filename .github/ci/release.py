@@ -70,7 +70,7 @@ def source_metadata(commit):
     return tomllib.loads(base64.b64decode(data["content"]).decode())["package"]
 
 
-def make_sources(tag, macos=False, test_build=False):
+def make_sources(tag, macos=True, test_build=False):
     version = tag_version(tag)
     # Resolve every branch once; all build jobs subsequently check out these SHAs.
     tag_commit = api("commits/" + ("main" if test_build else quote(tag, safe="")))["sha"]
@@ -136,34 +136,35 @@ def read_sources():
 
 
 def release_body(tag, sources):
-    lines = [f"CLANNAD Remake {tag} · {PUBLISHER}", "", "### 下载与安装", "",
-             "下载自己平台的全部 `.7z.001`、`.002` 等分卷，放在同一目录，",
-             "用 7-Zip 打开 `.7z.001`，再解压其中的原始游戏包或安装 APK。",
-             f"每卷最多 {VOLUME_MIB}MiB；可选高清素材需另行下载。", "",
-             "`SHA256SUMS.txt` 校验分卷，`ORIGINAL-SHA256SUMS.txt` 校验还原后的原始包。", "",
-             "先准备好《CLANNAD》原版游戏。", "",
-             "- **Linux / Windows**　在标题画面点击「选择文件夹」，指定原版游戏的位置。也可粘贴路径后点「检查目录」。",
-             "- **Android**　把电脑上的整个原版游戏目录复制到手机，再点「选择文件夹」选中它，并允许访问。", "",
-             "核验通过后自动进入游戏。默认直接读取原版目录。想在游玩时后台复制所需资源，可在选择目录前勾选「游戏资源加速」。", "",
-             "Linux 包内已附带读取片头音轨所需的工具。Windows 和 Android 沿用 Murongxin 自签名证书。", "",
-             "### 切换游戏美术", "",
-             "Linux、Windows 和 Android 默认使用「重绘」。在「设置 → 显示与画面 → 游戏美术」中选择「原版」，即可从当前台词继续，存档通用。",
-             "原版背景、立绘和事件 CG 按 4:3 完整居中显示，两侧留黑。请保留原版目录中的 `g00` 文件夹。", "",
-             "### 构建源码", "", "| 平台 | 分支 | 提交 |", "| --- | --- | --- |"]
-    if any(row["platform"] == "ios-arm64" for row in sources):
-        section = lines.index("### 切换游戏美术")
-        lines[section:section] = [
-            "iPad 请下载同版未签名 IPA 和全部 iOS 资源分卷，自行签名安装 IPA。"
-            "从第一卷解压出 `standard.pak`，用「文件」App 将它和整个原版游戏目录放进「我的 iPad / CLANNAD」，再启动游戏。", ""]
+    platforms = {row["platform"] for row in sources}
+    lines = []
     if tag.startswith("build-test-"):
-        lines[0] += " · 测试草稿，不用于正式发布"
-    if any(row["platform"] == "macos-arm64" for row in sources):
-        section = lines.index("### 切换游戏美术")
-        lines[section:section] = ["macOS 为实验性 Apple Silicon 版，未使用 Apple Developer 签名或公证。", ""]
-    for row in sources:
-        lines.append(f"| {row['platform']} | `{row['branch']}` | "
-                     f"[{row['sha'][:12]}](https://github.com/{repository()}/commit/{row['sha']}) |")
-    lines += ["", SOURCES_MARKER + json.dumps(sources, separators=(",", ":")) + " -->", ""]
+        lines.extend(["**测试草稿，不用于正式发布。**", ""])
+    if tag_version(tag) == "2.2.0":
+        lines.extend([
+            "### 更新内容", "",
+            "- 更新角色立绘和事件 CG，减少切换表情时发型、脸型的跳变。",
+            "- 支持在设置中导入 [2×](https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261214)"
+            " 和 [4×](https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261214) 高清美术包。",
+            "- 支持导入原版存档、成就和鉴赏进度，桌面版新增手柄操作。",
+            "- 改善 Windows 和 Android 影片播放稳定性，降低 Android 加载高清图时的内存占用。",
+            "",
+        ])
+    lines.extend([
+        "**remake 不包含《CLANNAD》原作游戏资源，需自备官方中文版。** "
+        "旧版若只缓存了音频，升级后请重新指定完整的原版游戏目录。",
+        "", "### 下载安装", "",
+        "下载对应平台的全部分卷，放在同一文件夹，用 7-Zip 从 `.7z.001` 解压。",
+        "",
+        "- **Windows / Linux**　再解压 ZIP 或 `.tar.gz`，启动后选择原版游戏目录。",
+        "- **Android**　安装 APK，把整个原版游戏文件夹复制到手机，首次启动时选中它。",
+    ])
+    if "macos-arm64" in platforms:
+        lines.append("- **macOS**　仅支持 Apple Silicon。解压后打开 `CLANNAD.app`，选择原版游戏目录。实验版未经 Apple 公证。")
+    if "ios-arm64" in platforms:
+        lines.append("- **iPad**　另下载同版 IPA，自行签名安装。将资源分卷解压出的 `standard.pak` 和原版游戏文件夹放进「我的 iPad / CLANNAD」。")
+    # Keep the exact source revisions for safe retries without a visible commit table.
+    lines.extend(["", SOURCES_MARKER + json.dumps(sources, separators=(",", ":")) + " -->", ""])
     return "\n".join(lines)
 
 
@@ -202,7 +203,7 @@ def validate_draft(tag, sources, release):
 def plan():
     tag = os.environ["RELEASE_TAG"]
     test_build = os.environ.get("TEST_BUILD") == "true"
-    sources = make_sources(tag, os.environ.get("INCLUDE_MACOS") == "true", test_build=test_build)
+    sources = make_sources(tag, macos=os.environ.get("INCLUDE_MACOS", "true") == "true", test_build=test_build)
     if test_build:
         if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
             raise ValueError("Specify the base version, such as v2.0.0, for a test build")

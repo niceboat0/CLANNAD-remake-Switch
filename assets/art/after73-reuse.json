@@ -219,7 +219,7 @@
     {
       "resource": "CGUS11HR",
       "output": "assets/art/after73/CGUS11HR.png",
-      "sha256": "b939548d3b0ac5e3d13b85d5679f8dd889ca33361f3d359acf2973ae38424305",
+      "sha256": "e3e7006ab0049760d2da2f6216cb07fdcbbf4c7028962a55f533a0fb6c5bb821",
       "new": true
     },
     {
@@ -231,7 +231,7 @@
     {
       "resource": "CGUS19HR",
       "output": "assets/art/after70/CGUS19HR.png",
-      "sha256": "82c6c827bdffcbb833b807c9a09e1e60e7295ec6c5593a7242c683f37b3051d3",
+      "sha256": "604267550b17a04ecc5983f37f816bde796c87d48170cf9c398f4dba59967208",
       "new": false
     }
   ]

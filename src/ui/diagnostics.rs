@@ -155,6 +155,9 @@ impl Ui {
         if button == MouseButton::Left && self.gallery_compare_press() {
             return;
         }
+        if button == MouseButton::Left && self.start_archive_drag() {
+            return;
+        }
         if button == MouseButton::Left && self.start_music_drag() {
             return;
         }
@@ -243,6 +246,7 @@ impl Ui {
             return Signal::None;
         }
         let gallery_compared = button == MouseButton::Left && self.cg_gallery.release_mouse();
+        let archive_dragged = button == MouseButton::Left && self.end_archive_drag();
         let music_dragged = button == MouseButton::Left && self.end_music_drag();
         let before_view = self.view;
         let before_node = self.engine.node().id.clone();
@@ -275,6 +279,9 @@ impl Ui {
         let input = crate::bindings::mouse(button);
         let action = match button {
             _ if skip_click => None,
+            // Before `touch`: gesture_pressed ran before start_archive_drag claimed
+            // the press, so a flick off the scrollbar must not become a dismiss swipe.
+            MouseButton::Left if archive_dragged => None,
             MouseButton::Left if touch.is_some() => touch.clone().flatten(),
             MouseButton::Left if music_dragged || gallery_compared => None,
             MouseButton::Left if slider_released => slider_target.map(Action::Slider),
@@ -471,7 +478,7 @@ impl Ui {
             );
             let _ = writeln!(
                 out,
-                "  title original={} wordmark=assets/branding/clannad-wordmark.png ruby=assets/branding/clannad-ruby.png elapsed_ms={} ready={} selected={} source=_system_title.ss:728",
+                "  title original={} wordmark=g00/STT_LB00.g00 ruby=g00/STT_LB10.g00 elapsed_ms={} ready={} selected={} source=_system_title.ss:728",
                 self.title_art().resource,
                 self.title.elapsed_ms,
                 self.title.ready(),
@@ -587,6 +594,8 @@ impl Ui {
                     now.saturating_sub(*start)
                 );
             }
+            // TV ending film on every platform now: Switch data package on
+            // horizon, restored upstream bundled film on desktop.
             if let Some(start) = effects.true_credits {
                 let elapsed = now.saturating_sub(start);
                 let picture = clannad_remake::movies::TV_FILM.picture_at(elapsed);
@@ -1093,7 +1102,7 @@ mod tests {
         let text = String::from_utf8(output).unwrap();
         assert_eq!(ui.view, View::Pause);
         assert!(text.contains("resource=SPSCKEY00 binding=assets/art/opening-v3/sky.png"));
-        assert!(text.contains("resource=SPSCKEY10 binding=assets/branding/key-presented.png"));
+        assert!(text.contains("resource=SPSCKEY10 binding=g00/SPSCKEY10.g00"));
         assert!(text.contains("gan=SPSCKEY00") && !text.contains("BG080"));
         assert_eq!(ui.director.snapshot(), before);
         ui.update();

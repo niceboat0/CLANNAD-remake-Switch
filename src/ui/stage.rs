@@ -300,16 +300,18 @@ pub(super) fn overlays(
     japanese: bool,
 ) {
     if let Some(movie) = &effects.movie {
-        let frames = clannad_remake::movies::frames(&movie.resource);
         let index = clannad_remake::movies::frame_index(&movie.resource, now.saturating_sub(movie.started_ms));
         f.rect([0., 0., 1280., 720.], [0., 0., 0., 1.]);
-        if let Some((texture, _)) = frames.get(index.min(frames.len().saturating_sub(1))) {
-            f.image([160., 0., 960., 720.], *texture, 1.);
+        if let Some(texture) = clannad_remake::movies::texture(&movie.resource,index) {
+            f.image([160., 0., 960., 720.], texture, 1.);
         }
         if let Some((start, duration)) = effects.movie_fade_to_white {
             f.rect([0., 0., 1280., 720.], [1., 1., 1., (now.saturating_sub(start) as f32 / duration.max(1) as f32).min(1.)]);
         }
     }
+    // TV ending film: Switch data package only; desktop plays the original
+    // directory's films through the virtual movie slots above.
+    #[cfg(target_os = "horizon")]
     super::true_credits::draw(f, effects, now);
     let start_layers = (f.quads.len(), f.text.len());
     if let Some(start) = effects.route_credits {
@@ -1000,12 +1002,20 @@ mod may_tests {
             let quad = frame
                 .quads
                 .iter()
-                .find(|q| q.texture == clannad_remake::assets::OP00_FRAMES[index].0)
+                .find(|q| q.texture == clannad_remake::movies::texture("OP00",index).unwrap())
                 .unwrap();
             assert_eq!(quad.rect, [160., 0., 960., 720.]);
-            let image =
-                image::load_from_memory(clannad_remake::asset_data::resolve(clannad_remake::assets::OP00_FRAMES[index].1)).unwrap();
-            assert_eq!((image.width(), image.height()), (960, 720));
+            assert_eq!(clannad_remake::movies::frame(quad.texture),Some(("OP00",index)));
+            // On the Switch the frame also sits in the data-package banks at
+            // its authored size; desktop decodes the original film instead.
+            #[cfg(target_os = "horizon")]
+            {
+                let image = image::load_from_memory(clannad_remake::asset_data::resolve(
+                    clannad_remake::assets::OP00_FRAMES[index].1,
+                ))
+                .unwrap();
+                assert_eq!((image.width(), image.height()), (960, 720));
+            }
         }
         effects.movie = None;
         effects.route_credits = Some(100);

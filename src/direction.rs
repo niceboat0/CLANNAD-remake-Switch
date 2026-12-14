@@ -1212,6 +1212,32 @@ impl Director {
         Self::parse(&crate::bundled_text!("assets/direction/opening.json")?)
     }
 
+    pub fn bind_text(&mut self, db: &crate::legacy::local_text::Catalogue, engine: &mut crate::story::Engine) -> Result<()> {
+        let score = Arc::get_mut(&mut self.score).context("请在进入剧情前载入原版文本")?;
+        for step in &mut score.steps {
+            match step {
+                Step::Choice { options, .. } => for option in options {
+                    if let Some(id) = option.text_id {
+                        if option.text.starts_with("@db:") {
+                            engine.bind_choice(id,db.resolve(&option.text, true)?);
+                            option.text = db.resolve(&option.text, false)?;
+                        } else if let Some(label) = match id {
+                            99005141 => Some("学園編のプレイデータを保存する"),
+                            99005142 => Some("今回のプレイデータを保存しない"),
+                            _ => None,
+                        } { engine.bind_choice(id,label.into()); }
+                    }
+                },
+                Step::SkillMaster { text, japanese, .. } | Step::FukoTeaser { text, japanese, .. } => {
+                    *text=db.resolve(text,false)?;
+                    *japanese=db.resolve(japanese,true)?;
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
     pub fn validate_nodes(&self, nodes: &[String]) -> Result<()> {
         // Called source files can revisit a retained message definition.
         // Validate its first occurrence against story order without requiring
@@ -1237,13 +1263,22 @@ impl Director {
                     duration_ms,
                     ..
                 } => ensure!(
-                    crate::movies::duration_ms(resource) == Some(*duration_ms)
-                        && !crate::movies::frames(resource).is_empty(),
+                    crate::movies::duration_ms(resource) == Some(*duration_ms),
                     "未绑定的影片"
                 ),
+                // The TV-ending sequence is bound on both paths, differently:
+                // Switch data-package banks (film + soundtrack), or the
+                // embedded desktop frame banks and bundled soundtrack.
+                #[cfg(target_os = "horizon")]
                 Step::TrueCredits { .. } => ensure!(
                     crate::movies::has_tv_film()
                         && crate::assets::has_music(crate::movies::TV_ENDING),
+                    "未绑定的真结局片尾资源"
+                ),
+                #[cfg(not(target_os = "horizon"))]
+                Step::TrueCredits { .. } => ensure!(
+                    !crate::movies::TV_FILM.pictures.is_empty()
+                        && crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
                     "未绑定的真结局片尾资源"
                 ),
                 Step::RouteCredits { .. } => ensure!(

@@ -851,7 +851,9 @@ fn draw_sections(
 // The bottom of a bust may be cropped. Exposed cuts along the head or sides
 // become visible when the dialog places the sprite away from the stage edge.
 fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    let pixels = image::load_from_memory(&clannad_remake::asset_data::load(art.bytes))
+    // Upstream art may have no bundled bytes (loaded from the player's
+    // original directory); on the Switch the bytes come from the data pack.
+    let pixels = image::load_from_memory(&clannad_remake::asset_data::load(art.bytes?))
         .ok()?
         .into_rgba8();
     let (width, height) = pixels.dimensions();
@@ -876,10 +878,11 @@ fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
 
     // Near the canvas edge, a short run is meaningful. In transparent padding,
     // require a much longer straight run to distinguish an old cut from a contour.
-    let top_limit = if solid_top < 4 {
-        8
+    let scale = (width / art.size[0] as u32).max(1);
+    let top_limit = if solid_top < 4 * scale {
+        8 * scale
     } else {
-        (right - left).div_ceil(8).max(24)
+        (right - left).div_ceil(8).max(24 * scale)
     };
     if has_straight_edge(
         (left..right).map(|x| pixels.get_pixel(x, solid_top)[3]),
@@ -888,21 +891,17 @@ fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
         return None;
     }
     for x in [solid_left, solid_right - 1] {
-        let side_limit = if x < 4 || x + 4 >= width {
-            8
+        let side_limit = if x < 4 * scale || x + 4 * scale >= width {
+            8 * scale
         } else {
-            (bottom - top).div_ceil(8).max(24)
+            (bottom - top).div_ceil(8).max(24 * scale)
         };
         if has_straight_edge((top..bottom).map(|y| pixels.get_pixel(x, y)[3]), side_limit) {
             return None;
         }
     }
-    Some([
-        left as f32,
-        top as f32,
-        (right - left) as f32,
-        (bottom - top) as f32,
-    ])
+    // The crop and UV code uses logical PNG units for both 1x and 2x payloads.
+    Some([left, top, right - left, bottom - top].map(|n| n as f32 / scale as f32))
 }
 
 fn has_straight_edge(alpha: impl Iterator<Item = u8>, limit: u32) -> bool {

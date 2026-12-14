@@ -54,11 +54,14 @@ struct Layout { photos: Vec<Photo> }
 static LAYOUT: LazyLock<Layout> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/cinematics/true-credits/layout.json")).expect("true-credit photo layout"));
 pub const PHOTO_COUNT: usize = 15;
 pub fn photos() -> &'static [Photo] { &LAYOUT.photos }
-pub fn texture_start() -> usize { 17 + crate::assets::CHAPTER_ART.len() + crate::assets::OP00_FRAMES.len() + crate::assets::SZZC_CANONICAL_FRAMES.len() }
+pub fn texture_start() -> usize { 17 + crate::assets::CHAPTER_ART.len() + crate::movies::SLOTS }
 pub fn photo_image(index: usize) -> anyhow::Result<image::RgbaImage> {
     let p=&photos()[index];
     let art=crate::assets::art(&p.base_resource).expect("canonical recap CG");
-    let original=image::load_from_memory(&crate::asset_data::load(art.bytes))?;
+    // Recap CGs always carry a payload (embedded on desktop, bank slot on
+    // horizon); only the original-directory overlays are None.
+    let bytes=art.bytes.ok_or_else(|| anyhow::anyhow!("Missing recap artwork {}", art.resource))?;
+    let original=image::load_from_memory(&crate::asset_data::load(bytes))?;
     let width=(original.height()*4/3).min(original.width());
     let cropped=original.crop_imm((original.width()-width)/2,0,width,original.height());
     let mut rgba=cropped.resize_exact(960,720,image::imageops::FilterType::Lanczos3).to_rgba8();

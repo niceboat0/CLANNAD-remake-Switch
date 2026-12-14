@@ -257,9 +257,9 @@ fn legacy34_manifest_is_optional_for_plain_saves() {
 }
 
 #[test]
-fn legacy35_capacity_guard_rejects_more_slots_than_exist() {
+fn legacy35_large_import_requires_distinct_positions() {
     let mut plan = planned(Default::default());
-    plan.slots = (0..=plan::MAX_MANUAL_SLOT as u32)
+    plan.slots = (0..120)
         .map(|index| clannad_legacy::plan::PlanSlot {
             source_index: index,
             scene: "seen3415".into(),
@@ -272,9 +272,9 @@ fn legacy35_capacity_guard_rejects_more_slots_than_exist() {
             blocked: None,
         })
         .collect();
-    assert!(apply::ensure_capacity(&plan).is_err());
-    plan.slots.truncate(plan::MAX_MANUAL_SLOT);
-    assert!(apply::ensure_capacity(&plan).is_ok());
+    assert!(apply::ensure_unique_targets(&plan).is_ok());
+    plan.slots[119].target_slot = 81;
+    assert!(apply::ensure_unique_targets(&plan).is_err());
 }
 
 #[test]
@@ -282,9 +282,19 @@ fn legacy36_occupied_slots_reflect_the_directory() {
     let dir = tempdir("occupied");
     std::fs::write(dir.join("slot-1.json"), b"{}").unwrap();
     std::fs::write(dir.join("slot-80.json"), b"{}").unwrap();
-    std::fs::write(dir.join("slot-81.json"), b"{}").unwrap();
+    for file in [
+        "slot-81.json",
+        "slot-10000.json",
+        "slot-0.json",
+        "slot-03.json",
+        "slot-+4.json",
+        "slot-2.json.tmp",
+        "slot-.json",
+    ] {
+        std::fs::write(dir.join(file), b"{}").unwrap();
+    }
     let occupied = apply::occupied_slots(&dir);
-    assert_eq!(occupied, [1usize, 80].into_iter().collect::<BTreeSet<_>>());
+    assert_eq!(occupied, BTreeSet::from([1, 80, 81, 10000]));
     std::fs::remove_dir_all(dir).unwrap();
 }
 

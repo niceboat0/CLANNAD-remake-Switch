@@ -39,8 +39,21 @@ fn after88_previous_auto_live_time_finished_resume_source_clock_and_old_endings_
  println!("AFTER88_OLD87_AUTO_LIVE_TIME_FINISHED_SOURCE236680_TO39400_AKIO_PARENT_ENDINGS_RETAINED");
 }
 #[test]
-fn after88_movie_resource_cadence_dedup_new_CG_birth_reuse_and_source_message_end(){
- let b=base();assert_eq!(crate::movies::frames("SZZC").len(),7200);assert_eq!(crate::assets::SZZC_CANONICAL_FRAMES.len(),5434);assert_eq!(crate::movies::frame_index("SZZC",1000),30);assert_eq!(crate::movies::frame_index("SZZC",240000),7199);assert_eq!(crate::movies::frame_index("OP00",1000),29);assert_eq!(crate::movies::frames("OP00").as_ptr(),crate::assets::OP00_FRAMES.as_ptr());assert!(crate::movies::frames("unknown").is_empty());assert_eq!(crate::movies::duration_ms("SZZC"),Some(240000));assert_eq!(crate::movies::duration_ms("OP00"),Some(152818));let unique:HashSet<_>=crate::movies::frames("SZZC").iter().map(|(t,_)|*t).collect();assert_eq!(unique.len(),5434);
+fn after88_movie_resource_cadence_new_CG_birth_reuse_and_source_message_end(){
+ let b=base();
+ assert_eq!(crate::movies::MEMORY_COUNT,7200);
+ assert_eq!(crate::movies::frame_index("SZZC",1000),30);
+ assert_eq!(crate::movies::frame_index("SZZC",240000),7199);
+ assert_eq!(crate::movies::frame_index("OP00",1000),29);
+ for (id,count) in [("SZZC",7200),("OP00",4566)] {
+     for i in 0..count {
+         assert_eq!(crate::movies::frame(crate::movies::texture(id,i).unwrap()), Some((id,i)));
+     }
+     assert!(crate::movies::texture(id,count).is_none());
+ }
+ assert!(crate::movies::texture("unknown",0).is_none());
+ assert_eq!(crate::movies::duration_ms("SZZC"),Some(240000));
+ assert_eq!(crate::movies::duration_ms("OP00"),Some(152818));
  let mut d=b.clone();for(id,res)in[("after-story.19139400","BG244BM"),("after-story.19139450","FGNG15A"),("after-story.19140010","FGNG19"),("after-story.19140210","BG244BM")]{d.seek(id).unwrap();assert_eq!(d.state.resource,res);assert!(d.state.portraits.is_empty());assert_eq!(d.state.flags.get("@渚は助けた"),Some(&1));export(&d,&format!("after88-art-{res}-{}",id.rsplit('.').next().unwrap()));}
- d.seek("after-story.19140430").unwrap();assert_eq!(d.gate,Gate::Message);let saved=d.snapshot();export(&d,"after88-last-message");let now=d.now_ms;d.advance();assert_eq!(d.gate,Gate::Finished);assert_eq!(d.now_ms,now);assert_eq!(d.state.resource,"BG244BM");export_pending(&d,&saved,"after88-finished");println!("AFTER88_SOURCE30HZ7200_FRAMES5434_UNIQUE_FILES_104_MESSAGES_ONE_RAW_CG_TWO_REUSE_LAST40430_NO_EXTRA_FADE");
+ d.seek("after-story.19140430").unwrap();assert_eq!(d.gate,Gate::Message);let saved=d.snapshot();export(&d,"after88-last-message");let now=d.now_ms;d.advance();assert_eq!(d.gate,Gate::Finished);assert_eq!(d.now_ms,now);assert_eq!(d.state.resource,"BG244BM");export_pending(&d,&saved,"after88-finished");println!("AFTER88_SOURCE30HZ7200_FRAMES_104_MESSAGES_ONE_RAW_CG_TWO_REUSE_LAST40430_NO_EXTRA_FADE");
 }

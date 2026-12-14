@@ -1,3 +1,6 @@
+#[path = "src/render/original_art/picture_list.rs"]
+mod picture_list;
+
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -182,7 +185,8 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
 }
 
 /// Repository paths named by `bundled_text!("...")`, `bundled_bytes!("...")`,
-/// `bundled_asset!("...")` and render.rs's `artwork!("...")` anywhere under `src`.
+/// `bundled_asset!("...")` and render.rs's `artwork!("...")` / `branding!("...")`
+/// anywhere under `src`.
 fn horizon_bundled_files(src: &Path) -> Vec<String> {
     fn walk(dir: &Path, found: &mut std::collections::BTreeSet<String>) {
         for entry in fs::read_dir(dir).unwrap() {
@@ -191,7 +195,7 @@ fn horizon_bundled_files(src: &Path) -> Vec<String> {
                 walk(&path, found);
             } else if path.extension().is_some_and(|e| e == "rs") {
                 let text = fs::read_to_string(&path).unwrap();
-                for marker in ["bundled_text!(", "bundled_bytes!(", "bundled_asset!(", "artwork!("] {
+                for marker in ["bundled_text!(", "bundled_bytes!(", "bundled_asset!(", "artwork!(", "branding!("] {
                     for (at, _) in text.match_indices(marker) {
                         let Some(rest) = text[at + marker.len()..].trim_start().strip_prefix('"')
                         else {
@@ -209,6 +213,9 @@ fn horizon_bundled_files(src: &Path) -> Vec<String> {
     walk(src, &mut found);
     found.into_iter().collect()
 }
+
+#[path = "build_support/q98.rs"]
+mod q98;
 
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -427,12 +434,9 @@ fn main() {
         "assets/art/after88",
         "assets/art/after89",
         "assets/art/after90",
-        "assets/cinematics/true-credits",
         "assets/art/after67",
         "assets/art/after66",
         "assets/art/after65",
-        "assets/cinematics/credits",
-        "assets/cinematics/kotomi-letter",
         "assets/art/scene-lighting",
     ] {
         println!("cargo:rerun-if-changed={folder}");
@@ -448,11 +452,18 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/art/chapter-layout.tsv");
     let layouts = fs::read_to_string(base.join("assets/art/chapter-layout.tsv")).unwrap();
     let mut source = String::from(
-        "#[allow(unused_imports)] use clannad_remake::asset_data::{AssetData, load};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
+        // bytes: Option<AssetData> merges upstream's Option (None = an original
+        // title/letter/credit picture decoded from the player's installation)
+        // with the Switch split (AssetData = a data-package bank slot on
+        // horizon, embedded bytes on desktop). The overlays below are None on
+        // desktop and Some(bank slot) on horizon, which has no original
+        // directory to read g00/ from.
+        "#[allow(unused_imports)] use clannad_remake::asset_data::{AssetData, load};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: Option<AssetData>, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
     // The importer can check a pack against this build without hashing several
     // gigabytes of bundled artwork on every launch.
     let mut hd = String::from("pub static HD_SOURCES: &[(&str, &str, [u32; 2])] = &[\n");
+    let portraits = q98::Portraits::load(&base);
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
         let bytes = fs::read(file).unwrap();
@@ -461,10 +472,17 @@ fn main() {
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
         let path = file.strip_prefix(&base).unwrap().to_str().unwrap();
-        if path.starts_with("assets/art/") {
+        let q98_file = if path.starts_with("assets/art/") {
             let hash = format!("{:x}", Sha256::digest(&bytes));
             hd.push_str(&format!("({path:?}, {hash:?}, [{width}, {height}]),\n"));
-        }
+            if resource.starts_with("CG") {
+                portraits.payload(path, [width, height], &hash)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let rect = if resource.starts_with("CG") {
             let line = layouts
                 .lines()
@@ -485,8 +503,34 @@ fn main() {
         } else {
             [0., 0., 1280., 720.]
         };
-        let embedded_bytes = embedded.slice(file);
-        source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{embedded_bytes},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
+        let embedded_bytes = embedded.slice(q98_file.as_deref().unwrap_or(file));
+        source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:Some({embedded_bytes}),size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
+    }
+    println!("cargo:rerun-if-changed=src/render/original_art/picture_list.rs");
+    for (i, picture) in picture_list::OVERLAYS.iter().enumerate() {
+        let picture_list::Picture { id, path, size: [width, height], layer } = *picture;
+        assert!(layer < 3, "unexpected credit layer for {id}");
+        // Desktop: no payload, decoded from the player's original g00/ at run
+        // time (upstream). Horizon has no original directory, so the data
+        // package carries the same picture as a bank slot: the PNGs upstream
+        // stopped collecting from these cinematics folders, named by overlay id.
+        let bytes = if embedded.horizon {
+            let folder = if id.starts_with("KTC") {
+                "assets/cinematics/kotomi-letter"
+            } else if id.starts_with("SR_ALS") {
+                "assets/cinematics/true-credits"
+            } else {
+                "assets/cinematics/credits"
+            };
+            println!("cargo:rerun-if-changed={folder}");
+            format!("Some({})", embedded.slice(&base.join(folder).join(format!("{id}.png"))))
+        } else {
+            "None".to_owned()
+        };
+        source.push_str(&format!(
+            "Art {{resource:{id:?},texture:{},path:{path:?},bytes:{bytes},size:[{width}.,{height}.],sprite_rect:[0.,0.,1280.,720.]}},\n",
+            17 + arts.len() + i
+        ));
     }
     hd.push_str("];\n");
     fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("hd_sources.rs"), hd).unwrap();
@@ -500,68 +544,104 @@ pub fn art(resource:&str)->Option<&'static Art>{
 }
 "#,
     );
-    let frame_folder = base.join("assets/cinematics/op00");
-    println!("cargo:rerun-if-changed={}", frame_folder.display());
-    let mut movie_frames: Vec<_> = fs::read_dir(frame_folder)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|s| s == "jpg"))
-        .collect();
-    movie_frames.sort();
-    source.push_str("pub static OP00_FRAMES: &[(usize,AssetData)] = &[\n");
-    for (i, file) in movie_frames.iter().enumerate() {
-        let bytes = embedded.slice(file);
-        source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + i));
-    }
-    source.push_str("];\n");
-    let memory_folder = base.join("assets/cinematics/memories");
-    println!("cargo:rerun-if-changed={}", memory_folder.display());
-    let frame_index = fs::read_to_string(memory_folder.join("frames.txt")).unwrap();
-    let memory_frames: Vec<_> = frame_index.lines().collect();
-    assert_eq!(memory_frames.len(), 7200);
-    let mut memory_indices = HashMap::new();
-    let mut canonical = Vec::new();
-    for name in &memory_frames {
-        if !memory_indices.contains_key(name) {
-            memory_indices.insert(*name, canonical.len());
-            canonical.push(*name);
+    // OP00/SZZC: desktop streams the player's original films, so only a horizon
+    // build assigns bank slots for them (in the same order as before, keeping the
+    // data package's ASSETS_VERSION list fingerprint compatible); other targets
+    // get empty stubs. The TV ending is embedded on desktop (upstream) and bank
+    // slots on the Switch, which has no original directory to stream from.
+    let mut soundtrack = String::new();
+    if embedded.horizon {
+        let frame_folder = base.join("assets/cinematics/op00");
+        println!("cargo:rerun-if-changed={}", frame_folder.display());
+        let mut movie_frames: Vec<_> = fs::read_dir(frame_folder)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|s| s == "jpg"))
+            .collect();
+        movie_frames.sort();
+        source.push_str("pub static OP00_FRAMES: &[(usize,AssetData)] = &[\n");
+        for (i, file) in movie_frames.iter().enumerate() {
+            let bytes = embedded.slice(file);
+            source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + picture_list::OVERLAYS.len() + i));
         }
+        source.push_str("];\n");
+        let memory_folder = base.join("assets/cinematics/memories");
+        println!("cargo:rerun-if-changed={}", memory_folder.display());
+        let frame_index = fs::read_to_string(memory_folder.join("frames.txt")).unwrap();
+        let memory_frames: Vec<_> = frame_index.lines().collect();
+        assert_eq!(memory_frames.len(), 7200);
+        let mut memory_indices = HashMap::new();
+        let mut canonical = Vec::new();
+        for name in &memory_frames {
+            if !memory_indices.contains_key(name) {
+                memory_indices.insert(*name, canonical.len());
+                canonical.push(*name);
+            }
+        }
+        source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,AssetData)] = &[\n");
+        for (i, name) in canonical.iter().enumerate() {
+            let bytes = embedded.slice(&memory_folder.join(name));
+            source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + picture_list::OVERLAYS.len() + movie_frames.len() + i));
+        }
+        source.push_str("];\npub static SZZC_FRAMES: &[(usize,AssetData)] = &[\n");
+        for name in &memory_frames {
+            source.push_str(&format!("SZZC_CANONICAL_FRAMES[{}],\n", memory_indices[name]));
+        }
+        source.push_str("];\npub static SZZC_FRAME_FILES: &[&str] = &[\n");
+        for name in &memory_frames { source.push_str(&format!("{name:?},\n")); }
+        source.push_str("];\n");
+        println!("cargo:rerun-if-changed=assets/cinematics/tv-ending");
+        println!("cargo:rerun-if-changed=tools/import_tv_ending.py");
+        let tv_folder = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("tv-ending");
+        let python = if cfg!(windows) { "python" } else { "python3" };
+        let status = Command::new(python).arg("tools/import_tv_ending.py").arg(&tv_folder)
+            .current_dir(&base).status().expect("Python is required to prepare the ending movie");
+        assert!(status.success(), "could not prepare the two ending clips with FFmpeg");
+        let mut banks: Vec<_> = fs::read_dir(&tv_folder).unwrap().map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
+        banks.sort();
+        assert!(!banks.is_empty(), "missing TV ending frames");
+        source.push_str("pub static TV_ENDING_BANKS: &[AssetData] = &[\n");
+        for bank in banks {
+            source.push_str(&embedded.slice(&bank));
+            source.push_str(",\n");
+        }
+        source.push_str("];\n");
+        let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
+        source.push_str(&format!("pub static TV_ENDING_SIZES: AssetData = {sizes};\n"));
+        soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
+        source.push_str(&format!(
+            "pub static TV_ENDING_AUDIO: AssetData = {soundtrack};\n"
+        ));
+    } else {
+        source.push_str("pub static OP00_FRAMES: &[(usize,AssetData)] = &[];\n");
+        source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,AssetData)] = &[];\n");
+        source.push_str("pub static SZZC_FRAMES: &[(usize,AssetData)] = &[];\n");
+        source.push_str("pub static SZZC_FRAME_FILES: &[&str] = &[];\n");
+        println!("cargo:rerun-if-changed=assets/cinematics/tv-ending");
+        println!("cargo:rerun-if-changed=tools/import_tv_ending.py");
+        let tv_folder = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("tv-ending");
+        let python = if cfg!(windows) { "python" } else { "python3" };
+        let status = Command::new(python).arg("tools/import_tv_ending.py").arg(&tv_folder)
+            .current_dir(&base).status().expect("Python is required to prepare the ending movie");
+        assert!(status.success(), "could not prepare the two ending clips with FFmpeg");
+        let mut banks: Vec<_> = fs::read_dir(&tv_folder).unwrap().map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
+        banks.sort();
+        assert!(!banks.is_empty(), "missing TV ending frames");
+        source.push_str("pub static TV_ENDING_BANKS: &[&[u8]] = &[\n");
+        for bank in banks {
+            source.push_str(&embedded.slice(&bank));
+            source.push_str(",\n");
+        }
+        source.push_str("];\n");
+        let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
+        source.push_str(&format!("pub static TV_ENDING_SIZES: &[u8] = {sizes};\n"));
+        soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
+        source.push_str(&format!(
+            "pub static TV_ENDING_AUDIO: &[u8] = {soundtrack};\n"
+        ));
     }
-    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,AssetData)] = &[\n");
-    for (i, name) in canonical.iter().enumerate() {
-        let bytes = embedded.slice(&memory_folder.join(name));
-        source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + movie_frames.len() + i));
-    }
-    source.push_str("];\npub static SZZC_FRAMES: &[(usize,AssetData)] = &[\n");
-    for name in &memory_frames {
-        source.push_str(&format!("SZZC_CANONICAL_FRAMES[{}],\n", memory_indices[name]));
-    }
-    source.push_str("];\npub static SZZC_FRAME_FILES: &[&str] = &[\n");
-    for name in &memory_frames { source.push_str(&format!("{name:?},\n")); }
-    source.push_str("];\n");
-    println!("cargo:rerun-if-changed=assets/cinematics/tv-ending");
-    println!("cargo:rerun-if-changed=tools/import_tv_ending.py");
-    let tv_folder = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("tv-ending");
-    let python = if cfg!(windows) { "python" } else { "python3" };
-    let status = Command::new(python).arg("tools/import_tv_ending.py").arg(&tv_folder)
-        .current_dir(&base).status().expect("Python is required to prepare the ending movie");
-    assert!(status.success(), "could not prepare the two ending clips with FFmpeg");
-    let mut banks: Vec<_> = fs::read_dir(&tv_folder).unwrap().map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
-    banks.sort();
-    assert!(!banks.is_empty(), "missing TV ending frames");
-    source.push_str("pub static TV_ENDING_BANKS: &[AssetData] = &[\n");
-    for bank in banks {
-        source.push_str(&embedded.slice(&bank));
-        source.push_str(",\n");
-    }
-    source.push_str("];\n");
-    let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
-    source.push_str(&format!("pub static TV_ENDING_SIZES: AssetData = {sizes};\n"));
-    let soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
-    source.push_str(&format!(
-        "pub static TV_ENDING_AUDIO: AssetData = {soundtrack};\n"
-    ));
     let catalog: serde_json::Value = serde_json::from_str(
         &fs::read_to_string(base.join("assets/audio/music-loops.json")).unwrap(),
     )
@@ -599,6 +679,8 @@ pub fn art(resource:&str)->Option<&'static Art>{
         }
         source.push_str("];\npub fn music_bytes(resource:&str)->Option<std::borrow::Cow<'static, [u8]>>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|load(*bytes))}\npub fn has_music(resource:&str)->bool{MUSIC_ASSETS.iter().any(|(id,_)|*id==resource)}\n");
     } else {
+        // Desktop (upstream): no embedded BGM, but the TV ending soundtrack is
+        // bundled above, so music_bytes serves exactly that one resource.
         source.push_str("];\npub fn has_music(resource: &str) -> bool { resource == \"TV_ENDING\" || MUSIC_IDS.contains(&resource) }\npub fn music_bytes(resource: &str) -> Option<&'static [u8]> { (resource == \"TV_ENDING\").then_some(TV_ENDING_AUDIO) }\n");
     }
     fs::write(

@@ -41,7 +41,7 @@ pub(super) fn configure(original: Option<PathBuf>, force_original: bool) -> io::
     Ok(())
 }
 
-pub(super) fn current() -> Arc<Sources> {
+pub(crate) fn current() -> Arc<Sources> {
     Arc::clone(
         &SOURCES
             .get_or_init(|| RwLock::new(Arc::new(Sources::new(local_roots(), None, false))))
@@ -57,11 +57,15 @@ pub(super) fn install(sources: Sources) {
     let _ = take_failure();
 }
 
-pub(super) fn failed(kind: &str, id: &str, error: &dyn std::fmt::Display) {
-    if matches!(kind, "voice" | "music" | "effect") {
+pub(crate) fn failed(kind: &str, id: &str, error: &dyn std::fmt::Display) {
+    // A late demux or PCM decode error must not interrupt the separately timed video.
+    if (kind, id) == ("music", "OP00") {
+        return;
+    }
+    if matches!(kind, "voice" | "music" | "effect" | "movie" | "picture") {
         let mut failure = FAILURE.lock().unwrap_or_else(|e| e.into_inner());
         if failure.is_none() {
-            *failure = Some(format!("音频资源无法读取：{kind}/{id}\n{error}"));
+            *failure = Some(format!("原版资源无法读取：{kind}/{id}\n{error}"));
         }
     }
 }
@@ -85,11 +89,20 @@ pub(super) fn local_roots() -> Vec<PathBuf> {
     roots
 }
 
-pub(super) struct Sources {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum OpeningAudio {
+    #[default]
+    LocalFirst,
+    OriginalOnly,
+    Silent,
+}
+
+pub(crate) struct Sources {
     roots: Vec<PathBuf>,
-    original_path: Option<PathBuf>,
+    pub(crate) original_path: Option<PathBuf>,
     original: OnceLock<Result<OriginalAudio, String>>,
     force_original: bool,
+    pub(super) opening_audio: OpeningAudio,
     selected: Mutex<BTreeMap<(String, String), String>>,
 }
 
@@ -116,6 +129,7 @@ impl Sources {
             original_path,
             original: OnceLock::new(),
             force_original,
+            opening_audio: OpeningAudio::default(),
             selected: Mutex::new(BTreeMap::new()),
         }
     }
@@ -215,7 +229,13 @@ impl Sources {
         from_original: impl FnOnce(&OriginalAudio) -> io::Result<Vec<u8>>,
     ) -> io::Result<Cow<'static, [u8]>> {
         let standalone = matches!(kind, "anime" | "generated");
-        if !self.force_original || standalone {
+        let opening = (kind, id) == ("music", "OP00");
+        if opening && self.opening_audio == OpeningAudio::Silent {
+            return Err(io::Error::other("片头音轨不可用"));
+        }
+        let prefer_original = self.force_original
+            || (opening && self.opening_audio == OpeningAudio::OriginalOnly);
+        if !prefer_original || standalone {
             if let Some(path) = self.local_path(local_paths)? {
                 let mut bytes = Vec::new();
                 File::open(&path)?

@@ -11,6 +11,22 @@ pub struct Caption {
     pub color: [u8; 3],
     #[serde(default)]
     pub preserve_on_scene: bool,
+    #[serde(default)]
+    split_at: Option<[usize; 2]>,
+    #[serde(default)]
+    second_part: bool,
+}
+
+impl Caption {
+    fn segment(&self, text: String, japanese: bool) -> String {
+        let Some(at) = self.split_at else { return text };
+        let n = at[japanese as usize];
+        if self.second_part {
+            text.chars().skip(n).collect()
+        } else {
+            text.chars().take(n).collect()
+        }
+    }
 }
 
 pub fn get(resource: &str) -> Option<&'static Caption> {
@@ -18,7 +34,36 @@ pub fn get(resource: &str) -> Option<&'static Caption> {
         serde_json::from_str(include_str!("../assets/story/native-captions.json"))
             .expect("localized ending captions")
     });
-    CAPTIONS.get(resource)
+    static RESOLVED: std::sync::OnceLock<HashMap<String, Caption>> = std::sync::OnceLock::new();
+    let Some(db) = crate::local_content::installed() else {
+        return CAPTIONS.get(resource);
+    };
+    RESOLVED
+        .get_or_init(|| {
+            CAPTIONS
+                .iter()
+                .map(|(key, c)| {
+                    (
+                        key.clone(),
+                        Caption {
+                            chinese: c.segment(
+                                db.resolve(&c.chinese, false).expect("verified caption"),
+                                false,
+                            ),
+                            japanese: c.segment(
+                                db.resolve(&c.japanese, true).expect("verified caption"),
+                                true,
+                            ),
+                            split_at: None,
+                            second_part: false,
+                            color: c.color,
+                            preserve_on_scene: c.preserve_on_scene,
+                        },
+                    )
+                })
+                .collect()
+        })
+        .get(resource)
 }
 
 /// Six authored album titles share one photograph and jewel-case texture.
@@ -39,7 +84,10 @@ pub struct AlbumCover {
 }
 
 pub fn album_cover(resource: &str) -> Option<&'static AlbumCover> {
-    if !resource.get(..4).is_some_and(|s| s.eq_ignore_ascii_case("FGCD")) {
+    if !resource
+        .get(..4)
+        .is_some_and(|s| s.eq_ignore_ascii_case("FGCD"))
+    {
         return None;
     }
     static COVERS: LazyLock<HashMap<String, AlbumCover>> = LazyLock::new(|| {
@@ -75,7 +123,7 @@ mod tests {
             let art = crate::assets::art(&id).unwrap();
             assert_eq!(art.path, first.path);
             assert_eq!(art.texture, first.texture);
-            assert!(std::ptr::eq(art.bytes.as_ptr(), first.bytes.as_ptr()));
+            assert!(std::ptr::eq(art.bytes.unwrap().as_ptr(), first.bytes.unwrap().as_ptr()));
             let caption = super::album_cover(&id).unwrap();
             assert!(!caption.baked_text);
             assert!(chinese.insert(caption.chinese.as_str()));

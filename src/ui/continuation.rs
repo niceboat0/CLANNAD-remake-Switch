@@ -65,8 +65,12 @@ struct Checkpoint {
     calendar: Option<String>,
 }
 static CHECKPOINTS: LazyLock<Vec<Checkpoint>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../assets/story/checkpoints.json"))
-        .expect("chapter checkpoints")
+    let mut entries:Vec<Checkpoint> = serde_json::from_str(include_str!("../../assets/story/checkpoints.json"))
+        .expect("chapter checkpoints");
+    for entry in &mut entries {
+        entry.label=clannad_remake::local_content::title(&entry.label);
+    }
+    entries
 });
 
 const PAGE_SIZE: usize = 6;
@@ -232,7 +236,7 @@ impl Ui {
         if !self.review_mode
             && self.director.state.message.is_some()
             && self.director.gate != clannad_remake::direction::Gate::Ready
-            && let Err(error) = self.write_slot(0)
+            && let Err(error) = self.write_progress(&self.resume_path())
         {
             self.notify(format!("保存失败：{error}"));
         }
@@ -919,7 +923,7 @@ impl Ui {
             "resume_last",
             "继续上次",
             [921., 74., 117., 40.],
-            self.slot(0).exists().then_some(Action::Continue),
+            self.resume_path().is_file().then_some(Action::Continue),
         );
         f.rect([1048., 83., 1., 22.], color(LEAF, 0.24));
         self.review_control(
@@ -1221,7 +1225,7 @@ mod tests {
         let cues = ui.director.tick(10000);
         ui.apply_cues(cues);
         ui.autosave();
-        let normal = std::fs::read(ui.slot(0)).unwrap();
+        let normal = std::fs::read(ui.resume_path()).unwrap();
         ui.perform(Action::Open(View::Continue));
         ui.perform(Action::ReviewGroup(AFTER_STORY));
         ui.perform(Action::ReviewSearch);
@@ -1241,7 +1245,7 @@ mod tests {
         assert!(!ui.text_search_active());
         assert_eq!(ui.engine.node().background, "FGNG15A");
         ui.autosave();
-        assert_eq!(normal, std::fs::read(ui.slot(0)).unwrap());
+        assert_eq!(normal, std::fs::read(ui.resume_path()).unwrap());
         std::fs::remove_dir_all(path).unwrap();
     }
     #[test]
@@ -1320,7 +1324,7 @@ mod tests {
         let cues = ui.director.tick(10000);
         ui.apply_cues(cues);
         ui.autosave();
-        let normal = std::fs::read(ui.slot(0)).unwrap();
+        let normal = std::fs::read(ui.resume_path()).unwrap();
         ui.perform(Action::Jump("chapter1.02520".into()));
         ui.perform(Action::Advance);
         assert_eq!(ui.director.choice_options().len(), 2);
@@ -1336,7 +1340,7 @@ mod tests {
         ui.perform(Action::Jump("chapter2.ryou.02003200".into()));
         ui.perform(Action::Open(View::Title));
         ui.autosave();
-        assert_eq!(normal, std::fs::read(ui.slot(0)).unwrap());
+        assert_eq!(normal, std::fs::read(ui.resume_path()).unwrap());
         ui.perform(Action::Continue);
         assert!(!ui.review_mode);
         std::fs::remove_dir_all(p).unwrap();
@@ -1382,7 +1386,7 @@ mod tests {
             assert_eq!(ui.director.snapshot(), saved);
             assert!(ui.review_mode);
             ui.autosave();
-            assert!(!ui.slot(0).exists());
+            assert!(!ui.resume_path().exists());
             ui.perform(Action::Open(View::Pause));
             assert!(
                 ui.frame()
@@ -1397,22 +1401,8 @@ mod tests {
     #[test]
     fn loading_pre_calendar_save_migrates_history_and_preserves_live_choice_flags() {
         let (mut ui, p) = ui("legacy-calendar");
-        let mut old =
-            Director::parse(include_str!("../../assets/direction/opening-v5.json")).unwrap();
-        let history = ["chapter1.00700", "chapter1.01490", "chapter1.02390"];
-        let mut snapshot = ui.engine.snapshot();
-        snapshot.history = history.iter().map(|s| s.to_string()).collect();
-        snapshot.direction_history = history
-            .iter()
-            .map(|id| {
-                old.seek(id).unwrap();
-                old.snapshot()
-            })
-            .collect();
-        old.seek("chapter1.02520").unwrap();
-        old.advance();
-        snapshot.node_id = "chapter1.02520".into();
-        snapshot.direction = Some(old.snapshot());
+        // Only the four old positions are needed, not a copy of the old script.
+        let snapshot = serde_json::from_str(include_str!("../direction/fixtures/pre-calendar.json")).unwrap();
         persistence::write_snapshot(&ui.slot(1), &snapshot).unwrap();
         ui.load(1);
         assert_eq!(ui.view, View::Play);
@@ -1449,11 +1439,11 @@ mod tests {
             }
         }
         assert_eq!(ui.view, View::Title);
-        assert!(std::fs::metadata(ui.slot(0)).unwrap().len() <= persistence::MAX_SAVE_BYTES);
-        let saved = persistence::read_snapshot(&ui.slot(0)).unwrap();
+        assert!(std::fs::metadata(ui.resume_path()).unwrap().len() <= persistence::MAX_SAVE_BYTES);
+        let saved = persistence::read_snapshot(&ui.resume_path()).unwrap();
         assert!(saved.history.len() > 350);
         ui.perform(Action::Start(false));
-        ui.load(0);
+        ui.perform(Action::Continue);
         assert_eq!(ui.view, View::Title);
         assert_eq!(ui.engine.node().id, saved.node_id);
         assert_eq!(ui.direction_history.len(), saved.history.len());
@@ -1513,13 +1503,13 @@ mod tests {
             }
         }
         assert_eq!(ui.view, View::Title);
-        assert!(std::fs::metadata(ui.slot(0)).unwrap().len() <= persistence::MAX_SAVE_BYTES);
-        let saved = persistence::read_snapshot(&ui.slot(0)).unwrap();
+        assert!(std::fs::metadata(ui.resume_path()).unwrap().len() <= persistence::MAX_SAVE_BYTES);
+        let saved = persistence::read_snapshot(&ui.resume_path()).unwrap();
         assert_eq!(saved.history.len(), 1000);
         assert_eq!(saved.node_id, ui.engine.node().id);
         assert_eq!(saved.direction.as_ref(), Some(&ui.director.snapshot()));
         ui.perform(Action::Start(false));
-        ui.load(0);
+        ui.perform(Action::Continue);
         assert_eq!(ui.view, View::Title);
         assert_eq!(ui.engine.node().id, saved.node_id);
         assert_eq!(ui.direction_history.len(), saved.history.len());

@@ -4,5 +4,8 @@
   "original_audio_distributed": false,
   "local_audio_directory": "assets/audio",
   "self_authored_audio": ["assets/audio/menu-hover.wav"],
-  "independent_movie_audio": "retained separately"
+  "content_policy": "CLANNAD_EXTERNAL_CONTENT_V1",
+  "original_dialogue_embedded": false,
+  "original_movies_embedded": false,
+  "tv_excerpt_embedded": true
 }

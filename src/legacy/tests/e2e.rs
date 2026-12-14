@@ -55,9 +55,9 @@ fn legacy38_real_install_yields_a_complete_plan() {
         "every slot must either import or explain why not"
     );
 
-    // Target slots are the original number plus one, so they stay aligned.
-    for slot in plan.importable_slots() {
-        assert_eq!(slot.target_slot, slot.source_index as usize + 1);
+    // Only mapped bookmarks consume positions in the new archive.
+    for (index, slot) in plan.importable_slots().enumerate() {
+        assert_eq!(slot.target_slot, index + 1);
     }
 
     // Account-wide progress comes through.

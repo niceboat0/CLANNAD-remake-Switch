@@ -59,7 +59,7 @@ impl Preview {
             .allocate(&self.selected, Conflict::Append, &self.occupied);
     }
 
-    fn has_capacity(&self) -> bool {
+    fn selection_valid(&self) -> bool {
         self.selected
             .iter()
             .all(|index| self.plan.slots[*index].importable())
@@ -202,10 +202,10 @@ impl Ui {
             Control::Toggle(index) => {
                 if let Stage::Preview(preview) = &mut state.stage {
                     preview.toggle(index);
-                    state.note = if preview.has_capacity() {
+                    state.note = if preview.selection_valid() {
                         String::new()
                     } else {
-                        "空档位不足，请先取消勾选其他存档。".into()
+                        "所选存档无法分配档位，请重新检查。".into()
                     };
                 }
             }
@@ -274,10 +274,10 @@ impl Ui {
                 Key::Named(Space) => {
                     if let Some(index) = preview.focused {
                         preview.toggle(index);
-                        state.note = if preview.has_capacity() {
+                        state.note = if preview.selection_valid() {
                             String::new()
                         } else {
-                            "空档位不足，请先取消勾选其他存档。".into()
+                            "所选存档无法分配档位，请重新检查。".into()
                         };
                     }
                 }
@@ -315,12 +315,9 @@ impl Ui {
                 .slots
                 .iter()
                 .enumerate()
-                .filter(|(_, slot)| {
-                    slot.importable() && (retry || slot.preferred_slot() == Some(slot.target_slot))
-                })
+                .filter(|(_, slot)| slot.importable())
                 .map(|(index, _)| index)
                 .collect();
-            plan.allocate(&selected, Conflict::Append, &occupied);
             Ok::<_, anyhow::Error>(Preview {
                 plan,
                 selected,
@@ -352,8 +349,8 @@ impl Ui {
         let Stage::Preview(preview) = &state.stage else {
             return;
         };
-        if !preview.has_capacity() {
-            state.note = "空档位不足，请先取消勾选其他存档。".into();
+        if !preview.selection_valid() {
+            state.note = "所选存档无法分配档位，请重新检查。".into();
             return;
         }
         let applied = if preview.retry {
@@ -677,7 +674,7 @@ impl Ui {
                         },
                         Action::Back,
                     )),
-                    (preview.has_capacity() && (!preview.retry || !preview.selected.is_empty()))
+                    (preview.selection_valid() && (!preview.retry || !preview.selected.is_empty()))
                         .then_some((
                             if preview.selected.is_empty() {
                                 "仅导入进度"
@@ -889,10 +886,6 @@ fn draw_preview(
                 )
             },
         );
-        let moved = slot.preferred_slot() != Some(slot.target_slot);
-        let conflict = slot
-            .preferred_slot()
-            .is_some_and(|slot| preview.occupied.contains(&slot));
         let target = if selected && slot.importable() {
             format!("{:02}", slot.target_slot)
         } else {
@@ -902,16 +895,10 @@ fn draw_preview(
             if slot.scene.is_empty() {
                 "无法读取存档"
             } else if slot.node_id.is_some() {
-                "没有空档位"
+                "无法分配档位"
             } else {
                 "找不到剧情位置"
             }
-        } else if moved && selected {
-            "导入到空位"
-        } else if conflict {
-            "同档位已有存档"
-        } else if slot.preferred_slot().is_none() {
-            "原档位超出范围"
         } else if selected {
             "导入"
         } else {
@@ -949,7 +936,7 @@ fn draw_preview(
         label(
             f,
             "import.conflict_hint",
-            "已有存档会保留。勾选冲突项后，原版存档会导入到空位。",
+            "按原存档顺序依次填入空位，保留已有存档。",
             [267., 496., 746., 28.],
             14.,
             MUTED,
@@ -1100,16 +1087,17 @@ mod tests {
     }
 
     #[test]
-    fn checked_rows_release_space_for_previously_blocked_bookmarks() {
+    fn checked_rows_fill_free_slots_in_order_and_compact_after_deselection() {
         let (mut ui, path) = super::super::tests::temporary_ui("legacy-capacity");
-        std::fs::create_dir_all(&path).unwrap();
+        std::fs::create_dir_all(&ui.save_dir).unwrap();
+        std::fs::write(ui.slot(1), b"existing").unwrap();
         ui.perform(Action::Open(View::LegacyImport));
-        let occupied = BTreeSet::from([1]);
-        let selected = (1..80).collect();
+        let occupied = apply::occupied_slots(&ui.save_dir);
+        let selected = (1..120).collect();
         let mut plan = ImportPlan {
-            slots: (0..80)
-                .map(|source_index| PlanSlot {
-                    source_index,
+            slots: (0..120)
+                .map(|index| PlanSlot {
+                    source_index: 3 + index * 20,
                     node_id: Some("chapter2.ryou.02002430".into()),
                     ..Default::default()
                 })
@@ -1128,11 +1116,12 @@ mod tests {
             retry: false,
         }));
         ui.perform(Action::LegacyImport(Control::Toggle(0)));
-        ui.perform(Action::LegacyImport(Control::Apply));
         let Stage::Preview(preview) = &ui.legacy_import.stage else {
             panic!("preview")
         };
-        assert!(!preview.has_capacity());
+        assert!(preview.selection_valid());
+        assert_eq!(preview.plan.slots[0].target_slot, 2);
+        assert_eq!(preview.plan.slots[119].target_slot, 121);
         assert!(preview.selected.contains(&0));
         assert!(!ui.save_dir.join("story-progress.json").exists());
 
@@ -1140,15 +1129,31 @@ mod tests {
         let Stage::Preview(preview) = &ui.legacy_import.stage else {
             panic!("preview")
         };
-        assert!(preview.has_capacity());
-        assert_eq!(preview.plan.slots[0].target_slot, 80);
+        assert!(preview.selection_valid());
+        assert_eq!(preview.plan.slots[0].target_slot, 2);
         assert_eq!(preview.plan.slots[79].target_slot, 0);
+        assert_eq!(preview.plan.slots[80].target_slot, 81);
+        assert_eq!(preview.plan.slots[119].target_slot, 120);
         assert!(ui.legacy_import.note.is_empty());
+        ui.perform(Action::LegacyImport(Control::Toggle(79)));
+        ui.perform(Action::LegacyImport(Control::Apply));
+        while ui.legacy_import.running() {
+            ui.legacy_import_tick();
+        }
+        assert_eq!(std::fs::read(ui.slot(1)).unwrap(), b"existing");
+        assert_eq!(apply::occupied_slots(&ui.save_dir), (1..=121).collect());
+        assert!(ui.legacy_import.note.contains("已导入 120 个存档"));
+        let manifest = legacy::manifest::Manifest::load(&ui.save_dir).unwrap();
+        assert!(manifest.slots.iter().enumerate().all(|(i, record)|
+            record.slot == i + 2 && record.source_index == 3 + i as u32 * 20));
+        ui.perform(Action::Back);
+        ui.perform(Action::Load(121));
+        assert_eq!(ui.engine.node().id, "chapter2.ryou.02002430");
         std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]
-    fn scrolling_preview_imports_selected_conflict_into_the_original_archive() {
+    fn scrolling_preview_preserves_occupied_slots_even_if_filled_after_preview() {
         let (mut ui, path) = super::super::tests::temporary_ui("legacy-scroll");
         ui.perform(Action::Open(View::LegacyImport));
         ui.legacy_import.stage = Stage::Preview(Box::new(Preview {
@@ -1163,7 +1168,7 @@ mod tests {
                         day: Some(419),
                         local_flags: Default::default(),
                         target_slot: if source_index == 0 {
-                            11
+                            0
                         } else {
                             source_index as usize + 1
                         },
@@ -1213,11 +1218,14 @@ mod tests {
                 .iter()
                 .any(|button| matches!(button.action, Action::LegacyImport(Control::Toggle(0))))
         );
-        // Keep just the explicitly selected conflict, then open it through the usual loader.
+        // Keep the first two rows, then open the surviving import through the usual loader.
         let Stage::Preview(preview) = &mut ui.legacy_import.stage else {
             panic!("preview");
         };
         preview.selected = BTreeSet::from([0, 1]);
+        preview
+            .plan
+            .allocate(&preview.selected, Conflict::Append, &preview.occupied);
         let existing = ui.save_dir.join("slot-1.json");
         clannad_remake::persistence::write_snapshot(&existing, &ui.engine.snapshot()).unwrap();
         let original = std::fs::read(&existing).unwrap();
@@ -1231,13 +1239,13 @@ mod tests {
         }
         assert_eq!(std::fs::read(existing).unwrap(), original);
         assert_eq!(std::fs::read(occupied_after_preview).unwrap(), original);
-        assert!(!ui.save_dir.join("slot-3.json").exists());
+        assert!(ui.save_dir.join("slot-3.json").exists());
         let frame = ui.frame();
         assert!(
             frame
                 .text
                 .iter()
-                .any(|text| text.value == "0001  目标档位已被占用")
+                .any(|text| text.value == "0000  目标档位已被占用")
         );
         assert!(
             ui.buttons
@@ -1245,7 +1253,7 @@ mod tests {
                 .any(|button| matches!(button.action, Action::LegacyImport(Control::Retry)))
         );
         ui.perform(Action::Back);
-        ui.perform(Action::Load(11));
+        ui.perform(Action::Load(3));
         assert_eq!(ui.engine.node().id, "chapter5.yukine.08000010");
         assert!(ui.director.state.date.starts_with("4月19日"));
         assert_eq!(ui.director.state.resource, "BG019C");

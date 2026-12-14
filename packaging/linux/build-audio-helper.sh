@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the standalone OP00 reader and collect its matching redistribution files.
+# Build the standalone local media reader and collect its matching redistribution files.
 set -euo pipefail
 
 out=$(mkdir -p "${1:?usage: build-audio-helper.sh OUTPUT_DIRECTORY}" && cd "$1" && pwd)
@@ -29,9 +29,9 @@ cd "$work/ffmpeg-$version"
 ./configure --disable-autodetect --disable-everything --disable-network \
     --disable-doc --disable-debug --disable-x86asm --disable-shared --enable-static \
     --extra-ldflags=-static --disable-programs --enable-ffmpeg \
-    --enable-protocol=file,pipe --enable-demuxer=asf --enable-muxer=wav,asf,null \
-    --enable-decoder=wmav2,pcm_s16le --enable-encoder=pcm_s16le \
-    --enable-filter=aresample,aformat,anull,atrim
+    --enable-protocol=file,pipe --enable-demuxer=asf,ogg --enable-muxer=wav,asf,null,rawvideo \
+    --enable-decoder=wmav2,wmv3,theora,pcm_s16le --enable-encoder=pcm_s16le,rawvideo \
+    --enable-filter=aresample,aformat,anull,atrim,scale,format,fps,trim,null,tpad
 make -j"${CLANNAD_BUILD_JOBS:-4}" ffmpeg
 ./ffmpeg -version >/dev/null
 install -m 644 COPYING.LGPLv2.1 "$out/"

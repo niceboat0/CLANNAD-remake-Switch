@@ -680,9 +680,9 @@
       "people": [
         "Ushio Okazaki (five-year-old child)"
       ],
-      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-9db0c9c6-596a-4b07-99b9-d5d4d5c7ba84.png",
+      "prompt": "固定 CGUS10HR 的头发、帽子、身体、书包与取景，按 CGUS12HR 原版表情保留眉眼与口型变化。12HR 和 13HR 共用眉眼，仅切换嘴部。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after70/CGUS12HR.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgus12hr/cgus12hr.png",
@@ -692,20 +692,30 @@
         {
           "path": "assets/art/after70/CGUS10HR.png",
           "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
-          "role": "本轮同角色发束、体态与配色对照"
+          "role": "头发、蓝白帽、书包、水手服与半身取景母图"
+        },
+        {
+          "path": "assets/art/style-trials/ushio-before-expression-v1/CGUS12HR.png",
+          "sha256": "a0a125abd421e8431477d124fdb54ccec5bb34a8b68187956e36002e171cec09",
+          "role": "表情统一前的口型与神态"
+        },
+        {
+          "path": "output/imagegen/ushio-expression-10HR-v1/brow-plate.png",
+          "sha256": "02408f96d2b55be7a62449bc737017baeea1eccb629afe315f4b30915129a116",
+          "role": "去除原有眉线的刘海底层"
         }
       ],
       "size": [
-        1055,
-        1491
+        1086,
+        1448
       ],
       "opaque_bounds": [
-        127,
-        286,
-        908,
-        1491
+        150,
+        281,
+        910,
+        1448
       ],
-      "sha256": "a0a125abd421e8431477d124fdb54ccec5bb34a8b68187956e36002e171cec09",
+      "sha256": "16663f48bcdda96ba2b9b10975491a8434243c78147629be08c62e772354c464",
       "raw_generated_png_preserved": true,
       "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
@@ -717,15 +727,17 @@
       "screen_top": 276.75,
       "screen_bottom": 720.0,
       "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
-      "previous_sha256": "716ea8a3df1f3cf57a221ed6330e875fe53138467f17387fc142ab925b6cea90",
+      "previous_sha256": "a0a125abd421e8431477d124fdb54ccec5bb34a8b68187956e36002e171cec09",
       "references": [
         "reference/original/images/cgus12hr/cgus12hr.png",
-        "assets/art/after70/CGUS10HR.png"
+        "assets/art/after70/CGUS10HR.png",
+        "assets/art/style-trials/ushio-before-expression-v1/CGUS12HR.png",
+        "output/imagegen/ushio-expression-10HR-v1/brow-plate.png"
       ],
       "generation_reference": "reference/original/images/cgus12hr/cgus12hr.png",
       "generation_reference_sha256": "1ab376d03e735240d51e403c4e12d20e55455a308a02baa7e67927ee46d2aefc",
       "mode": "RGBA",
-      "revision": "ushio-sailor-backpack-reference-crop-v1",
+      "revision": "ushio-expression-10HR-v1",
       "status": "adopted"
     },
     {
@@ -737,9 +749,9 @@
       "people": [
         "Ushio Okazaki (five-year-old child)"
       ],
-      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-a7beac83-13fe-4a64-970c-d6305ec071f7.png",
+      "prompt": "固定 CGUS10HR 的头发、帽子、身体、书包与取景，按 CGUS15HR 原版表情保留眉眼与口型变化。14HR 和 15HR 共用低垂的眼睛。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after70/CGUS15HR.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgus15hr/cgus15hr.png",
@@ -749,7 +761,22 @@
         {
           "path": "assets/art/after70/CGUS10HR.png",
           "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
-          "role": "本轮同角色发束、体态与配色对照"
+          "role": "头发、蓝白帽、书包、水手服与半身取景母图"
+        },
+        {
+          "path": "assets/art/style-trials/ushio-before-expression-v1/CGUS15HR.png",
+          "sha256": "d26561fbd070bfb982d81ee44720ade426a8f7c2b744b191b6540d80297213c9",
+          "role": "表情统一前的口型与神态"
+        },
+        {
+          "path": "output/imagegen/ushio-expression-10HR-v1/brow-plate.png",
+          "sha256": "02408f96d2b55be7a62449bc737017baeea1eccb629afe315f4b30915129a116",
+          "role": "去除原有眉线的刘海底层"
+        },
+        {
+          "path": "assets/art/style-trials/ushio-before-expression-v1/CGUS14HR.png",
+          "sha256": "91ee4a510044b29691af508a3d263bcc81cbe99f5103bd791e2d7adc6ad920ed",
+          "role": "低垂眼睑的眼部差分"
         }
       ],
       "size": [
@@ -757,12 +784,12 @@
         1448
       ],
       "opaque_bounds": [
-        149,
-        280,
+        150,
+        281,
         910,
         1448
       ],
-      "sha256": "d26561fbd070bfb982d81ee44720ade426a8f7c2b744b191b6540d80297213c9",
+      "sha256": "0bbe82a6594cbf28352e476da7a83edde578e900748ca818e1447bfcb91ce56d",
       "raw_generated_png_preserved": true,
       "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
@@ -774,15 +801,18 @@
       "screen_top": 276.75,
       "screen_bottom": 720.0,
       "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
-      "previous_sha256": "48ebdcaa2cc93480d8374d8cb83d1ed3031065e95223596ffdc89aac5a6f894a",
+      "previous_sha256": "d26561fbd070bfb982d81ee44720ade426a8f7c2b744b191b6540d80297213c9",
       "references": [
         "reference/original/images/cgus15hr/cgus15hr.png",
-        "assets/art/after70/CGUS10HR.png"
+        "assets/art/after70/CGUS10HR.png",
+        "assets/art/style-trials/ushio-before-expression-v1/CGUS15HR.png",
+        "output/imagegen/ushio-expression-10HR-v1/brow-plate.png",
+        "assets/art/style-trials/ushio-before-expression-v1/CGUS14HR.png"
       ],
       "generation_reference": "reference/original/images/cgus15hr/cgus15hr.png",
       "generation_reference_sha256": "315e9e82a360f38664a0dce94b039f8dbcaf5adbeffd975c2da57c30b8fb416a",
       "mode": "RGBA",
-      "revision": "ushio-sailor-backpack-reference-crop-v1",
+      "revision": "ushio-expression-10HR-v1",
       "status": "adopted"
     },
     {
@@ -794,9 +824,9 @@
       "people": [
         "Ushio Okazaki (five-year-old child)"
       ],
-      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-1def1f8f-d89c-4571-83d1-e6d7e058350d.png",
+      "prompt": "固定 CGUS10HR 的头发、帽子、身体、书包与取景，按 CGUS19HR 原版表情保留眉眼与口型变化。保留母图眉眼，只换微笑口型。",
+      "generator": "built-in image_gen + expression compositing",
+      "generated_source": "assets/art/after70/CGUS19HR.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgus19hr/cgus19hr.png",
@@ -806,7 +836,12 @@
         {
           "path": "assets/art/after70/CGUS10HR.png",
           "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
-          "role": "本轮同角色发束、体态与配色对照"
+          "role": "头发、蓝白帽、书包、水手服与半身取景母图"
+        },
+        {
+          "path": "assets/art/style-trials/ushio-before-expression-v1/CGUS19HR.png",
+          "sha256": "82c6c827bdffcbb833b807c9a09e1e60e7295ec6c5593a7242c683f37b3051d3",
+          "role": "表情统一前的口型与神态"
         }
       ],
       "size": [
@@ -814,12 +849,12 @@
         1448
       ],
       "opaque_bounds": [
-        148,
+        150,
         281,
-        912,
+        910,
         1448
       ],
-      "sha256": "82c6c827bdffcbb833b807c9a09e1e60e7295ec6c5593a7242c683f37b3051d3",
+      "sha256": "604267550b17a04ecc5983f37f816bde796c87d48170cf9c398f4dba59967208",
       "raw_generated_png_preserved": true,
       "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
@@ -831,15 +866,16 @@
       "screen_top": 276.75,
       "screen_bottom": 720.0,
       "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
-      "previous_sha256": "1826c3020044a94847e44d76c8cfa1bd854f2b554843d54a085c038d7f529eb8",
+      "previous_sha256": "82c6c827bdffcbb833b807c9a09e1e60e7295ec6c5593a7242c683f37b3051d3",
       "references": [
         "reference/original/images/cgus19hr/cgus19hr.png",
-        "assets/art/after70/CGUS10HR.png"
+        "assets/art/after70/CGUS10HR.png",
+        "assets/art/style-trials/ushio-before-expression-v1/CGUS19HR.png"
       ],
       "generation_reference": "reference/original/images/cgus19hr/cgus19hr.png",
       "generation_reference_sha256": "d2a12767544ff6acca9489c103e63dbca5747c6cbae00ea832897647a469d30e",
       "mode": "RGBA",
-      "revision": "ushio-sailor-backpack-reference-crop-v1",
+      "revision": "ushio-expression-10HR-v1",
       "status": "adopted"
     }
   ],

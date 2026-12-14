@@ -69,7 +69,7 @@
     {
       "resource": "CGUS12HR",
       "output": "assets/art/after70/CGUS12HR.png",
-      "sha256": "a0a125abd421e8431477d124fdb54ccec5bb34a8b68187956e36002e171cec09",
+      "sha256": "16663f48bcdda96ba2b9b10975491a8434243c78147629be08c62e772354c464",
       "new": false
     },
     {
@@ -81,13 +81,13 @@
     {
       "resource": "CGUS13HR",
       "output": "assets/art/after71/CGUS13HR.png",
-      "sha256": "853449cc7598b640c65fda8fe4916ad96598b9f86dc887b52e5983a9fb037ef2",
+      "sha256": "d52105eaefc0277f344b84045c9db923247cfb450637fbafeab69c76afab6eff",
       "new": true
     },
     {
       "resource": "CGUS15HR",
       "output": "assets/art/after70/CGUS15HR.png",
-      "sha256": "d26561fbd070bfb982d81ee44720ade426a8f7c2b744b191b6540d80297213c9",
+      "sha256": "0bbe82a6594cbf28352e476da7a83edde578e900748ca818e1447bfcb91ce56d",
       "new": false
     },
     {
@@ -99,7 +99,7 @@
     {
       "resource": "CGUS18HR",
       "output": "assets/art/after71/CGUS18HR.png",
-      "sha256": "d7f4c03d93bd20c831ab445ca9ad367d280e47e9265c7637b59923ae8debd5f7",
+      "sha256": "4d502151c2176c7d28ceb2deab4c300b6dde9b61bcea721f18e839f38cf64a9c",
       "new": true
     },
     {
@@ -111,7 +111,7 @@
     {
       "resource": "CGUS19HR",
       "output": "assets/art/after70/CGUS19HR.png",
-      "sha256": "82c6c827bdffcbb833b807c9a09e1e60e7295ec6c5593a7242c683f37b3051d3",
+      "sha256": "604267550b17a04ecc5983f37f816bde796c87d48170cf9c398f4dba59967208",
       "new": false
     },
     {

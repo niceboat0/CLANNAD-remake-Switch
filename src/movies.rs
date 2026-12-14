@@ -1,4 +1,58 @@
-//! Offline-decoded original films; repeated memory frames share their texture.
+//! Timing and virtual texture slots. Desktop frames come from the player's original
+//! game directory at playback; on the Switch (horizon) they come from the data
+//! package banks, and the TV ending film streams from the SD card (below).
+pub const OPENING_COUNT: usize = 4566;
+pub const MEMORY_COUNT: usize = 7200;
+pub const SLOTS: usize = OPENING_COUNT + MEMORY_COUNT;
+pub fn start() -> usize {
+    17 + crate::assets::CHAPTER_ART.len()
+}
+
+pub fn duration_ms(resource: &str) -> Option<u64> {
+    match resource {
+        "OP00" => Some(152818),
+        "SZZC" => Some(240000),
+        _ => None,
+    }
+}
+pub fn frame_index(resource: &str, elapsed_ms: u64) -> usize {
+    match resource {
+        "OP00" => {
+            (elapsed_ms.saturating_mul(30000) / 1001000).min(OPENING_COUNT as u64 - 1) as usize
+        }
+        "SZZC" => (elapsed_ms.saturating_mul(30) / 1000).min(MEMORY_COUNT as u64 - 1) as usize,
+        _ => 0,
+    }
+}
+pub fn texture(resource: &str, index: usize) -> Option<usize> {
+    match resource {
+        "OP00" if index < OPENING_COUNT => Some(start() + index),
+        "SZZC" if index < MEMORY_COUNT => Some(start() + OPENING_COUNT + index),
+        _ => None,
+    }
+}
+pub fn frame(texture: usize) -> Option<(&'static str, usize)> {
+    let i = texture.checked_sub(start())?;
+    if i < OPENING_COUNT {
+        Some(("OP00", i))
+    } else if i < SLOTS {
+        Some(("SZZC", i - OPENING_COUNT))
+    } else {
+        None
+    }
+}
+pub fn frame_file(resource: &str, _: usize) -> &'static str {
+    match resource {
+        "OP00" => "mov/OP00_HIGH.wmv",
+        "SZZC" => "mov/SZZC.omv",
+        _ => "",
+    }
+}
+
+/// Bank-backed OP00/SZZC frames in the Switch data package. Desktop has no
+/// embedded frames: `movie_stream` decodes the player's original films into
+/// the virtual slots above instead.
+#[cfg(target_os = "horizon")]
 pub fn frames(resource: &str) -> &'static [(usize, crate::asset_data::AssetData)] {
     match resource {
         "OP00" => crate::assets::OP00_FRAMES,
@@ -6,21 +60,9 @@ pub fn frames(resource: &str) -> &'static [(usize, crate::asset_data::AssetData)
         _ => &[],
     }
 }
-pub fn duration_ms(resource: &str) -> Option<u64> {
-    match resource { "OP00" => Some(152818), "SZZC" => Some(240000), _ => None }
-}
-pub fn frame_index(resource: &str, elapsed_ms: u64) -> usize {
-    let index = match resource { "OP00" => elapsed_ms.saturating_mul(30000) / 1001000, "SZZC" => elapsed_ms.saturating_mul(30) / 1000, _ => 0 };
-    (index as usize).min(frames(resource).len().saturating_sub(1))
-}
-pub fn frame_file(resource: &str, index: usize) -> String {
-    match resource {
-        "OP00" => format!("assets/cinematics/op00/{:05}.jpg", index + 1),
-        "SZZC" => format!("assets/cinematics/memories/{}", crate::assets::SZZC_FRAME_FILES[index.min(crate::assets::SZZC_FRAME_FILES.len().saturating_sub(1))]),
-        _ => String::new(),
-    }
-}
 
+/// Theme/resource id of the TV ending film: data-package banks with SD-card
+/// streaming on the Switch, embedded frame banks on desktop (upstream).
 pub const TV_ENDING: &str = "TV_ENDING";
 
 /// How many distinct pictures the ending film has, from its size table alone.
@@ -33,29 +75,23 @@ pub fn tv_picture_count() -> usize {
 
 /// Whether the ending film is bound, without decoding (on the Switch: reading) its banks.
 pub fn has_tv_film() -> bool {
-    #[cfg(target_os = "horizon")]
-    {
-        !crate::assets::TV_ENDING_BANKS.is_empty()
-    }
-    #[cfg(not(target_os = "horizon"))]
-    {
-        !TV_FILM.pictures.is_empty()
-    }
+    !crate::assets::TV_ENDING_BANKS.is_empty()
 }
 
 /// The original frame cadence is 24000/1001 Hz. Held frames share a texture.
 /// Each little-endian size consumes one JPEG from the banks, or repeats the previous frame.
-#[cfg(not(target_os = "horizon"))]
-pub struct TvEnding {
-    pub pictures: Vec<&'static [u8]>,
-    timeline: Vec<usize>,
-}
-
 /// On the Switch a picture is only where it sits in its bank (slot, offset, length); the
 /// banks stay on the SD card and `tv_stream` reads and decodes a few pictures ahead.
 #[cfg(target_os = "horizon")]
 pub struct TvEnding {
     pub pictures: Vec<(crate::asset_data::AssetData, u32, u32)>,
+    timeline: Vec<usize>,
+}
+
+/// Desktop (upstream): the pictures are slices of the embedded banks.
+#[cfg(not(target_os = "horizon"))]
+pub struct TvEnding {
+    pub pictures: Vec<&'static [u8]>,
     timeline: Vec<usize>,
 }
 
@@ -65,28 +101,6 @@ impl TvEnding {
         self.timeline[(frame as usize).min(self.timeline.len() - 1)]
     }
 }
-
-#[cfg(not(target_os = "horizon"))]
-pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
-    let mut pictures = Vec::new();
-    let mut timeline = Vec::new();
-    let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied().map(crate::asset_data::resolve);
-    let mut bytes: &[u8] = &[];
-    for size in crate::asset_data::resolve(crate::assets::TV_ENDING_SIZES).chunks_exact(4) {
-        let size = u32::from_le_bytes(size.try_into().unwrap()) as usize;
-        if size > 0 {
-            if bytes.is_empty() {
-                bytes = banks.next().expect("missing TV ending bank");
-            }
-            let (picture, remaining) = bytes.split_at(size);
-            pictures.push(picture);
-            bytes = remaining;
-        }
-        timeline.push(pictures.len() - 1);
-    }
-    assert!(bytes.is_empty() && banks.next().is_none());
-    TvEnding { pictures, timeline }
-});
 
 #[cfg(target_os = "horizon")]
 pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
@@ -221,3 +235,25 @@ mod tv_stream {
         }
     }
 }
+
+#[cfg(not(target_os = "horizon"))]
+pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
+    let mut pictures = Vec::new();
+    let mut timeline = Vec::new();
+    let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied();
+    let mut bytes: &[u8] = &[];
+    for size in crate::assets::TV_ENDING_SIZES.chunks_exact(4) {
+        let size = u32::from_le_bytes(size.try_into().unwrap()) as usize;
+        if size > 0 {
+            if bytes.is_empty() {
+                bytes = banks.next().expect("missing TV ending bank");
+            }
+            let (picture, remaining) = bytes.split_at(size);
+            pictures.push(picture);
+            bytes = remaining;
+        }
+        timeline.push(pictures.len() - 1);
+    }
+    assert!(bytes.is_empty() && banks.next().is_none());
+    TvEnding { pictures, timeline }
+});

@@ -308,12 +308,15 @@ impl Ui {
                     Pad::Cancel => return self.key_pressed(&Key::Named(NamedKey::Escape)),
                     Pad::Pause if play => return self.perform(Action::Open(View::Pause)),
                     Pad::Pause => return self.key_pressed(&Key::Named(NamedKey::Escape)),
+                    Pad::Hide if self.view == View::Load => return self.perform(Action::Continue),
                     Pad::Hide if play => return self.perform(Action::ToggleDialogue),
+                    Pad::Auto if self.view == View::Load => return self.key_pressed(&Key::Named(NamedKey::Tab)),
+                    Pad::QuickSave if self.view == View::Load => return self.perform(Action::PickArchive(0)),
                     Pad::Auto if play => return self.perform(Action::Auto),
                     Pad::Backlog if play => return self.perform(Action::Open(View::History)),
                     Pad::Replay if play => return self.perform(Action::Replay),
                     Pad::Rollback if play => return self.perform(Action::Rollback),
-                    Pad::QuickSave if play => return self.perform(Action::Save(0)),
+                    Pad::QuickSave if play || self.view == View::Save => return self.perform(Action::Save(0)),
                     Pad::Skip if play => {
                         self.inputs.held.insert(HeldInput::Gamepad(id));
                         self.set_skip_held(true);
@@ -339,9 +342,9 @@ impl Ui {
                     }
                     Pad::Backlog | Pad::Replay if matches!(self.view, View::Save | View::Load) => {
                         return self.key_pressed(&Key::Named(if action == Pad::Backlog {
-                            NamedKey::ArrowLeft
+                            NamedKey::PageUp
                         } else {
-                            NamedKey::ArrowRight
+                            NamedKey::PageDown
                         }));
                     }
                     _ => {}

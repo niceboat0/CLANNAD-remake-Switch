@@ -18,6 +18,7 @@ pub mod cg;
 pub mod global;
 pub mod locate;
 pub mod lzss;
+pub mod local_text;
 pub mod manifest;
 pub mod plan;
 pub mod read_flags;

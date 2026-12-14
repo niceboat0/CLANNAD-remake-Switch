@@ -111,6 +111,8 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    picture_source: std::sync::Weak<crate::audio::sources::Sources>,
+    movie: crate::movie_stream::Player,
     original_pack: Option<Arc<Pack>>,
     originals: HashMap<Key, (wgpu::BindGroup, usize, u64)>,
     layout: wgpu::BindGroupLayout,
@@ -137,6 +139,8 @@ impl TextureCache {
     ) -> Result<Self> {
         let count = bytes.len();
         Ok(Self {
+            picture_source: Default::default(),
+            movie: Default::default(),
             layout,
             sampler,
             bytes,
@@ -242,6 +246,20 @@ impl TextureCache {
                 }
             }
         }
+        // Discard placeholders from setup and textures from a previous installation.
+        let picture_source = crate::audio::sources::current();
+        let source_key = std::sync::Arc::downgrade(&picture_source);
+        if !self.picture_source.ptr_eq(&source_key) {
+            for (index, group) in self.groups.iter_mut().enumerate() {
+                if super::original_art::required::picture(index).is_some() {
+                    *group = None;
+                }
+            }
+            self.picture_source = source_key;
+        }
+        if !quads.iter().any(|q| clannad_remake::movies::frame(q.texture).is_some()) {
+            self.movie.stop();
+        }
         let used: HashSet<_> = quads
             .iter()
             .filter(|quad| {
@@ -286,6 +304,29 @@ impl TextureCache {
                 Cow::Owned(clannad_remake::credits::photo_image(
                     index - clannad_remake::credits::texture_start(),
                 )?)
+            } else if let Some(picture) = super::original_art::required::picture(index) {
+                if picture_source.original_path.is_none() {
+                    Cow::Owned(image::RgbaImage::new(1, 1))
+                } else {
+                    Cow::Owned(super::original_art::required::decode(&picture_source, picture)
+                        .unwrap_or_else(|error| {
+                            crate::audio::sources::failed("picture", picture.id, &error);
+                            image::RgbaImage::new(1, 1)
+                        }))
+                }
+            } else if let Some((id,frame)) = clannad_remake::movies::frame(index) {
+                let sources=crate::audio::sources::current();
+                let result=sources.original_path.as_deref()
+                    .ok_or_else(||anyhow::anyhow!("需要原版影片目录"))
+                    .and_then(|root| self.movie.image(root,id,frame));
+                match result {
+                    Ok(image)=>Cow::Owned(image),
+                    Err(e)=>{
+                        self.movie.stop();
+                        crate::audio::sources::failed("movie",id,&e);
+                        Cow::Owned(image::RgbaImage::new(1,1))
+                    }
+                }
             } else if let Some(bytes) = self.bytes[index] {
                 // Decoded on this thread and dropped after upload. A background decode would
                 // keep another full RGBA alive across frames; the Switch is already within

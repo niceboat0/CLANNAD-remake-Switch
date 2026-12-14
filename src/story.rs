@@ -214,6 +214,26 @@ impl Engine {
         self.japanese_choices = catalogue.choices;
         Ok(())
     }
+    /// Desktop: resolve `@db:` text IDs from the player's original game directory.
+    /// On the Switch the data package carries the full text instead (see
+    /// `attach_japanese_catalogue`), so this is not called there; nodes whose text is
+    /// already literal are left untouched either way.
+    pub fn bind_text(&mut self, db: &crate::legacy::local_text::Catalogue) -> Result<()> {
+        for node in &mut self.story.nodes {
+            if !node.text.starts_with("@db:") { continue; }
+            let lines = db.lines(&node.text)?;
+            node.japanese_speaker = lines.iter().map(|row| row.who.trim_matches(['【','】'])).collect::<Vec<_>>().join(" / ");
+            node.japanese_text = db.resolve(&node.text, true)?;
+            node.text = db.resolve(&node.text, false)?;
+            for choice in &mut node.choices {
+                choice.text = db.resolve(&choice.text, false)?;
+            }
+        }
+        Ok(())
+    }
+    pub fn bind_choice(&mut self, id:u64, text:String) {
+        self.japanese_choices.insert(id, text);
+    }
     pub fn japanese_choice(&self, id: Option<u64>) -> Option<&str> {
         self.japanese_choices.get(&id?).map(String::as_str)
     }
@@ -414,10 +434,10 @@ impl Engine {
     }
 }
 
-/// The published story graph, embedded once for the whole binary.
-///
-/// Kept out of `Engine` itself so tests can still parse fixtures, but a single
-/// `include_str!` avoids duplicating the ~100 MB document in the image.
+/// The story graph. In this fork `assets/story/opening.json` keeps the full Chinese
+/// text: the Switch data package ships it under `text/` (read via `bundled_text!`,
+/// with Japanese attached from the package's `japanese.json`), while desktop builds
+/// may instead resolve `@db:` IDs from the player's original directory (`bind_text`).
 pub const EMBEDDED_STORY: &str = include_str!("../assets/story/opening.json");
 
 impl Engine {

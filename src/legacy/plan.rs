@@ -10,9 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Conflict {
     /// Keep the existing save and place the import in the next free slot.
-    Append,
-    /// Keep the existing save and drop this import.
     #[default]
+    Append,
+    /// Explicit CLI policy: skip an occupied position in the selected sequence.
     Skip,
 }
 
@@ -81,15 +81,11 @@ impl PlanSlot {
         crate::slot::review_day(self.day?)
     }
 
-    pub fn preferred_slot(&self) -> Option<usize> {
-        (self.source_index < MAX_MANUAL_SLOT as u32).then(|| self.source_index as usize + 1)
-    }
-
     pub fn importable(&self) -> bool {
         self.selectable() && self.blocked.is_none() && self.target_slot > 0
     }
 
-    /// Capacity errors can be resolved by deselecting another bookmark.
+    /// Unreadable or unmapped rows cannot reserve a position.
     pub fn selectable(&self) -> bool {
         self.node_id.is_some()
     }
@@ -123,7 +119,7 @@ pub struct PlanProgress {
 pub struct ImportPlan {
     pub slots: Vec<PlanSlot>,
     pub progress: PlanProgress,
-    /// Slots beyond the remake's manual capacity.
+    /// Selected bookmarks for which no destination could be allocated.
     pub rejected: Vec<(u32, String)>,
     /// Variables the mapping table knows but cannot place.
     pub unresolved_variables: Vec<String>,
@@ -136,7 +132,8 @@ impl ImportPlan {
         self.slots.iter().filter(|slot| slot.importable())
     }
 
-    /// Only checked rows reserve space. Keep mapped rows selectable when full.
+    /// The plan is ordered by source file number. Pack checked, mapped rows into
+    /// consecutive free positions, independently of the source numbering.
     pub fn allocate(
         &mut self,
         selected: &BTreeSet<usize>,
@@ -144,52 +141,34 @@ impl ImportPlan {
         occupied: &BTreeSet<usize>,
     ) {
         self.rejected.clear();
-        for slot in &mut self.slots {
+        let mut positions = 1..=usize::MAX;
+        for (index, slot) in self.slots.iter_mut().enumerate() {
             slot.target_slot = 0;
-            if slot.selectable() {
-                slot.blocked = None;
-            }
-        }
-        let mut taken = occupied.clone();
-        for (_, slot) in self
-            .slots
-            .iter_mut()
-            .enumerate()
-            .filter(|(index, slot)| selected.contains(index) && slot.selectable())
-        {
-            if let Some(preferred) = slot
-                .preferred_slot()
-                .filter(|preferred| taken.insert(*preferred))
-            {
-                slot.target_slot = preferred;
-            }
-        }
-        for (_, slot) in self.slots.iter_mut().enumerate().filter(|(index, slot)| {
-            selected.contains(index) && slot.selectable() && slot.target_slot == 0
-        }) {
-            if let Some(free) = (conflict == Conflict::Append)
-                .then(|| (1..=MAX_MANUAL_SLOT).find(|candidate| !taken.contains(candidate)))
-                .flatten()
-            {
-                taken.insert(free);
-                slot.target_slot = free;
+            if !slot.selectable() {
                 continue;
             }
-            let reason = match (conflict, slot.preferred_slot()) {
-                (Conflict::Append, _) => "重制版存档位已满".to_owned(),
-                (Conflict::Skip, Some(preferred)) => format!("重制版档位 {preferred:02} 已有存档"),
-                (Conflict::Skip, None) => format!("原版档位超出重制版的 {MAX_MANUAL_SLOT} 个档位"),
-            };
-            if slot.preferred_slot().is_none() {
-                self.rejected.push((slot.source_index, reason.clone()));
+            slot.blocked = None;
+            if !selected.contains(&index) {
+                continue;
             }
-            slot.blocked = Some(reason);
+            let target = match conflict {
+                Conflict::Append => positions.find(|id| !occupied.contains(id)),
+                Conflict::Skip => positions.next(),
+            };
+            match target {
+                Some(id) if conflict == Conflict::Skip && occupied.contains(&id) => {
+                    slot.blocked = Some(format!("重制版档位 {id:02} 已有存档"));
+                }
+                Some(id) => slot.target_slot = id,
+                None => {
+                    let reason = "无法分配存档位".to_owned();
+                    self.rejected.push((slot.source_index, reason.clone()));
+                    slot.blocked = Some(reason);
+                }
+            }
         }
     }
 }
-
-/// Highest remake manual slot number available for imports.
-pub const MAX_MANUAL_SLOT: usize = 80;
 
 /// Build a plan from a decoded snapshot.
 ///

@@ -1,5 +1,6 @@
 //! Player-owned artwork, indexed once and decoded only when a shot uses it.
 mod g00;
+pub(crate) mod required;
 
 use anyhow::{Context, Result, bail, ensure};
 use image::RgbaImage;

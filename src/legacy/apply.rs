@@ -4,7 +4,7 @@
 //! installation: every path here is under the remake's own save directory.
 
 use crate::manifest::{Manifest, ProgressRecord, SkipRecord, SlotRecord, SourceInfo};
-use crate::plan::{ImportPlan, MAX_MANUAL_SLOT};
+use crate::plan::ImportPlan;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -133,9 +133,21 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
 
 /// Occupied remake manual slots.
 pub fn occupied_slots(save_dir: &Path) -> BTreeSet<usize> {
-    (1..=MAX_MANUAL_SLOT)
-        .filter(|slot| {
-            std::fs::symlink_metadata(save_dir.join(format!("slot-{slot}.json"))).is_ok()
+    // Count directory entries, including broken symlinks. Only canonical manual
+    // filenames reserve a position. Slot zero is the separate quick save.
+    std::fs::read_dir(save_dir)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.ok()?.file_name();
+            let digits = name
+                .to_str()?
+                .strip_prefix("slot-")?
+                .strip_suffix(".json")?;
+            if digits.starts_with('0') || !digits.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            digits.parse::<usize>().ok()
         })
         .collect()
 }
@@ -159,6 +171,7 @@ pub fn write_manifest(
     steam_stats: Option<&str>,
     stamp: &str,
 ) -> Result<()> {
+    let written: BTreeSet<_> = applied.slots.iter().copied().collect();
     let manifest = Manifest {
         version: 1,
         imported_at: stamp.to_string(),
@@ -169,7 +182,7 @@ pub fn write_manifest(
         },
         slots: plan
             .importable_slots()
-            .filter(|slot| applied.slots.contains(&slot.target_slot))
+            .filter(|slot| written.contains(&slot.target_slot))
             .map(|slot| SlotRecord {
                 slot: slot.target_slot,
                 source_index: slot.source_index,
@@ -207,12 +220,15 @@ pub fn write_manifest(
 }
 
 /// Sanity check used by tests and the CLI before writing anything.
-pub fn ensure_capacity(plan: &ImportPlan) -> Result<()> {
-    let count = plan.importable_slots().count();
-    ensure!(
-        count <= MAX_MANUAL_SLOT,
-        "需要 {count} 个存档位，超过重制版上限 {MAX_MANUAL_SLOT}"
-    );
+pub fn ensure_unique_targets(plan: &ImportPlan) -> Result<()> {
+    let mut targets = BTreeSet::new();
+    for slot in plan.importable_slots() {
+        ensure!(
+            targets.insert(slot.target_slot),
+            "重复的目标档位 {}",
+            slot.target_slot
+        );
+    }
     Ok(())
 }
 

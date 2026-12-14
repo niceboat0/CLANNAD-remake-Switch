@@ -19,7 +19,7 @@ fn invalid(message: impl Into<String>) -> io::Error {
 
 /// Portable Linux builds keep the OP00 helper beside the game, regardless of the
 /// launch directory. Source builds can use the FFmpeg already on PATH.
-pub(super) fn ffmpeg() -> std::process::Command {
+pub(crate) fn ffmpeg() -> std::process::Command {
     #[cfg(target_os = "linux")]
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
@@ -137,11 +137,13 @@ impl OriginalAudio {
             {
                 return Err(invalid(format!("{id} 的 NWA 索引不完整")));
             }
+            // The validated index is at most 400 KB. Read it once, then check
+            // every offset in memory instead of issuing a read per audio block.
+            let mut offsets = vec![0; count * 4];
+            file.read_exact(&mut offsets)?;
             let mut previous = 0;
-            for _ in 0..count {
-                let mut bytes = [0; 4];
-                file.read_exact(&mut bytes)?;
-                let offset = u64::from(u32::from_le_bytes(bytes));
+            for bytes in offsets.chunks_exact(4) {
+                let offset = u64::from(u32_at(bytes, 0)?);
                 if offset < end || offset >= len || offset <= previous {
                     return Err(invalid(format!("{id} 的音频块越界")));
                 }
@@ -431,22 +433,21 @@ fn read_voice_table(file: &mut File) -> Result<VoiceTable> {
     let mut count = [0; 4];
     file.read_exact(&mut count)?;
     let count = u32::from_le_bytes(count) as usize;
-    let end = 4 + count
-        .checked_mul(16)
-        .ok_or_else(|| invalid("OVK table overflow"))?;
-    if count > 100_000 || end as u64 > metadata.len() {
+    let end = 4 + count as u64 * 16;
+    if count > 100_000 || end > metadata.len() {
         return Err(invalid("Invalid OVK table size"));
     }
+    // Read only the bounded table, never the audio payloads.
+    let mut rows = vec![0; count * 16];
+    file.read_exact(&mut rows)?;
     let mut entries = BTreeMap::new();
     let mut spans = Vec::with_capacity(count);
-    for _ in 0..count {
-        let mut row = [0; 16];
-        file.read_exact(&mut row)?;
-        let size = u32_at(&row, 0)? as usize;
-        let offset = u32_at(&row, 4)? as u64;
-        let number = u32_at(&row, 8)?;
+    for row in rows.chunks_exact(16) {
+        let size = u32_at(row, 0)? as usize;
+        let offset = u32_at(row, 4)? as u64;
+        let number = u32_at(row, 8)?;
         if !(4..=MAX_AUDIO_BYTES).contains(&size)
-            || offset < end as u64
+            || offset < end
             || offset + size as u64 > metadata.len()
             || number >= 100_000
         {
@@ -752,6 +753,57 @@ mod tests {
         assert!(audio.music("MISSING").is_err());
         fs::remove_file(f.0.join("Koe/Z0414.OVK")).unwrap();
         assert!(audio.voice("041400260").is_err());
+    }
+
+    #[test]
+    fn compressed_nwa_checks_the_last_offset_in_the_table() {
+        let f = fixture("offsets");
+        let path = f.0.join("BGM/BGM01.NWA");
+        let mut bytes = [0u8; 54];
+        bytes[..2].copy_from_slice(&1u16.to_le_bytes());
+        bytes[2..4].copy_from_slice(&16u16.to_le_bytes());
+        for (offset, value) in [
+            (4, 22050u32),
+            (16, 2),
+            (20, 4),
+            (24, 54),
+            (28, 2),
+            (32, 1),
+            (36, 1),
+            (44, 52),
+            (48, 53),
+        ] {
+            bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        fs::write(&path, bytes).unwrap();
+        let audio = OriginalAudio::open(&f.0).unwrap();
+        assert_eq!(audio.check_nwa("BGM01", true).unwrap(), (1, 22050, 2));
+        for bad in [52u32, 54] {
+            bytes[48..52].copy_from_slice(&bad.to_le_bytes());
+            fs::write(&path, bytes).unwrap();
+            assert!(audio.check_nwa("BGM01", true).is_err());
+        }
+    }
+
+    #[test]
+    fn ovk_checks_overlaps_and_duplicates_beyond_the_first_row() {
+        let f = fixture("rows");
+        let path = f.0.join("Koe/Z0414.OVK");
+        for (offset, number, valid) in [(40, 261, true), (39, 261, false), (40, 260, false)] {
+            let mut data = Vec::new();
+            for n in [2u32, 4, 36, 260, 0, 4, offset, number, 0] {
+                data.extend(n.to_le_bytes());
+            }
+            data.extend(b"OggSOggS");
+            fs::write(&path, data).unwrap();
+            let audio = OriginalAudio::open(&f.0).unwrap();
+            let found = audio.contains_voice("041400261");
+            if valid {
+                assert!(found.unwrap());
+            } else {
+                assert!(found.is_err());
+            }
+        }
     }
 
     #[test]

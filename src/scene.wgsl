@@ -122,6 +122,18 @@ fn glass_tabs(in: VertexOut, lens: bool) -> vec4<f32> {
 }
 
 fn fragment_linear(in:VertexOut) -> vec4<f32> {
+    if (in.shape == 19.0) {
+        // Petals behind the figure use coverage from the same atlas. Transform
+        // each fragment back to the painting, independent of viewport and HD scale.
+        // Linear light like every other branch here; fragment_main applies the
+        // display encode, so a non-sRGB GLES target does not skip it.
+        let axis = in.overlay_tint.zw;
+        let point = in.overlay_tint.xy + mat2x2<f32>(axis, vec2<f32>(-axis.y,axis.x)) * (in.local - vec2<f32>(0.5));
+        let mask_uv = point / vec2<f32>(textureDimensions(picture));
+        let occlusion = textureSampleLevel(picture, picture_sampler, mask_uv, 0.0).a;
+        let petal = textureSampleLevel(picture, picture_sampler, in.uv, 0.0) * in.tint;
+        return vec4<f32>(petal.rgb, petal.a * (1.0 - occlusion));
+    }
     if (in.shape == 18.0) {
         // The spindle label turns under a fixed light. Grooves stay concentric.
         let p = in.local * 2.0 - 1.0;

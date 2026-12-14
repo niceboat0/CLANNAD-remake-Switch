@@ -17,7 +17,7 @@ use winit::{event_loop::ActiveEventLoop, window::Window};
 pub const W: f32 = 1280.;
 pub const H: f32 = 720.;
 pub const KEY_PRESENTED_TEXTURE: usize = 10;
-pub const KEY_PRESENTED_ASSET: &str = "assets/branding/key-presented.png";
+pub const KEY_PRESENTED_ASSET: &str = "g00/SPSCKEY10.g00";
 pub const KEY_PRESENTED_SIZE: [f32; 2] = [480., 141.];
 pub const TITLE_BACKGROUND_TEXTURE: usize = 11;
 pub const TITLE_WORDMARK_TEXTURE: usize = 12;
@@ -26,7 +26,7 @@ pub const TITLE_COPYRIGHT_TEXTURE: usize = 14;
 pub const TITLE_BACKGROUND_ASSET: &str = "assets/art/title-v1/grove.png";
 // Keep UI art after the generated chapter and opening sequence indices.
 pub const STAFF_ALBUM_TEXTURE: usize =
-    17 + clannad_remake::assets::CHAPTER_ART.len() + clannad_remake::assets::OP00_FRAMES.len() + clannad_remake::assets::SZZC_CANONICAL_FRAMES.len() + clannad_remake::credits::PHOTO_COUNT;
+    17 + clannad_remake::assets::CHAPTER_ART.len() + clannad_remake::movies::SLOTS + clannad_remake::credits::PHOTO_COUNT;
 pub const STAFF_ORNAMENTS_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 1;
 pub const STAFF_DEDICATION_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 2;
 pub const TITLE_LETTERS_TEXTURE: usize = STAFF_DEDICATION_TEXTURE + 1;
@@ -37,7 +37,12 @@ pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
-pub const SWITCH_GUIDE_TEXTURE: usize = CONFIRM_TEXTURE + 1;
+pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
+// Switch guide slot exists on every platform (blank on desktop) so texture
+// indices agree; the TV ending slots after it hold the restored upstream
+// film on desktop and, on horizon, data-package banks streamed from the
+// SD card. OP00/SZZC frames fill the virtual movies::SLOTS separately.
+pub const SWITCH_GUIDE_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 pub const TV_ENDING_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
@@ -659,19 +664,10 @@ impl Renderer {
         .chain(
             clannad_remake::assets::CHAPTER_ART
                 .iter()
-                .map(|art| (Some(art.bytes), Some(art.path))),
+                .map(|art| (art.bytes, Some(art.path))),
         )
         .unzip();
-        texture_bytes.extend(
-            clannad_remake::assets::OP00_FRAMES
-                .iter()
-                .map(|(_, bytes)| Some(*bytes)),
-        );
-        texture_bytes.extend(
-            clannad_remake::assets::SZZC_CANONICAL_FRAMES
-                .iter()
-                .map(|(_, bytes)| Some(*bytes)),
-        );
+        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::SLOTS));
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
         texture_bytes.extend([
             Some(bundled_asset!("assets/branding/staff/album.png")),
@@ -683,10 +679,14 @@ impl Renderer {
             Some(bundled_asset!("assets/ui/achievements/icons.png")),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
             // bundled_asset!: lazy data-folder files on the Switch, embedded on
-            // desktop. Order must match UI_ICONS/GAMEPAD/CONFIRM/SWITCH_GUIDE above.
+            // desktop. Order must match UI_ICONS/GAMEPAD/CONFIRM/HILL_ENVIRONMENT
+            // above; SWITCH_GUIDE is pushed right after this list. The hill atlas
+            // stays a lazy text/ file on horizon instead of 1.4 MB in the program,
+            // and build.rs collects the path for the data folder automatically.
             Some(bundled_asset!("assets/ui/icons/controls.png")),
             Some(bundled_asset!("assets/ui/gamepad/controllers.png")),
             Some(bundled_asset!("assets/ui/confirm/blossom.png")),
+            Some(bundled_asset!("assets/cinematics/hill/environment.png")),
         ]);
         debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
         #[cfg(target_os = "horizon")]
@@ -696,12 +696,13 @@ impl Renderer {
         #[cfg(not(target_os = "horizon"))]
         texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
-        // The Switch reads assets on demand; its ending film is not decoded up front
-        // (milestone 1 leaves those textures blank).
-        #[cfg(not(target_os = "horizon"))]
-        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        // Ending-film pictures are not decoded up front. On horizon the
+        // SD-card stream (movies::tv_take) fills these slots on demand, so
+        // they start empty; desktop keeps the restored upstream pictures.
         #[cfg(target_os = "horizon")]
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
+        #[cfg(not(target_os = "horizon"))]
+        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
         clannad_remake::startup_mark("纹理清单已建立（美术按帧惰性读取）");
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         clannad_remake::startup_mark("纹理缓存已建立");
@@ -1463,6 +1464,23 @@ fn base_textures(
             (Some(bundled_asset!($path)), Some($path))
         };
     }
+    // Original title typography (key/wordmark/ruby/copyright): desktop decodes
+    // it from the player's original g00/ (required::picture), so no payload is
+    // embedded; horizon has no original directory, so the Switch keeps the
+    // bundled PNG as a lazy data-folder file. build.rs collects branding!(...)
+    // literals for that data folder, like artwork!(...) above.
+    macro_rules! branding {
+        ($path:literal) => {{
+            #[cfg(target_os = "horizon")]
+            {
+                (Some(bundled_asset!($path)), None)
+            }
+            #[cfg(not(target_os = "horizon"))]
+            {
+                (None, None)
+            }
+        }};
+    }
     [
         (None, None),
         artwork!("assets/art/hill.png"),
@@ -1474,11 +1492,11 @@ fn base_textures(
         artwork!("assets/art/opening-v3/nagisa-b.png"),
         artwork!("assets/art/opening-v3/nagisa-c.png"),
         artwork!("assets/art/opening-v3/nagisa-d.png"),
-        (Some(bundled_asset!("assets/branding/key-presented.png")), None),
+        branding!("assets/branding/key-presented.png"),
         artwork!("assets/art/title-v1/grove.png"),
-        (Some(bundled_asset!("assets/branding/clannad-wordmark.png")), None),
-        (Some(bundled_asset!("assets/branding/clannad-ruby.png")), None),
-        (Some(bundled_asset!("assets/branding/clannad-copyright.png")), None),
+        branding!("assets/branding/clannad-wordmark.png"),
+        branding!("assets/branding/clannad-ruby.png"),
+        branding!("assets/branding/clannad-copyright.png"),
         artwork!("assets/art/opening-v4/nagisa-e.png"),
         artwork!("assets/art/opening-v4/uphill.png"),
     ]

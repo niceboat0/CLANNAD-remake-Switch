@@ -204,6 +204,7 @@ impl Ui {
         };
         match self.mapped_action(&input) {
             Some(a @ (Action::Fullscreen | Action::Load(_))) => self.perform(a),
+            Some(a @ Action::Save(0)) if self.view == View::Save => self.perform(a),
             Some(Action::Open(View::Pause)) => {
                 self.escape();
                 Signal::None

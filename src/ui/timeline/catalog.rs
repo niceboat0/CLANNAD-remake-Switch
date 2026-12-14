@@ -129,6 +129,12 @@ impl Map {
             "/timeline-layout.json"
         )))
         .expect("compiled timeline");
+        for node in &mut map.nodes {
+            node.title=clannad_remake::local_content::title(&node.title);
+            for opt in &mut node.options {
+                opt.text=clannad_remake::local_content::title(&opt.text);
+            }
+        }
         map.incoming.resize_with(map.nodes.len(), Vec::new);
         map.outgoing.resize_with(map.nodes.len(), Vec::new);
         for (i, e) in map.edges.iter().enumerate() {

@@ -236,6 +236,10 @@ impl Ui {
         if self.view == View::Continue {
             return self.review_wheel(y);
         }
+        if matches!(self.view, View::Save | View::Load) {
+            self.scroll_archive(if y > 0. { -1 } else { 1 });
+            return Signal::None;
+        }
         if self.view == View::LegacyImport {
             self.legacy_import_wheel(y);
             return Signal::None;

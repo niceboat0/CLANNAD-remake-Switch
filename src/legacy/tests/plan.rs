@@ -89,6 +89,7 @@ fn legacy22_selection_limits_which_slots_are_planned() {
     let only = plan::build(&snap, &Selection::One(1), Conflict::Skip, &BTreeSet::new()).unwrap();
     assert_eq!(only.slots.len(), 1);
     assert_eq!(only.slots[0].source_index, 1);
+    assert_eq!(only.slots[0].target_slot, 1);
 
     let range = plan::build(
         &snap,
@@ -118,20 +119,35 @@ fn legacy23_conflict_policies_skip_and_append() {
     assert_eq!(skip.slots[1].target_slot, 2);
 
     let append = plan::build(&snap, &Selection::All, Conflict::Append, &occupied).unwrap();
-    assert_eq!(
-        append.slots[0].target_slot, 3,
-        "preserve other bookmarks’ original positions"
-    );
-    assert_eq!(append.slots[1].target_slot, 2);
+    assert_eq!(append.slots[0].target_slot, 2);
+    assert_eq!(append.slots[1].target_slot, 3);
 }
 
 #[test]
-fn legacy24_append_reports_exhaustion_instead_of_overwriting() {
-    let snap = snapshot(vec![(0, slot("seen3415", 130))]);
-    let occupied: BTreeSet<usize> = (1..=plan::MAX_MANUAL_SLOT).collect();
+fn legacy24_pack_sparse_files_in_source_order_skipping_occupied_positions() {
+    let snap = snapshot(vec![
+        (9999, slot("seen3415", 130)),
+        (3, slot("seen3415", 130)),
+        (120, slot("seen3415", 130)),
+        (80, slot("seen3415", 130)),
+    ]);
+    let occupied = BTreeSet::from([1, 3, 4, 6, 81]);
+    let plan = plan::build(&snap, &Selection::All, Conflict::default(), &occupied).unwrap();
+    assert_eq!(
+        plan.importable_slots()
+            .map(|s| (s.source_index, s.target_slot))
+            .collect::<Vec<_>>(),
+        [(3, 2), (80, 5), (120, 7), (9999, 8)]
+    );
+    let occupied = (1..=80).collect();
     let plan = plan::build(&snap, &Selection::All, Conflict::Append, &occupied).unwrap();
-    assert!(!plan.slots[0].importable());
-    assert!(plan.slots[0].blocked.as_deref().unwrap().contains("已满"));
+    assert_eq!(
+        plan.importable_slots()
+            .map(|s| s.target_slot)
+            .collect::<Vec<_>>(),
+        [81, 82, 83, 84]
+    );
+    assert!(plan.rejected.is_empty());
 }
 
 #[test]
@@ -149,7 +165,7 @@ fn legacy25_unknown_bookmark_is_blocked_with_a_reason() {
         assert!(slot.node_id.is_none());
     }
     assert_eq!(plan.slots[2].blocked.as_deref(), Some("存档文件不完整"));
-    assert_eq!(plan.slots[3].target_slot, 4);
+    assert_eq!(plan.slots[3].target_slot, 1);
 
     let only = Selection::Slots(BTreeSet::from([2, 3]));
     let plan = plan::build(&snap, &only, Conflict::Append, &BTreeSet::new()).unwrap();
@@ -233,7 +249,7 @@ fn local_branch_flags_survive_planning_including_zero_overrides() {
 }
 
 #[test]
-fn deselecting_bookmarks_releases_capacity_for_a_conflicting_source() {
+fn deselecting_bookmarks_reuses_gaps_before_extending_the_list() {
     let source = snapshot(
         (0..80)
             .map(|index| (index, slot("seen3415", 130)))
@@ -241,8 +257,8 @@ fn deselecting_bookmarks_releases_capacity_for_a_conflicting_source() {
     );
     let occupied = BTreeSet::from([1]);
     let mut plan = plan::build(&source, &Selection::All, Conflict::Append, &occupied).unwrap();
-    assert!(!plan.slots[0].importable());
-    assert!(plan.slots[0].selectable());
+    assert_eq!(plan.slots[79].target_slot, 81);
+    assert!(plan.slots[0].importable());
 
     let mut selected = BTreeSet::from([0]);
     plan.allocate(&selected, Conflict::Append, &occupied);
@@ -252,8 +268,8 @@ fn deselecting_bookmarks_releases_capacity_for_a_conflicting_source() {
 
     selected.insert(1);
     plan.allocate(&selected, Conflict::Append, &occupied);
-    assert_eq!(plan.slots[1].target_slot, 2);
-    assert_eq!(plan.slots[0].target_slot, 3);
+    assert_eq!(plan.slots[1].target_slot, 3);
+    assert_eq!(plan.slots[0].target_slot, 2);
     selected.remove(&1);
     plan.allocate(&selected, Conflict::Append, &occupied);
     assert_eq!(plan.slots[0].target_slot, 2);

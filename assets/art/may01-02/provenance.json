@@ -506,35 +506,53 @@
       "output": "assets/art/may01-02/CGME21H.png",
       "reference": "reference/original/images/cgme21h/cgme21h.png",
       "references": [
+        "reference/original/images/cgme21h/cgme21h.png",
+        "assets/art/april26/CGME10.png",
         "assets/art/april26/CGME10H.png",
-        "reference/original/images/cgme21h/cgme21h.png"
+        "output/imagegen/mei-arms-down-expression-v1/CGME21H.png",
+        "output/imagegen/mei-arms-out-expression-v1/CGME21.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/april26/CGME10H.png",
-          "sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
-          "role": "本轮统一发束、脸型和儿童体态的基准图"
+          "path": "reference/original/images/cgme21h/cgme21h.png",
+          "role": "原版表情、动作与服装对照",
+          "sha256": "725772cf41c3c93e275d2116bfa1dcf0fefe50ffa15550be38bdabe080cac9ca"
         },
         {
-          "path": "reference/original/images/cgme21h/cgme21h.png",
-          "role": "原版姿势、取景与表情核对",
-          "sha256": "725772cf41c3c93e275d2116bfa1dcf0fefe50ffa15550be38bdabe080cac9ca"
+          "path": "assets/art/april26/CGME10.png",
+          "role": "头部、发色、发带、衣领与显示位置的共同母图",
+          "sha256": "a28c0cbf71b7aba1f9fd5fa5f2c2e19f798e3c293ca074f7b4d6fd0a49aa15c8"
+        },
+        {
+          "path": "assets/art/april26/CGME10H.png",
+          "role": "双臂下垂母图",
+          "sha256": "6dabe0d74b36406e1da3b223c6ed08d3ad47d11f242689960814ea5d45f35c6a"
+        },
+        {
+          "path": "output/imagegen/mei-arms-down-expression-v1/CGME21H.png",
+          "role": "局部表情素材",
+          "sha256": "ac0783adab2e03f961a76c8336e55d269e710859a4b123aee1bbeb55e34d31aa"
+        },
+        {
+          "path": "output/imagegen/mei-arms-out-expression-v1/CGME21.png",
+          "role": "局部表情素材",
+          "sha256": "1e6cc1da6c453a4638d07adf9a513d1715cfefc04adac3b7f7f924b976451bc7"
         }
       ],
       "alpha": true,
       "variant": "Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, brown eyes OPEN, slight worried brows and tiny slightly OPEN pouting mouth. Blue collared buttoned school outfit with white collar. Keep shoulders, arms and exact visible crop.",
-      "prompt": "按各张原版核对表情，沿用 CGME10H 的发型、黄色蝴蝶结、儿童体态和双臂下垂的姿势。",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-480980c4-1f11-4b5e-9c72-b69f198020a4.png",
+      "prompt": "沿用 CGME10H 的姿势与服装，按原版同编号表情局部合入五官和脸部细节。两种姿势共用 CGME10 的头部、发色与显示位置。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/mei-expression-10h-v1/CGME21H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "ac0783adab2e03f961a76c8336e55d269e710859a4b123aee1bbeb55e34d31aa",
+      "sha256": "8507c77599783fee721cdd1848786b32111a4097baeaf87a6d168ada99f0bf45",
       "opaque_bounds": [
-        271,
-        233,
-        1175,
+        273,
+        235,
+        1172,
         1086
       ],
       "source_opaque_bounds": [
@@ -543,56 +561,64 @@
         1029,
         960
       ],
-      "previous_sha256": "a3c2103c7fd9fc52dfcf3acd0b45a558c6c05a7e16600d36221afe3787f358ad",
+      "previous_sha256": "ac0783adab2e03f961a76c8336e55d269e710859a4b123aee1bbeb55e34d31aa",
       "generation_reference": "assets/art/april26/CGME10H.png",
-      "generation_reference_sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
+      "generation_reference_sha256": "6dabe0d74b36406e1da3b223c6ed08d3ad47d11f242689960814ea5d45f35c6a",
       "mode": "RGBA",
       "screen_top": 160.5,
       "screen_bottom": 720.0,
-      "revision": "mei-arms-down-expression-v1",
+      "revision": "mei-expression-10h-v1",
       "status": "adopted",
-      "raw_generated_png_preserved": true
+      "previous_generated_source": "output/imagegen/mei-arms-down-expression-v1/CGME21H.png",
+      "layout_reference": "CGME10",
+      "layout_bounds": [
+        273,
+        235,
+        1176,
+        1086
+      ],
+      "previous_revision": "mei-arms-down-expression-v1"
     },
     {
       "resource": "CGME26",
       "output": "assets/art/may01-02/CGME26.png",
       "reference": "reference/original/images/cgme26/cgme26.png",
       "references": [
+        "reference/original/images/cgme26/cgme26.png",
         "assets/art/april26/CGME10.png",
-        "assets/art/may01-02/CGME26.png",
-        "reference/original/images/cgme26/cgme26.png"
+        "output/imagegen/mei-arms-down-expression-v1/CGME26H.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/april26/CGME10.png",
-          "sha256": "a28c0cbf71b7aba1f9fd5fa5f2c2e19f798e3c293ca074f7b4d6fd0a49aa15c8",
-          "role": "本轮统一发束、脸型和儿童体态的基准图"
-        },
-        {
-          "path": "assets/art/may01-02/CGME26.png",
-          "sha256": "1b1340ea2f9439293ca24f94196a667b83d5b7a67c5743c70fd18c0f6e4927a1",
-          "role": "上轮的游戏立绘，作为试画底图或表情参考"
-        },
-        {
           "path": "reference/original/images/cgme26/cgme26.png",
-          "role": "原版姿势、取景与表情核对",
+          "role": "原版表情、动作与服装对照",
           "sha256": "7edb0674e49cb27f0e4e4ed873e0f300dc3e187390c208157b9db636b6b4b4a0"
+        },
+        {
+          "path": "assets/art/april26/CGME10.png",
+          "role": "头部、发色、发带、衣领与显示位置的共同母图",
+          "sha256": "a28c0cbf71b7aba1f9fd5fa5f2c2e19f798e3c293ca074f7b4d6fd0a49aa15c8"
+        },
+        {
+          "path": "output/imagegen/mei-arms-down-expression-v1/CGME26H.png",
+          "role": "局部表情素材",
+          "sha256": "6905f4d05c9a163d16f9faab8f8a9ed1a673941a7a1153f716085b601655eeb1"
         }
       ],
       "alpha": true,
       "variant": "Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, both eyes tightly CLOSED, visible tears pooling and running down BOTH cheeks and a wide OPEN CRYING mouth, playful tilted head, arms opening out to both sides. Blue buttoned school outfit with white collar.",
-      "prompt": "沿用 CGME10 的发型、眼睛、校服及双肘外张的体态，逐张保留原版表情。",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-0424676c-d339-4979-93bb-2040c60b1aa7.png",
+      "prompt": "沿用 CGME10 的姿势与服装，按原版同编号表情局部合入五官和脸部细节。两种姿势共用 CGME10 的头部、发色与显示位置。保留眼角泪花与两颊泪痕。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/mei-expression-10-v1/CGME26.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "2d0ea128aea4cfff05fface314dc807ae922ba115dc8564c9f8d862b3a10c0d8",
+      "sha256": "dd4b487611f442eb91d414bb43e144d366681383c1bddf0ea5a009899ec0f7ab",
       "opaque_bounds": [
-        274,
-        233,
-        1177,
+        273,
+        235,
+        1176,
         1086
       ],
       "source_opaque_bounds": [
@@ -601,50 +627,70 @@
         1099,
         960
       ],
-      "previous_sha256": "1b1340ea2f9439293ca24f94196a667b83d5b7a67c5743c70fd18c0f6e4927a1",
+      "previous_sha256": "2d0ea128aea4cfff05fface314dc807ae922ba115dc8564c9f8d862b3a10c0d8",
       "generation_reference": "assets/art/april26/CGME10.png",
       "generation_reference_sha256": "a28c0cbf71b7aba1f9fd5fa5f2c2e19f798e3c293ca074f7b4d6fd0a49aa15c8",
       "mode": "RGBA",
       "screen_top": 160.5,
       "screen_bottom": 720.0,
-      "revision": "mei-arms-out-expression-v1",
+      "revision": "mei-expression-10-v1",
       "status": "adopted",
-      "raw_generated_png_preserved": true
+      "previous_generated_source": "output/imagegen/mei-arms-out-expression-v1/CGME26.png",
+      "layout_reference": "CGME10",
+      "layout_bounds": [
+        273,
+        235,
+        1176,
+        1086
+      ],
+      "previous_revision": "mei-arms-out-expression-v1"
     },
     {
       "resource": "CGME26H",
       "output": "assets/art/may01-02/CGME26H.png",
       "reference": "reference/original/images/cgme26h/cgme26h.png",
       "references": [
+        "reference/original/images/cgme26h/cgme26h.png",
+        "assets/art/april26/CGME10.png",
         "assets/art/april26/CGME10H.png",
-        "reference/original/images/cgme26h/cgme26h.png"
+        "output/imagegen/mei-arms-down-expression-v1/CGME26H.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/april26/CGME10H.png",
-          "sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
-          "role": "本轮统一发束、脸型和儿童体态的基准图"
+          "path": "reference/original/images/cgme26h/cgme26h.png",
+          "role": "原版表情、动作与服装对照",
+          "sha256": "7846feaf7b91b90384956cd9ab8fbb0feb4856082b46c7761ae5463df7e2493c"
         },
         {
-          "path": "reference/original/images/cgme26h/cgme26h.png",
-          "role": "原版姿势、取景与表情核对",
-          "sha256": "7846feaf7b91b90384956cd9ab8fbb0feb4856082b46c7761ae5463df7e2493c"
+          "path": "assets/art/april26/CGME10.png",
+          "role": "头部、发色、发带、衣领与显示位置的共同母图",
+          "sha256": "a28c0cbf71b7aba1f9fd5fa5f2c2e19f798e3c293ca074f7b4d6fd0a49aa15c8"
+        },
+        {
+          "path": "assets/art/april26/CGME10H.png",
+          "role": "双臂下垂母图",
+          "sha256": "6dabe0d74b36406e1da3b223c6ed08d3ad47d11f242689960814ea5d45f35c6a"
+        },
+        {
+          "path": "output/imagegen/mei-arms-down-expression-v1/CGME26H.png",
+          "role": "局部表情素材",
+          "sha256": "6905f4d05c9a163d16f9faab8f8a9ed1a673941a7a1153f716085b601655eeb1"
         }
       ],
       "alpha": true,
       "variant": "Mei Sunohara, short dark blue twin tails tied with bright yellow ribbons, both eyes CLOSED, visible tears pooling and running down BOTH cheeks and a wide OPEN CRYING mouth, HEAD UPRIGHT and arms lowered (different from CGME26). Blue buttoned school outfit with white collar.",
-      "prompt": "按各张原版核对表情，沿用 CGME10H 的发型、黄色蝴蝶结、儿童体态和双臂下垂的姿势。",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-d0a50576-4433-4025-bb9b-c9505af82ecb.png",
+      "prompt": "沿用 CGME10H 的姿势与服装，按原版同编号表情局部合入五官和脸部细节。两种姿势共用 CGME10 的头部、发色与显示位置。保留眼角泪花与两颊泪痕。",
+      "generator": "built-in image_gen + local masks",
+      "generated_source": "output/imagegen/mei-expression-10h-v1/CGME26H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "6905f4d05c9a163d16f9faab8f8a9ed1a673941a7a1153f716085b601655eeb1",
+      "sha256": "0c5718abc5660a2fd537a865907075dc497bef6ad70acc923a70f2d9f859d670",
       "opaque_bounds": [
-        274,
-        233,
-        1174,
+        273,
+        235,
+        1172,
         1086
       ],
       "source_opaque_bounds": [
@@ -653,15 +699,23 @@
         1029,
         960
       ],
-      "previous_sha256": "94082df7c221e379fa7c68521819eafef579b7071f22a4288e3a6d5295bcfdd5",
+      "previous_sha256": "6905f4d05c9a163d16f9faab8f8a9ed1a673941a7a1153f716085b601655eeb1",
       "generation_reference": "assets/art/april26/CGME10H.png",
-      "generation_reference_sha256": "d5a1e45781a1d7d61449349365b0ea5564dc1a7912ad4f20ce2ad761c685c48c",
+      "generation_reference_sha256": "6dabe0d74b36406e1da3b223c6ed08d3ad47d11f242689960814ea5d45f35c6a",
       "mode": "RGBA",
       "screen_top": 160.5,
       "screen_bottom": 720.0,
-      "revision": "mei-arms-down-expression-v1",
+      "revision": "mei-expression-10h-v1",
       "status": "adopted",
-      "raw_generated_png_preserved": true
+      "previous_generated_source": "output/imagegen/mei-arms-down-expression-v1/CGME26H.png",
+      "layout_reference": "CGME10",
+      "layout_bounds": [
+        273,
+        235,
+        1176,
+        1086
+      ],
+      "previous_revision": "mei-arms-down-expression-v1"
     },
     {
       "resource": "CGNY12",

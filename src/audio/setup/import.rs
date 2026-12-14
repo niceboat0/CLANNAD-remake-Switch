@@ -5,7 +5,6 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, Read, Write},
     path::{Path, PathBuf},
-    process::Stdio,
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
@@ -133,53 +132,8 @@ pub(super) struct Input {
 
 pub(super) fn copy_files(stage: &Staging, files: &[Input], cancel: &AtomicBool) -> io::Result<()> {
     let folder = stage.path();
-    if let Some(movie) = files.iter().find(|f| f.movie) {
-        interrupted(cancel)?;
-        let out = folder.join(&movie.name);
-        let mut child = crate::audio::original::ffmpeg()
-            .args(["-nostdin", "-v", "error", "-i"])
-            .arg(&movie.path)
-            .args([
-                "-map",
-                "0:a:0",
-                "-vn",
-                "-c:a",
-                "copy",
-                "-map_metadata",
-                "-1",
-                "-f",
-                "asf",
-                "pipe:1",
-            ])
-            .stdin(Stdio::null())
-            .stdout(File::create_new(&out)?)
-            .stderr(Stdio::null())
-            .spawn()?;
-        let start = Instant::now();
-        loop {
-            if cancel.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(90) {
-                let _ = child.kill();
-                let _ = child.wait();
-                interrupted(cancel)?;
-                return Err(io::Error::new(io::ErrorKind::TimedOut, "导入片头音轨超时"));
-            }
-            if let Some(status) = child.try_wait()? {
-                if !status.success() {
-                    return Err(io::Error::other(
-                        "片头音轨导入失败，请检查磁盘剩余空间和片头音轨读取工具",
-                    ));
-                }
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        movie.stamp.ensure_same(&movie.path)?;
-        let file = File::open(out)?;
-        file.sync_all()?;
-    }
     let remaining: u64 = files
         .iter()
-        .filter(|f| !f.movie)
         .map(|f| f.stamp.bytes)
         .sum();
     #[cfg(target_os = "linux")]
@@ -196,10 +150,11 @@ pub(super) fn copy_files(stage: &Staging, files: &[Input], cancel: &AtomicBool) 
         }
     }
     let mut buffer = vec![0u8; 256 * 1024];
-    for input in files.iter().filter(|f| !f.movie) {
+    for input in files {
         interrupted(cancel)?;
         let mut src = File::open(&input.path)?;
         let dest = folder.join(&input.name);
+        if let Some(parent) = dest.parent() { fs::create_dir_all(parent)?; }
         let mut output = File::create_new(&dest)?;
         let mut hash = Sha256::new();
         let mut copied = 0;

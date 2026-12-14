@@ -25,7 +25,16 @@ def json_text(data):
 
 
 def digest(data):
-    return hashlib.sha256(json_text(data).encode('utf-8')).hexdigest()
+    # Avoid a second full copy of the script and score when verifying a release.
+    result = hashlib.sha256()
+    chunks = []
+    for chunk in json.JSONEncoder(ensure_ascii=False, indent=2).iterencode(data):
+        chunks.append(chunk)
+        if len(chunks) >= 8192:
+            result.update(''.join(chunks).encode())
+            chunks.clear()
+    result.update((''.join(chunks) + '\n').encode())
+    return result.hexdigest()
 
 
 def choice_id(step):
