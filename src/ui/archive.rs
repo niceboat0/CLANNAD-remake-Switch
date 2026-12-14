@@ -1934,7 +1934,8 @@ impl Ui {
         let press_scales: Vec<f32> = self
             .archive
             .visible_slots()
-            .map(|slot| {
+            .iter()
+            .map(|&slot| {
                 let action = if saving {
                     Action::Save(slot)
                 } else {
@@ -1946,6 +1947,8 @@ impl Ui {
         for (index, (slot, entry)) in self
             .archive
             .visible_slots()
+            .iter()
+            .copied()
             .zip(&self.archive.slots)
             .enumerate()
         {
