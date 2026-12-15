@@ -225,6 +225,7 @@ pub fn protect_source(source: &clannad_legacy::Source, path: &Path) -> anyhow::R
         return Ok(());
     }
     #[cfg(not(target_os = "horizon"))]
+    {
     let root = source.root.canonicalize()?;
     let saves = source.save_dir.canonicalize()?;
     let absolute = std::path::absolute(path)?;
@@ -244,6 +245,7 @@ pub fn protect_source(source: &clannad_legacy::Source, path: &Path) -> anyhow::R
             }
             Err(error) => return Err(error.into()),
         }
+    }
     }
 }
 
