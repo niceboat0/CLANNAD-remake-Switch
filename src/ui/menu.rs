@@ -1259,10 +1259,17 @@ mod tests {
                     ui.menu.tick(16, true);
                     let frame = ui.frame();
                     assert_eq!(frame.frost.unwrap().2, 1.);
-                    let drawer = frame
-                        .quads
-                        .iter()
-                        .find(|q| q.rect[2] <= PANEL[2] && q.overlay_tint[3] > 0.);
+                    // The drawer veil quad: panel-sized, at the left edge,
+                    // with a real overlay alpha. (Stage petals reuse
+                    // overlay_tint for occlusion parameters, shape 19.)
+                    let drawer = frame.quads.iter().find(|q| {
+                        q.shape != 19.
+                            && q.rect[0] <= PANEL[0] + 20.
+                            && q.rect[2] <= PANEL[2]
+                            && q.rect[2] > PANEL[2] * 0.8
+                            && q.overlay_tint[3] > 0.
+                            && q.overlay_tint[3] <= 1.
+                    });
                     if let Some(drawer) = drawer {
                         assert!(!disappeared, "drawer reappeared in {view:?}");
                         assert!(
