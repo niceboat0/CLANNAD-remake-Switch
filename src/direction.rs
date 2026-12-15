@@ -1101,7 +1101,11 @@ pub struct Director {
 impl Director {
     pub fn parse(json: &str) -> Result<Self> {
         let mut score: Score = serde_json::from_str(json).context("演出时间轴格式无效")?;
-        crate::startup_mark("  时间轴反序列化完（篇章路线留待首次跳转）");
+        // Eager, as upstream: review routes parse at start-up, not on first
+        // jump, so format errors and the memory peak stay in start-up.
+        score.review_routes()?;
+        score.dated_review_routes()?;
+        crate::startup_mark("  时间轴反序列化完（篇章路线已解析）");
         ensure!(!score.steps.is_empty(), "演出时间轴为空");
         ensure!(score.entry_points.values().all(|e|e.cursor<score.steps.len() && score.steps.iter().any(|s|matches!(s,Step::Message{node_id,..} if node_id==&e.first_message))),"篇章入口无效");
         // Published scores retain the paired wipe switches as metadata. Their

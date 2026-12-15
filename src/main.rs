@@ -22,11 +22,8 @@ use std::{
 };
 use ui::{Action, Signal, Ui, View};
 
-/// The Switch: small allocations off newlib's single malloc lock (see `switch_alloc`).
-#[cfg(target_os = "horizon")]
-#[global_allocator]
-static ALLOCATOR: clannad_remake::switch_alloc::NxAlloc =
-    clannad_remake::switch_alloc::NxAlloc::new();
+// The custom Switch allocator was reverted with the other start-up
+// optimizations: the system allocator, as upstream.
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalSize, PhysicalPosition},
