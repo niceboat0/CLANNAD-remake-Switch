@@ -84,4 +84,4 @@ else
 fi
 echo "==> $DONE ($(du -sh "$DONE" | cut -f1))"
 echo "    Copy everything inside it to sdmc:/switch/clannad-remake/data/ on your console"
-echo "    (standard.idx, standard-*.bin, text/, ASSETS_VERSION)."
+echo "    (standard.idx, standard-*.bin, text/, audio/, ASSETS_VERSION)."

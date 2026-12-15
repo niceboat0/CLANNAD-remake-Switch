@@ -392,6 +392,14 @@ mod horizon {
         }
     }
 
+    /// A plain file from the data folder by relative path (the original-game
+    /// audio under `audio/`, which is gitignored and so cannot be bank slots
+    /// assigned at build time). `None` when absent: silence, not an exit.
+    pub fn read_data_file(path: &str) -> Option<Cow<'static, [u8]>> {
+        let root = data_root()?;
+        std::fs::read(root.join(path)).ok().map(Cow::Owned)
+    }
+
     fn mounted_root() -> Result<&'static Path> {
         if PACK.get().is_none() {
             let _ = mount();

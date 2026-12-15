@@ -141,6 +141,30 @@ def copy_files(root: Path, files, out: Path):
     print(f"{len(files)} files in text/")
 
 
+def copy_audio(root: Path, out: Path):
+    """Original-game audio (voice/effects/BGM) as plain files under audio/.
+
+    These files are gitignored -- they exist only in a developer checkout that
+    imported them from the original game -- so they cannot be bank slots
+    assigned when the program was built (CI has none, and kits built that way
+    shipped silent). The program reads them by name; a data package made
+    without them still runs, just without voice/BGM.
+    """
+    src = root / "assets" / "audio"
+    files = sorted(f for f in src.glob("*") if f.suffix in (".ogg", ".wav")) if src.is_dir() else []
+    if not files:
+        print("WARNING: no audio files in assets/audio -- the data package will have "
+              "no voice, effects or BGM. Pack from a checkout with the imported "
+              "original audio, or copy audio/ into the data folder by hand.")
+        return
+    dest = out / "audio"
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        shutil.copyfile(f, dest / f.name)
+    total = sum(f.stat().st_size for f in files)
+    print(f"{len(files)} audio files in audio/, {total:,} bytes")
+
+
 def write_manifest(out: Path, list_path: Path, files, commit: str, mode: str):
     slots = len(read_list(list_path))
     idx = (out / "standard.idx").read_bytes()
@@ -178,6 +202,7 @@ def main():
         if not args.root:
             raise SystemExit("--root is required to copy the text/ files")
         copy_files(args.root, files, out)
+        copy_audio(args.root, out)
         write_manifest(out, args.list, files, args.commit, "update")
         return
 
@@ -185,6 +210,7 @@ def main():
         raise SystemExit("--root and --out are required")
     write_banks(slot_paths(args), args.out)
     copy_files(args.root, files, args.out)
+    copy_audio(args.root, args.out)
     write_manifest(args.out, args.list, files, args.commit, "pack")
 
 

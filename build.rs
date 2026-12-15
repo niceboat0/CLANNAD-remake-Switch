@@ -279,65 +279,22 @@ fn main() {
     source.push_str(
         "];\npub fn voice_bound(id: &str) -> bool { VOICE_IDS.binary_search(&id).is_ok() }\n",
     );
-    // Kept for the music table at the end of main(); empty off the Switch.
-    let mut audio: Vec<PathBuf> = Vec::new();
     if embedded.horizon {
-        println!("cargo:rerun-if-changed=assets/audio");
-        audio = fs::read_dir(base.join("assets/audio"))
-            .expect("Switch build needs the local assets/audio files for the data package")
-            .map(|e| e.unwrap().path())
-            .collect();
-        audio.sort();
+        // Original-game audio is gitignored and never reaches CI, so a horizon
+        // build must not scan the developer's local assets/audio for bank slots:
+        // CI kits built that way shipped empty voice/effect/music tables and the
+        // game exited at the title menu ("未绑定的配乐", BGM30 missing). Instead
+        // the data package carries the audio as plain files under audio/
+        // (pack_assets.py copies them from a checkout that has them), and the
+        // generated lookups read them by name; the ID catalogues above
+        // (provenance.json) are the binding, a missing file is silence.
         source.push_str(
-            "use clannad_remake::asset_data::{AssetData, load};\nstatic VOICE_ASSETS: &[(&str, AssetData)] = &[\n",
+            "pub fn voice_bytes(id: &str) -> Option<std::borrow::Cow<'static, [u8]>> { voice_bound(id).then(|| clannad_remake::asset_data::read_data_file(&format!(\"audio/voice-{id}.ogg\"))).flatten() }\n",
         );
-        let mut packed_voices = std::collections::BTreeSet::new();
-        for file in &audio {
-            let name = file.file_name().unwrap().to_str().unwrap();
-            let Some(entry) = name
-                .strip_prefix("voice-")
-                .and_then(|n| n.strip_suffix(".ogg"))
-            else {
-                continue;
-            };
-            println!("cargo:rerun-if-changed={}", file.display());
-            packed_voices.insert(entry.to_owned());
-            let bytes = embedded.slice(file);
-            source.push_str(&format!("(\"{entry}\", {bytes}),\n"));
-        }
-        if packed_voices.len() != voices.len() || !voices.iter().all(|id| packed_voices.contains(*id)) {
-            println!(
-                "cargo:warning=local assets/audio voice files ({}) differ from provenance.json ({}); the Switch data package will not match the bound voice IDs",
-                packed_voices.len(),
-                voices.len()
-            );
-        }
-        // `load` (not `resolve`): on the Switch a voice clip is owned by its decoder and freed
-        // when the line ends. `resolve` would `Vec::leak` every line into Pack.resident.
-        source.push_str("];\npub fn voice_bytes(id: &str) -> Option<std::borrow::Cow<'static, [u8]>> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| load(VOICE_ASSETS[index].1)) }\n");
-        // Presence checks must not load (on the Switch, reading) the payload.
-        source.push_str("pub fn has_voice(id: &str) -> bool { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).is_ok() }\n");
-        source.push_str("pub fn effect_bytes(id: &str)->Option<std::borrow::Cow<'static, [u8]>>{match id {\n");
-        let mut packed_effects = std::collections::BTreeSet::new();
-        for file in &audio {
-            let name = file.file_name().unwrap().to_str().unwrap();
-            if let Some(id) = name
-                .strip_prefix("effect-")
-                .and_then(|n| n.strip_suffix(".wav"))
-            {
-                packed_effects.insert(id.to_owned());
-                let bytes = embedded.slice(file);
-                source.push_str(&format!("{id:?}=>Some(load({bytes})),\n"));
-            }
-        }
-        if packed_effects.len() != effects.len() || !effects.iter().all(|id| packed_effects.contains(*id)) {
-            println!(
-                "cargo:warning=local assets/audio effect files ({}) differ from provenance.json ({}); the Switch data package will not match the bound effect IDs",
-                packed_effects.len(),
-                effects.len()
-            );
-        }
-        source.push_str("_=>None}}\n");
+        source.push_str("pub fn has_voice(id: &str) -> bool { voice_bound(id) }\n");
+        source.push_str(
+            "pub fn effect_bytes(id: &str) -> Option<std::borrow::Cow<'static, [u8]>> { clannad_remake::asset_data::read_data_file(&format!(\"audio/effect-{id}.wav\")) }\n",
+        );
     }
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("voice_assets.rs"),
@@ -662,26 +619,14 @@ pub fn art(resource:&str)->Option<&'static Art>{
         source.push_str(&format!("{id:?},\n"));
     }
     if embedded.horizon {
-        source.push_str("];\npub static MUSIC_ASSETS: &[(&str,AssetData)] = &[\n");
-        source.push_str(&format!("(\"TV_ENDING\",{soundtrack}),\n"));
-        let mut packed_music = std::collections::BTreeSet::new();
-        for file in &audio {
-            let name = file.file_name().unwrap().to_str().unwrap();
-            if (name.starts_with("BGM") || name == "OP00.ogg") && name.ends_with(".ogg") {
-                let resource = name.strip_suffix(".ogg").unwrap();
-                packed_music.insert(resource.to_owned());
-                let bytes = embedded.slice(file);
-                source.push_str(&format!("({resource:?},{bytes}),\n"));
-            }
-        }
-        if !ids.iter().all(|id| packed_music.contains(*id)) {
-            println!(
-                "cargo:warning=local assets/audio music files ({}) do not cover every music-loops.json track ({}); the Switch data package will be missing music",
-                packed_music.len(),
-                ids.len()
-            );
-        }
-        source.push_str("];\npub fn music_bytes(resource:&str)->Option<std::borrow::Cow<'static, [u8]>>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|load(*bytes))}\npub fn has_music(resource:&str)->bool{MUSIC_ASSETS.iter().any(|(id,_)|*id==resource)}\n");
+        // As with voice/effects above: BGM/OP00 files live in the data
+        // package's audio/ folder, read by name; only the TV ending
+        // soundtrack is a bank slot. has_music is the catalogue binding
+        // (music-loops.json), so direction validation passes and a data
+        // package without audio degrades to silence instead of exiting.
+        source.push_str(&format!(
+            "];\npub fn music_bytes(resource:&str)->Option<std::borrow::Cow<'static, [u8]>>{{if resource==\"TV_ENDING\"{{Some(load({soundtrack}))}}else if MUSIC_IDS.contains(&resource){{clannad_remake::asset_data::read_data_file(&format!(\"audio/{{resource}}.ogg\"))}}else{{None}}}}\npub fn has_music(resource:&str)->bool{{resource==\"TV_ENDING\"||MUSIC_IDS.contains(&resource)}}\n"
+        ));
     } else {
         // Desktop (upstream): no embedded BGM, but the TV ending soundtrack is
         // bundled above, so music_bytes serves exactly that one resource.

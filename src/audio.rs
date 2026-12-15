@@ -1031,10 +1031,11 @@ impl Audio {
     }
 }
 
-/// Music bytes from the Switch asset banks, if bound.
+/// Music bytes from the Switch data package, if bound.
 ///
-/// Horizon only: the banks are the distribution there (BGM30 title theme,
-/// TV_ENDING soundtrack, every BGM/OP00 track; aliases match build.rs).
+/// Horizon only: BGM30 title theme and every BGM/OP00 track are plain files
+/// under the data folder's audio/ (gitignored original audio cannot be bank
+/// slots assigned at build time); the TV_ENDING soundtrack is a bank slot.
 /// Desktop follows upstream: BGM comes from local files or the player's
 /// original game directory (see `music_bytes`); only the TV ending
 /// soundtrack is bundled there.
