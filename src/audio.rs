@@ -1041,6 +1041,27 @@ impl Audio {
 /// soundtrack is bundled there.
 /// Owned (`load`), so the compressed file is dropped once `MusicSource`
 /// has decoded it.
+/// Steam/original-game audio copied to the SD card (`data/original/`, holding
+/// the original `bgm/`, `koe/` and `Wav/` folders), decoded with the same
+/// upstream NWA/OVK provider the desktop setup uses. Opened once, on demand.
+#[cfg(target_os = "horizon")]
+fn original_audio() -> Option<&'static original::OriginalAudio> {
+    static PROVIDER: std::sync::OnceLock<Option<original::OriginalAudio>> =
+        std::sync::OnceLock::new();
+    PROVIDER
+        .get_or_init(|| {
+            let root = format!("{}original", clannad_remake::asset_data::SD_DATA);
+            match original::OriginalAudio::open(std::path::Path::new(&root)) {
+                Ok(provider) => Some(provider),
+                Err(error) => {
+                    eprintln!("Original audio unavailable at {root}: {error}");
+                    None
+                }
+            }
+        })
+        .as_ref()
+}
+
 #[cfg(target_os = "horizon")]
 fn embedded_music_bytes(theme: &str) -> Option<Cow<'static, [u8]>> {
     let resource = match theme {
@@ -1053,7 +1074,15 @@ fn embedded_music_bytes(theme: &str) -> Option<Cow<'static, [u8]>> {
         "nagisa" => "BGM02A",
         id => id,
     };
-    clannad_remake::assets::music_bytes(resource)
+    // Converted files in data/audio/ first, then the Steam originals in
+    // data/original/ (bgm/*.nwa). OP00's soundtrack lives in the original
+    // movie (mov/OP00_HIGH.wmv), which needs FFmpeg, so it stays silent
+    // unless a converted OP00.ogg is present.
+    clannad_remake::assets::music_bytes(resource).or_else(|| {
+        original_audio()
+            .and_then(|provider| provider.music(resource).ok())
+            .map(Cow::Owned)
+    })
 }
 /// Headless verification uses the same source selection, decoding and seek code as gameplay.
 pub(crate) fn check_original_audio() -> anyhow::Result<()> {
@@ -1232,7 +1261,11 @@ fn voice_data(id: &str) -> Option<Cow<'static, [u8]>> {
     // The Switch: owned bank bytes (`load`), freed when the line's decoder drops;
     // desktop prefers local files, then the player's original game.
     #[cfg(target_os = "horizon")]
-    return voice_bytes(id);
+    return voice_bytes(id).or_else(|| {
+        original_audio()
+            .and_then(|provider| provider.voice(id).ok())
+            .map(Cow::Owned)
+    });
     sources::current()
         .load(
             "voice",
@@ -1265,7 +1298,11 @@ fn effect_paths(id: &str) -> Vec<String> {
 fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
     // The Switch: owned bank bytes, as for voice above.
     #[cfg(target_os = "horizon")]
-    return effect_bytes(id);
+    return effect_bytes(id).or_else(|| {
+        original_audio()
+            .and_then(|provider| provider.effect(id).ok())
+            .map(Cow::Owned)
+    });
     sources::current()
         .load("effect", id, &effect_paths(id), None, |provider| provider.effect(id))
         .map_err(|error| {

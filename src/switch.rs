@@ -404,6 +404,26 @@ pub fn init() -> anyhow::Result<()> {
             anyhow::bail!("game data unavailable: {message}");
         }
     }
+    // Original-game audio is external (upstream model): either converted
+    // files in data/audio/ or the Steam originals in data/original/. Missing
+    // audio used to surface as a silent exit at the title menu; say what is
+    // missing and where it goes, on screen, instead.
+    if !audio_present() {
+        let detail = format!(
+            "缺少原版音频文件，游戏暂时无法启动。\n\n\
+             请把 Steam 版 CLANNAD 安装目录里的 bgm、koe、Wav 三个文件夹\n\
+             复制到 SD 卡：\n{SD_ROOT}/data/original/\n\
+             （即 data/original/bgm/*.nwa、data/original/koe/*.ovk、\n\
+             data/original/Wav/*.nwa）\n\n\
+             或者把转换后的音频（BGM30.ogg、voice-*.ogg、effect-*.wav）\n\
+             放到：\n{SD_ROOT}/data/audio/"
+        );
+        eprintln!("{detail}");
+        write_fatal(&detail);
+        show_fatal_message("缺少原版音频文件", &detail);
+        close_saves();
+        anyhow::bail!("original audio missing");
+    }
     if !notices.is_empty() {
         let _ = NOTICE.set(notices.join("\n"));
     }
@@ -429,6 +449,36 @@ pub fn exit_mark(stage: &str) {
     text.push('\n');
     eprintln!("[exit] {stage}");
     let _ = std::fs::write(format!("{SD_ROOT}/exit-log.txt"), text.as_bytes());
+}
+
+/// Is any original audio on the card: converted `data/audio/BGM30.ogg`, or
+/// Steam originals under `data/original/` (a `.nwa`/`.ovk` within two levels)?
+fn audio_present() -> bool {
+    let sd = crate::asset_data::SD_DATA;
+    if Path::new(&format!("{sd}audio/BGM30.ogg")).is_file() {
+        return true;
+    }
+    if let Some(root) = crate::asset_data::data_root() {
+        if root.join("audio/BGM30.ogg").is_file() {
+            return true;
+        }
+    }
+    fn has_original(dir: &Path, depth: u32) -> bool {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return false;
+        };
+        entries.flatten().any(|entry| {
+            let path = entry.path();
+            if path.is_dir() {
+                depth > 0 && has_original(&path, depth - 1)
+            } else {
+                path.extension().is_some_and(|ext| {
+                    ext.eq_ignore_ascii_case("nwa") || ext.eq_ignore_ascii_case("ovk")
+                })
+            }
+        })
+    }
+    has_original(Path::new(&format!("{sd}original")), 2)
 }
 
 fn write_fatal(text: &str) {

@@ -116,6 +116,10 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
 
 脚本按 `romfs-src/COMMIT` 只稀疏下载需要的素材（约 5.5 GB，放在 `work/src`，以后可删）→ 打包到 `data/`。把 **`data/` 里的全部内容**（`standard.idx`、`standard-0.bin`…`standard-8.bin`、`text/`、`ASSETS_VERSION`）复制到 SD 卡 **`sdmc:/switch/clannad-remake/data/`**。bank 文件每个不超过 512 MiB，FAT32 也能放。
 
+### 原版音频（必需，与上游桌面版一致）
+
+原版音频不在数据包里。把 Steam 版 CLANNAD 安装目录里的 `bgm`、`koe`、`Wav` 三个文件夹复制到 SD 卡 **`sdmc:/switch/clannad-remake/data/original/`**（即 `data/original/bgm/*.nwa`、`data/original/koe/*.ovk`、`data/original/Wav/*.nwa`），程序用与上游相同的 NWA/OVK 解码读取配乐、语音和音效。或者把转换后的音频（`BGM30.ogg`、`voice-*.ogg`、`effect-*.wav`）放到 `data/audio/`。两者都没有时启动会全屏提示缺什么、放哪里，不会闪退。片头 OP00 音轨在原版影片里，Switch 上需要转换后的 `data/audio/OP00.ogg` 才有声。
+
 - 已有同一提交的完整仓库时：`./make-data.sh --assets /path/to/CLANNAD-remake-Switch`
 - 输出到别处：`./make-data.sh --out /path/to/data`
 

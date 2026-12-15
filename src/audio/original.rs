@@ -58,6 +58,10 @@ impl OriginalAudio {
     }
 
     pub fn open_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Result<Self> {
+        // Horizon: sdmc:/ paths do not canonicalize reliably under libnx/newlib.
+        #[cfg(target_os = "horizon")]
+        let root = root.to_path_buf();
+        #[cfg(not(target_os = "horizon"))]
         let root = root.canonicalize()?;
         let files = scan_cancellable(&root, cancel)?;
         if files.music.is_empty()
@@ -209,7 +213,7 @@ impl OriginalAudio {
         let path = lookup(&self.voices, &bank)?;
         let mut file = File::open(path)?;
         let metadata = file.metadata()?;
-        let modified = metadata.modified()?;
+        let modified = metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH);
         let table = {
             let mut tables = self
                 .tables
@@ -240,7 +244,9 @@ impl OriginalAudio {
             return Err(invalid(format!("Invalid OVK Ogg payload: {id}")));
         }
         let after = file.metadata()?;
-        if after.len() != table.bytes || after.modified()? != table.modified {
+        if after.len() != table.bytes
+            || after.modified().unwrap_or(SystemTime::UNIX_EPOCH) != table.modified
+        {
             return Err(invalid("OVK changed while reading"));
         }
         Ok(data)
@@ -405,7 +411,9 @@ fn scan_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Resu
                 "wmv" | "omv" => &mut files.movies,
                 _ => continue,
             };
+            #[cfg(not(target_os = "horizon"))]
             let path = path.canonicalize()?;
+            #[cfg(not(target_os = "horizon"))]
             if !path.starts_with(root) {
                 return Err(invalid(
                     "Original resource is outside the selected installation",
@@ -476,7 +484,7 @@ fn read_voice_table(file: &mut File) -> Result<VoiceTable> {
     }
     Ok(VoiceTable {
         bytes: metadata.len(),
-        modified: metadata.modified()?,
+        modified: metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH),
         entries,
     })
 }
