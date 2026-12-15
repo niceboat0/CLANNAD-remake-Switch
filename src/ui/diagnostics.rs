@@ -61,9 +61,12 @@ pub(super) struct Logger {
     audio_sources: HashMap<String, String>,
 }
 impl Logger {
-    pub(super) fn for_platform() -> anyhow::Result<Self> {
-        if cfg!(target_os = "horizon") {
-            Ok(Self {
+    pub(super) fn new() -> anyhow::Result<Self> {
+        // The Switch does not embed the direction score a second time for
+        // diagnostics; the logger stays empty there.
+        #[cfg(target_os = "horizon")]
+        {
+            return Ok(Self {
                 sequence: 0,
                 started: Instant::now(),
                 verbose_audio: false,
@@ -72,19 +75,14 @@ impl Logger {
                 voices: HashMap::new(),
                 layers: HashMap::new(),
                 audio_sources: HashMap::new(),
-            })
-        } else {
-            Self::new()
+            });
         }
-    }
-
-    pub(super) fn new() -> anyhow::Result<Self> {
-        let score: Score = serde_json::from_str(&clannad_remake::bundled_text!(
-            "assets/direction/opening.json"
-        )?)?;
-        let assets: Vec<AudioAsset> = serde_json::from_str(&clannad_remake::bundled_text!(
-            "assets/audio/provenance.json"
-        )?)?;
+        #[cfg(not(target_os = "horizon"))]
+        {
+        let score: Score =
+            serde_json::from_str(include_str!("../../assets/direction/opening.json"))?;
+        let assets: Vec<AudioAsset> =
+            serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
         let mut messages = HashMap::new();
         let mut voices = HashMap::new();
         for (i, event) in score.steps.iter().enumerate() {
@@ -116,28 +114,16 @@ impl Logger {
                 .map(|a| (a.output, a.source_audio))
                 .collect(),
         })
+        }
     }
 }
 
 impl Ui {
     pub fn enable_verbose_audio_diagnostics(&mut self) {
-        if cfg!(target_os = "horizon") && !self.diagnostics.verbose_audio {
-            match Logger::new() {
-                Ok(logger) => self.diagnostics = logger,
-                Err(err) => {
-                    eprintln!("[diagnostics] {err:#}");
-                    return;
-                }
-            }
-        }
         self.diagnostics.verbose_audio = true;
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
-        if button == MouseButton::Left && (self.touch_swallows_press() || self.page_is_leaving()) {
-            self.inputs.skip_clicks.insert(button);
-            return;
-        }
         if self.is_fast_forwarding() {
             self.stop_skipping();
             self.inputs.skip_clicks.insert(button);
@@ -145,9 +131,6 @@ impl Ui {
         }
         // A release can be lost when the window loses focus.
         self.inputs.skip_clicks.remove(&button);
-        if button == MouseButton::Left {
-            self.gesture_pressed();
-        }
         if button == MouseButton::Left && self.view == View::Timeline {
             self.timeline.press(self.cursor);
             return;
@@ -169,21 +152,6 @@ impl Ui {
                 self.blur_text_search();
             }
             self.slider_pressed();
-            // Recorded after the drag handlers above have returned, so a timeline pan or a
-            // slider grab is not also a button press.
-            let action = self
-                .menu
-                .pointer_ready()
-                .then(|| {
-                    self.buttons
-                        .iter()
-                        .rev()
-                        .find(|b| contains(b.rect, self.cursor))
-                        .map(|b| b.action.clone())
-                })
-                .flatten();
-            self.inputs.press = Some((self.cursor, action));
-            self.touch_down();
         }
         if self.view != View::Play
             || (button == MouseButton::Left
@@ -204,45 +172,17 @@ impl Ui {
 
     /// One snapshot per release, including actions already handled on press.
     pub fn mouse_released(&mut self, button: MouseButton, artwork: &[PresentedArtwork]) -> Signal {
-        let report = !cfg!(target_os = "horizon") || self.diagnostics.verbose_audio;
-        self.handle_mouse_release(button, artwork, report, || std::io::stdout().lock())
+        self.mouse_released_into(button, artwork, &mut std::io::stdout().lock())
     }
 
-    #[cfg(test)]
     fn mouse_released_into(
         &mut self,
         button: MouseButton,
         artwork: &[PresentedArtwork],
         output: &mut impl Write,
     ) -> Signal {
-        self.handle_mouse_release(button, artwork, true, || output)
-    }
-
-    fn handle_mouse_release<W: Write>(
-        &mut self,
-        button: MouseButton,
-        artwork: &[PresentedArtwork],
-        report: bool,
-        output: impl FnOnce() -> W,
-    ) -> Signal {
-        // Every release consumes the recorded left press, including the ones that return early
-        // below and the other buttons. Taking it only on a left release left it behind when an
-        // overlay or a timeline drag swallowed that release, and the next left release then
-        // replayed a press from a previous gesture.
-        let recorded_press = self.inputs.press.take();
-        let press = if button == MouseButton::Left {
-            recorded_press
-        } else {
-            None
-        };
         let skip_click = self.inputs.skip_clicks.remove(&button);
-        // Touch swipes and drags (Switch) replace or swallow the tap.
-        let touch = if button == MouseButton::Left { self.gesture_released() } else { None };
-        if !skip_click
-            && button == MouseButton::Left
-            && self.view == View::Timeline
-            && self.timeline.release()
-        {
+        if !skip_click && button == MouseButton::Left && self.view == View::Timeline && self.timeline.release() {
             return Signal::None;
         }
         let gallery_compared = button == MouseButton::Left && self.cg_gallery.release_mouse();
@@ -257,9 +197,7 @@ impl Ui {
         let slider_released = button == MouseButton::Left && self.finish_slider();
         self.release_input(super::HeldInput::Mouse(button));
         let open_review = self.view == View::Timeline
-            && self
-                .timeline
-                .double_clicked_node_word(button == MouseButton::Left && !skip_click, self.cursor);
+            && self.timeline.double_clicked_node_word(button == MouseButton::Left && !skip_click, self.cursor);
         let hit = (button == MouseButton::Left && self.menu.pointer_ready())
             .then(|| {
                 if open_review {
@@ -270,20 +208,17 @@ impl Ui {
                 {
                     return Some(Action::Timeline(control));
                 }
-                if super::touch::ENABLED {
-                    return self.touch_release_hit(press);
-                }
-                release_hit(&self.buttons, self.cursor, press, pointer_slop())
+                self.buttons
+                    .iter()
+                    .rev()
+                    .find(|b| contains(b.rect, self.cursor))
+                    .map(|b| b.action.clone())
             })
             .flatten();
         let input = crate::bindings::mouse(button);
         let action = match button {
             _ if skip_click => None,
-            // Before `touch`: gesture_pressed ran before start_archive_drag claimed
-            // the press, so a flick off the scrollbar must not become a dismiss swipe.
-            MouseButton::Left if archive_dragged => None,
-            MouseButton::Left if touch.is_some() => touch.clone().flatten(),
-            MouseButton::Left if music_dragged || gallery_compared => None,
+            MouseButton::Left if archive_dragged || music_dragged || gallery_compared => None,
             MouseButton::Left if slider_released => slider_target.map(Action::Slider),
             MouseButton::Left if self.view == View::Title && !self.title.ready() => {
                 Some(Action::SkipTitle)
@@ -326,19 +261,7 @@ impl Ui {
         if self.view == View::Load && !matches!(action, Some(Action::PickArchive(_))) {
             self.archive.cancel_double_click();
         }
-        let action_now = if button == MouseButton::Left {
-            // On the Switch a navigation tap waits for its release flash (src/ui/touch.rs).
-            self.touch_release(action.clone())
-        } else {
-            action.clone()
-        };
-        let signal = action_now.map_or(Signal::None, |a| self.perform(a));
-        if button == MouseButton::Left {
-            self.touch_lifted();
-        }
-        if !report || matches!(signal, Signal::Quit) {
-            return signal;
-        }
+        let signal = action.clone().map_or(Signal::None, |a| self.perform(a));
         let result = if skip_click {
             "skip_click_consumed"
         } else if music_dragged {
@@ -378,7 +301,6 @@ impl Ui {
             artwork,
         );
         // Diagnostics must not terminate gameplay if a pipe/terminal is closed.
-        let mut output = output();
         let _ = output.write_all(report.as_bytes());
         let _ = output.flush();
         signal
@@ -579,54 +501,28 @@ impl Ui {
                 "  movie={:?} route_credits={:?} light_gain={:?} cursor_hidden={}",
                 effects.movie, effects.route_credits, effects.light_gain, effects.cursor_hidden
             );
-            let _ = writeln!(
-                out,
-                "  movie_fade_to_white={:?}",
-                effects.movie_fade_to_white
-            );
-            if effects.movie.as_ref().is_some_and(|m| m.resource == "SZZC") {
-                let _ = writeln!(out, "  memory_captions={:?}", effects.graphic_captions);
-            }
-            if let Some((id, start)) = &effects.caption_voice {
-                let _ = writeln!(
-                    out,
-                    "  caption_voice={id} started_ms={start} elapsed_ms={}",
-                    now.saturating_sub(*start)
-                );
-            }
-            // TV ending film on every platform now: Switch data package on
-            // horizon, restored upstream bundled film on desktop.
+            let _ = writeln!(out, "  movie_fade_to_white={:?}", effects.movie_fade_to_white);
+            if effects.movie.as_ref().is_some_and(|m| m.resource == "SZZC") { let _ = writeln!(out, "  memory_captions={:?}", effects.graphic_captions); }
+            if let Some((id,start))=&effects.caption_voice {let _=writeln!(out,"  caption_voice={id} started_ms={start} elapsed_ms={}",now.saturating_sub(*start));}
             if let Some(start) = effects.true_credits {
-                let elapsed = now.saturating_sub(start);
+                let elapsed=now.saturating_sub(start);
                 let picture = clannad_remake::movies::TV_FILM.picture_at(elapsed);
-                let _ = writeln!(
-                    out,
-                    "  true_credits=Some({start}) elapsed_ms={elapsed} movie=TV_ENDING picture={picture} true_credits_skip_fade={:?}",
-                    effects.true_credits_skip_fade
-                );
+                let _ = writeln!(out, "  true_credits=Some({start}) elapsed_ms={elapsed} movie=TV_ENDING picture={picture} true_credits_skip_fade={:?}", effects.true_credits_skip_fade);
             }
             if let Some(movie) = &effects.movie {
-                let index = clannad_remake::movies::frame_index(
-                    &movie.resource,
-                    now.saturating_sub(movie.started_ms),
-                );
-                let _ = writeln!(
-                    out,
-                    "  render overlay resource={} frame={index} asset={}",
-                    movie.resource,
-                    clannad_remake::movies::frame_file(&movie.resource, index)
-                );
+                let index = clannad_remake::movies::frame_index(&movie.resource, now.saturating_sub(movie.started_ms));
+                let _ = writeln!(out, "  render overlay resource={} frame={index} asset={}", movie.resource, clannad_remake::movies::frame_file(&movie.resource, index));
             }
             if let Some(start) = effects.route_credits {
-                if clannad_remake::credits::misae_prelude(&director.state.flags)
-                    && now.saturating_sub(start) < 10000
-                {
+                if clannad_remake::credits::misae_prelude(&director.state.flags) && now.saturating_sub(start) < 10000 {
                     let _ = writeln!(out, "  route_credits prelude=BG043B caption=FGMS15");
                 }
-                for sheet in
-                    clannad_remake::credits::SchoolRoll::from_flags(&director.state.flags).sheets
-                {
-                    let _ = writeln!(out, "  render overlay {}", resource(sheet));
+                for sheet in clannad_remake::credits::SchoolRoll::from_flags(&director.state.flags).sheets {
+                    let _ = writeln!(
+                        out,
+                        "  render overlay {}",
+                        resource(sheet)
+                    );
                 }
             }
             if effects.light_gain.is_some() {
@@ -846,44 +742,6 @@ fn scene_asset(scene: Scene) -> &'static str {
         Scene::Chapter => "dynamic:chapter_asset",
     }
 }
-/// How far a finger may drift between press and release and still hit the control that was
-/// pressed. Touch on the Switch drifts more than a mouse click, but 48 px reached past a
-/// neighbouring row and activated the wrong control; 32 px still covers a finger's drift.
-fn pointer_slop() -> f32 {
-    if cfg!(target_os = "horizon") {
-        32.
-    } else {
-        16.
-    }
-}
-
-/// The control under the release point, or, when the release missed, the control under the
-/// press if the drag was shorter than `slop`. A long drag does not activate anything.
-fn release_hit(
-    buttons: &[super::Button],
-    cursor: (f32, f32),
-    press: Option<((f32, f32), Option<super::Action>)>,
-    slop: f32,
-) -> Option<super::Action> {
-    if let Some(action) = buttons
-        .iter()
-        .rev()
-        .find(|button| super::contains(button.rect, cursor))
-        .map(|button| button.action.clone())
-    {
-        return Some(action);
-    }
-    let Some(((x, y), action)) = press else {
-        return None;
-    };
-    let (dx, dy) = (cursor.0 - x, cursor.1 - y);
-    if dx * dx + dy * dy <= slop * slop {
-        action
-    } else {
-        None
-    }
-}
-
 fn layer_binding(name: &str) -> &'static str {
     match name.to_ascii_uppercase().as_str() {
         "SPSCKEY00" => scene_asset(Scene::Sky),
@@ -899,27 +757,6 @@ fn layer_binding(name: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_short_drag_still_hits_the_pressed_button_and_a_long_drag_does_not() {
-        let buttons = vec![super::super::Button {
-            rect: [0., 0., 100., 40.],
-            action: Action::Advance,
-        }];
-        let press = Some(((50., 20.), Some(Action::Advance)));
-        // 8 px below the button (it ends at y=40), 28 px from the press.
-        assert!(matches!(
-            release_hit(&buttons, (50., 48.), press.clone(), 36.),
-            Some(Action::Advance)
-        ));
-        assert!(release_hit(&buttons, (50., 48.), press.clone(), 16.).is_none());
-        assert!(release_hit(&buttons, (50., 200.), press, 36.).is_none());
-        assert!(matches!(
-            release_hit(&buttons, (10., 10.), None, 16.),
-            Some(Action::Advance)
-        ));
-    }
-
     #[derive(Default)]
     struct Capture {
         bytes: Vec<u8>,
@@ -986,12 +823,8 @@ mod tests {
         ui.perform(Action::Advance);
         ui.tick_choices(220);
         ui.frame();
-        let [x, y, w, h] = ui
-            .buttons
-            .iter()
-            .find(|b| matches!(b.action, Action::Choice(0)))
-            .unwrap()
-            .rect;
+        let [x, y, w, h] = ui.buttons.iter()
+            .find(|b| matches!(b.action, Action::Choice(0))).unwrap().rect;
         ui.pointer_moved((x + w / 2., y + h / 2.));
         let ctrl = super::super::HeldInput::Key(KeyCode::ControlLeft.into());
         assert!(ui.hold_skip_input("Ctrl", ctrl));
@@ -1069,9 +902,7 @@ mod tests {
         assert_eq!(ui.engine.node().id, "hill.00360");
         assert!(ui.reveal_all && output.flushed);
         assert_eq!(text.matches("[CLICK #").count(), 1);
-        assert!(
-            text.contains("shown_art=[opening-v3/nagisa-a.png:4x, opening-v3/road.png:standard]")
-        );
+        assert!(text.contains("shown_art=[opening-v3/nagisa-a.png:4x, opening-v3/road.png:standard]"));
         assert!(text.contains("cg=FGNG01A") && text.contains("assets/art/opening-v3/nagisa-a.png"));
         assert!(text.contains("seen0414.ss:") && text.contains("text_id=360"));
         assert!(text.contains("voice_id=041400020") && text.contains("assets/audio/voice-020.ogg"));

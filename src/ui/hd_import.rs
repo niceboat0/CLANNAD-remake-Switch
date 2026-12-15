@@ -14,21 +14,6 @@ use std::{
     },
 };
 
-/// No file dialog (or ZIP importer) on the Switch; the settings page does
-/// not offer HD import there.
-#[cfg(target_os = "horizon")]
-fn pick_zip_files() -> Option<Vec<std::path::PathBuf>> {
-    None
-}
-
-#[cfg(not(target_os = "horizon"))]
-fn pick_zip_files() -> Option<Vec<std::path::PathBuf>> {
-    rfd::FileDialog::new()
-        .set_title("选择一个或多个高清素材 ZIP")
-        .add_filter("高清素材包", &["zip"])
-        .pick_files()
-}
-
 #[derive(Clone, Debug)]
 pub enum Control {
     Open,
@@ -272,9 +257,20 @@ impl Ui {
                 }
                 self.panel.focus = None;
                 self.buttons.clear();
-                let Some(paths) = pick_zip_files() else {
+                // No file dialog (or ZIP importer) on the Switch.
+                #[cfg(target_os = "horizon")]
+                let paths: Vec<std::path::PathBuf> = Vec::new();
+                #[cfg(not(target_os = "horizon"))]
+                let Some(paths) = rfd::FileDialog::new()
+                    .set_title("选择一个或多个高清素材 ZIP")
+                    .add_filter("高清素材包", &["zip"])
+                    .pick_files()
+                else {
                     return;
                 };
+                if paths.is_empty() {
+                    return;
+                }
                 let cancel = Arc::new(AtomicBool::new(false));
                 let stop = cancel.clone();
                 let (tx, progress) = mpsc::channel();

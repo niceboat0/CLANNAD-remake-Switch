@@ -501,18 +501,12 @@ impl Ui {
         } else {
             format!("{:.0}%", 100. * z)
         };
-        // Switch: the back button owns [1131, 12, 138, 40]. Zoom stays in the
-        // header to its left, at finger size. 定位 sits on the toolbar directly
-        // under that button, so the two columns do not share a pixel.
-        let switch = cfg!(target_os = "horizon");
-        for (id, text, x, y, w, h, c, active, enabled) in [
+        for (id, text, x, w, c, active, enabled) in [
             (
                 "minus",
-                if switch { "-" } else { "−" },
-                if switch { 885. } else { 944. },
-                if switch { 8. } else { 68. },
-                if switch { 52. } else { 38. },
-                if switch { 48. } else { 30. },
+                "−",
+                944.,
+                38.,
                 Control::Zoom(1. / 1.22),
                 false,
                 z > s.min_zoom() + f32::EPSILON,
@@ -520,32 +514,18 @@ impl Ui {
             (
                 "scale",
                 percent.as_str(),
-                if switch { 943. } else { 982. },
-                if switch { 8. } else { 68. },
-                if switch { 64. } else { 65. },
-                if switch { 48. } else { 30. },
+                982.,
+                65.,
                 Control::Reset,
                 false,
                 true,
             ),
-            (
-                "plus",
-                "+",
-                if switch { 1013. } else { 1045. },
-                if switch { 8. } else { 68. },
-                if switch { 52. } else { 38. },
-                if switch { 48. } else { 30. },
-                Control::Zoom(1.22),
-                false,
-                z < 2.,
-            ),
+            ("plus", "+", 1045., 38., Control::Zoom(1.22), false, z < 2.),
             (
                 "fit",
                 "全图",
-                if switch { 1071. } else { 1085. },
-                if switch { 8. } else { 68. },
-                if switch { 52. } else { 54. },
-                if switch { 48. } else { 30. },
+                1085.,
+                54.,
                 Control::Fit,
                 !s.library && !s.mini_visible(),
                 true,
@@ -553,10 +533,8 @@ impl Ui {
             (
                 "locate",
                 "定位当前路线",
-                if switch { 1131. } else { 1141. },
-                if switch { 64. } else { 68. },
-                if switch { 138. } else { 128. },
-                if switch { 40. } else { 30. },
+                1141.,
+                128.,
                 Control::Locate,
                 false,
                 true,
@@ -567,7 +545,7 @@ impl Ui {
                 &mut self.buttons,
                 id,
                 text,
-                [x, y, w, h],
+                [x, 68., w, 30.],
                 c,
                 active,
                 enabled && (!s.library || id == "fit" || id == "locate"),
@@ -636,13 +614,7 @@ impl Ui {
             label(
                 f,
                 "tl-hints",
-                // Switch: the right stick drives the wheel (zoom); B maps to Escape.
-                // Mouse-only gestures are not claimed here.
-                if cfg!(target_os = "horizon") {
-                    "右摇杆缩放　B 返回"
-                } else {
-                    "单击查看　双击进入剧情　按住拖动　滚轮缩放　Esc 返回"
-                },
+                "单击查看　双击进入剧情　按住拖动　滚轮缩放　Esc 返回",
                 [785., 687., 483., 26.],
                 14.,
                 ink(QUIET),

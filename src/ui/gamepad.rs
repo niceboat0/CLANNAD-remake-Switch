@@ -4,8 +4,8 @@
 //! desktop, SDL controllers with settings-page remapping (the `art` / `design`
 //! submodules); on the Switch, the already-mapped action events from the
 //! controller overlay stack, applied to the UI through the keyboard paths so
-//! every screen keeps its own navigation. The shared `State` / `Control` and
-//! the activity hooks exist on both, so shared UI code needs no `cfg`.
+//! every screen keeps its own navigation (button adaptation retained while
+//! the visual layer follows upstream).
 use super::{Action, HeldInput, Signal, Ui, View};
 use clannad_remake::gamepad::{self as pad, Action as Pad, Button, Device, Event};
 #[cfg(not(target_os = "horizon"))]
@@ -21,8 +21,6 @@ mod design;
 use winit::keyboard::{Key, NamedKey};
 
 #[derive(Default)]
-// The device/remap fields are desktop-only; they stay so shared UI code and
-// the `State` shape are the same on the Switch.
 #[cfg_attr(target_os = "horizon", allow(dead_code))]
 pub(super) struct State {
     pub presentation: pad::Presentation,
@@ -57,12 +55,6 @@ impl Ui {
             || self.panel.dragging.is_some()
             || self.panel.reset.is_some()
     }
-    /// On the Switch, back is B in the default layout the guide page shows.
-    #[cfg(target_os = "horizon")]
-    pub(super) fn controller_back_hint(&self) -> Option<&'static str> {
-        Some("B")
-    }
-    #[cfg(not(target_os = "horizon"))]
     pub(super) fn controller_back_hint(&self) -> Option<&'static str> {
         self.controller.presentation.gamepad.then(|| {
             let family = self
@@ -121,12 +113,21 @@ impl Ui {
     pub fn has_choices(&self) -> bool {
         self.view == View::Play && !self.director.choice_options().is_empty()
     }
-
     /// A message from outside the UI, such as the controller or the system.
     pub fn show_notice(&mut self, text: impl Into<String>) {
         self.notify(text);
     }
-
+    /// L/R on the Switch: move along the settings tab rail (left / right).
+    #[cfg(target_os = "horizon")]
+    fn settings_tab_step(&mut self, step: isize) {
+        let tabs = [0, 5, 1, 2, 3, 4];
+        let at = tabs
+            .iter()
+            .position(|&tab| tab == self.settings_tab)
+            .unwrap_or(0);
+        let next = (at as isize + step).rem_euclid(tabs.len() as isize) as usize;
+        self.perform(Action::SettingsTab(tabs[next]));
+    }
     /// The Switch: action events already mapped by `gamepad::Mapper` (remapping
     /// lives in its overlay). Menus reuse the keyboard paths (arrows, Enter,
     /// Esc); the story screen gets the reading actions directly, independent
@@ -450,7 +451,6 @@ impl Ui {
         }
         Signal::None
     }
-    #[cfg(not(target_os = "horizon"))]
     fn capture_controller_button(&mut self, button: Button) {
         let Some(action) = self.controller.capture else {
             return;
@@ -469,18 +469,6 @@ impl Ui {
             self.notify("手柄按键已保存");
         }
     }
-    /// On the Switch there is no settings-page remapping to control (the
-    /// controller overlay owns it); only cancelling an edit is honoured, so
-    /// shared callers can send `Control::Cancel` unconditionally.
-    #[cfg(target_os = "horizon")]
-    pub(super) fn controller_control(&mut self, control: Control) {
-        if matches!(control, Control::Cancel) {
-            self.controller.capture = None;
-            self.controller.pending = None;
-            self.controller.guard_confirm = false;
-        }
-    }
-    #[cfg(not(target_os = "horizon"))]
     pub(super) fn controller_control(&mut self, control: Control) {
         if self.view != View::Settings || self.settings_tab != 4 {
             return;
@@ -541,11 +529,6 @@ impl Ui {
             _ => {}
         }
     }
-    /// The Switch system page is the read-only controller guide instead.
-    #[cfg(target_os = "horizon")]
-    pub(in crate::ui) fn draw_input_selector(&mut self, _f: &mut crate::render::Frame) {}
-    #[cfg(target_os = "horizon")]
-    pub(in crate::ui) fn draw_gamepad_settings(&mut self, _f: &mut crate::render::Frame) {}
     fn set_controller_surface(&mut self, gamepad: bool) {
         if self.controller.system_pad != gamepad {
             if self.view == View::Settings && self.settings_tab == 4 {
@@ -557,7 +540,7 @@ impl Ui {
     }
 }
 
-#[cfg(all(test, not(target_os = "horizon")))]
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]

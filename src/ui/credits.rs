@@ -1,5 +1,4 @@
 //! The title-screen staff album. All layout values use the game's 1280 × 720 viewport.
-use super::extras::{Fit, cover, mark as drawn};
 use super::settings_design::{color, line};
 use super::{Action, Button, Frame, Rect, Ui, contains};
 use crate::fonts::{DEFAULT_FAMILY, TITLE_MENU_FACE};
@@ -21,28 +20,6 @@ const INK: [u8; 4] = [35, 62, 55, 255];
 const GOLD: [u8; 4] = [117, 91, 53, 255];
 const CREAM: [u8; 4] = [247, 239, 219, 255];
 
-// The Switch shows the album opened flat across the whole screen: the texture is cropped
-// to a 16:9 window from the cover page's spine edge to the right page's outer edge, and the
-// authored layout is enlarged to match. The cover page is laid out again for its new shape.
-const ALBUM_UV: Rect = [227. / 1920., 53. / 1080., 1604. / 1920., 902. / 1080.];
-/// The cropped window's top-left corner and size in the authored (desktop) layout.
-const WINDOW: [f32; 2] = [227. / 1.5, 28. + 53. / 1.5];
-const ZOOM: f32 = 1280. / (1604. / 1.5);
-const CONSOLE_COVER: Rect = [0., 0., 500., 720.];
-const CONSOLE_PHOTO: Rect = [0., 0., 500., 342.];
-/// The right-hand page, scaled up with the cropped album.
-fn page() -> Fit {
-    Fit::zoom(ZOOM, WINDOW, [0., 0.]).console()
-}
-/// The cover page's titles keep to its left edge.
-fn cover_titles() -> Fit {
-    Fit::zoom(1.2, [FIELD[0], FIELD[1]], [0., CONSOLE_PHOTO[3]]).console()
-}
-/// The cover page's sun and ring keep to its spine.
-fn cover_orbs() -> Fit {
-    Fit::zoom(1.2, [FIELD[0] + FIELD[2], FIELD[1]], [500., CONSOLE_PHOTO[3]]).console()
-}
-
 #[derive(Default)]
 pub(super) struct State {
     elapsed_ms: u64,
@@ -53,15 +30,10 @@ pub(super) struct State {
 impl State {
     pub(super) fn tick(&mut self, delta: u64, cursor: (f32, f32), animate: bool) {
         self.elapsed_ms = self.elapsed_ms.saturating_add(delta);
-        let cover = if cfg!(target_os = "horizon") {
-            CONSOLE_COVER
-        } else {
-            COVER
-        };
-        let target = if animate && contains(cover, cursor) {
+        let target = if animate && contains(COVER, cursor) {
             [
-                16. * ((cursor.0 - cover[0]) / cover[2] - 0.5),
-                10. * ((cursor.1 - cover[1]) / cover[3] - 0.5),
+                16. * ((cursor.0 - COVER[0]) / COVER[2] - 0.5),
+                10. * ((cursor.1 - COVER[1]) / COVER[3] - 0.5),
             ]
         } else {
             [0.; 2]
@@ -74,8 +46,7 @@ impl State {
         for (offset, to) in self.drift.iter_mut().zip(target) {
             *offset += (to - *offset) * blend;
         }
-        let back = contains(BACK, page().inverse(cursor));
-        self.back_hover += (f32::from(back) - self.back_hover) * blend;
+        self.back_hover += (f32::from(contains(BACK, cursor)) - self.back_hover) * blend;
     }
 }
 
@@ -127,7 +98,7 @@ fn cover_circle(f: &mut Frame, center: [f32; 2], diameter: f32, atlas_x: f32, al
     ];
 }
 
-fn petals(f: &mut Frame, ms: u64, photo: Rect) {
+fn petals(f: &mut Frame, ms: u64) {
     // Stagger both the fall and the flip so there is no collective loop boundary.
     for (start, period, offset, width) in [
         (0.14, 11000, 3000, 7.),
@@ -140,13 +111,13 @@ fn petals(f: &mut Frame, ms: u64, photo: Rect) {
         (1.03, 12800, 8600, 9.2),
     ] {
         let t = ((ms % period + offset) % period) as f32 / period as f32;
-        let x = photo[0] + photo[2] * (start - 0.14 * t + 0.018 * (t * TAU * 2.).sin());
-        let y = photo[1] + photo[3] * (-0.05 + t * 1.1);
+        let x = PHOTO[0] + PHOTO[2] * (start - 0.14 * t + 0.018 * (t * TAU * 2.).sin());
+        let y = PHOTO[1] + PHOTO[3] * (-0.05 + t * 1.1);
         // The entire rotated petal stays inside the photograph.
-        let edge = (x - photo[0])
-            .min(photo[0] + photo[2] - x)
-            .min(y - photo[1])
-            .min(photo[1] + photo[3] - y);
+        let edge = (x - PHOTO[0])
+            .min(PHOTO[0] + PHOTO[2] - x)
+            .min(y - PHOTO[1])
+            .min(PHOTO[1] + PHOTO[3] - y);
         let alpha = ((edge - width * 0.55) / 6.).clamp(0., 1.)
             * (t / 0.12).min(1.)
             * ((1. - t) / 0.24).min(1.)
@@ -178,21 +149,11 @@ impl Ui {
         };
         f.rect([0., 0., 1280., 720.], color([20, 51, 45], 0.27));
         f.quads.last_mut().unwrap().fixed_in_menu = true;
-        let console = cfg!(target_os = "horizon");
-        let photo = if console {
-            f.image([0., 0., 1280., 720.], STAFF_ALBUM_TEXTURE, 1.);
-            f.quads.last_mut().unwrap().uv = ALBUM_UV;
-            cover(f, "uphill", CONSOLE_PHOTO, 0.5, 1.);
-            CONSOLE_PHOTO
-        } else {
-            f.image([0., 28., 1280., 720.], STAFF_ALBUM_TEXTURE, 1.);
-            f.image(PHOTO, scene_texture(Scene::Uphill), 1.);
-            PHOTO
-        };
+        f.image([0., 28., 1280., 720.], STAFF_ALBUM_TEXTURE, 1.);
+        f.image(PHOTO, scene_texture(Scene::Uphill), 1.);
         if animate {
-            petals(f, ms, photo);
+            petals(f, ms);
         }
-        let orbs = drawn(f);
 
         let sun = entrance(ms, 70, 1050.);
         let ring = entrance(ms, 100, 980.);
@@ -228,8 +189,6 @@ impl Ui {
             ring,
         );
 
-        cover_orbs().apply(f, orbs, &mut []);
-        let titles = drawn(f);
         label(f, "Staff", 101., 438., 105., TITLE_MENU_FACE, CREAM)
             .style
             .tracking = -0.035;
@@ -241,8 +200,6 @@ impl Ui {
         mark.overlay_tint = color([235, 228, 205], 1.);
         mark.bottom_overlay_tint = mark.overlay_tint;
 
-        cover_titles().apply(f, titles, &mut []);
-        let right = (drawn(f), self.buttons.len());
         label(f, "原作", 628., 156., 16.3, SERIF, GOLD)
             .style
             .tracking = 0.12;
@@ -340,14 +297,6 @@ impl Ui {
 
         let hover = self.credits.back_hover;
         let center_y = BACK[1] + BACK[3] / 2.;
-        if console {
-            // The only control here; a soft band shows the controller where B leads.
-            f.horizontal_gradient(
-                BACK,
-                color([173, 144, 98], 0.16 + 0.08 * hover),
-                color([173, 144, 98], 0.03),
-            );
-        }
         let arrow_x = BACK[0] + 13. - if animate { 3. * hover } else { 0. };
         let gold = color([153, 124, 79], 1.);
         f.horizontal_gradient(
@@ -376,7 +325,5 @@ impl Ui {
             rect: BACK,
             action: Action::Back,
         });
-        let (start, buttons) = right;
-        page().apply(f, start, &mut self.buttons[buttons..]);
     }
 }

@@ -237,10 +237,6 @@ impl State {
             .saturating_add_signed(delta)
             .min(ALBUM.groups.len().saturating_sub(VISIBLE));
     }
-    pub(super) fn scroll_to(&mut self, offset: i32) {
-        let max = ALBUM.groups.len().saturating_sub(VISIBLE) as i32;
-        self.offset = offset.clamp(0, max.max(0)) as usize;
-    }
     pub(super) fn tick(&mut self, ms: u64, animate: bool) {
         if self.playing && !self.full && self.current().frames.len() > 1 {
             self.elapsed = self.elapsed.saturating_add(ms);
@@ -274,9 +270,6 @@ impl State {
         } else {
             false
         }
-    }
-    pub(super) fn holds_pointer(&self) -> bool {
-        self.compare_mouse
     }
     pub(super) fn release_mouse(&mut self) -> bool {
         std::mem::take(&mut self.compare_mouse)
@@ -352,21 +345,6 @@ impl Ui {
     }
     pub fn release_gallery_space(&mut self) {
         self.cg_gallery.compare_key = false;
-    }
-    pub(super) fn cg_gallery_full(&self) -> bool {
-        self.cg_gallery.full
-    }
-    pub(super) fn gallery_scroll(&self) -> usize {
-        self.cg_gallery.offset
-    }
-    pub(super) fn set_gallery_offset(&mut self, offset: i32) {
-        self.cg_gallery.scroll_to(offset);
-    }
-    pub(super) fn gallery_list_contains(&self, screen: (f32, f32)) -> bool {
-        contains([0., 108., layout::RAIL, 72. * VISIBLE as f32], screen)
-    }
-    pub(super) fn gallery_step(&mut self, delta: isize) {
-        self.gallery_control(Control::Step(delta));
     }
     pub(super) fn gallery_key(&mut self, key: &Key) -> Option<Signal> {
         let s = &mut self.cg_gallery;

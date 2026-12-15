@@ -458,10 +458,7 @@ impl Timeline {
         if let Some((origin, offset)) = self.drag {
             let dx = p.0 - origin.0;
             let dy = p.1 - origin.1;
-            // A finger tap drifts. On the Switch the canvas only becomes a drag past 20 px,
-            // so a slightly unsteady tap still selects a node. Desktop stays at 5 px.
-            let slop = if cfg!(target_os = "horizon") { 20. } else { 5. };
-            if self.dragged || dx.hypot(dy) > slop {
+            if self.dragged || dx.hypot(dy) > 5. {
                 self.dragged = true;
                 self.last_click = None;
                 if self.library {
@@ -482,8 +479,7 @@ impl Timeline {
     pub(super) fn pending_double_click(&self, point: (f32, f32)) -> Option<Control> {
         let (i, last, origin) = self.last_click?;
         (last.elapsed() <= Duration::from_millis(500)
-            && (point.0 - origin.0).hypot(point.1 - origin.1)
-                <= if cfg!(target_os = "horizon") { 20. } else { 5. })
+            && (point.0 - origin.0).hypot(point.1 - origin.1) <= 5.)
             .then_some(Control::Pick(i))
     }
     pub(super) fn double_clicked_node_word(&mut self, left: bool, point: (f32, f32)) -> bool {
@@ -1035,7 +1031,6 @@ mod tests {
         ui.frame();
         assert_eq!(ui.timeline.trace.origin, None);
         ui.timeline_control(Control::Exit);
-        ui.tick_page(400);
         ui.play_from_timeline(MAP.start);
         let resume = ui.timeline.journal.resume;
         let visits = ui.timeline.journal.visits.len();
@@ -1072,7 +1067,6 @@ mod tests {
                     .any(|text| text.id == "tl-current" && text.value == "当前位置")
             );
             ui.timeline_control(Control::Exit);
-            ui.tick_page(400);
             assert_eq!(ui.view, View::Play);
             assert_eq!(ui.engine.node().id, message);
             assert_eq!(ui.director.snapshot(), stage);
@@ -1088,7 +1082,6 @@ mod tests {
         assert_eq!(ui.timeline.journal.visits.len(), visits);
         assert_eq!(std::fs::read(ui.resume_path()).unwrap(), saved);
         ui.perform(Action::Open(View::Title));
-        ui.tick_page(400);
         ui.perform(Action::Open(View::Timeline));
         assert_eq!(ui.timeline.current, MAP.start);
         std::fs::remove_dir_all(dir).unwrap();
@@ -1182,7 +1175,6 @@ mod tests {
         ui.escape();
         assert_eq!(ui.view, View::Pause);
         ui.perform(Action::Open(View::Title));
-        ui.tick_page(400);
         ui.perform(Action::Open(View::Timeline));
         assert_eq!(ui.timeline.current, menu);
         ui.save(0);

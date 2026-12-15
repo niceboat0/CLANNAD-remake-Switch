@@ -309,9 +309,6 @@ pub(super) fn overlays(
             f.rect([0., 0., 1280., 720.], [1., 1., 1., (now.saturating_sub(start) as f32 / duration.max(1) as f32).min(1.)]);
         }
     }
-    // TV ending film: Switch data package only; desktop plays the original
-    // directory's films through the virtual movie slots above.
-    #[cfg(target_os = "horizon")]
     super::true_credits::draw(f, effects, now);
     let start_layers = (f.quads.len(), f.text.len());
     if let Some(start) = effects.route_credits {
@@ -1006,16 +1003,6 @@ mod may_tests {
                 .unwrap();
             assert_eq!(quad.rect, [160., 0., 960., 720.]);
             assert_eq!(clannad_remake::movies::frame(quad.texture),Some(("OP00",index)));
-            // On the Switch the frame also sits in the data-package banks at
-            // its authored size; desktop decodes the original film instead.
-            #[cfg(target_os = "horizon")]
-            {
-                let image = image::load_from_memory(clannad_remake::asset_data::resolve(
-                    clannad_remake::assets::OP00_FRAMES[index].1,
-                ))
-                .unwrap();
-                assert_eq!((image.width(), image.height()), (960, 720));
-            }
         }
         effects.movie = None;
         effects.route_credits = Some(100);

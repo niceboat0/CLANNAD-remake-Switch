@@ -1,5 +1,5 @@
 //! One full-length recording per entry, in the order of the original music room.
-use super::extras::{Fit, GREEN, MUTED_GREEN, ROMAN, SERIF, cover, label, mark, smooth};
+use super::extras::{GREEN, MUTED_GREEN, ROMAN, SERIF, cover, label, smooth};
 use super::settings_design::{color, line, rounded_all_corners};
 use super::*;
 use serde::Deserialize;
@@ -18,23 +18,12 @@ static TRACKS: LazyLock<Vec<Track>> = LazyLock::new(|| {
         .expect("embedded music catalog")
 });
 const VISIBLE: usize = 9;
-// The sliders draw along their middle; the taller rectangles are touch targets.
-const SEEK: Rect = [150., 533., 418., 44.];
-const VOLUME: Rect = [532., 588., 76., 44.];
+const SEEK: Rect = [150., 543., 418., 24.];
+const VOLUME: Rect = [532., 598., 76., 24.];
 const SCROLL: Rect = [1178., 211., 20., 423.];
 const LIST: Rect = [680., 211., 520., 423.];
 const CREAM: [u8; 3] = [237, 242, 221];
 const SOFT: [u8; 3] = [194, 211, 194];
-const ACCENT: [u8; 3] = [88, 132, 104];
-
-/// The player side: on the Switch it fills the left half of the screen.
-fn player() -> Fit {
-    Fit::zoom(1.1, [366.5, 384.], [320., 400.]).console()
-}
-/// The catalog side: on the Switch it fills the right half of the screen.
-fn catalog() -> Fit {
-    Fit::stretch([655., 96., 562., 561.], [640., 0., 640., 720.]).console()
-}
 
 #[derive(Clone, Debug)]
 pub enum Control {
@@ -206,21 +195,6 @@ impl Ui {
             }
         }
     }
-    pub(super) fn music_scroll(&self) -> usize {
-        self.music_room.offset
-    }
-    pub(super) fn set_music_offset(&mut self, offset: i32) {
-        let max = self.music_room.visible_tracks().len().saturating_sub(VISIBLE) as i32;
-        self.music_room.offset = offset.clamp(0, max.max(0)) as usize;
-    }
-    /// The track list itself, not the thin scrollbar or the player sliders.
-    pub(super) fn music_list_contains(&self, screen: (f32, f32)) -> bool {
-        if self.view != View::MusicRoom || self.music_gesture_claimed(screen) {
-            return false;
-        }
-        let local = catalog().inverse(screen);
-        contains(LIST, local)
-    }
     pub(super) fn scroll_music(&mut self, delta: isize) {
         let s = &mut self.music_room;
         s.offset = s
@@ -250,13 +224,13 @@ impl Ui {
             return false;
         }
         self.music_room.drag = [
-            (SEEK, player(), Drag::Seek),
-            (VOLUME, player(), Drag::Volume),
-            (SCROLL, catalog(), Drag::Scroll),
+            (SEEK, Drag::Seek),
+            (VOLUME, Drag::Volume),
+            (SCROLL, Drag::Scroll),
         ]
         .into_iter()
-        .find(|(r, fit, _)| contains(*r, fit.inverse(self.cursor)))
-        .map(|(_, _, d)| d);
+        .find(|(r, _)| contains(*r, self.cursor))
+        .map(|(_, d)| d);
         self.music_drag(self.cursor);
         self.music_room.drag.is_some()
     }
@@ -265,11 +239,6 @@ impl Ui {
         if p == (-1., -1.) {
             return;
         }
-        let p = if s.drag == Some(Drag::Scroll) {
-            catalog().inverse(p)
-        } else {
-            player().inverse(p)
-        };
         let fraction = |r: Rect| ((p.0 - r[0]) / r[2]).clamp(0., 1.);
         match s.drag {
             Some(Drag::Seek) => {
@@ -288,15 +257,6 @@ impl Ui {
             }
             None => {}
         }
-    }
-    /// Seek, volume and the catalog scroller own the finger. A dismiss swipe must not start there.
-    pub(super) fn music_gesture_claimed(&self, point: (f32, f32)) -> bool {
-        if self.view != View::MusicRoom {
-            return false;
-        }
-        contains(SEEK, player().inverse(point))
-            || contains(VOLUME, player().inverse(point))
-            || contains(SCROLL, catalog().inverse(point))
     }
     pub(super) fn end_music_drag(&mut self) -> bool {
         let drag = self.music_room.drag.take();
@@ -335,46 +295,51 @@ impl Ui {
         let blend = smooth(s.change_ms as f32 / 700.);
         cover(f, "grove", [0., 0., 1280., 720.], 0.5, 1.);
         f.rect([0., 0., 1280., 720.], color([233, 240, 225], 0.9));
-        // The Switch page has no frame: the player and the catalog each take half the
-        // screen, and the heading sits on the dark player side.
-        let console = cfg!(target_os = "horizon");
-        let (left, right) = if console {
-            ([0., 0., 640., 720.], [640., 0., 640., 720.])
-        } else {
-            ([62., 96., 593., 561.], [655., 96., 562., 561.])
-        };
-        cover(f, "grove", left, 0.45, 1.);
-        f.vertical_gradient(left, color([35, 68, 60], 0.78), color([24, 51, 47], 1.));
+        label(
+            f,
+            "album.header",
+            "音乐鉴赏室",
+            [64., 29., 230., 61.],
+            34.,
+            SERIF,
+            GREEN,
+            1.,
+        );
+        label(
+            f,
+            "album.en",
+            "Music Room",
+            [267., 39., 245., 51.],
+            32.,
+            ROMAN,
+            MUTED_GREEN,
+            1.,
+        );
+        label(
+            f,
+            "album.back",
+            "←  返回特别收录",
+            [1080., 43., 174., 42.],
+            16.,
+            SERIF,
+            MUTED_GREEN,
+            1.,
+        );
+        self.buttons.push(Button {
+            rect: [1065., 29., 162., 52.],
+            action: Action::Back,
+        });
+        cover(f, "grove", [62., 96., 593., 561.], 0.45, 1.);
+        f.vertical_gradient(
+            [62., 96., 593., 561.],
+            color([35, 68, 60], 0.78),
+            color([24, 51, 47], 1.),
+        );
         f.horizontal_gradient(
-            right,
+            [655., 96., 562., 561.],
             color([237, 241, 229], 1.),
             color([250, 250, 240], 1.),
         );
-        let (heading, english, back, back_rect) = if console {
-            (
-                [36., 22., 230., 61.],
-                [214., 32., 230., 51.],
-                [486., 36., 150., 42.],
-                [470., 22., 160., 56.],
-            )
-        } else {
-            (
-                [64., 29., 230., 61.],
-                [267., 39., 245., 51.],
-                [1080., 43., 174., 42.],
-                [1065., 29., 162., 52.],
-            )
-        };
-        let (ink, muted) = if console { (CREAM, SOFT) } else { (GREEN, MUTED_GREEN) };
-        label(f, "album.header", "音乐鉴赏室", heading, 34., SERIF, ink, 1.);
-        label(f, "album.en", "Music Room", english, 32., ROMAN, muted, 1.);
-        label(f, "album.back", "←  返回特别收录", back, 16., SERIF, muted, 1.);
-        self.buttons.push(Button {
-            rect: back_rect,
-            action: Action::Back,
-        });
-        let (player, catalog) = (player(), catalog());
-        let section = (mark(f), self.buttons.len());
         f.rect([285., 146., 286., 286.], color(CREAM, 1.));
         let disc = f.quads.last_mut().unwrap();
         disc.shape = 18.;
@@ -525,10 +490,6 @@ impl Ui {
                 action: Action::Music(c),
             });
         }
-        let (start, buttons) = section;
-        player.apply(f, start, &mut self.buttons[buttons..]);
-        let section = (mark(f), self.buttons.len());
-        let pointer = catalog.inverse(self.cursor);
         let items = s.visible_tracks();
         label(
             f,
@@ -580,19 +541,14 @@ impl Ui {
         for (row, &i) in items.iter().skip(s.offset).take(VISIBLE).enumerate() {
             let y = LIST[1] + row as f32 * 47.;
             let rect = [687., y, 489., 47.];
-            if i == s.current && console {
-                // A soft band for the controller's place in the list.
-                f.horizontal_gradient(rect, color(ACCENT, 0.24), color(ACCENT, 0.05));
-                f.rect([687., y + 8., 3., 31.], color(ACCENT, 0.55));
-            } else if i == s.current {
+            if i == s.current {
                 f.rect(rect, color([219, 232, 213], 1.));
-                f.rect([687., y, 3., 47.], color(ACCENT, 1.));
-            } else if contains(rect, pointer) {
+                f.rect([687., y, 3., 47.], color([88, 132, 104], 1.));
+            } else if contains(rect, self.cursor) {
                 f.rect(rect, color([230, 237, 223], 1.));
             }
             let number = if i == s.current && s.playing {
-                // U+266B is missing from the console font; a filled dot marks playback.
-                if cfg!(target_os = "horizon") { "●".into() } else { "♫".into() }
+                "♫".into()
             } else {
                 format!("{:02}", i + 1)
             };
@@ -654,8 +610,6 @@ impl Ui {
             let y = SCROLL[1] + (SCROLL[3] - h) * s.offset as f32 / (items.len() - VISIBLE) as f32;
             rounded_all_corners(f, [1183., y, 5., h], color([149, 171, 146], 1.), 2., 0.);
         }
-        let (start, buttons) = section;
-        catalog.apply(f, start, &mut self.buttons[buttons..]);
     }
 }
 fn slider(f: &mut Frame, r: Rect, fraction: f32) {

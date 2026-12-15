@@ -180,15 +180,12 @@ impl State {
         let parent = self.path.parent().expect("achievement save directory");
         fs::create_dir_all(parent)?;
         // Keep unlocks monotonic if two game instances use the same profile.
-        // The Switch runs one instance and its file systems have no advisory locks.
-        #[cfg(not(target_os = "horizon"))]
         let lock = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(false)
             .open(self.path.with_extension("lock"))?;
-        #[cfg(not(target_os = "horizon"))]
         lock.lock()?;
         let previous = crate::settings::read_json(&self.path)?.unwrap_or_default();
         self.records = previous;
@@ -381,22 +378,6 @@ impl Ui {
             Key::Named(NamedKey::ArrowDown) => 1,
             Key::Named(NamedKey::PageUp) => -(VISIBLE_ROWS as isize),
             Key::Named(NamedKey::PageDown) => VISIBLE_ROWS as isize,
-            Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight) => {
-                // Left and right step through the categories (the controller's only way there).
-                let at = CATEGORIES
-                    .iter()
-                    .position(|(category, _)| *category == state.browser.category)
-                    .unwrap_or(0);
-                let len = CATEGORIES.len();
-                let next = if matches!(key, Key::Named(NamedKey::ArrowLeft)) {
-                    (at + len - 1) % len
-                } else {
-                    (at + 1) % len
-                };
-                return Some(self.perform(Action::Achievement(Control::Category(
-                    CATEGORIES[next].0,
-                ))));
-            }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
                 if let Some(item) = state.selected() {
                     let control = if state.secret(item) {
@@ -414,21 +395,8 @@ impl Ui {
         Some(Signal::None)
     }
 
-    pub(super) fn achievement_scroll(&self) -> usize {
-        self.achievements.browser.top
-    }
-    pub(super) fn set_achievement_top(&mut self, top: i32) {
-        let max = self.achievements.visible().len().saturating_sub(VISIBLE_ROWS) as i32;
-        self.achievements.browser.top = top.clamp(0, max.max(0)) as usize;
-    }
-    pub(super) fn achievement_list_contains(&self, screen: (f32, f32)) -> bool {
-        if self.achievements.browser.memory {
-            return false;
-        }
-        contains(layout::LIST, layout::fit().inverse(screen))
-    }
     pub(super) fn achievement_wheel(&mut self, amount: f32) {
-        if !self.achievements.browser.memory && contains(layout::LIST, layout::fit().inverse(self.cursor)) {
+        if !self.achievements.browser.memory && contains(layout::LIST, self.cursor) {
             let state = &mut self.achievements;
             let step = amount.abs().ceil().clamp(1., 3.) as isize;
             state.browser.top = state

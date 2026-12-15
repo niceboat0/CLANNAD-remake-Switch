@@ -440,8 +440,8 @@ impl ApplicationHandler for App {
                 }
                 eprintln!("Renderer: {}", renderer.adapter_name);
                 // The title intro counts from the first frame, not from the start of the
-                // renderer build (see Ui::restart_clock; it also resets the frame clock).
-                self.ui.restart_clock();
+                // renderer build: reset the frame clock so the build span is not one delta.
+                self.ui.reset_frame_clock();
                 renderer.window.set_visible(true);
                 renderer.window.request_redraw();
                 self.renderer = Some(renderer);

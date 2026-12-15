@@ -387,13 +387,7 @@ fn draw_card(
         label(
             f,
             format!("tl-fold-{i}"),
-            if s.folded.contains(&i) {
-                "+"
-            } else if cfg!(target_os = "horizon") {
-                "-"
-            } else {
-                "−"
-            },
+            if s.folded.contains(&i) { "+" } else { "−" },
             [fold[0] + 3., fold[1] - 1., 15., 18.],
             13.,
             ink(PANEL),

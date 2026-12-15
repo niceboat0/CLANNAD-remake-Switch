@@ -30,18 +30,10 @@ impl Ui {
         self.available_fonts = families;
         let mut missing = false;
         for target in [FontTarget::Game, FontTarget::Japanese, FontTarget::Ui] {
-            let preferred = self.font_preferences.family(target);
-            // The Switch installs the Serif faces a few seconds in. A saved preference naming one
-            // is not "unavailable", just not loaded yet: resetting it here would silently discard
-            // the player's choice and raise a toast on the title.
-            #[cfg(target_os = "horizon")]
-            if crate::fonts::DEFERRED_FAMILIES.contains(&preferred) {
-                continue;
-            }
             if !self
                 .available_fonts
                 .iter()
-                .any(|family| family.name == preferred)
+                .any(|family| family.name == self.font_preferences.family(target))
             {
                 self.font_preferences.set(target, DEFAULT_FAMILY.into());
                 missing = true;
@@ -224,22 +216,8 @@ impl Ui {
 
     pub(super) fn pointer_in_font_list(&self) -> bool {
         let point = self.menu.local_point(false, self.cursor);
-        self.font_list_contains(point)
-    }
-    pub(super) fn font_list_contains(&self, point: (f32, f32)) -> bool {
         let top = 496. - 44. * self.settings_design.font_picker.value;
         super::contains([116., top, 546., 608. - top], point)
-    }
-    pub(super) fn drag_font_dropdown(&mut self, offset: i32) {
-        if self.font_dropdown.is_none() {
-            return;
-        }
-        let max = self
-            .font_browser
-            .matches
-            .len()
-            .saturating_sub(VISIBLE_FONTS) as i32;
-        self.font_dropdown_offset = offset.clamp(0, max.max(0)) as usize;
     }
 
     pub(super) fn scroll_font_dropdown(&mut self, delta: i32) {
@@ -327,6 +305,12 @@ impl Ui {
             FONT_SELECTOR[2],
             FONT_SELECTOR[3],
         ];
+        let editor = [
+            FONT_EDITOR[0],
+            FONT_EDITOR[1] - 10. * slide,
+            FONT_EDITOR[2],
+            FONT_EDITOR[3] - 33. * slide,
+        ];
         let selected = TextMode::ALL
             .iter()
             .position(|&mode| mode == self.settings.text_mode)
@@ -335,38 +319,17 @@ impl Ui {
             .settings_design
             .subtitle_selection
             .selection_sample(selected, animated);
-        // Tab rail bottom is y=218 and its hit reaches y=221. The first row's
-        // expanded hit starts 5 px above the control, so 232 leaves a gap.
-        // Later rows stay 64 px apart (52 px control + 5 px padding each side).
-        let (mode_y, mode_h, target_y, target_h, family_y, selector_h, effect_y, effect_h, color_y, color_h) =
-            if cfg!(target_os = "horizon") {
-                (232., 52., 296., 52., 360., 52., 424., 52., 488., 52.)
-            } else {
-                (232., 41., 289., 40., 346., FONT_SELECTOR[3], 345., 40., 398., 42.)
-            };
-        let editor = if cfg!(target_os = "horizon") {
-            let top = target_y - 8. - 13. * slide;
-            let bottom = color_y + color_h + 6. - 35. * slide;
-            [116., top, 1048., bottom - top]
-        } else {
-            [
-                FONT_EDITOR[0],
-                FONT_EDITOR[1] - 10. * slide,
-                FONT_EDITOR[2],
-                FONT_EDITOR[3] - 33. * slide,
-            ]
-        };
         frame.text(
             "text_mode_label",
             "字幕模式",
-            [117., mode_y + 8. - 6. * slide, 120., 30.],
+            [117., 242. - 6. * slide, 120., 30.],
             20.,
             INK,
         );
         self.draw_segmented_choices(
             frame,
             "text_mode",
-            [230., mode_y - 6. * slide, 934., mode_h],
+            [230., 232. - 6. * slide, 934., 41.],
             TextMode::ALL.map(|mode| (mode.label(), Action::TextMode(mode))),
             selected,
             position,
@@ -377,7 +340,7 @@ impl Ui {
         frame.text(
             "font_target_label",
             "字体设置",
-            [130., target_y + 8. - 13. * slide, 110., 30.],
+            [130., 298. - 13. * slide, 110., 30.],
             20.,
             INK,
         );
@@ -389,7 +352,7 @@ impl Ui {
         self.draw_segmented_choices(
             frame,
             "font_target",
-            [248., target_y - 13. * slide, 462., target_h],
+            [248., 289. - 13. * slide, 462., 40.],
             [
                 ("中文", Action::FontEditTarget(FontTarget::Game)),
                 ("日文", Action::FontEditTarget(FontTarget::Japanese)),
@@ -407,11 +370,10 @@ impl Ui {
         frame.text(
             "font_family_label",
             label,
-            [130., family_y + 8. - 23. * slide, 110., 30.],
+            [130., 355. - 23. * slide, 110., 30.],
             18.,
             INK,
         );
-        let selector = [selector[0], family_y - 23. * slide, selector[2], selector_h];
         let [x, y, w, h] = selector;
         rounded_all_corners(frame, selector, color([240, 249, 238], 0.60), h / 2., 0.);
         rounded_all_corners(frame, selector, color([74, 130, 99], 0.25), h / 2., 0.8);
@@ -429,9 +391,7 @@ impl Ui {
         frame.text(
             "font_arrow",
             if self.font_dropdown == Some(target) {
-                if cfg!(target_os = "horizon") { "▲" } else { "▴" }
-            } else if cfg!(target_os = "horizon") {
-                "▼"
+                "▴"
             } else {
                 "▾"
             },
@@ -466,7 +426,7 @@ impl Ui {
             self.labeled_settings_toggle(
                 frame,
                 &format!("font_effect{index}"),
-                [815. + index as f32 * 115., effect_y - 23. * slide, 108., effect_h],
+                [815. + index as f32 * 115., 345. - 23. * slide, 108., 40.],
                 label,
                 enabled,
                 action,
@@ -476,7 +436,7 @@ impl Ui {
             .into_iter()
             .enumerate()
         {
-            self.draw_font_color_control(frame, index, target, kind, slide, color_y, color_h);
+            self.draw_font_color_control(frame, index, target, kind, slide);
         }
         if let Some(target) = self.font_dropdown {
             self.draw_font_browser(frame, target, slide);
@@ -489,68 +449,13 @@ impl Ui {
         }
     }
 
-    fn draw_closed_preview(&self, frame: &mut Frame, slide: f32) {
+    fn draw_closed_preview(&self, frame: &mut Frame, _slide: f32) {
         let (label, dialogue_mode) = match self.font_preview_target {
             Some(FontTarget::Game) => ("中文字体", Some(TextMode::Chinese)),
             Some(FontTarget::Japanese) => ("日文字体", Some(TextMode::Japanese)),
             Some(FontTarget::Ui) => ("UI 字体", None),
             None => (self.settings.text_mode.label(), Some(self.settings.text_mode)),
         };
-        // Beside 字体设置 / 字体选择. The rows below are full width, and the size
-        // slider sits at y=560, so the sample cannot return to the bottom of the page.
-        if cfg!(target_os = "horizon") {
-            let y = 296. - 13. * slide;
-            let rect = [748., y + 24., 400., 84.];
-            frame.text(
-                "font_preview_label",
-                format!("文本效果预览 · {label}"),
-                [rect[0], y, rect[2], 22.],
-                16.,
-                MUTED,
-            );
-            rounded_all_corners(
-                frame,
-                rect,
-                color(
-                    if dialogue_mode.is_some() { [62, 98, 82] } else { [229, 242, 232] },
-                    self.settings.window_opacity,
-                ),
-                8.,
-                0.,
-            );
-            if let Some(mode) = dialogue_mode {
-                frame.text(
-                    "font_preview_speaker",
-                    if mode.primary() == FontTarget::Japanese { "女の子" } else { "女孩" },
-                    [rect[0] + 16., rect[1] + 6., rect[2] - 32., 20.],
-                    14.,
-                    [223, 235, 255, 255],
-                );
-                let speaker = frame.text.last_mut().unwrap();
-                speaker.font = mode.primary();
-                speaker.font_size_is_final = true;
-                let blocks = super::text::language_blocks(
-                    "「你喜欢这所学校吗？」",
-                    "「この学校は、好きですか」",
-                    mode,
-                    [rect[0] + 16., rect[1] + 28., rect[2] - 32., 48.],
-                    24.,
-                    1,
-                    &self.font_preferences,
-                );
-                super::text::draw_blocks(frame, "font_preview0", &blocks, None, [242, 246, 254, 255]);
-            } else {
-                frame.text(
-                    "font_preview1",
-                    "存档　读档　返回",
-                    [rect[0] + 16., rect[1] + 22., rect[2] - 32., 44.],
-                    self.font_preferences.size(FontTarget::Ui).min(28.),
-                    INK,
-                );
-                frame.text.last_mut().unwrap().font_size_is_final = true;
-            }
-            return;
-        }
         frame.text("font_preview_label", format!("文本效果预览 · {label}"), [116., 457., 1048., 25.], 18., MUTED);
         let rect = [116., 484., 1048., 89.];
         rounded_all_corners(frame, rect, color(if dialogue_mode.is_some() { [62, 98, 82] } else { [229, 242, 232] }, self.settings.window_opacity), 8., 0.);
@@ -577,10 +482,8 @@ impl Ui {
         target: FontTarget,
         kind: FontColor,
         slide: f32,
-        color_y: f32,
-        color_h: f32,
     ) {
-        let hit = [131. + index as f32 * 342., color_y - 35. * slide, 321., color_h];
+        let hit = [131. + index as f32 * 342., 398. - 35. * slide, 321., 42.];
         let [x, y, w, _] = hit;
         let (ink, scale, lift) = self.settings_hover_style(hit);
         let rgb = self.font_preferences.color(target, kind);
@@ -843,13 +746,7 @@ impl Ui {
                 .unwrap()
                 .set_family_override(&family.name, target);
             if family.name == self.font_preferences.family(target) {
-                f.text(
-                    "font_saved_mark",
-                    if cfg!(target_os = "horizon") { "√" } else { "✓" },
-                    [628., text_y, 22., 24.],
-                    15.,
-                    INK,
-                );
+                f.text("font_saved_mark", "✓", [628., text_y, 22., 24.], 15., INK);
             }
             self.buttons.push(Button {
                 rect,
@@ -975,13 +872,7 @@ impl Ui {
         {
             f.text(
                 "font_picker_keys",
-                if cfg!(target_os = "android") {
-                    "轻点字体即可使用"
-                } else if cfg!(target_os = "horizon") {
-                    "↑ ↓ 预览　A 选用　B 取消"
-                } else {
-                    "↑ ↓ 预览　Enter 选用　Esc 取消"
-                },
+                if cfg!(target_os = "android") { "轻点字体即可使用" } else { "↑ ↓ 预览　Enter 选用　Esc 取消" },
                 [912., 551., 252., 23.],
                 11.,
                 MUTED,

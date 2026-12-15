@@ -15,21 +15,12 @@ struct TitleIntro {
     fade: u64,
     pause: u64,
     logo: u64,
-    menu_fade: u64,
     from_black: bool,
     warm: bool,
 }
 
 impl TitleIntro {
-    const STARTUP: Self = if cfg!(target_os = "horizon") {
-        // The Switch: the wordmark on white is shown on the framebuffer before winit/EGL take
-        // the window, and the screen is black between that and the first frame. Fading in from
-        // black keeps the white to a single showing, so that gap reads as a transition rather
-        // than the start-up picture loading a second time.
-        Self { hold: 100, fade: 450, pause: 0, logo: 250, menu_fade: 450, from_black: true, warm: false }
-    } else {
-        Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
-    };
+    const STARTUP: Self = Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, from_black: false, warm: false };
 
     fn from_ending(flags: &HashMap<String, i32>) -> Self {
         // Shared staff rolls return directly with the slow, warm preset (seen9999).
@@ -39,20 +30,18 @@ impl TitleIntro {
             _ => (1800, 2400, 0, 1500),
         };
         let fade_mode = flags.get("@タイトル＿フェード").copied().unwrap_or(2);
-        Self { hold, fade, pause, menu_fade: 1500,
+        Self { hold, fade, pause,
             logo: if flags.get("@タイトル＿順序") == Some(&0) { 0 } else { logo },
             from_black: fade_mode == 0, warm: fade_mode == 2,
         }
     }
 
     fn menu_start(self) -> u64 { self.hold + self.fade + self.pause + self.logo }
-    fn duration(self) -> u64 { self.menu_start() + self.menu_fade }
+    fn duration(self) -> u64 { self.menu_start() + 1500 }
 }
 const TITLE_AXIS: f32 = 1000.;
 const MENU_Y: f32 = 293.76;
-/// 46.85 px rows on a 52 px step left about 5 px between them. 56 px opens that
-/// to 9 px, the next step on the 8 px spacing scale. Hit rows still fill the step.
-const MENU_STEP: f32 = 56.;
+const MENU_STEP: f32 = 52.;
 const MENU_WIDTH: f32 = 403.2;
 const MENU_HEIGHT: f32 = 46.85;
 const LIFT_MS: f32 = 260.;
@@ -348,7 +337,6 @@ mod tests {
                 assert_eq!(ui.view, View::Achievements);
                 assert!(ui.frame().text.iter().any(|t| t.value == "本地成就"));
                 ui.escape();
-                ui.tick_page(400);
                 assert_eq!(ui.view, View::Extras);
                 ui.menu_key(&Key::Named(NamedKey::ArrowUp));
                 ui.menu_key(&Key::Named(NamedKey::Enter));
@@ -365,7 +353,6 @@ mod tests {
                 assert_eq!(ui.view, View::MusicRoom);
                 assert!(ui.frame().text.iter().any(|t| t.value == "音乐鉴赏室"));
                 ui.escape();
-                ui.tick_page(400);
                 assert_eq!(ui.view, View::Extras);
             }
             ui.escape();
@@ -396,7 +383,6 @@ mod tests {
     fn title_load_exposes_and_restores_the_quick_save() {
         let (mut ui, path) = ui("quick-load");
         ui.perform(Action::Jump("hill.question".into()));
-        let cursor = ui.director.cursor();
         let before = ui.director.snapshot();
         ui.save(0);
         ui.perform(Action::Open(View::Title));
@@ -413,12 +399,7 @@ mod tests {
         ui.perform(Action::ArchiveDecide(true));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
-        assert_eq!(ui.director.cursor(), cursor);
-        assert_eq!(ui.director.state.resource, before.state.resource);
-        assert_eq!(ui.director.state.message, before.state.message);
-        // Entering from the save page finishes an in-progress window open, so the
-        // dialogue is fully up before the page fades away.
-        assert_eq!(ui.director.state.window.opacity(ui.director.now_ms), 1.);
+        assert_eq!(ui.director.snapshot(), before);
         std::fs::remove_dir_all(path).unwrap();
     }
 }
@@ -427,10 +408,6 @@ impl TitleState {
 
     pub fn ready(&self) -> bool {
         self.elapsed_ms >= self.intro().duration() && self.pending.is_none()
-    }
-    /// 按键/触摸是否已经可用：入场动画结束即可（menu-hold 延后已回退）。
-    pub fn menu_live(&self) -> bool {
-        self.ready()
     }
     pub fn finish(&mut self) {
         self.elapsed_ms = self.elapsed_ms.max(self.intro().duration());
@@ -442,7 +419,7 @@ impl TitleState {
         if let Some((index, _)) = self.pending {
             Some(index)
         } else {
-            (self.menu_live() && self.has_focus).then_some(self.selection)
+            (self.ready() && self.has_focus).then_some(self.selection)
         }
     }
 }
@@ -463,17 +440,6 @@ fn menu_rect(index: usize) -> Rect {
         MENU_WIDTH,
         MENU_HEIGHT,
     ]
-}
-
-/// The title row's tap target. On the Switch it takes the whole row step (the 5 px gap is
-/// split between neighbours) so every row is at least `touch::MIN_TARGET` tall.
-fn menu_hit_rect(index: usize) -> Rect {
-    let rect = menu_rect(index);
-    if !super::touch::ENABLED {
-        return rect;
-    }
-    let pad = (MENU_STEP - MENU_HEIGHT) * 0.5;
-    [rect[0], rect[1] - pad, rect[2], MENU_STEP.max(super::touch::MIN_TARGET)]
 }
 
 impl Ui {
@@ -566,14 +532,13 @@ impl Ui {
             return;
         }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
-        self.touch_moved(pointer);
         if matches!(self.view, View::Save | View::Load) && pointer != (-1., -1.) {
             self.archive_drag(pointer);
         }
         if pointer != self.cursor {
             self.collection_pointer(pointer);
-            if self.view == View::Title && self.title.menu_live() && self.extras.progress == 0. {
-                let hovered = (0..MENU_ITEMS.len()).find(|i| contains(menu_hit_rect(*i), pointer));
+            if self.view == View::Title && self.title.ready() && self.extras.progress == 0. {
+                let hovered = (0..MENU_ITEMS.len()).find(|i| contains(menu_rect(*i), pointer));
                 self.title.has_focus = hovered.is_some();
                 if let Some(index) = hovered {
                     self.title.selection = index;
@@ -587,7 +552,6 @@ impl Ui {
                 self.panel.focus = None;
             }
         }
-        self.gesture_moved(pointer);
         self.cursor = pointer;
         self.drag_slider();
     }
@@ -598,7 +562,7 @@ impl Ui {
         self.title.finish();
     }
     pub(super) fn activate_title(&mut self) -> Signal {
-        if !self.title.menu_live() {
+        if !self.title.ready() {
             self.title.finish();
             return Signal::None;
         }
@@ -606,34 +570,12 @@ impl Ui {
         Signal::None
     }
     pub(super) fn select_title(&mut self, index: usize) {
-        if self.title.menu_live() && index < MENU_ITEMS.len() {
+        if self.title.ready() && index < MENU_ITEMS.len() {
             self.title.selection = index;
-            if cfg!(target_os = "horizon") && matches!(MENU_ITEMS[index].1, Action::Open(View::QuitConfirm)) {
-                self.title.has_focus = true;
-                self.perform_inner(Action::Open(View::QuitConfirm));
-                return;
-            }
-            // Load and settings used to wait out the whole 2 s title sting before the
-            // page existed. Open them now; the sting still plays over the slide.
-            if cfg!(target_os = "horizon")
-                && matches!(
-                    MENU_ITEMS[index].1,
-                    Action::Open(View::Load | View::Settings)
-                )
-            {
-                self.title.has_focus = true;
-                self.audio.play_title_select();
-                self.perform_inner(MENU_ITEMS[index].1.clone());
-                return;
-            }
             self.audio.play_title_select();
             if matches!(MENU_ITEMS[index].1, Action::Open(View::Extras)) {
                 self.title.has_focus = true;
                 self.perform_inner(Action::Open(View::Extras));
-            } else if cfg!(target_os = "horizon")
-                && self.title.pending.is_some_and(|(chosen, _)| chosen == index)
-            {
-                self.finish_title_choice(index);
             } else {
                 self.title.pending = Some((index, 0));
             }
@@ -657,22 +599,18 @@ impl Ui {
                 !self.settings.no_window_animation,
             );
         }
-        if let Some((index, elapsed)) = self.title.pending {
-            let elapsed = elapsed.saturating_add(delta);
-            if elapsed >= super::motion::title_depart_ms(!self.settings.no_window_animation) {
-                self.finish_title_choice(index);
-            } else {
-                self.title.pending = Some((index, elapsed));
+        if let Some((index, elapsed)) = self.title.pending.as_mut() {
+            *elapsed = elapsed.saturating_add(delta);
+            if *elapsed >= 1000 {
+                let index = *index;
+                let action = MENU_ITEMS[index].1.clone();
+                self.title.pending = None;
+                self.title.has_focus = false;
+                self.title.selection = 0;
+                self.title.motion = Default::default();
+                self.perform(action);
             }
         }
-    }
-    fn finish_title_choice(&mut self, index: usize) {
-        let action = MENU_ITEMS[index].1.clone();
-        self.title.pending = None;
-        self.title.has_focus = false;
-        self.title.selection = 0;
-        self.title.motion = Default::default();
-        self.perform(action);
     }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
         if self.view == View::Timeline { return self.timeline_key(key); }
@@ -743,11 +681,7 @@ impl Ui {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            // bundled_asset!: a lazy data-pack file on the Switch (the same
-            // file base_textures draws), embedded on desktop.
-            bytes: Some(clannad_remake::bundled_asset!(
-                "assets/art/title-v1/grove.png"
-            )),
+            bytes: Some(include_bytes!("../../assets/art/title-v1/grove.png")),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };
@@ -809,16 +743,10 @@ impl Ui {
             frame.quads.last_mut().unwrap().additive = true;
         }
         frame.rect(screen, [shade, shade, shade, 1. - background]);
-        let animated = !self.settings.no_window_animation;
-        let leaving = self.title.pending.map_or(0., |(_, elapsed)| {
-            let t = (elapsed as f32 / super::motion::title_depart_ms(animated) as f32).min(1.);
-            // Ease-in-out so the row fades across the wait instead of sitting, then snapping.
-            if super::motion::console_motion() && animated {
-                super::motion::ease_in_out(t)
-            } else {
-                t.powi(2)
-            }
-        });
+        let leaving = self
+            .title
+            .pending
+            .map_or(0., |(_, elapsed)| (elapsed as f32 / 1000.).min(1.).powi(2));
         let logo = chrome
             * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) }
             * if self.title.pending.is_some_and(|(index, _)| {
@@ -846,14 +774,7 @@ impl Ui {
             crate::render::TITLE_COPYRIGHT_TEXTURE,
             logo,
         );
-        for (center, width, turn) in [([620., 340.], 22., 0.4), ([560., 430.], 16., -0.7), ([640., 530.], 18., 1.0), ([500., 250.], 14., 0.2)] {
-            super::settings_design::cherry_petal(frame, center, width, turn, logo * 0.75);
-        }
-        let menu = self
-            .title
-            .phase(intro.menu_start(), intro.menu_fade)
-            .powi(2)
-            * (1. - leaving);
+        let menu = self.title.phase(intro.menu_start(), 1500).powi(2) * (1. - leaving);
         for (index, (word, _)) in MENU_ITEMS.iter().enumerate() {
             let rect = menu_rect(index);
             if menu > 0. {
@@ -868,22 +789,9 @@ impl Ui {
                     },
                 );
             }
-            if interactive && self.title.menu_live() {
-                #[cfg(target_os = "horizon")]
-                {
-                    static MENU_LIVE: std::sync::Once = std::sync::Once::new();
-                    MENU_LIVE.call_once(|| {
-                        // Logged when the buttons actually accept a tap, after menu-hold,
-                        // not when the words have only finished fading in.
-                        clannad_remake::startup_mark(&format!(
-                            "标题菜单可操作（入场计时 {}ms，含 menu-hold）",
-                            self.title.elapsed_ms
-                        ));
-                        clannad_remake::startup_flush();
-                    });
-                }
+            if interactive && self.title.ready() {
                 self.buttons.push(Button {
-                    rect: if super::touch::ENABLED { menu_hit_rect(index) } else { rect },
+                    rect,
                     action: Action::TitleSelect(index),
                 });
             }

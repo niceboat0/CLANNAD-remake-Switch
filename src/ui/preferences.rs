@@ -45,22 +45,18 @@ impl Ui {
             }
             OriginalArt(false) => self.cancel_artwork_selection(),
             HdArt => {
-                // The Switch never draws the HD pack and has no import flow for it.
-                #[cfg(target_os = "horizon")]
-                {
+                // The Switch never draws the HD pack and has no import flow.
+                if cfg!(target_os = "horizon") {
                     return Signal::None;
                 }
-                #[cfg(not(target_os = "horizon"))]
-                {
-                    if self.settings.original_art || self.hd_import.busy() {
-                        return Signal::None;
-                    }
-                    if !crate::render::hd_art::available() {
-                        self.open_hd_import();
-                        return Signal::None;
-                    }
-                    self.settings.hd_art = !self.settings.hd_art;
+                if self.settings.original_art || self.hd_import.busy() {
+                    return Signal::None;
                 }
+                if !crate::render::hd_art::available() {
+                    self.open_hd_import();
+                    return Signal::None;
+                }
+                self.settings.hd_art = !self.settings.hd_art;
             }
             NoWindowAnimation => {
                 self.settings.no_window_animation = !self.settings.no_window_animation
@@ -179,17 +175,7 @@ impl Ui {
     }
 
     pub(super) fn update_skipping(&mut self) {
-        if self.director.state.effects.true_credits.is_some()
-            || self
-                .director
-                .state
-                .effects
-                .movie
-                .as_ref()
-                .is_some_and(|m| m.resource == "SZZC")
-        {
-            return;
-        }
+        if self.director.state.effects.true_credits.is_some() || self.director.state.effects.movie.as_ref().is_some_and(|m| m.resource == "SZZC") { return; }
         if !self.is_fast_forwarding() {
             return;
         }
@@ -230,7 +216,7 @@ impl Ui {
             return Signal::None;
         }
         if self.view == View::Timeline {
-            self.timeline.wheel(y, self.cursor);
+            self.timeline.wheel(y,self.cursor);
             return Signal::None;
         }
         if self.view == View::Continue {

@@ -143,7 +143,7 @@ impl Ui {
             FontTarget::Japanese => "日文字号",
             FontTarget::Ui => "UI 字号",
         };
-        let y = if cfg!(target_os = "horizon") { 560. } else { 578. };
+        let y = 578.;
         f.text("font_size_label", label, [684., y, 72., 22.], 14., INK);
         f.text(
             "font_size_default",
@@ -233,12 +233,7 @@ impl Ui {
             action: Action::FontSizeInput,
         });
         let reset = [1139., y, 25., 29.];
-        // U+21B6 is absent from the console font; a short label fits the same button.
-        if cfg!(target_os = "horizon") {
-            f.text("font_size_reset", "重置", [1139., y + 7., 25., 20.], 12., INK);
-        } else {
-            f.text("font_size_reset", "↶", [1141., y + 3., 23., 27.], 19., INK);
-        }
+        f.text("font_size_reset", "↶", [1141., y + 3., 23., 27.], 19., INK);
         self.buttons.push(Button {
             rect: reset,
             action: Action::FontSizeReset(target),

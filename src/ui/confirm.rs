@@ -20,9 +20,6 @@ use winit::keyboard::{Key, NamedKey};
 
 const QUIT_PORTRAITS: [&str; 5] = ["CGNG10", "CGNG12Z", "CGNG13Z", "CGNG14Z", "CGNG17Z"];
 const LINE_HEIGHT: f32 = 27.;
-/// Confirmation buttons: 48 px on the Switch so the visible control already meets
-/// the 44 pt touch floor, upstream's 40 px elsewhere.
-const CONFIRM_BUTTON_H: f32 = if cfg!(target_os = "horizon") { 48. } else { 40. };
 
 #[derive(Default)]
 pub(super) struct State {
@@ -52,31 +49,6 @@ impl State {
     }
 
     fn quit_portrait(&mut self, now: std::time::Instant) -> Option<Portrait> {
-        if cfg!(target_os = "horizon") {
-            let mut choices = QUIT_PORTRAITS
-                .into_iter()
-                .filter_map(assets::art)
-                .collect::<Vec<_>>();
-            if choices.is_empty() {
-                return None;
-            }
-            let offset = RandomState::new().hash_one(now) as usize % choices.len();
-            choices.rotate_left(offset);
-            let last = self.last_quit;
-            let portrait = choices
-                .iter()
-                .copied()
-                .filter(|art| Some(art.texture) != last)
-                .chain(
-                    choices
-                        .iter()
-                        .copied()
-                        .filter(|art| Some(art.texture) == last),
-                )
-                .find_map(|art| self.check(art))?;
-            self.last_quit = Some(portrait.art.texture);
-            return Some(portrait);
-        }
         let mut choices: Vec<_> = QUIT_PORTRAITS
             .into_iter()
             .filter_map(assets::art)
@@ -219,7 +191,7 @@ impl Dialog {
             let rows = p.sections.len().min(Prompt::PAGE_SIZE).div_ceil(2);
             67. + rows as f32 * LINE_HEIGHT + if p.page_count() > 1 { 38. } else { 0. }
         });
-        let height = 168. + body + list + (CONFIRM_BUTTON_H - 40.);
+        let height = 168. + body + list;
         let center = if self.portrait.is_some() { 486. } else { 640. };
         let top = (720. - height) / 2.;
         let button_width = if self.accept.chars().count() >= 6 {
@@ -227,11 +199,11 @@ impl Dialog {
         } else {
             148.
         };
-        let y = top + height - 25. - CONFIRM_BUTTON_H;
+        let y = top + height - 65.;
         Layout {
             card: [center - width / 2., top, width, height],
-            cancel: [center - button_width - 10., y, button_width, CONFIRM_BUTTON_H],
-            accept: [center + 10., y, button_width, CONFIRM_BUTTON_H],
+            cancel: [center - button_width - 10., y, button_width, 40.],
+            accept: [center + 10., y, button_width, 40.],
         }
     }
 }
@@ -348,64 +320,6 @@ impl Ui {
         cg_character(background).and_then(|index| character_portrait(index, background))
     }
 
-    pub(super) fn clear_sheet_portrait(&mut self) {
-        self.confirmation.portrait = None;
-    }
-
-    /// The character beside the quit card, reused on the pause sheet and in settings.
-    /// Picked once per visit so the portrait does not change every frame.
-    pub(super) fn arm_sheet_portrait(&mut self) {
-        if self.confirmation.portrait.is_some() {
-            return;
-        }
-        let background = self.director.state.resource.clone();
-        let art = self.story_confirmation_portrait();
-        let story = art.and_then(|art| {
-            self.confirmation.check(art).or_else(|| {
-                self.confirmation
-                    .scene_alternative(art, &background, &self.engine, &self.archive)
-            })
-        });
-        self.confirmation.portrait =
-            story.or_else(|| self.confirmation.quit_portrait(self.last_tick));
-    }
-
-    pub(super) fn paint_sheet_portrait(
-        &mut self,
-        frame: &mut Frame,
-        foot_x: f32,
-        foot_y: f32,
-        max_w: f32,
-        max_h: f32,
-    ) {
-        let dark = self.menu_scene_is_dark();
-        let Some(portrait) = self.confirmation.portrait else {
-            return;
-        };
-        let [x, y, w, h] = portrait.bounds;
-        if w < 1. || h < 1. {
-            return;
-        }
-        let scale = (max_w / w).min(max_h / h);
-        let (width, height) = (w * scale, h * scale);
-        frame.image(
-            [foot_x - width / 2., foot_y - height, width, height],
-            portrait.art.texture,
-            1.,
-        );
-        let quad = frame.quads.last_mut().unwrap();
-        quad.uv = [
-            x / portrait.art.size[0],
-            y / portrait.art.size[1],
-            w / portrait.art.size[0],
-            h / portrait.art.size[1],
-        ];
-        if dark {
-            quad.tint = [0.60, 0.63, 0.68, 1.];
-            quad.bottom_tint = quad.tint;
-        }
-    }
-
     pub(super) fn open_navigation_confirmation(&mut self) {
         self.confirmation.portrait = match self.view {
             View::QuitConfirm => self.confirmation.quit_portrait(self.last_tick),
@@ -507,24 +421,13 @@ impl Ui {
             ),
             ResetScope::All => (
                 "恢复所有设置？".into(),
-                if cfg!(target_os = "horizon") {
-                    "所有环境设置和文字样式将恢复默认。\n存档和已读记录会保留。"
-                } else {
-                    "所有环境设置、文字样式和窗口模式将恢复默认。\n存档和已读记录会保留。"
-                },
+                "所有环境设置、文字样式和窗口模式将恢复默认。\n存档和已读记录会保留。",
                 "恢复全部设置",
                 None,
             ),
             ResetScope::Page(i) => {
                 let (name, detail) = match i {
-                    0 => (
-                        "显示",
-                        if cfg!(target_os = "horizon") {
-                            "动画、不透明度和帧率限制将恢复默认。"
-                        } else {
-                            "窗口模式、动画、不透明度和帧率限制将恢复默认。"
-                        },
-                    ),
+                    0 => ("显示", "窗口模式、动画、不透明度和帧率限制将恢复默认。"),
                     1 => ("阅读", "文字速度、自动阅读、快进等选项将恢复默认。"),
                     2 => (
                         "声音",
@@ -685,24 +588,6 @@ impl Ui {
         }
 
         let cursor = self.menu.local_point(false, self.cursor);
-        if super::touch::ENABLED {
-            // Tapping anywhere outside the card cancels, as B does. Four strips around the card
-            // keep the card's own surface inert; they take the tap without press feedback.
-            let [cx, cy, cw, ch] = layout.card;
-            for strip in [
-                [0., 0., 1280., cy],
-                [0., cy + ch, 1280., 720. - cy - ch],
-                [0., cy, cx, ch],
-                [cx + cw, cy, 1280. - cx - cw, ch],
-            ] {
-                if strip[2] > 0. && strip[3] > 0. {
-                    self.buttons.push(Button {
-                        rect: strip,
-                        action: dialog.no.clone(),
-                    });
-                }
-            }
-        }
         let hover = (!self.menu.keyboard).then_some(cursor);
         let focus = *self.panel.focus.get_or_insert(layout.cancel);
         let selected = if hover.is_some_and(|pt| contains(layout.accept, pt)) {
@@ -727,30 +612,15 @@ impl Ui {
             (layout.cancel, "取消", dialog.no, false),
             (layout.accept, dialog.accept, dialog.yes, true),
         ] {
-            let drawn_at = (frame.quads.len(), frame.text.len());
-            // A finger on the button shows the same selected state as controller focus.
-            let selected = rect == selected || self.touch_emphasis(&action) > 0.5;
             paper.button(
                 frame,
                 rect,
                 label,
                 accept,
                 accept && dialog.danger,
-                selected,
+                rect == selected,
             );
-            // On the Switch the button is 48 px tall, so the visible control already meets
-            // the 44 pt floor; the hit target barely grows and the gap stays clear.
-            self.buttons.push(Button {
-                rect: super::touch::touch_target(rect, 4.),
-                action: action.clone(),
-            });
-            let scale = self.touch_press_scale(&action, rect[2]);
-            super::touch::shrink_drawn(
-                frame,
-                drawn_at,
-                [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
-                scale,
-            );
+            self.buttons.push(Button { rect, action });
         }
     }
 }
@@ -851,11 +721,7 @@ fn draw_sections(
 // The bottom of a bust may be cropped. Exposed cuts along the head or sides
 // become visible when the dialog places the sprite away from the stage edge.
 fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    // Upstream art may have no bundled bytes (loaded from the player's
-    // original directory); on the Switch the bytes come from the data pack.
-    let pixels = image::load_from_memory(&clannad_remake::asset_data::load(art.bytes?))
-        .ok()?
-        .into_rgba8();
+    let pixels = image::load_from_memory(art.bytes?).ok()?.into_rgba8();
     let (width, height) = pixels.dimensions();
     let (mut left, mut top, mut right, mut bottom) = (width, height, 0, 0);
     let (mut solid_left, mut solid_top, mut solid_right) = (width, height, 0);

@@ -27,11 +27,9 @@ pub enum BindingAction {
 pub enum HeldInput {
     Key(PhysicalKey),
     Mouse(MouseButton),
-    /// A game controller's fast-forward button (src/ui/gamepad.rs).
-    #[cfg(target_os = "horizon")]
-    Pad,
-    /// A PC controller's fast-forward button, by device id (src/ui/gamepad.rs).
     Gamepad(u32),
+    /// The Switch pad's fast-forward hold (no device id on the console).
+    Pad,
 }
 
 #[derive(Default)]
@@ -40,11 +38,6 @@ pub(super) struct InputState {
     pub held: HashSet<HeldInput>,
     /// Presses used for fast-forward. Ignore the matching releases over other controls.
     pub skip_clicks: HashSet<MouseButton>,
-    /// Left-button press position and the control under it. A short drag that ends just
-    /// outside that control still activates it; a long drag does not.
-    pub press: Option<((f32, f32), Option<super::Action>)>,
-    /// Touchscreen press feedback and deferred taps (src/ui/touch.rs).
-    pub touch: super::touch::TouchState,
 }
 
 impl Ui {

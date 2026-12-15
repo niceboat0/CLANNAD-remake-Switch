@@ -1,9 +1,4 @@
 //! Scene-aware menu surfaces and a reversible, presentation-only drawer clock.
-//!
-//! The pause menu is one centred "winter letter" paper (see `design.rs`) shared
-//! by desktop and Switch: eight rows, hairlines, a focus wash. Only the surface
-//! clock/offset plumbing below is platform-aware (finger-follow on Switch); the
-//! composition, hit rects and motion language are identical everywhere.
 use super::*;
 use crate::render::{Quad, Text};
 use glyphon::Weight;
@@ -11,50 +6,11 @@ use std::collections::HashMap;
 use winit::keyboard::{Key, NamedKey};
 
 pub(super) fn is_menu(view: View) -> bool {
-    !matches!(
-        view,
-        View::Play
-            | View::Title
-            | View::Extras
-            | View::LegacyImport
-            | View::MusicRoom
-            | View::CgGallery
-            | View::Achievements
-            | View::Timeline
-    )
+    !matches!(view, View::Play | View::Title | View::Extras | View::LegacyImport | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline)
 }
-/// Centred pause paper, 560 wide; its centre is the screen centre. Height
-/// fits the shared geometry: header, eight `ROW_H + ROW_GAP` rows, footer.
-const PANEL: Rect = [360., 24., 560., 672.];
+const PANEL: Rect = [26., 30., 330., 660.];
 const SHEET: Rect = [70., 55., 1140., 610.];
-/// Inner margin of the paper; rows and header share this column. Matches
-/// `design::MARGIN`, like the full-screen pages.
-const PANEL_PAD: f32 = 64.; // == design::MARGIN
-/// Row tops: header (20 pad + `page_header`'s 96) then eight rows on the
-/// shared `ROW_H + ROW_GAP` pitch.
-const ROWS: [f32; 8] = [140., 202., 264., 326., 388., 450., 512., 574.];
-/// The unified pause entries: the union of the old desktop drawer (6) and the
-/// Switch grid (8). Quick save/load, previously Switch-only, are now everywhere.
-const PAUSE_LABELS: [&str; 8] = [
-    "继续阅读",
-    "保存",
-    "读取",
-    "历史记录",
-    "环境设置",
-    "快速保存",
-    "快速读取",
-    "返回标题",
-];
-
-/// Hit rect (and resting drawn rect) of pause row `index`.
-fn pause_row_rect(index: usize) -> Rect {
-    [
-        PANEL[0] + PANEL_PAD,
-        ROWS[index.min(ROWS.len() - 1)],
-        PANEL[2] - PANEL_PAD * 2.,
-        super::design::ROW_H,
-    ]
-}
+const ROWS: [f32; 6] = [218., 286., 341., 396., 471., 526.];
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Palette {
@@ -121,6 +77,24 @@ impl Palette {
             [0.34, 0.47, 0.57, alpha]
         }
     }
+    fn foreground(self, alpha: f32) -> [f32; 4] {
+        let rgb = [self.ink[0], self.ink[1], self.ink[2]].map(|v| {
+            let c = v as f32 / 255.;
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        });
+        [rgb[0], rgb[1], rgb[2], alpha]
+    }
+    fn selected(self, alpha: f32) -> [f32; 4] {
+        if self.dark {
+            [0.035, 0.10, 0.16, alpha * 0.94]
+        } else {
+            [0.40, 0.61, 0.76, alpha * 0.65]
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -135,14 +109,13 @@ struct Layer {
 struct SurfaceTransform {
     center: [f32; 2],
     dx: f32,
-    dy: f32,
     scale: f32,
 }
 impl SurfaceTransform {
     fn point(self, point: [f32; 2]) -> [f32; 2] {
         [
             self.center[0] + (point[0] - self.center[0]) * self.scale + self.dx,
-            self.center[1] + (point[1] - self.center[1]) * self.scale + self.dy,
+            self.center[1] + (point[1] - self.center[1]) * self.scale,
         ]
     }
     fn rect(self, rect: Rect) -> Rect {
@@ -152,18 +125,9 @@ impl SurfaceTransform {
     fn inverse_point(self, point: (f32, f32)) -> (f32, f32) {
         (
             self.center[0] + (point.0 - self.center[0] - self.dx) / self.scale,
-            self.center[1] + (point.1 - self.center[1] - self.dy) / self.scale,
+            self.center[1] + (point.1 - self.center[1]) / self.scale,
         )
     }
-}
-/// How a Switch sheet moves. Desktop keeps the soft scale-and-fade.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PanelSlide {
-    Soft,
-    /// History, off the top.
-    FromTop,
-    /// Settings, archive and fonts, off the right.
-    FromRight,
 }
 struct SurfaceMotion {
     amount: f32,
@@ -172,8 +136,6 @@ struct SurfaceMotion {
     elapsed: f32,
     scale: f32,
     from_scale: f32,
-    /// Finger-release settle length. 0 uses the nominal clock.
-    coast: f32,
 }
 impl Default for SurfaceMotion {
     fn default() -> Self {
@@ -184,7 +146,6 @@ impl Default for SurfaceMotion {
             elapsed: 0.,
             scale: 1.,
             from_scale: 1.,
-            coast: 0.,
         }
     }
 }
@@ -199,12 +160,10 @@ impl SurfaceMotion {
                 self.scale = if pause { 0.94 } else { 0.92 };
             }
             self.from_scale = self.scale;
-            self.coast = 0.;
         }
         if !animate {
             self.amount = target;
             self.scale = 1.;
-            self.coast = 0.;
         }
     }
     /// Return unused time so the next surface can start in the same frame.
@@ -218,36 +177,14 @@ impl SurfaceMotion {
             return delta;
         }
         let entering = self.target > 0.;
-        // The pause paper runs on the shared page clock (motion::page) with
-        // ease_in_out on both platforms, like the other letter pages.
-        let nominal = if pause {
-            if entering {
-                super::motion::page::enter_ms()
-            } else {
-                super::motion::page::leave_ms()
-            }
+        let duration = if entering {
+            if pause { 340. } else { 300. }
         } else {
-            super::motion::surface_ms(entering, pause)
+            320.
         };
-        let duration = if self.coast > 0. { self.coast } else { nominal };
         let used = delta.min((duration - self.elapsed).max(0.));
         self.elapsed += used;
-        if pause || super::motion::console_motion() {
-            // Ease-in-out across the whole clock. The old exit spent its
-            // first 110 ms on a front-loaded shrink, which read as a snap.
-            let t = (self.elapsed / duration).min(1.);
-            let ease = super::motion::ease_in_out(t);
-            if entering {
-                self.amount = self.from + (self.target - self.from) * ease;
-                self.scale = self.from_scale + (1. - self.from_scale) * ease;
-            } else {
-                self.scale = self.from_scale + (0.96 - self.from_scale) * ease;
-                self.amount = self.from * (1. - ease);
-            }
-            if t >= 1. {
-                self.coast = 0.;
-            }
-        } else if entering {
+        if entering {
             let t = (self.elapsed / duration).min(1.);
             let ease = 1. - (1. - t).powi(3);
             self.amount = self.from + (self.target - self.from) * ease;
@@ -279,24 +216,9 @@ pub(super) struct MenuState {
     themes: HashMap<usize, Palette>,
     pub selection: usize,
     pub keyboard: bool,
-    emphasis: [f32; 8],
+    selection_y: f32,
+    emphasis: [f32; 6],
     stationary_start: Option<(usize, usize)>,
-    /// Save-page geometry held under the game while that page fades away. Moved out of
-    /// `sheet_layer` for the transition; not a second framebuffer.
-    reveal: Option<Reveal>,
-    arm_reveal: bool,
-    sheet_slide: PanelSlide,
-    /// An open that already followed the finger starts the rest of the slide here.
-    pub(super) seed_amount: Option<f32>,
-    /// Shown-amount per millisecond at that release. Positive opens the panel.
-    pub(super) seed_rate: f32,
-}
-struct Reveal {
-    layer: Layer,
-    elapsed: f32,
-}
-fn reveal_ms() -> f32 {
-    super::motion::paced(280., 360.)
 }
 impl Default for MenuState {
     fn default() -> Self {
@@ -315,51 +237,13 @@ impl Default for MenuState {
             themes: HashMap::new(),
             selection: 0,
             keyboard: false,
-            emphasis: [1., 0., 0., 0., 0., 0., 0., 0.],
+            selection_y: ROWS[0],
+            emphasis: [1., 0., 0., 0., 0., 0.],
             stationary_start: None,
-            reveal: None,
-            arm_reveal: false,
-            sheet_slide: PanelSlide::Soft,
-            seed_amount: None,
-            seed_rate: 0.,
         }
     }
 }
 impl MenuState {
-    pub(super) fn hold_surface(&mut self, pause: bool, shown: f32) {
-        let shown = shown.clamp(0., 1.);
-        let motion = if pause {
-            &mut self.drawer
-        } else {
-            &mut self.sheet
-        };
-        motion.amount = shown;
-        motion.from = shown;
-        motion.target = shown;
-        motion.scale = 1.;
-        motion.from_scale = 1.;
-        // Keep the row stagger in step with the finger-held amount.
-        motion.elapsed = shown * super::motion::page::enter_ms();
-    }
-    /// Aim the surface at `goal` from wherever the finger released it.
-    /// `rate` is the shown-amount per millisecond at release (positive opens).
-    pub(super) fn release_surface(&mut self, pause: bool, goal: f32, rate: f32) {
-        let motion = if pause {
-            &mut self.drawer
-        } else {
-            &mut self.sheet
-        };
-        motion.from = motion.amount;
-        motion.target = goal.clamp(0., 1.);
-        motion.elapsed = 0.;
-        motion.from_scale = motion.scale;
-        motion.coast = super::motion::settle_ms(
-            super::motion::surface_ms(motion.target > 0., pause),
-            motion.from,
-            motion.target,
-            rate,
-        );
-    }
     pub fn needs_sync(&self, view: View) -> bool {
         self.view != view
     }
@@ -373,22 +257,7 @@ impl MenuState {
         self.drawer.change(view == View::Pause, animate, true);
         self.sheet
             .change(is_menu(view) && view != View::Pause, animate, false);
-        // The title and the extras index are drawn in the shared frame, so a menu that was
-        // open over them can finish closing. The other full-screen pages paint themselves and
-        // would never show that departure; drop it instead of leaving a stuck layer.
-        let departing = !self.drawer.hidden() || !self.sheet.hidden();
-        let keeps_departure = animate && departing && matches!(view, View::Title | View::Extras);
-        if !keeps_departure
-            && matches!(
-                view,
-                View::Title
-                    | View::Extras
-                    | View::MusicRoom
-                    | View::CgGallery
-                    | View::Achievements
-                    | View::Timeline
-            )
-        {
+        if matches!(view, View::Title | View::Extras | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline) {
             self.amount = 0.;
             self.target = 0.;
             self.drawer = SurfaceMotion::default();
@@ -401,7 +270,7 @@ impl MenuState {
             self.from = self.amount;
             self.target = target;
             self.elapsed = 0.;
-            self.duration = super::motion::menu_fade_ms(target > 0.);
+            self.duration = if target > 0. { 440. } else { 320. };
         }
         if !animate {
             self.amount = target;
@@ -409,103 +278,8 @@ impl MenuState {
         if fresh_pause {
             self.selection = 0;
             self.keyboard = false;
-            self.emphasis = [1., 0., 0., 0., 0., 0., 0., 0.];
-        }
-        self.finish_slide(view);
-    }
-    fn finish_slide(&mut self, view: View) {
-        if !cfg!(target_os = "horizon") {
-            self.seed_amount = None;
-            return;
-        }
-        if is_menu(view) && view != View::Pause {
-            self.sheet_slide = match view {
-                View::History => PanelSlide::FromTop,
-                View::Settings | View::Fonts | View::Save | View::Load => PanelSlide::FromRight,
-                _ => PanelSlide::Soft,
-            };
-        }
-        if self.sheet_slide == PanelSlide::FromRight
-            && matches!(view, View::Settings | View::Fonts | View::Save | View::Load)
-        {
-            // Redrawn as the push underlay. Leaving the drawer to slide on its own
-            // smears every pause button across the corridor.
-            self.drawer.amount = 0.;
-            self.drawer.target = 0.;
-            self.drawer.scale = 1.;
-            self.drawer.from_scale = 1.;
-            self.drawer_layer = None;
-        }
-        if view == View::Pause
-            && self.sheet_slide == PanelSlide::FromRight
-            && self.sheet.amount > 0.
-        {
-            self.drawer.amount = 1.;
-            self.drawer.target = 1.;
-            self.drawer.scale = 1.;
-            self.drawer.from_scale = 1.;
-            self.drawer.elapsed = 0.;
-        }
-        if let Some(shown) = self.seed_amount.take() {
-            let shown = shown.clamp(0., 1.);
-            let rate = self.seed_rate;
-            self.seed_rate = 0.;
-            let coast = super::motion::settle_ms(
-                super::motion::surface_ms(true, view == View::Pause),
-                shown,
-                1.,
-                rate,
-            );
-            if view == View::Pause {
-                self.drawer.amount = shown;
-                self.drawer.from = shown;
-                self.drawer.scale = 1.;
-                self.drawer.from_scale = 1.;
-                self.drawer.elapsed = 0.;
-                self.drawer.coast = coast;
-            } else if is_menu(view) && view != View::Pause {
-                self.sheet.amount = shown;
-                self.sheet.from = shown;
-                self.sheet.scale = 1.;
-                self.sheet.from_scale = 1.;
-                self.sheet.elapsed = 0.;
-                self.sheet.coast = coast;
-            }
-        }
-    }
-    /// The next view change away from the archive should reveal the game under the page
-    /// that is already on screen, instead of fading that page's text back over the game.
-    pub fn arm_archive_reveal(&mut self) {
-        self.arm_reveal = true;
-    }
-    pub fn take_archive_reveal(&mut self) -> bool {
-        std::mem::take(&mut self.arm_reveal)
-    }
-    pub fn reveal_active(&self) -> bool {
-        self.reveal.is_some()
-    }
-    /// How opaque the prepared game should be (0 = the save page still covers it).
-    pub fn reveal_alpha(&self) -> Option<f32> {
-        let reveal = self.reveal.as_ref()?;
-        let t = (reveal.elapsed / reveal_ms()).clamp(0., 1.);
-        Some(t * t * (3. - 2. * t))
-    }
-    /// Advance the reveal by real milliseconds. True on the frame it finishes.
-    pub fn tick_reveal(&mut self, delta: f32) -> bool {
-        let Some(reveal) = self.reveal.as_mut() else {
-            return false;
-        };
-        reveal.elapsed += delta;
-        if reveal.elapsed >= reveal_ms() {
-            self.reveal = None;
-            true
-        } else {
-            false
-        }
-    }
-    pub fn paint_reveal_under(&self, f: &mut Frame) {
-        if let Some(reveal) = &self.reveal {
-            reveal.layer.paint_under(f);
+            self.selection_y = ROWS[0];
+            self.emphasis = [1., 0., 0., 0., 0., 0.];
         }
     }
     fn select(&mut self, index: usize) -> bool {
@@ -539,20 +313,29 @@ impl MenuState {
         if self.sheet.hidden() {
             self.sheet_layer = None;
         }
-        // Focus travel is the shared page language (wash + label shift), driven
-        // by the same blend on every page; `animate == false` snaps.
+        let blend = if animate {
+            1. - (-(delta as f32) / 65.).exp()
+        } else {
+            1.
+        };
+        let y = ROWS[self.selection];
+        self.selection_y += (y - self.selection_y) * blend;
+        if (y - self.selection_y).abs() < 0.05 {
+            self.selection_y = y;
+        }
         for (index, emphasis) in self.emphasis.iter_mut().enumerate() {
             let target = if index == self.selection { 1. } else { 0. };
-            *emphasis = super::motion::focus_blend(*emphasis, target, delta as f32, animate);
+            *emphasis += (target - *emphasis) * blend;
+            if (*emphasis - target).abs() < 0.001 {
+                *emphasis = target;
+            }
         }
         if !animate {
             self.amount = self.target;
         } else if self.amount != self.target {
             self.elapsed += delta as f32;
             let t = (self.elapsed / self.duration.max(1.)).min(1.);
-            let ease = if super::motion::console_motion() {
-                super::motion::ease_in_out(t)
-            } else if self.target > self.from {
+            let ease = if self.target > self.from {
                 1. - (1. - t).powi(3)
             } else {
                 t * t * (3. - 2. * t)
@@ -561,49 +344,20 @@ impl MenuState {
         }
         closing && !self.closing()
     }
-    pub fn offset(&self, pause: bool) -> (f32, f32) {
-        // The pause paper rises from the bottom edge everywhere. On Switch this
-        // is also the finger-follow mapping (`hold_surface` writes the shown
-        // amount, this turns it back into pixels), so it must stay 720-based.
+    pub fn offset(&self, pause: bool) -> f32 {
         if pause {
-            return (0., 720. * (1. - self.drawer.amount));
-        }
-        if cfg!(target_os = "horizon") {
-            let t = self.sheet.amount;
-            return match self.sheet_slide {
-                PanelSlide::FromTop => (0., (t - 1.) * 720.),
-                PanelSlide::FromRight => ((1. - t) * 1280., 0.),
-                // Confirm sheets keep the scale-and-fade and no longer slide sideways.
-                PanelSlide::Soft => {
-                    if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
-                        (0., 0.)
-                    } else {
-                        (24. * (1. - t), 0.)
-                    }
-                }
-            };
-        }
-        let dx = if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
-            0.
+            -(PANEL[0] + PANEL[2] + 20.) * (1. - self.drawer.amount)
         } else {
             24. * (1. - self.sheet.amount)
-        };
-        (dx, 0.)
-    }
-    fn rigid(&self, pause: bool) -> bool {
-        // The pause paper only translates (rise + fade); it never scales, on
-        // either platform. Sheets keep their existing treatment.
-        pause || (cfg!(target_os = "horizon") && self.sheet_slide != PanelSlide::Soft)
+        }
     }
     fn transform(&self, pause: bool) -> SurfaceTransform {
         let motion = if pause { &self.drawer } else { &self.sheet };
         let [x, y, w, h] = if pause { PANEL } else { SHEET };
-        let (dx, dy) = self.offset(pause);
         SurfaceTransform {
             center: [x + w * 0.5, y + h * 0.5],
-            dx,
-            dy,
-            scale: if self.rigid(pause) { 1. } else { motion.scale },
+            dx: self.offset(pause),
+            scale: motion.scale,
         }
     }
     pub fn local_point(&self, pause: bool, point: (f32, f32)) -> (f32, f32) {
@@ -645,12 +399,7 @@ impl MenuState {
 fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
     if ui.title_background() {
         let art = ui.title_art();
-        return (
-            art.texture,
-            art.bytes.map(clannad_remake::asset_data::resolve),
-            art.size,
-            [230, 240, 235],
-        );
+        return (art.texture, art.bytes, art.size, [230, 240, 235]);
     }
     let resource = ui
         .director
@@ -660,12 +409,7 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
         .filter(|t| t.progress(ui.director.now_ms) < 0.5)
         .map_or(ui.director.state.resource.as_str(), |t| t.from.as_str());
     if let Some(art) = clannad_remake::assets::art(resource) {
-        return (
-            art.texture,
-            art.bytes.map(clannad_remake::asset_data::resolve),
-            art.size,
-            [128, 128, 128],
-        );
+        return (art.texture, art.bytes, art.size, [128, 128, 128]);
     }
     if resource == "AKA" {
         return (0, None, [1280., 720.], [255, 0, 0]);
@@ -706,6 +450,78 @@ fn rounded(f: &mut Frame, rect: Rect, tint: [f32; 4], border: f32) {
     f.rect(rect, tint);
     f.quads.last_mut().unwrap().rounding = [30., border];
 }
+fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], color: [f32; 4]) {
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    f.rect([a[0], a[1], dx.hypot(dy), 1.7], color);
+    let q = f.quads.last_mut().unwrap();
+    q.rotation = dy.atan2(dx);
+    q.pivot = a;
+}
+fn icon(f: &mut Frame, index: usize, x: f32, y: f32, color: [f32; 4]) {
+    let paths: &[&[[f32; 2]]] = match index {
+        0 => &[&[[3., 1.], [13., 8.], [3., 15.], [3., 1.]]],
+        1 => &[
+            &[
+                [3., 0.],
+                [13., 0.],
+                [13., 17.],
+                [8., 13.],
+                [3., 17.],
+                [3., 0.],
+            ],
+            &[[6., 4.], [10., 4.]],
+        ],
+        2 => &[
+            &[
+                [0., 3.],
+                [6., 3.],
+                [9., 6.],
+                [16., 6.],
+                [16., 16.],
+                [0., 16.],
+                [0., 3.],
+            ],
+            &[[0., 9.], [16., 9.]],
+        ],
+        3 => &[
+            &[
+                [1., 5.],
+                [5., 1.],
+                [12., 1.],
+                [16., 5.],
+                [16., 12.],
+                [12., 16.],
+                [5., 16.],
+                [1., 12.],
+            ],
+            &[[0., 0.], [0., 6.], [6., 6.]],
+            &[[8., 4.], [8., 9.], [12., 11.]],
+        ],
+        4 => &[
+            &[[0., 4.], [16., 4.]],
+            &[[0., 13.], [16., 13.]],
+            &[[5., 1.], [5., 7.]],
+            &[[11., 10.], [11., 16.]],
+        ],
+        _ => &[
+            &[[7., 0.], [1., 0.], [1., 17.], [7., 17.]],
+            &[[7., 8.], [17., 8.]],
+            &[[12., 3.], [17., 8.], [12., 13.]],
+        ],
+    };
+    for path in paths {
+        for pair in path.windows(2) {
+            line(
+                f,
+                [x + pair[0][0], y + pair[0][1]],
+                [x + pair[1][0], y + pair[1][1]],
+                color,
+            );
+        }
+    }
+}
+
 impl Ui {
     pub(super) fn menu_control(&self, selected: bool) -> [f32; 4] {
         if matches!(self.view, View::Settings | View::Fonts) {
@@ -727,52 +543,10 @@ impl Ui {
         let (texture, bytes, _, fallback) = source(self);
         self.menu.palette(texture, bytes, fallback).dark
     }
-    /// History slides down from the top and the pause sheet rises from the bottom.
-    /// The reading screen moves the other way. Settings, save/load and the collection
-    /// stay on the horizontal push (`PanelSlide::FromRight`).
-    fn vertical_scene_dy(&self) -> f32 {
-        if !cfg!(target_os = "horizon") {
-            return 0.;
-        }
-        if self.menu.sheet_slide == PanelSlide::FromRight && !self.menu.sheet.hidden() {
-            return 0.;
-        }
-        if !self.menu.drawer.hidden() && self.menu.sheet.hidden() && self.menu.drawer.amount < 0.999
-        {
-            return super::history::gesture::scene_push_dy(
-                super::history::gesture::FollowEdge::Bottom,
-                self.menu.drawer.amount,
-            );
-        }
-        if self.menu.sheet_slide == PanelSlide::FromTop
-            && !self.menu.sheet.hidden()
-            && self.menu.sheet.amount < 0.999
-        {
-            return super::history::gesture::scene_push_dy(
-                super::history::gesture::FollowEdge::Top,
-                self.menu.sheet.amount,
-            );
-        }
-        0.
-    }
-    pub(super) fn wants_pause_push_underlay(&self) -> bool {
-        cfg!(target_os = "horizon")
-            && self.menu.sheet_slide == PanelSlide::FromRight
-            && self.menu.sheet.amount < 0.999
-            && matches!(
-                self.view,
-                View::Settings | View::Fonts | View::Save | View::Load
-            )
-            && self.navigation.last().copied() == Some(View::Pause)
-    }
     pub(super) fn menu_view_changed(&mut self) {
         if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
             self.menu.stationary_start = None;
             self.open_navigation_confirmation();
-        } else if matches!(self.view, View::Pause | View::Settings | View::Fonts) {
-            self.arm_sheet_portrait();
-        } else {
-            self.clear_sheet_portrait();
         }
         if self.view == View::Credits {
             self.credits = super::credits::State::default();
@@ -783,23 +557,8 @@ impl Ui {
         if matches!(self.view, View::Save | View::Load) {
             self.open_archive();
         }
-        if self.menu.take_archive_reveal() {
-            // The slot zoom already showed the destination. Snap the menu away so the
-            // save page is not painted back over the game, and so the dialogue and the
-            // bottom bar are on this frame.
-            self.menu.drawer_layer = None;
-            self.menu.sheet_layer = None;
-            self.menu.reveal = None;
-            self.menu.change(self.view, false);
-            self.load_note = false;
-            return;
-        }
-        let snap = self.archive.take_snap_open();
         self.menu
-            .change(self.view, !self.settings.no_window_animation && !snap);
-        if let Some(slot) = self.archive.take_pending_zoom() {
-            self.archive_load(slot);
-        }
+            .change(self.view, !self.settings.no_window_animation);
         if self.menu.closing() {
             self.audio.pause_scene_audio();
         }
@@ -862,234 +621,150 @@ impl Ui {
             0.7,
         );
     }
-    /// The pause menu: one centred ivory paper, identical on desktop and Switch.
-    ///
-    /// Composition (top to bottom): page header with the date/chapter at its
-    /// right, eight single-column rows separated by hairlines, then a footer
-    /// rule with the input hint and the wordmark. Focus is the shared wash +
-    /// accent bar + label shift; rows stagger in from the surface clock's
-    /// shown amount, so a finger-followed open and a keyed open share one
-    /// motion. Everything is a flat quad or a text run — no glow, blur or
-    /// translucent stacks — for the Tegra X1.
     pub(super) fn pause_menu(&mut self, f: &mut Frame) {
-        use super::design;
-        self.menu.stationary_start = None;
-        // Backdrop first: buttons resolve in reverse, so rows and the close
-        // cross win inside the paper and a tap outside closes.
+        // The backdrop stays fixed while the drawer moves. Its controls take hit priority.
         self.buttons.push(Button {
             rect: self
                 .menu
                 .local_rect(true, [0., 0., crate::render::W, crate::render::H]),
             action: Action::Back,
         });
-        // One flat dim over the scene. Fixed in the layer, so it fades in
-        // place while the paper rises; in the finger-follow preview it is
-        // translated with the sheet, which reads as the sheet's own shade.
-        f.rect([0., 0., 1280., 720.], design::tint([18, 28, 32], 0.28));
-        f.quads.last_mut().unwrap().fixed_in_menu = true;
-        design::paper(f, PANEL, 1.);
-        // Inner letter frame, as on the full-screen pages.
-        design::rounded(
-            f,
-            [PANEL[0] + 18., PANEL[1] + 16., PANEL[2] - 36., PANEL[3] - 32.],
-            design::tint(design::RULE, 0.55),
-            14.,
-            1.,
+        self.menu_surface(f, PANEL);
+        let p = self.menu.palette;
+        f.image(
+            [55., 63., 86., 20.],
+            crate::render::TITLE_WORDMARK_TEXTURE,
+            0.8,
         );
-        let content_x = PANEL[0] + PANEL_PAD;
-        let content_w = PANEL[2] - PANEL_PAD * 2.;
-        let header_y = PANEL[1] + 20.;
-        let rows_top = design::page_header(
-            f,
-            "pause",
+        if p.dark {
+            f.quads.last_mut().unwrap().shape = 11.;
+        }
+        line(f, [310., 65.], [320., 75.], p.foreground(0.85));
+        line(f, [320., 65.], [310., 75.], p.foreground(0.85));
+        self.buttons.push(Button {
+            rect: [298., 54., 34., 34.],
+            action: Action::Back,
+        });
+        f.text(
+            "panel_heading",
             "暂停片刻",
-            "PAUSE",
-            content_x,
-            header_y,
-            content_w,
-            1.,
+            [59., 112., 270., 55.],
+            32.,
+            p.ink,
         );
-        debug_assert_eq!(rows_top, ROWS[0]);
-        // Date and chapter, formerly corner metadata over glow veils, now set
-        // in the paper at the header's right, level with the caption.
+        let selected_y = self.menu.selection_y;
+        f.rect([48., selected_y, 286., 53.], p.selected(1.));
+        f.rect([48., selected_y, 3., 53.], p.foreground(0.95));
+        f.rect([51., selected_y + 52., 283., 1.], p.foreground(0.28));
+        for (i, label) in [
+            "继续阅读",
+            "保存故事",
+            "读取存档",
+            "历史记录",
+            "环境设置",
+            "返回标题",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let rect = [48., ROWS[i], 286., 53.];
+            let emphasis = self.menu.emphasis[i];
+            let inset = 6. * emphasis;
+            icon(
+                f,
+                i,
+                65. + inset,
+                ROWS[i] + 18.,
+                p.foreground(0.88 + 0.12 * emphasis),
+            );
+            line(
+                f,
+                [312., ROWS[i] + 22.],
+                [317., ROWS[i] + 27.],
+                p.foreground(emphasis),
+            );
+            line(
+                f,
+                [317., ROWS[i] + 27.],
+                [312., ROWS[i] + 32.],
+                p.foreground(emphasis),
+            );
+            f.text(
+                format!("pause{i}"),
+                label,
+                [94. + inset, ROWS[i] + 9., 210., 40.],
+                if i < 4 { 24. } else { 23. },
+                p.ink,
+            );
+            self.buttons.push(Button {
+                rect,
+                action: pause_action(i),
+            });
+        }
+        f.rect([48., 455., 286., 1.], p.line(0.22));
+        self.menu.stationary_start = Some((f.quads.len(), f.text.len()));
+        self.pause_scene_details(f);
+    }
+    fn pause_scene_details(&self, f: &mut Frame) {
+        let p = self.menu.palette;
+        // Soft local veils protect corner metadata on mixed-light scenes.
+        f.glow([830., -60., 550., 300.], p.tint(0.82), false);
+        f.quads.last_mut().unwrap().additive = false;
+        f.glow([850., 520., 530., 250.], p.tint(0.7), false);
+        f.quads.last_mut().unwrap().additive = false;
         let (date, chapter) = self.director.state.date.split_once('·').map_or(
             (self.director.state.date.as_str(), ""),
             |(date, chapter)| (date.trim(), chapter.trim()),
         );
-        let when = match (date.is_empty(), chapter.is_empty()) {
-            (true, true) => String::new(),
-            (false, true) => date.to_string(),
-            (true, false) => chapter.to_string(),
-            (false, false) => format!("{date} · {chapter}"),
-        };
-        if !when.is_empty() {
-            f.styled_text(
-                "pause_scene_date",
-                when,
-                [content_x + content_w - 320., header_y + 44., 320., 26.],
-                design::CAPTION_SIZE,
-                design::MUTED,
-                TextStyle {
-                    right_aligned: true,
-                    tracking: 1.5,
-                    ..Default::default()
-                },
-            );
-            f.text.last_mut().unwrap().set_fixed_font(design::SERIF);
-        }
-        // Back arrow, top-right of the paper, as on the archive page. The
-        // 48px hit rect is already a comfortable finger target.
-        let close = [content_x + content_w - 48., PANEL[1] + 8., 48., 48.];
-        f.styled_text(
-            "pause_back",
-            "←",
-            [close[0], close[1] + 8., close[2], 34.],
-            24.,
-            design::INK,
-            TextStyle {
-                centered: true,
-                ..Default::default()
-            },
-        );
-        self.buttons.push(Button {
-            rect: close,
-            action: Action::Back,
-        });
-        // Row stagger derives from the surface clock, never a second clock.
-        // When this is drawn as an underlay/preview (push under settings, or
-        // the finger-follow sheet over Play) the drawer amount is not the
-        // shown progress, so the list is drawn settled and the caller's
-        // translation carries it. The 1.2 headroom lets rows settle just
-        // before the paper does, and keeps a close-drag from erasing the
-        // list while the paper is still mostly on screen. With
-        // no_window_animation the amount snaps to 1, so rows snap too.
-        // Row stagger runs on the shared page clock: real elapsed time since
-        // the surface started opening, eased per row by `motion::stagger`
-        // (ease_in_out). A settled or underlay draw shows every row.
-        let span = super::motion::page::row_ms()
-            + (PAUSE_LABELS.len() - 1) as f32 * super::motion::page::STAGGER_MS;
-        let elapsed = if self.view == View::Pause && self.menu.drawer.amount < 1. {
-            self.menu.drawer.elapsed
-        } else {
-            span
-        };
-        for (i, label) in PAUSE_LABELS.into_iter().enumerate() {
-            let row = pause_row_rect(i);
-            let progress = super::motion::stagger(elapsed, i);
-            let rise = (1. - progress) * super::motion::page::RISE_PX;
-            let drawn = [row[0], row[1] + rise, row[2], row[3]];
-            let emphasis = self.menu.emphasis[i].clamp(0., 1.);
-            let drawn_at = (f.quads.len(), f.text.len());
-            design::focus_wash(f, drawn, emphasis, progress);
-            if i + 1 < PAUSE_LABELS.len() {
-                design::rule(
-                    f,
-                    content_x + 20.,
-                    drawn[1] + design::ROW_H - 1.,
-                    content_w - 40.,
-                    progress * 0.85,
-                );
+        for (id, value, y, size) in [
+            ("pause_scene_date", date, 48., 30.),
+            ("pause_scene_chapter", chapter, 100., 22.),
+        ] {
+            if value.is_empty() {
+                continue;
             }
-            let rgb = design::mix(
-                [design::MUTED[0], design::MUTED[1], design::MUTED[2]],
-                design::ACCENT,
-                emphasis,
-            );
-            f.styled_text(
-                format!("pause{i}"),
-                label,
-                [
-                    content_x + 20. + super::motion::page::FOCUS_SHIFT_PX * emphasis,
-                    drawn[1] + 10.,
-                    340.,
-                    36.,
-                ],
-                design::LABEL_SIZE,
-                [rgb[0], rgb[1], rgb[2], (255. * progress) as u8],
-                TextStyle {
-                    weight: Weight::MEDIUM,
-                    tracking: 1.,
-                    ..Default::default()
-                },
-            );
-            design::caption(
-                f,
-                &format!("pause_num{i}"),
-                &format!("{:02}", i + 1),
-                [content_x + content_w - 56., drawn[1] + 17., 40., 24.],
-                progress * (0.55 + 0.45 * emphasis),
-            );
+            f.text(id, value, [810., y, 420., 92.], size, p.ink);
             f.text.last_mut().unwrap().style.right_aligned = true;
-            let action = pause_action(i);
-            self.buttons.push(Button {
-                rect: row,
-                action: action.clone(),
-            });
-            // Touch press shrink, as the old Switch tiles had; a no-op for mouse.
-            let scale = self.touch_press_scale(&action, row[2]);
-            super::touch::shrink_drawn(
-                f,
-                drawn_at,
-                [row[0] + row[2] * 0.5, row[1] + row[3] * 0.5],
-                scale,
-            );
         }
-        let footer_y = ROWS[ROWS.len() - 1] + design::ROW_H + 16.;
-        design::rule(f, content_x, footer_y, content_w, 1.);
-        f.styled_text(
-            "pause_hint",
-            "↑↓ 移动 · Enter / A 确认 · Esc / B 返回",
-            [content_x, footer_y + 12., 360., 28.],
-            design::CAPTION_SIZE,
-            design::MUTED,
-            TextStyle {
-                tracking: 1.5,
-                ..Default::default()
-            },
-        );
-        f.text.last_mut().unwrap().set_fixed_font(design::SERIF);
         f.image(
-            [content_x + content_w - 132., footer_y + 10., 132., 30.],
+            [986., 596., 244., 244. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,
-            0.75,
+            0.95,
+        );
+        f.image(
+            [1086., 660., 144., 28.],
+            crate::render::TITLE_RUBY_TEXTURE,
+            0.9,
         );
     }
-
     pub(super) fn pause_pointer_moved(&mut self, pointer: (f32, f32)) {
         if self.view != View::Pause || !self.menu.pointer_ready() {
             return;
         }
         let local = self.menu.local_point(true, pointer);
-        if let Some(index) = (0..PAUSE_LABELS.len())
-            .find(|&index| contains(pause_row_rect(index), local))
+        if let Some(index) = ROWS
+            .iter()
+            .position(|y| contains([48., *y, 286., 53.], local))
         {
             if self.menu.select(index) {
                 self.audio.play_menu_hover();
             }
         }
     }
-}
-
-impl Ui {
     pub(super) fn pause_key(&mut self, key: &Key) -> Option<Signal> {
         if self.view != View::Pause {
             return None;
         }
         match key {
-            Key::Named(
-                NamedKey::ArrowUp
-                | NamedKey::ArrowDown
-                | NamedKey::ArrowLeft
-                | NamedKey::ArrowRight
-                | NamedKey::Tab,
-            ) => {
+            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown | NamedKey::Tab) => {
                 self.menu.keyboard = true;
-                // One column everywhere: Down/Right/Tab advance, Up/Left go
-                // back, wrapping at both ends (gamepad d-pad arrives as
-                // arrow keys, so all four directions stay useful).
-                let count = PAUSE_LABELS.len();
-                let back = matches!(key, Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft));
-                let index = (self.menu.selection + if back { count - 1 } else { 1 }) % count;
+                let index = (self.menu.selection
+                    + if matches!(key, Key::Named(NamedKey::ArrowUp)) {
+                        5
+                    } else {
+                        1
+                    })
+                    % 6;
                 if self.menu.select(index) {
                     self.audio.play_menu_hover();
                 }
@@ -1110,10 +785,7 @@ impl Ui {
             for (index, text) in f.text[start.1..].iter_mut().enumerate() {
                 if matches!(
                     self.view,
-                    // The pause paper is opaque ivory with its own ink, muted
-                    // and accent; the scene palette must not repaint it.
-                    View::Pause
-                        | View::Save
+                    View::Save
                         | View::Load
                         | View::Continue
                         | View::Credits
@@ -1182,18 +854,6 @@ impl Ui {
         // The destination waits for the outgoing surface to finish. Keep the
         // same stacking while either clock is being reversed.
         let mut painted = false;
-        let push_dy = self.vertical_scene_dy();
-        if self.panel_is_closing()
-            || push_dy.abs() > 0.5
-            || (cfg!(target_os = "horizon")
-                && self.menu.sheet_slide == PanelSlide::FromRight
-                && !self.menu.sheet.hidden())
-        {
-            // The page that follows the finger sits above the sharp scene.
-            // A vertical push uses the same split: everything drawn so far is the
-            // page that is leaving.
-            f.menu_underlay_end = Some((f.quads.len(), f.text.len()));
-        }
         for (layer, motion, current) in [
             (
                 &self.menu.drawer_layer,
@@ -1210,49 +870,8 @@ impl Ui {
                 if painted {
                     f.menu_underlay_end = Some((f.quads.len(), f.text.len()));
                 }
-                // Rigid only means "never scales": the pause paper still
-                // fades with its clock (rise + fade). Horizon sheets keep
-                // full opacity while they follow the finger.
-                let opacity = if !layer.pause && self.menu.rigid(layer.pause) {
-                    1.
-                } else {
-                    motion.amount
-                };
-                layer.paint(f, opacity, self.menu.transform(layer.pause), !current);
+                layer.paint(f, motion.amount, self.menu.transform(layer.pause), !current);
                 painted = true;
-            }
-        }
-        self.shift_closing_follow(f);
-        if cfg!(target_os = "horizon") && self.menu.sheet_slide == PanelSlide::FromRight {
-            let t = self.menu.sheet.amount;
-            if t < 0.999
-                && let Some((quads, text)) = f.menu_underlay_end
-            {
-                let dx = -t * 1280.;
-                for quad in &mut f.quads[..quads] {
-                    quad.rect[0] += dx;
-                    quad.pivot[0] += dx;
-                }
-                for item in &mut f.text[..text] {
-                    item.rect[0] += dx;
-                    if let Some(clip) = item.clip.as_mut() {
-                        clip[0] += dx;
-                    }
-                }
-            }
-        }
-        if push_dy.abs() > 0.5
-            && let Some((quads, text)) = f.menu_underlay_end
-        {
-            for quad in &mut f.quads[..quads] {
-                quad.rect[1] += push_dy;
-                quad.pivot[1] += push_dy;
-            }
-            for item in &mut f.text[..text] {
-                item.rect[1] += push_dy;
-                if let Some(clip) = item.clip.as_mut() {
-                    clip[1] += push_dy;
-                }
             }
         }
         let transform = self.menu.transform(self.view == View::Pause);
@@ -1272,18 +891,6 @@ impl Ui {
                 dragging.rect = slider.rect;
             }
         }
-        if cfg!(target_os = "horizon")
-            && self.view == View::Pause
-            && self.menu.sheet_slide == PanelSlide::FromRight
-        {
-            let t = self.menu.sheet.amount;
-            if t < 0.999 {
-                let dx = -t * 1280.;
-                for button in &mut self.buttons {
-                    button.rect[0] += dx;
-                }
-            }
-        }
         if !active {
             self.buttons.clear();
             self.panel.sliders.clear();
@@ -1291,16 +898,6 @@ impl Ui {
     }
 }
 impl Layer {
-    /// Draw this surface as its own layer, before whatever the caller adds next.
-    /// Ignores the overlay split: text stays with these quads, under the game.
-    fn paint_under(&self, f: &mut Frame) {
-        f.quads.extend(self.quads.iter().cloned());
-        for original in &self.text {
-            let mut text = original.clone();
-            text.id = format!("archive_under:{}", text.id);
-            f.text.push(text);
-        }
-    }
     fn paint(&self, f: &mut Frame, amount: f32, transform: SurfaceTransform, outgoing: bool) {
         let start = (f.quads.len(), f.text.len());
         if let Some((q, t)) = self.overlay {
@@ -1355,8 +952,6 @@ impl Layer {
     }
 }
 
-/// The eight pause actions, in row order. This is the union of the old
-/// desktop drawer and Switch grid; quick save/load use slot 0 as before.
 fn pause_action(index: usize) -> Action {
     match index {
         0 => Action::Back,
@@ -1364,222 +959,12 @@ fn pause_action(index: usize) -> Action {
         2 => Action::Open(View::Load),
         3 => Action::Open(View::History),
         4 => Action::Open(View::Settings),
-        5 => Action::Save(0),
-        6 => Action::Load(0),
         _ => Action::Open(View::TitleConfirm),
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn linear_to_u8(channel: f32) -> u8 {
-        let c = channel.clamp(0., 1.);
-        let encoded = if c <= 0.0031308 {
-            c * 12.92
-        } else {
-            1.055 * c.powf(1. / 2.4) - 0.055
-        };
-        (encoded * 255.).round() as u8
-    }
-
-    fn write_sheet(path: &std::path::Path, frame: &Frame) {
-        let mut image = image::RgbaImage::from_pixel(1280, 720, image::Rgba([12, 22, 28, 255]));
-        for quad in &frame.quads {
-            let [x, y, w, h] = quad.rect;
-            if w < 1. || h < 1. || quad.tint[3] <= 0.01 {
-                continue;
-            }
-            let color = if quad.texture != 0 && quad.rect[3] > 200. {
-                [186, 196, 188, 70]
-            } else if quad.texture != 0 && quad.tint[0] > 0.9 {
-                [168, 186, 176, (quad.tint[3] * 255.).round() as u8]
-            } else {
-                [
-                    linear_to_u8(quad.tint[0]),
-                    linear_to_u8(quad.tint[1]),
-                    linear_to_u8(quad.tint[2]),
-                    (quad.tint[3].clamp(0., 1.) * 255.).round() as u8,
-                ]
-            };
-            let x0 = x.max(0.) as u32;
-            let y0 = y.max(0.) as u32;
-            let x1 = (x + w).clamp(0., 1280.).ceil() as u32;
-            let y1 = (y + h).clamp(0., 720.).ceil() as u32;
-            for py in y0..y1.min(720) {
-                for px in x0..x1.min(1280) {
-                    let dst = image.get_pixel(px, py).0;
-                    let a = color[3] as f32 / 255.;
-                    let mix =
-                        |i: usize| (color[i] as f32 * a + dst[i] as f32 * (1. - a)).round() as u8;
-                    image.put_pixel(px, py, image::Rgba([mix(0), mix(1), mix(2), 255]));
-                }
-            }
-        }
-        image.save(path).unwrap();
-    }
-
-    #[test]
-    fn pause_paper_rows_share_one_column_and_focus_language() {
-        let (mut ui, path) = super::super::tests::temporary_ui("pause-paper");
-        for selection in 0..8 {
-            ui.menu.selection = selection;
-            ui.menu.tick(500, false); // Focus emphasis snaps to the selection.
-            ui.buttons.clear();
-            let mut frame = Frame::default();
-            ui.pause_menu(&mut frame);
-            // Backdrop + close cross + eight rows.
-            assert_eq!(ui.buttons.len(), 10);
-            assert!(matches!(ui.buttons[0].action, Action::Back));
-            assert!(matches!(ui.buttons[1].action, Action::Back));
-            // One opaque ivory paper, centred.
-            let paper = frame
-                .quads
-                .iter()
-                .find(|quad| quad.rect == PANEL)
-                .expect("pause paper");
-            assert_eq!(
-                &paper.tint[..3],
-                &super::super::design::tint(super::super::design::PAPER, 1.)[..3]
-            );
-            assert_eq!(paper.tint[3], 1.);
-            for (index, button) in ui.buttons[2..].iter().enumerate() {
-                assert_eq!(button.rect, pause_row_rect(index));
-                assert_eq!(button.rect[3], super::super::design::ROW_H);
-                assert!(button.rect[0] >= PANEL[0]);
-                assert!(button.rect[0] + button.rect[2] <= PANEL[0] + PANEL[2]);
-                assert!(button.rect[1] >= PANEL[1]);
-                assert!(button.rect[1] + button.rect[3] <= PANEL[1] + PANEL[3]);
-                if index > 0 {
-                    // Single column: same x/width, strictly below the row above.
-                    assert_eq!(button.rect[0], ui.buttons[2].rect[0]);
-                    assert_eq!(button.rect[2], ui.buttons[2].rect[2]);
-                    assert!(button.rect[1] >= ui.buttons[1 + index].rect[1] + super::super::design::ROW_H);
-                }
-                let label = frame
-                    .text
-                    .iter()
-                    .find(|text| text.id == format!("pause{index}"))
-                    .unwrap();
-                assert_eq!(label.value, PAUSE_LABELS[index]);
-                assert!(label.size >= 22.);
-                if index == selection {
-                    let accent = super::super::design::ACCENT;
-                    assert_eq!(label.color, [accent[0], accent[1], accent[2], 255]);
-                    // Focused label shifts right by the shared amount.
-                    assert_eq!(
-                        label.rect[0],
-                        PANEL[0] + PANEL_PAD + 20. + super::super::motion::page::FOCUS_SHIFT_PX
-                    );
-                } else {
-                    assert_eq!(label.color, super::super::design::MUTED);
-                    assert_eq!(label.rect[0], PANEL[0] + PANEL_PAD + 20.);
-                }
-            }
-            // Row actions are the desktop/Switch union, in order.
-            let actions: Vec<String> = ui.buttons[2..]
-                .iter()
-                .map(|button| format!("{:?}", button.action))
-                .collect();
-            assert_eq!(
-                actions,
-                [
-                    "Back",
-                    "Open(Save)",
-                    "Open(Load)",
-                    "Open(History)",
-                    "Open(Settings)",
-                    "Save(0)",
-                    "Load(0)",
-                    "Open(TitleConfirm)",
-                ]
-            );
-            let hint = frame
-                .text
-                .iter()
-                .find(|text| text.id == "pause_hint")
-                .unwrap();
-            assert!(hint.value.contains('A') && hint.value.contains('B'));
-            assert!(hint.value.contains("Enter") && hint.value.contains("Esc"));
-            assert!(hint.size >= 15.);
-            assert!(
-                frame
-                    .text
-                    .iter()
-                    .all(|text| !text.id.contains("dialogue") && text.id != "pause_speaker"),
-                "the story line is not drawn on the pause paper"
-            );
-            if selection == 0 {
-                // No glow stacks, ornaments, lights or portrait: the only
-                // textured quad is the footer wordmark.
-                assert!(
-                    frame.quads.iter().all(|quad| quad.shape == 0.),
-                    "no glow quads on the pause paper"
-                );
-                assert!(frame.quads.iter().all(|quad| {
-                    quad.texture == 0
-                        || quad.texture == crate::render::TITLE_WORDMARK_TEXTURE
-                }));
-                assert!(frame.quads.len() < 40, "quad count stays restrained");
-            }
-        }
-        std::fs::remove_dir_all(path).ok();
-    }
-
-    #[test]
-    fn pause_rows_stagger_from_surface_amount_and_snap_without_animation() {
-        let (mut ui, path) = super::super::tests::temporary_ui("pause-stagger");
-        ui.perform(Action::Jump("hill.question".into()));
-        ui.perform(Action::Open(View::Pause));
-        ui.menu.tick(60, true);
-        let opening = ui.frame();
-        let first = opening.text.iter().find(|t| t.id == "pause0").unwrap();
-        let last = opening.text.iter().find(|t| t.id == "pause7").unwrap();
-        assert!(first.color[3] > last.color[3], "rows stagger in order");
-        // The last row is still risen below its resting label position
-        // (plus the paper's own travel, which only adds downward offset).
-        assert!(last.rect[1] > ROWS[7] + 10.);
-        ui.settings.no_window_animation = true;
-        ui.perform(Action::Back);
-        ui.perform(Action::Open(View::Pause));
-        let settled = ui.frame();
-        for index in 0..8 {
-            let label = settled
-                .text
-                .iter()
-                .find(|t| t.id == format!("pause{index}"))
-                .unwrap();
-            assert_eq!(label.color[3], 255, "no-window-animation snaps row {index}");
-            assert_eq!(label.rect[1], ROWS[index] + 10.);
-        }
-        std::fs::remove_dir_all(path).ok();
-    }
-
-    #[test]
-    fn sheet_pictures_show_the_quit_card_on_pause_and_settings() {
-        let (mut ui, path) = super::super::tests::temporary_ui("sheet-pictures");
-        ui.perform(Action::Jump("hill.question".into()));
-        let mut pause = Frame::default();
-        ui.pause_menu(&mut pause);
-        let mut settings = Frame::default();
-        ui.paint_switch_settings_preview(&mut settings);
-        ui.perform(Action::Open(View::QuitConfirm));
-        ui.menu.tick(1000, true);
-        let quit = ui.frame();
-        let dir = std::path::PathBuf::from("/opt/cursor/artifacts");
-        std::fs::create_dir_all(&dir).unwrap();
-        write_sheet(&dir.join("pause-menu.png"), &pause);
-        write_sheet(&dir.join("settings-page.png"), &settings);
-        write_sheet(&dir.join("quit-confirm.png"), &quit);
-        for name in ["pause-menu.png", "settings-page.png", "quit-confirm.png"] {
-            let bytes = std::fs::metadata(dir.join(name)).unwrap().len();
-            // The flat ivory paper compresses far smaller than the old
-            // scene-carrying sheet; this only guards against a blank render.
-            assert!(bytes > 2_000, "{name} is only {bytes} bytes");
-        }
-        std::fs::remove_dir_all(path).ok();
-    }
-
     #[test]
     fn pause_keyboard_and_closing_animation_preserve_story_state() {
         let (mut ui, path) = super::super::tests::temporary_ui("pause-menu");
@@ -1588,7 +973,7 @@ mod tests {
         ui.menu.tick(440, true);
         ui.frame();
         let before = ui.director.snapshot();
-        ui.pointer_moved((200., 360.));
+        ui.pointer_moved((900., 360.));
         ui.mouse_released(winit::event::MouseButton::Left, &[]);
         assert_eq!(ui.view, View::Play);
         assert!(ui.menu.closing());
@@ -1605,46 +990,7 @@ mod tests {
         std::fs::remove_dir_all(path).ok();
     }
     #[test]
-    fn pause_dpad_walks_the_single_column_and_wraps() {
-        // 0 continue, 1 save, 2 load, 3 history, 4 settings,
-        // 5 quick save, 6 quick load, 7 return to title.
-        let (mut ui, path) = super::super::tests::temporary_ui("pause-dpad");
-        ui.perform(Action::Jump("hill.question".into()));
-        ui.perform(Action::Open(View::Pause));
-        let mut steps = Vec::new();
-        for _ in 0..8 {
-            ui.menu_key(&Key::Named(NamedKey::ArrowDown));
-            steps.push(ui.menu.selection);
-        }
-        assert_eq!(steps, vec![1, 2, 3, 4, 5, 6, 7, 0]);
-        ui.menu_key(&Key::Named(NamedKey::ArrowUp));
-        assert_eq!(ui.menu.selection, 7, "up wraps to the last row");
-        ui.menu_key(&Key::Named(NamedKey::ArrowRight));
-        assert_eq!(ui.menu.selection, 0, "right advances like down");
-        ui.menu_key(&Key::Named(NamedKey::ArrowLeft));
-        assert_eq!(ui.menu.selection, 7, "left goes back like up");
-        ui.menu_key(&Key::Named(NamedKey::Tab));
-        assert_eq!(ui.menu.selection, 0);
-        for index in 0..8 {
-            let row = pause_row_rect(index);
-            assert_eq!(row[3], super::super::design::ROW_H);
-            assert!(row[0] >= PANEL[0] && row[0] + row[2] <= PANEL[0] + PANEL[2]);
-            assert!(row[1] >= PANEL[1] && row[1] + row[3] <= PANEL[1] + PANEL[3]);
-            if index > 0 {
-                assert_eq!(row[0], pause_row_rect(0)[0], "one column");
-                assert!(row[1] > pause_row_rect(index - 1)[1]);
-            }
-        }
-        for selection in [0, 1, 2, 3, 4, 5, 6, 7] {
-            ui.menu.selection = selection;
-            ui.menu.tick(16, true);
-            ui.frame();
-        }
-        assert_eq!(ui.view, View::Pause);
-        std::fs::remove_dir_all(path).ok();
-    }
-    #[test]
-    fn night_scene_still_gets_ivory_paper_and_ink_type() {
+    fn night_menu_uses_original_background_and_clean_bold_white_type() {
         let (mut ui, path) = super::super::tests::temporary_ui("night-menu");
         ui.perform(Action::Jump("hill.question".into()));
         ui.director.state.resource = "BG031N".into();
@@ -1654,11 +1000,9 @@ mod tests {
         let heading = frame
             .text
             .iter()
-            .find(|text| text.id == "pause_title")
+            .find(|text| text.id == "panel_heading")
             .unwrap();
-        // The paper is opaque ivory whatever the scene, so ink never flips
-        // to white and needs no outline.
-        assert_eq!(heading.color, super::super::design::INK);
+        assert_eq!(heading.color, [255; 4]);
         assert!(heading.style.outline.is_none());
         assert_eq!(heading.style.weight, Weight::SEMIBOLD);
         let (stage_end, _, _) = frame.frost.unwrap();
@@ -1666,12 +1010,7 @@ mod tests {
         assert!(
             frame.quads[stage_end..]
                 .iter()
-                .all(|q| q.texture != texture),
-            "the scene is not copied into the pause paper"
-        );
-        assert!(
-            frame.quads[stage_end..].iter().any(|q| q.rect == PANEL),
-            "centred paper is drawn over the frosted stage"
+                .any(|q| q.texture == texture && q.rounding[0] > 0.)
         );
         std::fs::remove_dir_all(path).ok();
     }
@@ -1714,58 +1053,52 @@ mod tests {
         ui.perform(Action::Jump("hill.question".into()));
         ui.perform(Action::Open(View::Pause));
         ui.menu.tick(440, true);
-        ui.pointer_moved((640., ROWS[2] + 28.));
+        ui.pointer_moved((150., 365.));
         assert_eq!(ui.menu.selection, 2);
-        assert_eq!(ui.menu.emphasis[2], 0.);
+        let start = ui.menu.selection_y;
         ui.menu.tick(32, true);
-        assert!(ui.menu.emphasis[2] > 0. && ui.menu.emphasis[2] < 1.);
-        let intermediate = ui.menu.emphasis[2];
-        ui.pointer_moved((640., 100.)); // Header, above the rows.
+        assert!(ui.menu.selection_y > start && ui.menu.selection_y < ROWS[2]);
+        let intermediate = ui.menu.selection_y;
+        ui.pointer_moved((150., 395.)); // Gap before History.
         assert_eq!(ui.menu.selection, 2);
-        ui.pointer_moved((200., 400.)); // Outside the paper.
+        ui.pointer_moved((900., 400.));
         assert_eq!(ui.menu.selection, 2);
-        ui.pointer_moved((640., ROWS[1] + 28.));
-        assert_eq!(ui.menu.selection, 1);
-        assert_eq!(ui.menu.emphasis[2], intermediate);
+        ui.pointer_moved((150., 310.));
+        assert_eq!(ui.menu.selection_y, intermediate);
         assert!(!ui.menu.select(1)); // No repeated focus sound on the same row.
         ui.menu.tick(500, false);
-        assert_eq!(ui.menu.emphasis[1], 1.);
-        assert_eq!(ui.menu.emphasis[2], 0.);
+        assert_eq!(ui.menu.selection_y, ROWS[1]);
         ui.perform(Action::Open(View::Save));
         ui.perform(Action::Back);
         assert_eq!(ui.menu.selection, 1);
         std::fs::remove_dir_all(path).ok();
     }
     #[test]
-    fn pause_date_and_chapter_are_set_in_the_paper_and_leave_with_it() {
+    fn pause_corner_metadata_fades_in_place_and_disappears_with_menu() {
         let (mut ui, path) = super::super::tests::temporary_ui("pause-corners");
         ui.perform(Action::Jump("hill.question".into()));
         ui.director.state.date = "4月15日 · 第二章 · 章节名称".into();
         ui.perform(Action::Open(View::Pause));
         ui.menu.tick(140, true);
         let opening = ui.frame();
-        let when = opening
+        let chapter = opening
             .text
             .iter()
-            .find(|t| t.id == "pause_scene_date")
+            .find(|t| t.id == "pause_scene_chapter")
             .unwrap();
-        assert_eq!(when.value, "4月15日 · 第二章 · 章节名称");
-        assert!(when.style.right_aligned);
-        // Inside the paper's column, travelling with it (still below its
-        // resting place while the paper rises).
-        assert!(when.rect[0] >= PANEL[0]);
-        assert!(when.rect[0] + when.rect[2] <= PANEL[0] + PANEL[2]);
-        assert!(when.rect[1] > PANEL[1] + 72.);
+        assert_eq!(chapter.value, "第二章 · 章节名称");
+        assert!(chapter.style.right_aligned);
+        assert_eq!(chapter.rect[0], 810.);
         ui.perform(Action::Back);
-        ui.menu.tick(180, true);
+        ui.menu.tick(180, true); // Fade follows the initial 110 ms shrink.
         let closing = ui.frame();
         let fading = closing
             .text
             .iter()
-            .find(|t| t.id.ends_with(&when.id))
+            .find(|t| t.id.ends_with(&chapter.id))
             .unwrap();
-        assert!(fading.rect[1] > when.rect[1], "metadata leaves with the paper");
-        assert!(fading.color[3] < when.color[3]);
+        assert_eq!(fading.rect, chapter.rect);
+        assert!(fading.color[3] < chapter.color[3]);
         ui.menu.tick(500, true);
         assert!(
             !ui.frame()
@@ -1835,12 +1168,7 @@ mod tests {
             let back = ui
                 .buttons
                 .iter()
-                .find(|b| {
-                    matches!(
-                        b.action,
-                        Action::Back | Action::ReturnFromSettings | Action::CloseHistory
-                    )
-                })
+                .find(|b| matches!(b.action, Action::Back | Action::ReturnFromSettings | Action::CloseHistory))
                 .unwrap();
             let local = ui.menu.local_rect(false, back.rect);
             let screen = ui.menu.transform(false).rect(local);
@@ -1886,17 +1214,17 @@ mod tests {
         assert_eq!(ui.menu.drawer.scale, 1.);
         ui.settings.no_window_animation = true;
         ui.perform(Action::Open(View::Settings));
-        assert_eq!(ui.menu.offset(false), (0., 0.));
+        assert_eq!(ui.menu.offset(false), 0.);
         assert_eq!(ui.menu.sheet.scale, 1.);
         assert!(ui.frame().menu_underlay_end.is_none());
         ui.perform(Action::Back);
-        assert_eq!(ui.menu.offset(true), (0., 0.));
+        assert_eq!(ui.menu.offset(true), 0.);
         assert_eq!(ui.menu.drawer.scale, 1.);
         assert!(ui.frame().menu_underlay_end.is_none());
         std::fs::remove_dir_all(path).ok();
     }
     #[test]
-    fn mouse_navigation_keeps_paper_colors_stable_and_exit_monotonic_downward() {
+    fn mouse_navigation_keeps_surface_colors_stable_and_drawer_exit_monotonic() {
         let (mut ui, path) = super::super::tests::temporary_ui("menu-mouse-fade");
         ui.perform(Action::Jump("hill.question".into()));
         ui.perform(Action::Open(View::Pause));
@@ -1914,9 +1242,8 @@ mod tests {
                 let original = paused
                     .quads
                     .iter()
-                    .find(|q| q.rect == PANEL)
-                    .unwrap()
-                    .clone();
+                    .find(|q| q.rect == PANEL && q.overlay_tint[3] > 0.)
+                    .unwrap();
                 let button = ui
                     .buttons
                     .iter()
@@ -1925,30 +1252,29 @@ mod tests {
                 ui.pointer_moved((button.rect[0] + 40., button.rect[1] + 20.));
                 ui.mouse_released(winit::event::MouseButton::Left, &[]);
                 assert_eq!(ui.view, view);
-                let mut previous_top = PANEL[1];
+                let mut previous_right = PANEL[0] + PANEL[2];
                 let mut previous_alpha = 1.;
                 let mut disappeared = false;
                 for _ in 0..35 {
                     ui.menu.tick(16, true);
                     let frame = ui.frame();
                     assert_eq!(frame.frost.unwrap().2, 1.);
-                    let paper = frame.quads.iter().find(|q| {
-                        q.rect[2] == PANEL[2]
-                            && q.rect[3] == PANEL[3]
-                            && q.tint[..3] == original.tint[..3]
-                    });
-                    if let Some(paper) = paper {
-                        assert!(!disappeared, "paper reappeared in {view:?}");
+                    let drawer = frame
+                        .quads
+                        .iter()
+                        .find(|q| q.rect[2] <= PANEL[2] && q.overlay_tint[3] > 0.);
+                    if let Some(drawer) = drawer {
+                        assert!(!disappeared, "drawer reappeared in {view:?}");
                         assert!(
-                            paper.rect[1] >= previous_top - 0.01,
-                            "paper reversed in {view:?}"
+                            drawer.rect[0] + drawer.rect[2] <= previous_right + 0.01,
+                            "drawer reversed in {view:?}"
                         );
-                        assert!(paper.tint[3] <= previous_alpha);
-                        // The paper colour itself never changes with the
-                        // scene; only its travelling alpha does.
-                        assert_eq!(paper.tint[..3], original.tint[..3]);
-                        previous_top = paper.rect[1];
-                        previous_alpha = paper.tint[3];
+                        assert!(drawer.tint[3] <= previous_alpha);
+                        // Fading must never thin the veil and expose the raw scene.
+                        assert_eq!(drawer.overlay_tint, original.overlay_tint);
+                        assert_eq!(drawer.bottom_overlay_tint, original.bottom_overlay_tint);
+                        previous_right = drawer.rect[0] + drawer.rect[2];
+                        previous_alpha = drawer.tint[3];
                     } else {
                         disappeared = true;
                     }
@@ -1976,19 +1302,9 @@ mod tests {
                 ui.perform(Action::Open(view));
             }
             let frame = ui.frame();
-            let heading_id = if view == View::Pause {
-                "pause_title"
-            } else {
-                "panel_heading"
-            };
-            let heading = frame.text.iter().find(|t| t.id == heading_id).unwrap();
+            let heading = frame.text.iter().find(|t| t.id == "panel_heading").unwrap();
             assert_eq!(heading.font, FontTarget::Ui);
             assert_eq!(frame.fonts.family(heading.font), "Noto Serif CJK SC");
-            if view == View::Pause {
-                // Row labels follow the persisted UI font selection.
-                let label = frame.text.iter().find(|t| t.id == "pause0").unwrap();
-                assert_eq!(label.font, FontTarget::Ui);
-            }
         }
         let mut restored = Ui::new(path.clone()).unwrap();
         restored.perform(Action::Jump("hill.question".into()));

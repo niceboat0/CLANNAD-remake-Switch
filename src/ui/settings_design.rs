@@ -1,121 +1,33 @@
-//! Settings page: "winter letter" paper, one composition for desktop and Switch.
-//!
-//! Layout: full-screen ivory paper, page header on top, a horizontal tab rail
-//! under it, one wide content column and an operation-hint footer. The tab
-//! bodies in `settings.rs` / `fonts.rs` still author in the old wide coordinate
-//! space; `finish_settings_content` maps that slice (quads, text, buttons and
-//! slider hits together) into the content column, so hit rects always match what
-//! is drawn. Pointer hover is inverse-mapped while a tab body is drawing.
-//! Everything is a flat quad or a text run: no glass, glow, blur or shadow stacks.
+//! Native presentation for the settings design, sharing the real preferences and audio paths.
 use super::BindingAction;
-use super::design;
-use super::motion;
-use super::settings::{SETTINGS_TABS, SettingChange, settings_hit_rect};
+use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL};
 use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarget};
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
 use crate::audio::{PreviewMix, VOICE_CHARACTERS};
 use crate::bindings::{self, Shortcut};
-use crate::render::{Quad, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE, TITLE_WORDMARK_TEXTURE, Text, TextStyle};
+use crate::render::{Quad, TITLE_WORDMARK_TEXTURE, Text, TextStyle};
 use glyphon::Weight;
-use std::cell::Cell;
-use std::collections::HashMap;
 
-/// Shared ink, re-exported for the pages that already read it from here.
-pub(super) const INK: [u8; 4] = design::INK;
-pub(super) const MUTED: [u8; 4] = design::MUTED;
-pub(super) const ACCENT: [u8; 4] = [design::ACCENT[0], design::ACCENT[1], design::ACCENT[2], 255];
-const INPUT_SELECTED: [u8; 3] = design::PINE;
-/// The whole 1280x720 canvas: the settings paper fills the screen on both targets.
-pub(super) const SETTINGS_FULL_SCREEN: Rect = [0., 0., 1280., 720.];
-
-/// Horizontal tab rail under the header (L moves left, R moves right, as the
-/// shoulders suggest) and the wide content column below it. The column is as
-/// wide as the tab bodies' authored space, so the finish-step mapping is 1:1
-/// in both axes — the old side rail squeezed content by 0.856 x 1.08 and
-/// visibly flattened pictures.
-pub(super) const NAV_X: f32 = design::MARGIN;
-pub(super) const NAV_Y: f32 = 128.;
-pub(super) const NAV_W: f32 = 1280. - design::MARGIN * 2.;
-pub(super) const NAV_CELL: f32 = NAV_W / 6.;
-pub(super) const CONTENT_X: f32 = 108.;
-pub(super) const CONTENT_W: f32 = 1065.;
-const CONTENT_TOP: f32 = 200.;
-/// Tab bodies author against this origin; the finish step maps it to the column.
-const OLD_X: f32 = 100.;
-const OLD_Y: f32 = 232.;
-pub(super) const CONTENT_SX: f32 = CONTENT_W / 1065.;
-const CONTENT_SY: f32 = 1.;
-
-pub(super) fn settings_nav_rect(tab: usize) -> Rect {
-    let position = SETTINGS_TABS.iter().position(|&(id, _)| id == tab).unwrap_or(0);
-    [NAV_X + position as f32 * NAV_CELL, NAV_Y, NAV_CELL, design::ROW_H]
-}
-pub(super) fn settings_nav_hit_rect(tab: usize) -> Rect {
-    let [x, y, w, h] = settings_nav_rect(tab);
-    [x - 4., y - 2., w + 8., h + 4.]
-}
-fn map_x(x: f32) -> f32 { CONTENT_X + (x - OLD_X) * CONTENT_SX }
-fn map_y(y: f32) -> f32 { CONTENT_TOP + (y - OLD_Y) * CONTENT_SY }
-fn map_rect([x, y, w, h]: Rect) -> Rect { [map_x(x), map_y(y), w * CONTENT_SX, h * CONTENT_SY] }
-fn unmap_point((x, y): (f32, f32)) -> (f32, f32) {
-    (OLD_X + (x - CONTENT_X) / CONTENT_SX, OLD_Y + (y - CONTENT_TOP) / CONTENT_SY)
-}
-
-/// Left disc on the staff ornament sheet (the dandelion sun). Already resident.
-pub(super) fn dandelion_seal(f: &mut Frame, rect: Rect, alpha: f32) {
-    ornament_disc(f, rect, 2., alpha);
-}
-
-/// Right disc: the thin gold ring. Its interior is transparent.
-pub(super) fn ornament_ring(f: &mut Frame, rect: Rect, alpha: f32) {
-    ornament_disc(f, rect, 518., alpha);
-}
-
-fn ornament_disc(f: &mut Frame, rect: Rect, atlas_x: f32, alpha: f32) {
-    f.image(rect, STAFF_ORNAMENTS_TEXTURE, alpha);
-    f.quads.last_mut().unwrap().uv = [atlas_x / 1032., 2. / 576., 500. / 1032., 500. / 576.];
-}
-
-/// The petal at the bottom of the ornament sheet.
-pub(super) fn cherry_petal(f: &mut Frame, center: [f32; 2], width: f32, rotation: f32, alpha: f32) {
-    let height = width * 60. / 96.;
-    f.image(
-        [
-            center[0] - width * 0.5,
-            center[1] - height * 0.5,
-            width,
-            height,
-        ],
-        STAFF_ORNAMENTS_TEXTURE,
-        alpha,
-    );
-    let petal = f.quads.last_mut().unwrap();
-    petal.uv = [2. / 1032., 515. / 576., 96. / 1032., 60. / 576.];
-    petal.rotation = rotation;
-    petal.pivot = center;
-}
-
-/// One cell of the title-screen light atlas, drawn additively. Already resident.
-pub(super) fn title_light(f: &mut Frame, rect: Rect, cell: usize, alpha: f32) {
-    f.image(rect, TITLE_LIGHTS_TEXTURE, alpha);
-    let light = f.quads.last_mut().unwrap();
-    light.uv = [
-        (cell % 4) as f32 * 0.25,
-        (cell / 4) as f32 * 0.25,
-        0.25,
-        0.25,
-    ];
-    light.additive = true;
-}
-
+pub(super) const INK: [u8; 4] = [36, 75, 64, 255];
+pub(super) const MUTED: [u8; 4] = [46, 80, 66, 255];
+pub(super) const ACCENT: [u8; 4] = [11, 101, 83, 255];
+const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
 pub(super) fn color(rgb: [u8; 3], alpha: f32) -> [f32; 4] {
-    design::tint(rgb, alpha)
+    let [r, g, b] = rgb.map(|v| {
+        let c = v as f32 / 255.;
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    [r, g, b, alpha]
 }
 pub(super) fn control(selected: bool) -> [f32; 4] {
     if selected {
-        design::tint(design::ACCENT, 0.16)
+        color([24, 110, 84], 0.14)
     } else {
-        design::tint(design::PAPER_DEEP, 0.8)
+        color([253, 255, 247], 0.38)
     }
 }
 pub(super) fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], tint: [f32; 4]) {
@@ -214,8 +126,43 @@ pub(super) fn tab_icon(f: &mut Frame, index: usize, x: f32, y: f32, ink: [f32; 4
     }
 }
 
+const GLASS_RAIL_SHAPE: f32 = 12.;
+const GLASS_LENS_SHAPE: f32 = 13.;
+const GLASS_INK: [u8; 4] = [21, 62, 50, 255];
+
 fn luminance([r, g, b, _]: [f32; 4]) -> f32 {
     r * 0.2126 + g * 0.7152 + b * 0.0722
+}
+
+fn ease_between(t: f32, start: f32, end: f32) -> f32 {
+    let p = ((t - start) / (end - start)).clamp(0., 1.);
+    p * p * (3. - 2. * p)
+}
+
+fn glass_quad(
+    f: &mut Frame,
+    rect: Rect,
+    (texture, [u, v, w, h]): (usize, Rect),
+    shape: f32,
+    tint: [f32; 4],
+    optics: [f32; 3],
+) {
+    let [x, y, width, height] = rect;
+    f.image(rect, texture, tint[3]);
+    let quad = f.quads.last_mut().unwrap();
+    quad.shape = shape;
+    quad.uv = [
+        u + x * w / 1280.,
+        v + y * h / 720.,
+        width * w / 1280.,
+        height * h / 720.,
+    ];
+    quad.tint = tint;
+    quad.bottom_tint = tint;
+    // Glass shaders use this channel for highlight position, taper, and text luminance.
+    let [highlight, taper, foreground] = optics;
+    quad.overlay_tint = [highlight, taper, foreground, 0.];
+    quad.bottom_overlay_tint = quad.overlay_tint;
 }
 
 const KEYBOARD_SCALE: f32 = 0.68;
@@ -243,41 +190,6 @@ pub(super) fn rounded_all_corners(
 ) {
     rounded(f, rect, tint, radius, border);
     f.quads.last_mut().unwrap().shape = 4.;
-}
-
-/// Fill and the authored ink that stay readable together.
-/// `rendered` is the color the label will actually be: the custom UI color when one
-/// is set, otherwise the color this control authors. The renderer replaces UI text
-/// with the custom color, so the fill has to contrast with that color, not with a
-/// color we only hoped to draw.
-pub(super) fn contrasting_selection(rendered: [u8; 3]) -> ([u8; 3], [u8; 4]) {
-    const DARK: [u8; 3] = design::PINE;
-    const CREAM: [u8; 3] = design::PAPER;
-    let text = luminance(color(rendered, 1.));
-    let dark = luminance(color(DARK, 1.));
-    let cream = luminance(color(CREAM, 1.));
-    let ratio = |a: f32, b: f32| {
-        let (hi, lo) = if a >= b { (a, b) } else { (b, a) };
-        (hi + 0.05) / (lo + 0.05)
-    };
-    if ratio(text, dark) >= ratio(text, cream) {
-        (DARK, [255, 255, 255, 255])
-    } else {
-        (CREAM, design::INK)
-    }
-}
-
-/// Selected segment or chip: a flat pine (or paper, under a dark custom ink) fill
-/// with a hairline rim. No lens, no glow.
-pub(super) fn selected_chip(f: &mut Frame, rect: Rect, alpha: f32, rendered: [u8; 3]) {
-    if alpha <= 0. || rect[2] < 2. || rect[3] < 2. {
-        return;
-    }
-    let (fill, _) = contrasting_selection(rendered);
-    let radius = (rect[3] * 0.5).min(design::RADIUS);
-    rounded_all_corners(f, rect, color(fill, alpha), radius, 0.);
-    let rim = if fill[0] > 180 { design::ACCENT } else { design::RULE };
-    rounded_all_corners(f, rect, color(rim, alpha), radius, 1.);
 }
 fn mouse_curve(f: &mut Frame, points: [[f32; 2]; 4], tint: [f32; 4]) {
     let mut previous = points[0];
@@ -316,14 +228,14 @@ fn draw_mouse_guide(f: &mut Frame, selected: impl Fn(&str) -> bool) {
         mouse_curve(
             f,
             points.map(mouse_reference_point),
-            color([38, 54, 58], 0.8),
+            color([36, 75, 64], 0.8),
         );
     }
     let [x, y] = mouse_reference_point([192., 205.]);
     rounded_all_corners(
         f,
         [x, y, 27. * 0.7, 64. * 0.7],
-        color([38, 54, 58], 0.85),
+        color([36, 75, 64], 0.85),
         2.8,
         1.5,
     );
@@ -364,149 +276,87 @@ impl Content {
             text: f.text[start.1..].to_vec(),
         }
     }
-    fn paint_one_quad(f: &mut Frame, original: &Quad, opacity: f32, dx: f32, dy: f32) {
-        let mut q = original.clone();
-        q.rect[0] += dx;
-        q.pivot[0] += dx;
-        q.rect[1] += dy;
-        q.pivot[1] += dy;
-        q.tint[3] *= opacity;
-        q.bottom_tint[3] *= opacity;
-        f.quads.push(q);
-    }
-    fn paint_one_text(f: &mut Frame, original: &Text, opacity: f32, dx: f32, dy: f32) {
-        let mut t = original.clone();
-        t.rect[0] += dx;
-        t.rect[1] += dy;
-        if let Some(clip) = &mut t.clip {
-            clip[0] += dx;
-            clip[1] += dy;
+    fn paint(&self, f: &mut Frame, opacity: f32, dy: f32) {
+        for original in &self.quads {
+            let mut q = original.clone();
+            q.rect[1] += dy;
+            q.pivot[1] += dy;
+            q.tint[3] *= opacity;
+            q.bottom_tint[3] *= opacity;
+            f.quads.push(q);
         }
-        t.color[3] = (t.color[3] as f32 * opacity).round() as u8;
-        if let Some((color, _)) = &mut t.style.shadow {
-            color[3] = (color[3] as f32 * opacity) as u8;
-        }
-        if let Some((color, _)) = &mut t.style.outline {
-            color[3] = (color[3] as f32 * opacity) as u8;
-        }
-        f.text.push(t);
-    }
-    fn paint(&self, f: &mut Frame, opacity: f32, dx: f32, dy: f32) {
-        for q in &self.quads {
-            Self::paint_one_quad(f, q, opacity, dx, dy);
-        }
-        for t in &self.text {
-            Self::paint_one_text(f, t, opacity, dx, dy);
-        }
-    }
-    /// Incoming rows rise and fade in stagger order (shared page motion): the row
-    /// is read off the drawn y, so no per-row state is kept anywhere.
-    /// Rows stagger in; with a tab direction they also slide in horizontally
-    /// from the side the new tab sits on (`dx` is the full travel).
-    fn paint_staggered(&self, f: &mut Frame, elapsed_ms: f32, dx: f32) {
-        let row = |y: f32| (((y - CONTENT_TOP) / (design::ROW_H + design::ROW_GAP)).floor().max(0.) as usize).min(7);
-        for q in &self.quads {
-            let p = motion::stagger(elapsed_ms, row(q.rect[1]));
-            Self::paint_one_quad(f, q, p, dx * (1. - p), motion::page::RISE_PX * (1. - p));
-        }
-        for t in &self.text {
-            let p = motion::stagger(elapsed_ms, row(t.rect[1]));
-            Self::paint_one_text(f, t, p, dx * (1. - p), motion::page::RISE_PX * (1. - p));
+        for original in &self.text {
+            let mut t = original.clone();
+            t.rect[1] += dy;
+            if let Some(clip) = &mut t.clip {
+                clip[1] += dy;
+            }
+            t.color[3] = (t.color[3] as f32 * opacity).round() as u8;
+            if let Some((color, _)) = &mut t.style.shadow {
+                color[3] = (color[3] as f32 * opacity) as u8;
+            }
+            if let Some((color, _)) = &mut t.style.outline {
+                color[3] = (color[3] as f32 * opacity) as u8;
+            }
+            f.text.push(t);
         }
     }
 }
-
-/// Tab-content crossfade on the shared page clock: the old page fades/rises out
-/// over the first part of `content_ms`, the new page staggers in by row. Only
-/// opacity and a small vertical displacement move.
 pub(super) struct Motion {
     elapsed: u64,
     presented: Content,
     outgoing: Option<Content>,
-    /// Tab travel direction: +1 the new tab is to the right, -1 to the left,
-    /// 0 for a plain crossfade (character portrait).
-    direction: f32,
 }
 impl Default for Motion {
     fn default() -> Self {
         Self {
-            elapsed: u64::MAX / 2,
+            elapsed: 400,
             presented: Content::default(),
             outgoing: None,
-            direction: 0.,
         }
     }
 }
 impl Motion {
-    fn total_ms() -> f32 {
-        motion::page::content_ms() + 5. * motion::page::STAGGER_MS
-    }
-    fn outgoing_ms() -> f32 {
-        motion::page::content_ms() * 0.45
-    }
-    fn settled(&self) -> bool {
-        self.elapsed as f32 >= Self::total_ms()
-    }
-    /// Input gate for the gamepad layer: Confirm/Navigate wait out the tab
-    /// crossfade. Same instant as `settled` (400 ms on desktop, as before;
-    /// the Switch stagger runs longer), so input never lands on a page whose
-    /// buttons are still withheld by `finish_settings_content`.
-    pub fn ready(&self) -> bool {
-        self.settled()
-    }
+    pub fn ready(&self) -> bool { self.elapsed >= 400 }
     pub fn begin(&mut self) {
-        self.begin_toward(0.);
-    }
-    pub fn begin_toward(&mut self, direction: f32) {
-        self.direction = direction;
         // A rapid second selection continues the current exit instead of flashing
         // the untouched old page back to full opacity. The newest tab wins.
-        if self.elapsed as f32 >= Self::outgoing_ms() {
+        if self.elapsed >= 140 {
             self.outgoing = Some(self.presented.clone());
             self.elapsed = 0;
         }
     }
     fn tick(&mut self, delta: u64, animated: bool) {
         self.elapsed = if animated {
-            (self.elapsed + delta).min(Self::total_ms() as u64)
+            (self.elapsed + delta).min(400)
         } else {
-            Self::total_ms() as u64
+            400
         };
-        if self.settled() {
+        if self.elapsed >= 400 {
             self.outgoing = None;
         }
     }
     fn exiting(&self) -> bool {
-        (self.elapsed as f32) < Self::outgoing_ms() && self.outgoing.is_some()
+        self.elapsed < 140 && self.outgoing.is_some()
     }
     fn paint_outgoing(&self, f: &mut Frame) -> bool {
         if !self.exiting() {
             return false;
         }
-        let p = motion::ease_in_out(self.elapsed as f32 / Self::outgoing_ms());
-        // The old page leaves toward the side opposite the new tab.
+        let p = self.elapsed as f32 / 140.;
         self.outgoing
             .as_ref()
             .unwrap()
-            .paint(f, 1. - p, -self.direction * 24. * p, -motion::page::RISE_PX * p);
+            .paint(f, 1. - p * p, -14. * p);
         true
     }
     fn finish(&mut self, f: &mut Frame, start: (usize, usize)) {
         let raw = Content::from_frame(f, start);
         f.quads.truncate(start.0);
         f.text.truncate(start.1);
-        let incoming = (self.elapsed as f32 - Self::outgoing_ms()).max(0.);
-        raw.paint_staggered(f, incoming, self.direction * 24.);
-        self.presented = Content::from_frame(f, start);
-    }
-    /// Same clock without the row stagger (the character portrait crossfade).
-    fn finish_uniform(&mut self, f: &mut Frame, start: (usize, usize)) {
-        let raw = Content::from_frame(f, start);
-        f.quads.truncate(start.0);
-        f.text.truncate(start.1);
-        let incoming = (self.elapsed as f32 - Self::outgoing_ms()).max(0.);
-        let p = motion::ease_in_out(incoming / motion::page::row_ms());
-        raw.paint(f, p, 0., motion::page::RISE_PX * (1. - p));
+        let p = ((self.elapsed as f32 - 140.) / 260.).clamp(0., 1.);
+        let amount = 1. - (1. - p).powi(3);
+        raw.paint(f, amount, 18. * (1. - amount));
         self.presented = Content::from_frame(f, start);
     }
 }
@@ -519,12 +369,12 @@ pub(super) struct ValueMotion {
     initialized: bool,
 }
 impl ValueMotion {
-    fn duration() -> u64 { motion::page::content_ms() as u64 }
+    const DURATION: u64 = 240;
     pub(super) fn snap(&mut self, value: f32) {
         self.value = value;
         self.from = value;
         self.target = value;
-        self.elapsed = Self::duration();
+        self.elapsed = Self::DURATION;
         self.initialized = true;
     }
     fn sync(&mut self, value: f32) {
@@ -541,7 +391,7 @@ impl ValueMotion {
         } else if self.target != next {
             self.select(self.value, next);
         }
-        let t = self.elapsed as f32 / Self::duration() as f32;
+        let t = self.elapsed as f32 / Self::DURATION as f32;
         (self.value, 4. * t * (1. - t))
     }
     pub fn select(&mut self, previous: f32, next: f32) {
@@ -553,7 +403,7 @@ impl ValueMotion {
         self.elapsed = 0;
     }
     fn tick(&mut self, delta: u64, animated: bool) {
-        self.tick_duration(delta, animated, Self::duration());
+        self.tick_duration(delta, animated, Self::DURATION);
     }
     pub(super) fn tick_duration(&mut self, delta: u64, animated: bool, duration: u64) {
         if !self.initialized {
@@ -565,7 +415,7 @@ impl ValueMotion {
             duration
         };
         let t = self.elapsed as f32 / duration as f32;
-        let amount = motion::ease_in_out(t);
+        let amount = t * t * (3. - 2. * t);
         self.value = self.from + (self.target - self.from) * amount;
         if self.elapsed == duration {
             self.value = self.target;
@@ -573,35 +423,62 @@ impl ValueMotion {
     }
 }
 
-/// The selected-tab wash travelling along the rail on the shared content clock.
 struct TabMotion {
     selected: usize,
     from: f32,
     elapsed: u64,
+    text_from: [f32; SETTINGS_TABS.len()],
 }
 impl TabMotion {
-    fn center(&self) -> f32 {
-        let target = settings_nav_rect(self.selected);
-        let target = target[0] + target[2] * 0.5;
-        let amount = motion::ease_in_out(self.elapsed as f32 / motion::page::content_ms());
-        self.from + (target - self.from) * amount
+    const DURATION: u64 = 440;
+
+    fn progress(&self) -> f32 {
+        self.elapsed as f32 / Self::DURATION as f32
     }
+
+    fn target(&self) -> f32 {
+        let [x, _, width, _] = Ui::settings_tab_rect(self.selected);
+        x + width * 0.5
+    }
+
+    fn center(&self) -> f32 {
+        let amount = 1. - (1. - self.progress()).powi(3);
+        self.from + (self.target() - self.from) * amount
+    }
+
+    fn text_scale(&self, tab: usize) -> f32 {
+        let target = if self.selected == tab { 1.10 } else { 1. };
+        let amount = ease_between(self.elapsed as f32, 0., 270.);
+        self.text_from[tab] + (target - self.text_from[tab]) * amount
+    }
+
     fn select(&mut self, tab: usize) {
         if self.selected != tab {
             self.from = self.center();
+            self.text_from = std::array::from_fn(|tab| self.text_scale(tab));
             self.selected = tab;
             self.elapsed = 0;
         }
     }
+
     fn tick(&mut self, delta: u64, animated: bool) {
-        let total = motion::page::content_ms() as u64;
-        self.elapsed = if animated { (self.elapsed + delta).min(total) } else { total };
+        self.elapsed = if animated {
+            self.elapsed.saturating_add(delta).min(Self::DURATION)
+        } else {
+            Self::DURATION
+        };
     }
 }
+
 impl Default for TabMotion {
     fn default() -> Self {
-        let rect = settings_nav_rect(0);
-        Self { selected: 0, from: rect[0] + rect[2] * 0.5, elapsed: u64::MAX / 2 }
+        let [x, _, width, _] = Ui::settings_tab_rect(0);
+        Self {
+            selected: 0,
+            from: x + width * 0.5,
+            elapsed: Self::DURATION,
+            text_from: [1.; SETTINGS_TABS.len()],
+        }
     }
 }
 
@@ -620,14 +497,9 @@ pub(super) struct State {
     pub shortcut: usize,
     tabs: TabMotion,
     control_hover: Vec<(Rect, f32)>,
-    /// True while a tab body draws in old coordinates (hover inverse-mapping).
-    drawing_content: Cell<bool>,
+    time: f32,
     voice_scroll: f32,
     voice_scroll_target: f32,
-    /// Presented switch-knob offset, then the offset it is sliding toward.
-    knobs: HashMap<String, [f32; 2]>,
-    /// Presented slider-thumb growth (0 at rest, 1 while dragging).
-    thumbs: HashMap<String, [f32; 2]>,
 }
 impl Default for State {
     fn default() -> Self {
@@ -646,11 +518,9 @@ impl Default for State {
             shortcut: 0,
             tabs: TabMotion::default(),
             control_hover: Vec::new(),
-            drawing_content: Cell::new(false),
+            time: 0.,
             voice_scroll: 0.,
             voice_scroll_target: 0.,
-            knobs: HashMap::new(),
-            thumbs: HashMap::new(),
         }
     }
 }
@@ -669,33 +539,6 @@ impl State {
             self.control_hover.clear();
         }
     }
-    /// Follow the finger. The list is one row taller than the viewport, so 38 px shows everyone.
-    pub fn drag_voices(&mut self, scroll: f32) {
-        let scroll = scroll.clamp(0., 38.);
-        self.voice_scroll = scroll;
-        self.voice_scroll_target = scroll;
-    }
-    pub fn voice_scroll_value(&self) -> f32 {
-        self.voice_scroll
-    }
-
-    /// Knob offset, sliding toward `target` (-8 or 8). The first frame snaps.
-    pub(super) fn presented_knob(&mut self, id: &str, target: f32, animated: bool) -> f32 {
-        let entry = self.knobs.entry(id.to_string()).or_insert([target, target]);
-        entry[1] = target;
-        if !animated {
-            entry[0] = target;
-        }
-        entry[0]
-    }
-
-    /// 0 at rest, 1 while the thumb is dragged. Approaches across ticks.
-    pub(super) fn presented_thumb(&mut self, id: &str, dragging: bool) -> f32 {
-        let target = if dragging { 1. } else { 0. };
-        let entry = self.thumbs.entry(id.to_string()).or_insert([target, target]);
-        entry[1] = target;
-        entry[0]
-    }
     pub fn tick(&mut self, delta: u64, animated: bool) {
         self.voice_scroll += (self.voice_scroll_target - self.voice_scroll)
             * if animated {
@@ -707,7 +550,7 @@ impl State {
             self.voice_scroll = self.voice_scroll_target;
         }
         self.page.tick(delta, animated);
-        self.voice.tick(delta, animated);
+        self.voice.tick(delta.saturating_mul(2), animated);
         self.volume.tick(delta, animated);
         self.subtitle_selection.tick(delta, animated);
         self.font_selection.tick(delta, animated);
@@ -717,60 +560,50 @@ impl State {
         self.transition_selection.tick(delta, animated);
         self.reading_wait_selection.tick(delta, animated);
         self.tabs.tick(delta, animated);
-        for presented in self.knobs.values_mut().chain(self.thumbs.values_mut()) {
-            presented[0] = motion::focus_blend(presented[0], presented[1], delta as f32, animated);
+        if animated {
+            self.time += delta as f32 / 1000.;
         }
     }
 }
 
 impl Ui {
     fn settings_hover_ready(&self) -> bool {
-        self.view == View::Settings && self.settings_design.page.settled()
+        self.view == View::Settings && self.settings_design.page.elapsed >= 400
     }
 
     fn settings_hover_pointer(&self) -> Option<(f32, f32)> {
-        let point = (self.settings_hover_ready()
+        (self.settings_hover_ready()
             && self.font_color_picker.is_none()
             && self.menu.pointer_ready()
             && self.panel.reset.is_none()
             && self.panel.dragging.is_none())
-        .then(|| self.menu.local_point(false, self.cursor))?;
-        // Tab bodies author in old coordinates; their hover rects live there too.
-        Some(if self.settings_design.drawing_content.get() {
-            unmap_point(point)
-        } else {
-            point
-        })
-    }
-
-    /// Pointer in the coordinate space the current drawing code authors in:
-    /// old tab-body coordinates inside the content column, page coordinates else.
-    fn content_pointer(&self) -> (f32, f32) {
-        let point = self.menu.local_point(false, self.cursor);
-        if self.settings_design.drawing_content.get() {
-            unmap_point(point)
-        } else {
-            point
-        }
+        .then(|| self.menu.local_point(false, self.cursor))
     }
 
     pub(super) fn tick_settings_hover(&mut self, delta: u64) {
-        self.tick_settings_focus(delta);
         if self.settings.no_window_animation || !self.settings_hover_ready() {
             self.settings_design.control_hover.clear();
             return;
         }
         let pointer = self.settings_hover_pointer();
-        self.settings_design.control_hover.retain_mut(|(rect, amount)| {
-            let hovered = pointer.is_some_and(|point| contains(*rect, point));
-            let target = if hovered { 1. } else { 0. };
-            *amount = motion::focus_blend(*amount, target, delta as f32, true);
-            hovered || *amount > 0.
-        });
+        let blend = 1. - (-(delta as f32) / 45.).exp();
+        self.settings_design
+            .control_hover
+            .retain_mut(|(rect, amount)| {
+                let hovered = pointer.is_some_and(|point| contains(*rect, point));
+                let target = if hovered { 1. } else { 0. };
+                *amount += (target - *amount) * blend;
+                if (*amount - target).abs() < 0.005 {
+                    *amount = target;
+                }
+                hovered || *amount > 0.
+            });
     }
 
-    pub(super) fn settings_hover_amount(&mut self, rect: Rect) -> f32 {
-        let hovered = self.settings_hover_pointer().is_some_and(|point| contains(rect, point));
+    fn settings_hover_amount(&mut self, rect: Rect) -> f32 {
+        let hovered = self
+            .settings_hover_pointer()
+            .is_some_and(|point| contains(rect, point));
         if self.settings.no_window_animation {
             return if hovered { 1. } else { 0. };
         }
@@ -786,156 +619,199 @@ impl Ui {
 
     pub(super) fn settings_hover_style(&mut self, rect: Rect) -> ([u8; 4], f32, f32) {
         let amount = self.settings_hover_amount(rect);
-        let mixed = design::mix([INK[0], INK[1], INK[2]], design::ACCENT, amount);
-        let motion_amount = if self.settings.no_window_animation { 0. } else { amount };
-        ([mixed[0], mixed[1], mixed[2], 255], 1. + 0.03 * motion_amount, motion_amount)
-    }
-
-    /// One opaque ivory paper filling the screen on both targets, with a hairline
-    /// letter frame inset from the edge. No scene, scrim, shadow or particles.
-    pub(super) fn settings_surface(&self, f: &mut Frame, _rect: Rect) {
-        let [x, y, w, h] = SETTINGS_FULL_SCREEN;
-        design::paper(f, [x - 16., y - 16., w + 32., h + 32.], 1.);
-        design::rounded(f, [18., 18., 1244., 684.], design::tint(design::RULE, 0.9), design::RADIUS, 1.);
-    }
-
-    pub(super) fn settings_header(&mut self, f: &mut Frame) {
-        let (title, caption) = if self.view == View::Fonts {
-            ("文本与字体", "FONTS")
+        let ink = std::array::from_fn(|i| {
+            let rest = f32::from(INK[i]);
+            (rest + (f32::from(ACCENT[i]) - rest) * amount).round() as u8
+        });
+        let motion = if self.settings.no_window_animation {
+            0.
         } else {
-            ("环境设置", "SETTINGS")
+            amount
         };
-        design::page_header(f, "panel", title, caption, 112., 36., 1104., 1.);
-        // Keep the long-standing heading id other pages/tests look up.
-        if let Some(text) = f.text.iter_mut().rev().find(|t| t.id == "panel_title") {
-            text.id = "panel_heading".into();
+        (ink, 1. + 0.065 * motion, 1.5 * motion)
+    }
+
+    pub(super) fn settings_surface(&self, f: &mut Frame, rect: Rect) {
+        rounded(
+            f,
+            [rect[0] + 2., rect[1] + 7., rect[2], rect[3]],
+            color([37, 79, 44], 0.16),
+            30.,
+            0.,
+        );
+        rounded(f, rect, [1.; 4], 30., 0.);
+        // The shader draws the accepted daylight/teal gradient in local panel
+        // coordinates, so the surface is independent of the current scene.
+        f.quads.last_mut().unwrap().shape = 3.;
+        let t = self.settings_design.time;
+        for i in 0..27 {
+            let seed = i as f32;
+            let phase = seed * 2.39996;
+            let x = rect[0]
+                + 30.
+                + ((seed * 87.7 + t * (3. + (i % 4) as f32)).rem_euclid(rect[2] - 60.));
+            let y = rect[1]
+                + 30.
+                + ((seed * 137.3 - t * (6. + (i % 5) as f32)).rem_euclid(rect[3] - 60.));
+            let near = i % 7 == 0;
+            let size = if near { 36. } else { 7. + (i % 3) as f32 * 3. };
+            let alpha = (0.46 + 0.22 * (t * 0.7 + phase).sin()) * if near { 0.5 } else { 1. };
+            f.glow(
+                [x - size / 2., y - size / 2., size, size],
+                color([250, 255, 235], alpha),
+                false,
+            );
+            if !near {
+                f.glow([x - 1.5, y - 1.5, 3., 3.], [1., 1., 0.91, alpha], false);
+            }
         }
-        f.image([1016., 44., 150., 35.], TITLE_WORDMARK_TEXTURE, 0.5);
-        self.paint_switch_settings_marks(f);
-        let tint = design::tint(design::PINE, 0.9);
-        line(f, [92., 58.], [78., 72.], tint);
-        line(f, [78., 72.], [92., 86.], tint);
+        rounded(f, rect, color([134, 189, 170], 0.95), 30., 1.1);
+        rounded(
+            f,
+            [rect[0] + 1.5, rect[1] + 1.5, rect[2] - 3., rect[3] - 3.],
+            color([247, 255, 240], 0.65),
+            29.,
+            0.7,
+        );
+    }
+    pub(super) fn settings_header(&mut self, f: &mut Frame) {
+        label(
+            f,
+            "panel_heading",
+            "环境设置",
+            [150., 85., 600., 48.],
+            32.,
+            true,
+        );
+        label(
+            f,
+            "settings_subtitle",
+            "让故事，以你喜欢的方式继续。",
+            [150., 131., 650., 28.],
+            16.,
+            false,
+        );
+        f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        let tint = color([36, 75, 64], 0.85);
+        line(f, [125., 111.], [113., 123.], tint);
+        line(f, [113., 123.], [125., 135.], tint);
         self.buttons.push(Button {
-            rect: [design::MARGIN, 36., 40., 72.],
+            rect: [100., 97., 40., 48.],
             action: Action::Back,
         });
+        f.rect([110., 165., 1050., 1.], color([32, 105, 81], 0.18));
     }
-
-    /// Kept for the Switch preview entry: the same paper as everywhere else.
-    #[allow(dead_code)] // entry kept for Switch preview/tests
-    pub(super) fn paint_switch_settings_surface(&self, f: &mut Frame) {
-        self.settings_surface(f, SETTINGS_FULL_SCREEN);
-    }
-
-    /// Small flat ornaments in the header margin (already-resident atlas cells).
-    pub(super) fn paint_switch_settings_marks(&mut self, f: &mut Frame) {
-        dandelion_seal(f, [968., 40., 40., 40.], 0.85);
-        cherry_petal(f, [958., 92.], 16., 0.6, 0.7);
-    }
-
-    /// The settings sheet as one picture: paper, header, rail, footer, first tab.
-    #[allow(dead_code)] // entry kept for Switch preview/tests
-    pub(super) fn paint_switch_settings_preview(&mut self, f: &mut Frame) {
-        self.paint_switch_settings_surface(f);
-        self.settings_header(f);
-        self.draw_settings_tabs(f);
-        self.settings_footer(f);
-        let start = self.settings_content_start(f);
-        self.draw_display_settings(f);
-        self.finish_settings_content(f, start);
-    }
-
-    /// Kept name for the Switch entry; there is only one tab rail now.
-    #[allow(dead_code)] // entry kept for Switch preview/tests
-    pub(super) fn draw_switch_tabs(&mut self, f: &mut Frame) {
-        self.draw_settings_tabs(f);
-    }
-
-    /// Horizontal tab rail under the header: icon + label cells, the selected
-    /// cell carries the accent wash (travelling sideways), then the content
-    /// row rules. L / R move along the rail in the direction they point.
     pub(super) fn draw_settings_tabs(&mut self, f: &mut Frame) {
         if self.settings.no_window_animation {
             self.settings_design.tabs.tick(0, false);
         }
-        // Rail well first: one flat inset behind the six cells.
-        let rail = [NAV_X - 8., NAV_Y - 8., NAV_W + 16., design::ROW_H + 16.];
-        design::well(f, rail, 1.);
-        self.draw_content_row_rules(f);
-        // Travelling selected wash. A custom UI ink is what the renderer will
-        // paint, so the selected cell then takes the contrasting flat fill.
-        let custom = self.font_preferences.text_color(super::FontTarget::Ui);
-        let center = self.settings_design.tabs.center();
-        let wash = [center - NAV_CELL * 0.5, NAV_Y, NAV_CELL, design::ROW_H];
-        match custom {
-            Some(rendered) => selected_chip(f, wash, 1., rendered),
-            None => design::focus_wash(f, wash, 1., 1.),
+        let art = self.menu_scene_art();
+        let custom_ink = self
+            .font_preferences
+            .text_color(super::FontTarget::Ui)
+            .map(|[r, g, b]| [r, g, b, 255]);
+        let [r, g, b, _] = custom_ink.unwrap_or(INK);
+        let foreground = luminance(color([r, g, b], 1.));
+        glass_quad(
+            f,
+            TAB_RAIL,
+            art,
+            GLASS_RAIL_SHAPE,
+            color([193, 218, 204], 0.95),
+            [0.25, 0., foreground],
+        );
+        let motion = &self.settings_design.tabs;
+        let progress = motion.progress();
+        let stretch = ease_between(progress, 0., 0.30) * (1. - ease_between(progress, 0.47, 0.82));
+        let travel = motion.target() - motion.from;
+        let direction = travel.signum();
+        let inset = 2.;
+        let cell = Self::settings_tab_rect(motion.selected);
+        let width = (cell[2] - 2. * inset) * (1. + 0.13 * stretch);
+        let height = (TAB_RAIL[3] - 2. * inset) * (1. - 0.13 * stretch);
+        let center = motion.center().clamp(
+            TAB_RAIL[0] + inset + width * 0.5,
+            TAB_RAIL[0] + TAB_RAIL[2] - inset - width * 0.5,
+        );
+        let middle = TAB_RAIL[1] + TAB_RAIL[3] * 0.5;
+        let lens = [center - width * 0.5, middle - height * 0.5, width, height];
+        let pointer = self.menu.local_point(false, self.cursor);
+        let highlight = if !self.settings.no_window_animation
+            && self.menu.pointer_ready()
+            && self.panel.reset.is_none()
+            && contains(TAB_RAIL, pointer)
+        {
+            ((pointer.0 - lens[0]) / width).clamp(0., 1.)
+        } else {
+            0.25
+        };
+        let trail = ease_between(progress, 0.08, 0.31) * (1. - ease_between(progress, 0.53, 0.82));
+        if trail > 0. && travel.abs() > 2. {
+            let size = 9. + trail * 11.;
+            let trailing_x =
+                center - direction * (width * 0.5 + (travel.abs() * 0.04 + 4.).min(26.) * trail);
+            let x = trailing_x.clamp(
+                TAB_RAIL[0] + size * 0.5,
+                TAB_RAIL[0] + TAB_RAIL[2] - size * 0.5,
+            );
+            glass_quad(
+                f,
+                [x - size * 0.5, middle - size * 0.45, size, size * 0.9],
+                art,
+                GLASS_LENS_SHAPE,
+                color([244, 255, 244], trail * 0.88),
+                [0.32, direction * 0.23, foreground],
+            );
         }
-        for (index, title) in SETTINGS_TABS {
-            let rect @ [x, y, width, height] = settings_nav_rect(index);
+        glass_quad(
+            f,
+            lens,
+            art,
+            GLASS_LENS_SHAPE,
+            color([244, 255, 244], 1.),
+            [highlight, direction * stretch, foreground],
+        );
+        for (position, (index, title)) in SETTINGS_TABS.into_iter().enumerate() {
+            let rect @ [x, y, width, height] = Self::settings_tab_rect(index);
             let selected = self.settings_tab == index;
-            let hover = self.settings_hover_amount(rect);
-            if !selected && hover > 0. {
-                design::focus_wash(f, rect, hover * 0.7, 1.);
+            let divider = x;
+            if position > 0 && (divider - center).abs() > lens[2] * 0.5 + 9. {
+                f.rect([divider, y + 13., 1., 16.], color([98, 128, 105], 0.33));
             }
-            let ink = if selected {
-                custom.map_or(ACCENT, |rendered| contrasting_selection(rendered).1)
-            } else if hover > 0. {
-                self.settings_hover_style(rect).0
+            let (ink, lift) = if selected {
+                (custom_ink.unwrap_or(GLASS_INK), 0.)
             } else {
-                design::MUTED
+                let (ink, _, lift) = self.settings_hover_style(rect);
+                (custom_ink.unwrap_or(ink), lift)
             };
-            let shift = if selected { motion::page::FOCUS_SHIFT_PX } else { 0. };
-            tab_icon(f, index, x + 20. + shift, y + (height - 17.) * 0.5, color([ink[0], ink[1], ink[2]], 1.));
+            let inset = (width - title.chars().count() as f32 * 17. - 28.) * 0.5;
+            let [r, g, b, _] = ink;
+            tab_icon(f, index, x + inset, y + 13. - lift, color([r, g, b], 1.));
             f.styled_text(
                 format!("settings_tab{index}"),
                 title,
-                [x + 52. + shift, y + (height - 27.) * 0.5, width - 60., 27.],
-                19.,
+                [
+                    x + inset + 28.,
+                    y + 10. - lift,
+                    width - inset - 28.,
+                    height - 10.,
+                ],
+                17.,
                 ink,
                 TextStyle {
-                    weight: if selected { Weight::BOLD } else { Weight::SEMIBOLD },
+                    scale: self.settings_design.tabs.text_scale(index),
+                    weight: if selected {
+                        Weight::BOLD
+                    } else {
+                        Weight::SEMIBOLD
+                    },
                     ..Default::default()
                 },
             );
             self.buttons.push(Button {
-                rect: settings_nav_hit_rect(index),
+                rect,
                 action: Action::SettingsTab(index),
             });
-        }
-        // Input hint at the header's right; only the wording differs by platform.
-        f.styled_text(
-            "settings_nav_hint",
-            if cfg!(target_os = "horizon") { "L / R 切换页面" } else { "Tab 移动焦点" },
-            [NAV_X + NAV_W - 264., NAV_Y - 28., 264., 24.],
-            15.,
-            MUTED,
-            TextStyle {
-                right_aligned: true,
-                ..Default::default()
-            },
-        );
-    }
-
-    /// Hairlines under the current tab's rows, in content-column coordinates.
-    /// Row origins mirror the tab bodies' authored rows (old space, then mapped).
-    fn draw_content_row_rules(&self, f: &mut Frame) {
-        let switch = cfg!(target_os = "horizon");
-        let rows: &[f32] = match (self.settings_tab, switch) {
-            (0, true) => &[246., 310., 374., 438., 502., 566.],
-            (0, false) => &[236., 290., 344., 398., 452., 506., 560.],
-            (1, true) => &[228., 292., 356., 420., 484., 548.],
-            (1, false) => &[236., 286., 336., 386., 436., 486., 536.],
-            (2, true) => &[232., 296., 360., 424., 488., 552.],
-            (2, false) => &[236., 290., 336., 382., 428., 474., 536.],
-            (3, _) => &[473., 522., 570.],
-            (5, true) => &[232., 296., 360., 424., 488.],
-            (5, false) => &[232., 289., 346., 398.],
-            _ => &[],
-        };
-        let control_h = if switch { 52. } else { 40. };
-        for &y in rows {
-            design::rule(f, CONTENT_X, map_y(y + control_h + 5.), CONTENT_W, 0.8);
         }
     }
 
@@ -950,28 +826,30 @@ impl Ui {
     ) {
         let [x, y, w, h] = rail;
         let cell = (w - 6.) / N as f32;
-        design::well(frame, rail, 1.);
+        rounded_all_corners(frame, rail, color([46, 113, 86], 0.14), h / 2., 0.);
+        rounded_all_corners(frame, rail, color([49, 106, 84], 0.22), h / 2., 1.);
         let left = x + 3. + cell * position;
-        let stretch = cell * 0.02 * pulse;
-        let chip = [
-            (left - stretch).max(x + 3.),
-            y + 3.,
-            (cell + 2. * stretch).min(w - 6.),
-            h - 6.,
-        ];
-        let rendered = self
-            .font_preferences
-            .text_color(super::FontTarget::Ui)
-            .unwrap_or([INK[0], INK[1], INK[2]]);
-        selected_chip(frame, chip, 1., rendered);
-        let selected_ink = contrasting_selection(rendered).1;
+        let right = left + cell;
+        let stretch = cell * 0.045 * pulse;
+        let chip_left = (left - stretch).max(x + 3.);
+        let chip_right = (right + stretch).min(x + w - 3.);
+        let inset = 3. + (h - 6.) * 0.04 * pulse;
+        let chip = [chip_left, y + inset, chip_right - chip_left, h - 2. * inset];
+        rounded_all_corners(
+            frame,
+            [chip[0], chip[1] + 1.5, chip[2], chip[3]],
+            color([50, 91, 70], 0.20),
+            chip[3] / 2.,
+            0.,
+        );
+        rounded_all_corners(frame, chip, color([249, 255, 243], 0.97), chip[3] / 2., 0.);
+        frame.quads.last_mut().unwrap().bottom_tint = color([224, 242, 229], 0.97);
         for (index, (caption, action)) in choices.into_iter().enumerate() {
             let rect = [x + 3. + cell * index as f32, y, cell, h];
             let (ink, scale, lift) = if index == selected {
-                (selected_ink, 1., 0.)
+                ([21, 63, 48, 255], 1. + 0.07 * pulse, 0.)
             } else {
-                let (ink, scale, lift) = self.settings_hover_style(rect);
-                (if self.settings_hover_amount(rect) > 0. { ink } else { MUTED }, scale, lift)
+                self.settings_hover_style(rect)
             };
             frame.styled_text(
                 format!("{id}{index}"),
@@ -982,26 +860,15 @@ impl Ui {
                 TextStyle {
                     centered: true,
                     scale,
-                    weight: if index == selected { Weight::BOLD } else { Weight::MEDIUM },
+                    weight: if index == selected {
+                        Weight::BOLD
+                    } else {
+                        Weight::MEDIUM
+                    },
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button {
-                rect: settings_hit_rect(
-                    rect,
-                    if index == 0 {
-                        if id == "transition_speed" { 70. } else { 23. }
-                    } else {
-                        0.
-                    },
-                    if index + 1 == N {
-                        if id == "transition_speed" { 55. } else { 23. }
-                    } else {
-                        0.
-                    },
-                ),
-                action,
-            });
+            self.buttons.push(Button { rect, action });
         }
     }
 
@@ -1015,43 +882,47 @@ impl Ui {
         enabled: bool,
         large: bool,
     ) {
-        let drawn_at = (f.quads.len(), f.text.len());
-        let pointer = self.content_pointer();
-        let hover = enabled && contains(rect, pointer);
-        design::well(f, rect, if enabled { 1. } else { 0.5 });
-        if hover {
-            design::focus_wash(f, rect, 0.8, 1.);
-        }
-        design::rounded(
+        let hover = enabled && contains(rect, self.menu.local_point(false, self.cursor));
+        rounded(
             f,
             rect,
-            design::tint(if hover { design::ACCENT } else { design::RULE }, 1.),
-            design::RADIUS,
-            1.,
+            if !enabled {
+                color([253, 255, 247], 0.15)
+            } else if hover {
+                color([253, 255, 247], 0.7)
+            } else {
+                control(false)
+            },
+            5.,
+            0.,
+        );
+        rounded(
+            f,
+            rect,
+            color([32, 105, 81], if hover { 0.5 } else { 0.2 }),
+            5.,
+            0.8,
         );
         f.styled_text(
             id,
             text,
-            [rect[0] + 6., rect[1] + (rect[3] - 27.) * 0.5, rect[2] - 12., 27.],
+            [rect[0] + 6., rect[1] + 7., rect[2] - 12., rect[3] - 7.],
             if large { 24. } else { 19. },
             if !enabled {
-                design::ink_alpha(MUTED, 0.6)
+                [84, 113, 102, 155]
             } else if hover {
                 ACCENT
             } else {
                 INK
             },
-            TextStyle { weight: Weight::MEDIUM, centered: true, ..Default::default() },
+            TextStyle {
+                weight: Weight::MEDIUM,
+                centered: true,
+                ..Default::default()
+            },
         );
         if enabled {
-            self.buttons.push(Button { rect, action: action.clone() });
-            let scale = self.touch_press_scale(&action, rect[2]);
-            super::touch::shrink_drawn(
-                f,
-                drawn_at,
-                [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
-                scale,
-            );
+            self.buttons.push(Button { rect, action });
         }
     }
     pub(super) fn settings_slider_presented(
@@ -1084,60 +955,69 @@ impl Ui {
         let travel = track[2] - 2. * SLIDER_END_INSET;
         let filled = travel * ratio;
         let thumb_x = left + filled;
-        let pointer = self.content_pointer();
+        let pointer = self.menu.local_point(false, self.cursor);
         let interactive = enabled
-            && self.settings_design.page.settled()
+            && self.settings_design.page.elapsed >= 400
             && self.menu.pointer_ready()
             && self.panel.reset.is_none()
             && self.panel.dragging.is_none();
         let dragging = enabled && self.panel.dragging.is_some_and(|hit| hit.target == target);
         let active = dragging || (interactive && contains(track, pointer));
 
-        // Flat well track, pine fill, paper thumb with a pine rim. No halo.
-        design::well(f, [left, center_y - 3., travel, 6.], if enabled { 1. } else { 0.5 });
+        for edge in [track[0], track[0] + track[2]] {
+            f.rect([edge, center_y - 7., 1., 14.], color([44, 106, 85], 0.22));
+        }
+        rounded_all_corners(
+            f,
+            [left, center_y - 2., travel, 4.],
+            color([62, 107, 89], 0.28),
+            2.,
+            0.,
+        );
         let (accent, opacity) = if !enabled {
-            ([design::MUTED[0], design::MUTED[1], design::MUTED[2]], 0.55)
+            ([96, 123, 111], 0.55)
         } else if active {
-            (design::ACCENT, 1.)
+            ([25, 104, 82], 1.)
         } else {
-            (design::PINE, 1.)
+            ([47, 113, 92], 1.)
         };
-        let accent_rgb = accent;
         if filled > 0. {
             rounded_all_corners(
                 f,
-                [left, center_y - 3., filled, 6.],
-                color(accent_rgb, opacity),
-                (filled * 0.5).min(3.),
+                [left, center_y - 2., filled, 4.],
+                color(accent, opacity),
+                (filled * 0.5).min(2.),
                 0.,
             );
         }
-        // Compact gamepad sliders (deadzone/scroll) keep their small thumb so
-        // it fits their short rows; full-size rows take the redesign's 8→10.
         let radius = if compact {
             if dragging && !self.settings.no_window_animation { 6.5 } else { 5. }
-        } else if self.settings.no_window_animation {
-            if dragging { 10. } else { 8. }
+        } else if dragging && !self.settings.no_window_animation {
+            9.
         } else {
-            let grow = self.settings_design.presented_thumb(&format!("{target:?}"), dragging);
-            8. + 2. * grow
+            7.5
         };
-        let thumb = [thumb_x - radius, center_y - radius, radius * 2., radius * 2.];
-        rounded_all_corners(f, thumb, color(design::PAPER, opacity), radius, 0.);
-        rounded_all_corners(f, thumb, color(accent_rgb, opacity), radius, 2.);
+        if active {
+            let halo = radius + 3.5;
+            rounded_all_corners(
+                f,
+                [thumb_x - halo, center_y - halo, halo * 2., halo * 2.],
+                color(accent, if dragging { 0.23 } else { 0.14 }),
+                halo,
+                0.,
+            );
+        }
+        let thumb = [
+            thumb_x - radius,
+            center_y - radius,
+            radius * 2.,
+            radius * 2.,
+        ];
+        rounded_all_corners(f, thumb, color([252, 255, 245], opacity), radius, 0.);
+        rounded_all_corners(f, thumb, color(accent, opacity), radius, 1.7);
 
         for (suffix, glyph, left, delta, in_range) in [
-            (
-                "minus",
-                if cfg!(target_os = "horizon") {
-                    "-"
-                } else {
-                    "−"
-                },
-                x,
-                -step,
-                value > min,
-            ),
+            ("minus", "−", x, -step, value > min),
             (
                 "plus",
                 "+",
@@ -1155,7 +1035,7 @@ impl Ui {
                 [left, center_y - 11., end_width, 27.],
                 17.,
                 if !step_enabled {
-                    design::ink_alpha(MUTED, 0.45)
+                    [65, 101, 87, 110]
                 } else if hover {
                     ACCENT
                 } else {
@@ -1169,12 +1049,7 @@ impl Ui {
             );
             if step_enabled {
                 self.buttons.push(Button {
-                    rect: if target == SliderTarget::Opacity {
-                        let (l, r) = if delta < 0. { (52., 0.) } else { (0., 52.) };
-                        settings_hit_rect(hit, l, r)
-                    } else {
-                        hit
-                    },
+                    rect: hit,
                     action: Action::Setting(Self::slider_change(target, delta)),
                 });
             }
@@ -1188,9 +1063,7 @@ impl Ui {
                 "快速".to_owned()
             },
             SliderTarget::TextSpeed => format!("{}字/秒", displayed.round() as u32),
-            SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => {
-                (displayed.round() as u32).to_string()
-            }
+            SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => (displayed.round() as u32).to_string(),
             _ => format!("{}%", (displayed * 100.).round() as u32),
         };
         f.styled_text(
@@ -1199,7 +1072,7 @@ impl Ui {
             [x + width - value_width, center_y - if compact { 8. } else { 11. }, value_width, if compact { 18. } else { 27. }],
             if compact { 12. } else { 18. },
             if !enabled {
-                design::ink_alpha(MUTED, 0.75)
+                [76, 104, 91, 185]
             } else if active {
                 ACCENT
             } else {
@@ -1217,11 +1090,7 @@ impl Ui {
                 target,
             });
             self.buttons.push(Button {
-                rect: if target == SliderTarget::Opacity {
-                    settings_hit_rect(track, 0., 0.)
-                } else {
-                    track
-                },
+                rect: track,
                 action: Action::Slider(target),
             });
         }
@@ -1241,7 +1110,7 @@ impl Ui {
             let (ink, scale, lift) = self.settings_hover_style(rect);
             (if playing { ACCENT } else { ink }, scale, lift)
         } else {
-            (design::ink_alpha(MUTED, 0.75), 1., 0.)
+            ([76, 104, 91, 185], 1., 0.)
         };
         let tint = color([ink[0], ink[1], ink[2]], f32::from(ink[3]) / 255.);
         let cx = x + 12.;
@@ -1339,7 +1208,7 @@ impl Ui {
             "最多试听 20 秒，再点当前项停止。"
         };
         f.text("audio_help", note, [850., 411., 295., 26.], 15., MUTED);
-        design::rule(f, 850., 449., 295., 0.9);
+        f.rect([850., 449., 295., 1.], color([32, 105, 81], 0.24));
         label(
             f,
             "mute_unfocused_label",
@@ -1364,172 +1233,153 @@ impl Ui {
         );
     }
 
-    /// Bottom operation row: saved note, scoped resets, input hints, return.
     pub(super) fn settings_footer(&mut self, f: &mut Frame) {
-        design::rule(f, design::MARGIN, 632., 1280. - 2. * design::MARGIN, 1.);
-        let tint = design::tint(design::PINE, 0.9);
-        line(f, [70., 662.], [76., 668.], tint);
-        line(f, [76., 668.], [86., 654.], tint);
-        label(f, "settings_saved_note", "更改自动保存", [96., 652., 130., 30.], 16., true);
+        let tint = color([47, 121, 91], 0.24);
+        f.horizontal_gradient([112., 613., 100., 1.], [0.; 4], tint);
+        f.rect([212., 613., 842., 1.], tint);
+        f.horizontal_gradient([1054., 613., 106., 1.], tint, [0.; 4]);
+        f.glow([120., 633., 19., 19.], color([53, 109, 84], 0.6), true);
+        line(f, [126., 642.], [129., 645.], tint);
+        line(f, [129., 645.], [134., 638.], tint);
+        label(
+            f,
+            "settings_saved_note",
+            "更改自动保存",
+            [146., 633., 180., 28.],
+            16.,
+            false,
+        );
+        f.rect([317., 635., 1., 19.], color([47, 121, 91], 0.22));
         let pointer = self.menu.local_point(false, self.cursor);
         for (id, caption, x, scope) in [
             (
                 "settings_page_reset",
-                "恢复本页默认",
-                240.,
+                "↶  恢复本页默认",
+                337.,
                 ResetScope::Page(self.settings_tab),
             ),
-            ("settings_reset", "恢复全部设置…", 420., ResetScope::All),
+            ("settings_reset", "恢复全部设置…", 510., ResetScope::All),
         ] {
-            // The Switch system page is a read-only controller guide, and this reset
-            // only restored keyboard bindings, so it is not offered there.
-            if cfg!(target_os = "horizon") && matches!(scope, ResetScope::Page(4)) {
-                continue;
+            if matches!(scope, ResetScope::All) {
+                if self.settings_tab != 4 {
+                    continue;
+                }
+                f.rect([496., 635., 1., 19.], tint);
             }
-            if matches!(scope, ResetScope::All) && self.settings_tab != 4 {
-                continue;
-            }
-            let rect = [x, 644., 168., 48.];
-            let drawn_at = (f.quads.len(), f.text.len());
-            let hover = contains(rect, pointer);
-            design::well(f, rect, 1.);
-            if hover {
-                design::focus_wash(f, rect, 0.8, 1.);
-            }
-            design::rounded(
-                f,
-                rect,
-                design::tint(if hover { design::ACCENT } else { design::RULE }, 1.),
-                design::RADIUS,
-                1.,
-            );
-            f.styled_text(
+            let rect = [x, 626., 148., 34.];
+            f.text(
                 id,
                 caption,
-                [x + 10., rect[1] + 11., rect[2] - 20., 26.],
+                [x + 8., 633., 140., 28.],
                 16.,
-                if hover { ACCENT } else { MUTED },
-                TextStyle { centered: true, weight: Weight::MEDIUM, ..Default::default() },
+                if contains(rect, pointer) {
+                    ACCENT
+                } else {
+                    MUTED
+                },
             );
             self.buttons.push(Button {
-                rect: settings_hit_rect(rect, 8., 8.),
+                rect,
                 action: Action::RequestReset(scope),
             });
-            let scale = self.touch_press_scale(&Action::RequestReset(scope), rect[2]);
-            super::touch::shrink_drawn(
+        }
+        let rect = [1006., 620., 154., 44.];
+        let [x, y, width, height] = rect;
+        let mid = y + height * 0.5;
+        let hover = self.settings_hover_amount(rect);
+        let shift = if self.settings.no_window_animation {
+            0.
+        } else {
+            3. * hover
+        };
+        let arrow_x = x + 7. + shift;
+        let ink = color([27, 78, 64], 1.);
+        for segment in [
+            [0., -6.],
+            [0., -3.],
+            [0.5, -1.],
+            [2., 0.5],
+            [4., 1.],
+            [17., 1.],
+        ]
+        .windows(2)
+        {
+            line(
                 f,
-                drawn_at,
-                [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
-                scale,
+                [arrow_x + segment[0][0], mid + segment[0][1]],
+                [arrow_x + segment[1][0], mid + segment[1][1]],
+                ink,
             );
         }
-        f.text(
-            "settings_footer_hint",
-            if cfg!(target_os = "horizon") {
-                "A 确认 · B 返回 · L / R 切换页面"
-            } else {
-                "Tab 焦点 · Enter 确认 · Esc 返回"
-            },
-            [604., 656., 340., 26.],
-            15.,
-            MUTED,
-        );
-        // One return button on both targets (the redesign retired the
-        // desktop text-link + underline; keyboard/controller focus is the
-        // shared overlay in draw_settings_overlay). The key caption inside
-        // still follows controller_back_hint, as upstream had it.
-        self.draw_switch_return_button(f);
-    }
-
-    /// Return control, one flat pine button on both targets; only the key
-    /// caption differs: `controller_back_hint` (B on Switch, the bound Cancel
-    /// label when a desktop gamepad is presenting), else Esc.
-    pub(super) fn draw_switch_return_button(&mut self, f: &mut Frame) {
-        let title = if self.previous == View::Title { "返回标题" } else { "返回游戏" };
-        let rect = [968., 644., 248., 48.];
-        let drawn_at = (f.quads.len(), f.text.len());
-        let rendered = self
-            .font_preferences
-            .text_color(super::FontTarget::Ui)
-            .unwrap_or([255, 255, 255]);
-        let (fill, ink) = contrasting_selection(rendered);
-        design::rounded(f, rect, color(fill, 1.), design::RADIUS, 0.);
-        design::rounded(f, rect, design::tint(design::ACCENT, 1.), design::RADIUS, 1.);
+        line(f, [arrow_x + 12., mid - 4.], [arrow_x + 17., mid + 1.], ink);
+        line(f, [arrow_x + 17., mid + 1.], [arrow_x + 12., mid + 6.], ink);
+        let title = if self.previous == View::Title {
+            "返回标题"
+        } else {
+            "返回游戏"
+        };
+        let label_x = x + 33.;
         f.styled_text(
             "settings_return",
             title,
-            [rect[0] + 20., rect[1] + 9., 150., 30.],
-            20.,
-            ink,
-            TextStyle { weight: Weight::SEMIBOLD, ..Default::default() },
+            [label_x, mid - 13.5, 78., 27.],
+            18.,
+            [27, 78, 64, 255],
+            TextStyle {
+                weight: Weight::BOLD,
+                ..Default::default()
+            },
         );
-        let key = [rect[0] + rect[2] - 56., rect[1] + 12., 40., 24.];
-        design::rounded(f, key, color([20, 48, 40], 0.18), 6., 0.);
+        let underline = if self.panel.focus == Some(rect) {
+            1.
+        } else {
+            hover
+        };
+        if underline > 0. {
+            f.rect(
+                [label_x, mid + 13., 72. * underline, 1.],
+                color([27, 78, 64], 0.55),
+            );
+        }
+        let key = [x + width - 37., mid - 10., 31., 20.];
+        rounded_all_corners(f, key, color([246, 250, 240], 0.24), 4., 0.);
+        rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
         f.styled_text(
             "settings_return_key",
             self.controller_back_hint().unwrap_or("Esc"),
-            [key[0], key[1] + 2., key[2], 20.],
-            14.,
-            ink,
-            TextStyle { centered: true, weight: Weight::BOLD, ..Default::default() },
+            [key[0], mid - 9., key[2], 18.],
+            12.,
+            [56, 89, 75, 255],
+            TextStyle {
+                centered: true,
+                ..Default::default()
+            },
         );
-        self.buttons.push(Button { rect, action: Action::ReturnFromSettings });
-        let scale = self.touch_press_scale(&Action::ReturnFromSettings, rect[2]);
-        super::touch::shrink_drawn(
-            f,
-            drawn_at,
-            [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
-            scale,
-        );
+        self.buttons.push(Button {
+            rect,
+            action: Action::ReturnFromSettings,
+        });
     }
     pub(super) fn settings_content_start(&self, f: &Frame) -> (usize, usize, usize, usize) {
-        self.settings_design.drawing_content.set(true);
-        (f.quads.len(), f.text.len(), self.buttons.len(), self.panel.sliders.len())
+        (
+            f.quads.len(),
+            f.text.len(),
+            self.buttons.len(),
+            self.panel.sliders.len(),
+        )
     }
     pub(super) fn paint_settings_outgoing(&mut self, f: &mut Frame) -> bool {
         if self.settings.no_window_animation {
             self.settings_design.page.tick(0, false);
         }
-        let outgoing = self.settings_design.page.paint_outgoing(f);
-        if outgoing {
-            self.settings_design.drawing_content.set(false);
-        }
-        outgoing
+        self.settings_design.page.paint_outgoing(f)
     }
-    /// Map the tab body just drawn (old wide coordinates) into the content
-    /// column: quads, text, buttons and slider hits move together, then the
-    /// shared crossfade/stagger presents it. Inputs stay inert until settled.
     pub(super) fn finish_settings_content(
         &mut self,
         f: &mut Frame,
         start: (usize, usize, usize, usize),
     ) {
-        self.settings_design.drawing_content.set(false);
-        for quad in &mut f.quads[start.0..] {
-            quad.rect = map_rect(quad.rect);
-            quad.pivot = [map_x(quad.pivot[0]), map_y(quad.pivot[1])];
-            quad.rounding = quad.rounding.map(|v| v * CONTENT_SX);
-        }
-        for text in &mut f.text[start.1..] {
-            // Origin maps; the glyph run scales by presentation_scale (the same
-            // mechanism the menu sheet transform uses), keeping shaping cached.
-            text.rect[0] = map_x(text.rect[0]);
-            text.rect[1] = map_y(text.rect[1]);
-            text.presentation_scale *= CONTENT_SX;
-            if let Some(clip) = &mut text.clip {
-                *clip = map_rect(*clip);
-            }
-        }
-        for button in &mut self.buttons[start.2..] {
-            // Full-screen backdrops (font colour picker) stay full-screen.
-            if button.rect[2] < 1200. {
-                button.rect = map_rect(button.rect);
-            }
-        }
-        for slider in &mut self.panel.sliders[start.3..] {
-            slider.rect = map_rect(slider.rect);
-        }
-        if !self.settings_design.page.settled() {
+        if self.settings_design.page.elapsed < 400 {
             self.buttons.truncate(start.2);
             self.panel.sliders.truncate(start.3);
         }
@@ -1564,7 +1414,13 @@ impl Ui {
         }
         if !self.settings_design.voice.paint_outgoing(f) {
             let name = VOICE_CHARACTERS[i].name;
-            design::well(f, [120., 279., 270., 270.], 1.);
+            rounded(
+                f,
+                [120., 279., 270., 270.],
+                color([245, 255, 240], 0.28),
+                5.,
+                0.,
+            );
             if let Some((resource, crop)) = PORTRAITS.get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 1.);
@@ -1585,11 +1441,11 @@ impl Ui {
                     false,
                 );
             }
-            design::rounded(
+            rounded(
                 f,
                 [120., 279., 270., 270.],
-                design::tint(design::RULE, 1.),
-                design::RADIUS,
+                color([32, 105, 81], 0.4),
+                5.,
                 1.,
             );
             label(
@@ -1611,7 +1467,7 @@ impl Ui {
                 14.,
                 MUTED,
             );
-            self.settings_design.voice.finish_uniform(f, start);
+            self.settings_design.voice.finish(f, start);
         }
         label(
             f,
@@ -1668,11 +1524,7 @@ impl Ui {
         let (ink, scale, lift) = self.settings_hover_style(restore_rect);
         f.styled_text(
             "voice_restore",
-            if cfg!(target_os = "horizon") {
-                "恢复该角色默认"
-            } else {
-                "↶  恢复该角色默认"
-            },
+            "↶  恢复该角色默认",
             [
                 restore_rect[0],
                 restore_rect[1] + 8. - lift,
@@ -1715,24 +1567,17 @@ impl Ui {
         let viewport_bottom = viewport[1] + viewport[3];
         let scrolling =
             self.settings_design.voice_scroll != self.settings_design.voice_scroll_target;
-        let voice_rendered = self
+        let dark_selection = self
             .font_preferences
             .text_color(super::FontTarget::Ui)
-            .unwrap_or([246, 255, 242]);
-        let (voice_fill, voice_ink) = contrasting_selection(voice_rendered);
+            .is_none_or(|rgb| luminance(color(rgb, 1.)) >= 0.3);
         for character in &VOICE_CHARACTERS {
             let i = usize::from(character.code);
             let [x, y, w, h] = [
                 489. + (i % 4) as f32 * 167.,
                 281. + (i / 4) as f32 * 38. - self.settings_design.voice_scroll,
                 155.,
-                // The row pitch is 38. On the Switch the whole row is the target; the
-                // drawn chip stays 32 so neighbours do not overlap.
-                if cfg!(target_os = "horizon") {
-                    38.
-                } else {
-                    32.
-                },
+                32.,
             ];
             let top = y.max(viewport[1]);
             let bottom = (y + h).min(viewport_bottom);
@@ -1746,12 +1591,6 @@ impl Ui {
                 self.settings_hover_style(rect)
             };
             let selected = self.settings_design.character == i;
-            if !selected {
-                let amount = self.settings_hover_amount(rect);
-                if amount > 0. {
-                    design::focus_wash(f, rect, amount * 0.7, 1.);
-                }
-            }
             let mut text_ink = ink;
             if selected {
                 let chip_width = (character.name.chars().count() as f32 * 17. + 24.) * scale;
@@ -1766,11 +1605,22 @@ impl Ui {
                     chip_height,
                 ];
                 if chip_height > 0. {
+                    let fill = if dark_selection {
+                        [23, 94, 74]
+                    } else {
+                        [235, 252, 240]
+                    };
                     let radius = chip_height * 0.5;
-                    rounded_all_corners(f, chip, color(voice_fill, 1.), radius, 0.);
-                    rounded_all_corners(f, chip, color(design::ACCENT, 1.), radius, 1.);
+                    rounded_all_corners(f, chip, color(fill, 1.), radius, 0.);
+                    if !dark_selection {
+                        rounded_all_corners(f, chip, color([23, 94, 74], 0.9), radius, 1.2);
+                    }
                 }
-                text_ink = voice_ink;
+                text_ink = if dark_selection {
+                    [246, 255, 242, 255]
+                } else {
+                    ACCENT
+                };
             }
             f.styled_text(
                 format!("voice_select{i}"),
@@ -1795,7 +1645,7 @@ impl Ui {
                 action: Action::SelectVoice(i),
             });
         }
-        f.rect([1153., 281., 3., 146.], design::tint(design::RULE, 0.8));
+        f.rect([1153., 281., 3., 146.], color([32, 105, 81], 0.15));
         f.rect(
             [
                 1153.,
@@ -1803,73 +1653,20 @@ impl Ui {
                 3.,
                 117.,
             ],
-            design::tint(design::ACCENT, 0.9),
+            color([32, 105, 81], 0.5),
         );
         label(
             f,
             "voice_scroll_hint",
-            if cfg!(target_os = "horizon") {
-                "上下拖动名单，或用右摇杆浏览全部 20 位角色"
-            } else {
-                "滚轮 / PgUp PgDn 浏览全部 20 位角色"
-            },
+            "滚轮 / PgUp PgDn 浏览全部 20 位角色",
             [489., 445., 660., 28.],
             14.,
             false,
         );
-        design::rule(f, 489., 473., 656., 0.9);
+        f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
-    /// Switch-only system page: controller reference artwork and default button mappings.
-    /// Read-only; rebinding lives in the controller overlay.
-    pub(super) fn draw_switch_guide(&mut self, f: &mut Frame) {
-        label(
-            f,
-            "system_heading",
-            "Switch 按键说明",
-            [120., 235., 885., 36.],
-            24.,
-            true,
-        );
-        f.text.last_mut().unwrap().append_caption(
-            "默认布局：A 确认 / B 返回。表中为默认按键，改键请打开手柄设置。",
-            13.,
-        );
-        // The supplied artwork has a 2:1 aspect ratio. Keep the whole reference visible.
-        f.image(
-            [120., 305., 512., 256.],
-            crate::render::SWITCH_GUIDE_TEXTURE,
-            1.,
-        );
-        f.quads.last_mut().unwrap().rounding = [design::RADIUS, 0.];
-        design::rounded(f, [120., 305., 512., 256.], design::tint(design::RULE, 1.), design::RADIUS, 1.);
-        // --- button-to-action table (right), default Nintendo mapping ---
-        // 14 rows must stay above the footer rule at y=613.
-        let cfg = clannad_remake::gamepad::Config::default();
-        for (i, action) in clannad_remake::gamepad::Action::ALL.iter().enumerate() {
-            let y = 286. + i as f32 * 22.;
-            f.text(
-                format!("sw_act{i}"),
-                action.title(),
-                [660., y, 220., 20.],
-                14.,
-                INK,
-            );
-            design::rule(f, 660., y + 20., 500., 0.55);
-            f.text(
-                format!("sw_key{i}"),
-                clannad_remake::gamepad::glyphs(cfg.binding(*action)),
-                [890., y, 270., 20.],
-                14.,
-                MUTED,
-            );
-        }
-    }
     pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
-        if cfg!(target_os = "horizon") {
-            self.draw_switch_guide(f);
-            return;
-        }
         self.draw_input_selector(f);
         if self.controller.system_pad {
             self.draw_gamepad_settings(f);
@@ -1897,7 +1694,7 @@ impl Ui {
             if modified { INK } else { [84, 113, 102, 160] },
         );
         if modified {
-            if contains(reset, self.content_pointer()) {
+            if contains(reset, self.menu.local_point(false, self.cursor)) {
                 f.rect([1040., 262., 86., 1.], color(INPUT_SELECTED, 0.8));
             }
             self.buttons.push(Button {
@@ -2022,7 +1819,7 @@ impl Ui {
         for (i, name) in ["←", "↓", "→"].into_iter().enumerate() {
             keys.push((name.into(), 700. + i as f32 * 44., 205., 40., 36.));
         }
-        let pointer = self.content_pointer();
+        let pointer = self.menu.local_point(false, self.cursor);
         let edit = self.inputs.edit.clone();
         let mapping = &self.settings.bindings;
         let group_for = |name: &str| {
@@ -2042,18 +1839,24 @@ impl Ui {
                     .find(|(r, _)| contains(*r, pointer))
                     .map(|(_, s)| *s)
             });
-        design::well(f, [114., 276., 688., 318.], 1.);
+        rounded_all_corners(
+            f,
+            [114., 276., 688., 318.],
+            color([244, 251, 238], 0.26),
+            12.,
+            0.,
+        );
         for (i, (x, caption, fill)) in [
             (128., "当前操作", color(INPUT_SELECTED, 1.)),
-            (218., "已绑定", color(design::PAPER, 1.)),
-            (296., "未绑定", color(design::PAPER, 0.55)),
+            (218., "已绑定", color([247, 255, 243], 0.65)),
+            (296., "未绑定", color([247, 255, 243], 0.2)),
         ]
         .into_iter()
         .enumerate()
         {
             let swatch = [x, 289., 10., 10.];
             rounded_all_corners(f, swatch, fill, 2., 0.);
-            rounded_all_corners(f, swatch, design::tint(design::RULE, 1.), 2., 1.);
+            rounded_all_corners(f, swatch, color([56, 123, 91], 0.45), 2., 1.);
             f.text(
                 format!("keyboard_legend{i}"),
                 caption,
@@ -2080,7 +1883,10 @@ impl Ui {
             let gap = if i >= Shortcut::ALL.len() { 5. } else { 0. };
             [813., 302. + i as f32 * 26. + gap, 339., 26.]
         };
-        design::rule(f, 817., row_rect(Shortcut::ALL.len())[1] - 3., 332., 0.9);
+        f.rect(
+            [817., row_rect(Shortcut::ALL.len())[1] - 3., 332., 1.],
+            color([32, 105, 81], 0.18),
+        );
         let row_count = Shortcut::ALL.len() + FIXED_GUIDE.len();
         let active = edit
             .as_ref()
@@ -2101,22 +1907,13 @@ impl Ui {
             let rect = keyboard_rect(*x, *y, *w, *h);
             let used = group_for(name);
             let selected = selected_input(name);
-            let key_rendered = self
-                .font_preferences
-                .text_color(super::FontTarget::Ui)
-                .unwrap_or(if selected {
-                    [248, 255, 237]
-                } else {
-                    [INK[0], INK[1], INK[2]]
-                });
-            let (key_fill, key_ink) = contrasting_selection(key_rendered);
             rounded(
                 f,
                 rect,
                 if selected {
-                    color(key_fill, 1.)
+                    color(INPUT_SELECTED, 1.)
                 } else {
-                    color(design::PAPER, if used.is_some() { 1. } else { 0.55 })
+                    color([247, 255, 243], if used.is_some() { 0.65 } else { 0.2 })
                 },
                 3.,
                 0.,
@@ -2124,7 +1921,7 @@ impl Ui {
             rounded(
                 f,
                 rect,
-                design::tint(if used.is_some() { design::PINE } else { design::RULE }, 1.),
+                color([56, 123, 91], if used.is_some() { 0.6 } else { 0.2 }),
                 3.,
                 0.8,
             );
@@ -2142,11 +1939,11 @@ impl Ui {
                 [rect[0], rect[1] + inset, rect[2], rect[3] - inset],
                 size,
                 if selected {
-                    key_ink
+                    [248, 255, 237, 255]
                 } else if used.is_some() {
                     INK
                 } else {
-                    design::ink_alpha(MUTED, 0.55)
+                    [70, 105, 85, 135]
                 },
                 TextStyle {
                     centered: true,
@@ -2181,7 +1978,8 @@ impl Ui {
             let rect = row_rect(i);
             let y = rect[1];
             if i == active {
-                design::focus_wash(f, rect, 1., 1.);
+                rounded_all_corners(f, rect, control(true), 5., 0.);
+                f.rect([rect[0], y + 6., 2., 14.], color(INPUT_SELECTED, 0.9));
             }
             self.buttons.push(Button {
                 rect,
@@ -2294,7 +2092,7 @@ impl Ui {
                 );
             }
         }
-        design::rule(f, 127., 507., 661., 0.9);
+        f.rect([127., 507., 661., 1.], color([32, 105, 81], 0.2));
         if let Some(edit) = edit {
             let old = mapping.get(edit.group).get(edit.slot);
             let mut tools = vec![("取消", BindingAction::Cancel)];
@@ -2478,46 +2276,6 @@ mod tests {
     use winit::keyboard::{Key, NamedKey};
 
     #[test]
-    fn switch_tabs_share_navigation_geometry_and_clear_the_first_row() {
-        let (mut ui, path) = temporary_ui("switch-tab-geometry");
-        ui.buttons.clear();
-        let mut frame = Frame::default();
-        ui.draw_switch_tabs(&mut frame);
-        // Rail well behind the six horizontal cells, above the content column.
-        assert_eq!(
-            frame.quads[0].rect,
-            [NAV_X - 8., NAV_Y - 8., NAV_W + 16., design::ROW_H + 16.]
-        );
-        // The content mapping is 1:1 in both axes (no picture flattening).
-        assert_eq!(CONTENT_SX, 1.);
-        assert_eq!(CONTENT_SY, 1.);
-        for (index, _) in SETTINGS_TABS {
-            let hit = settings_nav_hit_rect(index);
-            let button = ui
-                .buttons
-                .iter()
-                .find(|button| matches!(button.action, Action::SettingsTab(tab) if tab == index))
-                .unwrap();
-            assert_eq!(button.rect, hit);
-            assert!(
-                hit[1] + hit[3] <= CONTENT_TOP,
-                "tab rail overlaps the content column"
-            );
-            assert!(hit[3] >= 56., "tab cell keeps a finger-sized height");
-            let label = frame
-                .text
-                .iter()
-                .find(|text| text.id == format!("settings_tab{index}"))
-                .unwrap();
-            assert!(label.rect[0] >= hit[0]);
-            assert!(label.rect[1] >= hit[1]);
-            assert!(label.rect[0] + label.rect[2] <= hit[0] + hit[2]);
-            assert!(label.rect[1] + label.rect[3] <= hit[1] + hit[3]);
-        }
-        std::fs::remove_dir_all(path).ok();
-    }
-
-    #[test]
     fn mouse_guide_links_to_keyboard_actions_without_operating_the_story() {
         let (mut ui, path) = temporary_ui("system-mouse-guide");
         ui.perform(Action::Jump("hill.question".into()));
@@ -2528,11 +2286,11 @@ mod tests {
         let before = ui.director.snapshot();
         let node = ui.engine.node().id.clone();
         for (point, shortcut, keys) in [
-            ((844., 291.), 0, "左键"),
-            ((880., 291.), 4, "右键"),
-            ((862., 286.), 1, "中键"),
-            ((862., 267.), 2, "滚轮↑"),
-            ((862., 309.), 0, "滚轮↓"),
+            ((730., 350.), 0, "左键"),
+            ((772., 350.), 4, "右键"),
+            ((751., 345.), 1, "中键"),
+            ((751., 327.), 2, "滚轮↑"),
+            ((751., 366.), 0, "滚轮↓"),
         ] {
             ui.pointer_moved(point);
             let frame = ui.frame();
@@ -2596,18 +2354,16 @@ mod tests {
         ui.perform(Action::Open(View::Settings));
         ui.menu.tick(800, true);
         let first = ui.frame();
-        // Opaque ivory paper, no glass/glow shapes anywhere on the page.
-        assert!(first.quads.iter().any(|q| q.texture == 0 && q.tint == design::tint(design::PAPER, 1.)));
-        assert!(first.quads.iter().all(|q| ![1., 2., 3., 12., 13.].contains(&q.shape)));
+        assert!(first.quads.iter().any(|q| q.shape == 3. && q.texture == 0));
         assert!(!first.text.iter().any(|t| t.id.starts_with("display_size")));
         let mut surface = Frame::default();
         ui.settings_surface(&mut surface, [70., 55., 1140., 610.]);
-        let daylight = surface.quads[0].clone();
+        let daylight = surface.quads[1].clone();
         ui.director.state.resource = "BG021A".into();
         let mut other = Frame::default();
         ui.settings_surface(&mut other, [70., 55., 1140., 610.]);
-        assert_eq!(daylight.texture, other.quads[0].texture);
-        assert_eq!(daylight.tint, other.quads[0].tint);
+        assert_eq!(daylight.texture, other.quads[1].texture);
+        assert_eq!(daylight.tint, other.quads[1].tint);
         ui.perform(Action::SettingsTab(1));
         ui.settings_design.tick(70, true);
         let outgoing = ui.frame();
@@ -2697,15 +2453,15 @@ mod tests {
         );
         ui.settings_design.tick(60, true);
         let early = ui.frame();
-        assert_eq!(value(&early), "50%");
+        assert_eq!(value(&early), "59%");
         ui.settings_design.tick(60, true);
-        assert_eq!(value(&ui.frame()), "115%");
+        assert_eq!(value(&ui.frame()), "100%");
         assert!((ui.settings.audio.character_volumes[1] - 1.6).abs() < 0.001);
         assert_eq!(std::fs::read(&ui.settings_path).unwrap(), saved);
         ui.perform(Action::SelectVoice(2)); // Reverse from the value currently on screen.
-        assert_eq!(value(&ui.frame()), "115%");
+        assert_eq!(value(&ui.frame()), "100%");
         ui.settings_design.tick(120, true);
-        assert_eq!(value(&ui.frame()), "99%");
+        assert_eq!(value(&ui.frame()), "95%");
         assert_eq!(std::fs::read(&ui.settings_path).unwrap(), saved);
         let slider = *ui
             .panel
@@ -2776,41 +2532,5 @@ mod tests {
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
         std::fs::remove_dir_all(path).unwrap();
-    }
-
-    #[test]
-    fn vertical_rail_and_mapped_content_hits_agree() {
-        let (mut ui, path) = temporary_ui("settings-rail-layout");
-        ui.perform(Action::Open(View::Settings));
-        ui.settings.no_window_animation = true;
-        ui.menu.tick(1000, false);
-        ui.settings_design.tick(1000, false);
-        let frame = ui.frame();
-        assert!(frame.text.iter().any(|t| t.id == "panel_heading" && t.value == "环境设置"));
-        assert!(frame.text.iter().any(|t| t.id == "settings_footer_hint"));
-        for (index, _) in SETTINGS_TABS {
-            let button = ui
-                .buttons
-                .iter()
-                .find(|b| matches!(b.action, Action::SettingsTab(tab) if tab == index))
-                .unwrap();
-            assert_eq!(button.rect, settings_nav_hit_rect(index));
-            assert!(button.rect[0] + button.rect[2] < CONTENT_X);
-        }
-        // Every content control was mapped into the column right of the rail.
-        assert!(ui.panel.sliders.iter().all(|s| s.rect[0] >= CONTENT_X));
-        assert!(
-            ui.buttons
-                .iter()
-                .filter(|b| matches!(b.action, Action::Setting(_) | Action::Slider(_)))
-                .all(|b| b.rect[0] >= CONTENT_X - 60.)
-        );
-        let back = ui
-            .buttons
-            .iter()
-            .find(|b| matches!(b.action, Action::ReturnFromSettings))
-            .unwrap();
-        assert!(back.rect[1] >= 632. && back.rect[0] + back.rect[2] <= 1216.);
-        std::fs::remove_dir_all(path).ok();
     }
 }
