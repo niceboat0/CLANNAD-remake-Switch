@@ -8,6 +8,11 @@ NintendoLogo.png 160x40 RGBA and StartupMovie.gif 256x80.
 
 Usage:
   check_icon.py icon ICON.jpg          exit 1 with a reason when it is off-spec
+  check_icon.py normalize-icon ICON.jpg
+                                       rewrite in place: drop COM/APP1 and put a
+                                       JFIF APP0 first (ffmpeg's mjpeg encoder
+                                       writes no APP0, and bitexact drops its
+                                       Lavc COM comment)
   check_icon.py logo DIR               same for NintendoLogo.png + StartupMovie.gif
 """
 import struct
@@ -95,12 +100,50 @@ def check(label: str, path: Path, problems) -> bool:
     return not found
 
 
+JFIF_APP0 = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+
+
+def normalize_icon(path: Path) -> bool:
+    data = path.read_bytes()
+    if len(data) < 4 or data[:2] != b"\xff\xd8":
+        print(f"error: icon: {path}: not a JPEG (no SOI marker)", file=sys.stderr)
+        return False
+    out = bytearray(data[:2])
+    out += JFIF_APP0
+    i = 2
+    while i + 3 < len(data):
+        if data[i] != 0xFF:
+            print(f"error: icon: {path}: lost segment sync at byte {i}", file=sys.stderr)
+            return False
+        marker = data[i + 1]
+        if marker == 0xDA:  # SOS: copy the rest verbatim
+            out += data[i:]
+            i = len(data)
+            break
+        if marker == 0x01 or 0xD0 <= marker <= 0xD9:
+            out += data[i:i + 2]
+            i += 2
+            continue
+        length = struct.unpack_from(">H", data, i + 2)[0]
+        if length < 2 or i + 2 + length > len(data):
+            print(f"error: icon: {path}: segment overruns the file", file=sys.stderr)
+            return False
+        # Drop COM, APP1 (EXIF/XMP) and any existing APP0 (replaced above).
+        if marker not in (0xFE, 0xE1, 0xE0):
+            out += data[i:i + 2 + length]
+        i += 2 + length
+    path.write_bytes(bytes(out))
+    return check("icon", path, jpeg_problems)
+
+
 def main() -> int:
-    if len(sys.argv) != 3 or sys.argv[1] not in ("icon", "logo"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("icon", "logo", "normalize-icon"):
         print(__doc__, file=sys.stderr)
         return 2
     mode, target = sys.argv[1], Path(sys.argv[2])
-    if mode == "icon":
+    if mode == "normalize-icon":
+        ok = normalize_icon(target)
+    elif mode == "icon":
         ok = check("icon", target, jpeg_problems)
     else:
         ok = check("NintendoLogo.png", target / "NintendoLogo.png",
