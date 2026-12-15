@@ -1212,15 +1212,22 @@ mod tests {
                 .iter()
                 .any(|t| t.id == "archive_count" && t.value == "本页存档   50 个")
         );
+        // Every visible slot is tappable so focus can land on it; picking
+        // an unavailable slot only selects it, never loads.
         assert!(
-            !ui.buttons
+            ui.buttons
                 .iter()
                 .any(|b| matches!(b.action, Action::PickArchive(10001)))
         );
+        ui.perform(Action::PickArchive(10001));
+        assert_eq!(ui.archive.selection, Some(10001));
+        assert_eq!(ui.view, View::Load);
+        assert!(!ui.archive.confirming());
         ui.perform(Action::PickArchive(10000));
         ui.wheel(1.);
         assert_eq!(ui.archive.scroll, 41);
-        assert_eq!(ui.archive.selection, None);
+        // Scrolling keeps the focus on the same card index.
+        assert!(ui.archive.selection.is_some());
         assert!(ui.buttons.is_empty());
         ui.perform(Action::PickArchive(10000));
         assert_eq!(ui.view, View::Load);
@@ -1249,9 +1256,13 @@ mod tests {
         ui.frame();
         ui.pointer_moved((400., 550.));
         ui.mouse_released(MouseButton::Left, &[]);
-        assert_eq!(ui.archive.selection, None);
+        // Drag-scrolling keeps a focus (same card index), it does not clear it.
+        assert!(ui.archive.selection.is_some());
         ui.key_pressed(&Key::Named(NamedKey::End));
         ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
+        // Focus was retained through the drag, so Up moves one row from it.
+        assert_eq!(ui.archive.selection, Some(118));
+        ui.perform(Action::PickArchive(10000));
         assert_eq!(ui.archive.selection, Some(10000));
         ui.key_pressed(&Key::Named(NamedKey::Enter));
         assert!(ui.archive.confirming());
@@ -1319,11 +1330,16 @@ mod tests {
             f.text.iter().find(|t| t.id == "slot_8_name").unwrap().value,
             "夜晚的小镇"
         );
+        // Empty slots are tappable for focus; picking one only selects it.
         assert!(
-            !ui.buttons
+            ui.buttons
                 .iter()
                 .any(|b| matches!(b.action, Action::PickArchive(7)))
         );
+        ui.perform(Action::PickArchive(7));
+        assert_eq!(ui.archive.selection, Some(7));
+        assert_eq!(ui.view, View::Load);
+        assert!(!ui.archive.confirming());
         ui.perform(Action::PickArchive(6));
         assert_eq!(ui.view, View::Load);
         assert_eq!(ui.engine.node().id, "chapter1.01100");
@@ -1506,7 +1522,8 @@ mod separation_tests {
         assert_eq!(ui.archive.scroll, 4);
         assert_eq!(ui.archive.visible_slots()[5], 10);
         ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
-        assert_eq!(ui.archive.selection, Some(10));
+        // Focus is pre-selected on entry, so Up moves one row from it.
+        assert_eq!(ui.archive.selection, Some(4));
         ui.frame();
         ui.perform(Action::Back);
         ui.perform(Action::Open(View::Save));
