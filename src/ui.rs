@@ -46,6 +46,7 @@ mod text;
 mod title;
 mod toast;
 mod timeline;
+mod touch;
 pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 
 const INK: [u8; 4] = [35, 51, 57, 255];
