@@ -46,7 +46,12 @@ ffmpeg -loglevel error -y -f lavfi -i "color=c=0x20283c:s=160x40" \
 ffmpeg -loglevel error -y -f lavfi -i "color=c=0x20283c:s=256x80:r=8:d=1" \
     -vf "drawbox=x='8+t*192':y=28:w=48:h=24:color=0x8fb3e0:t=fill,split[a][b];[a]palettegen=max_colors=16[p];[b][p]paletteuse" \
     -loop 0 "$OUT/diag/logo/StartupMovie.gif"
-cp "$SWITCH_DIR/scripts/make_nacp.py" "$SWITCH_DIR/scripts/patch_npdm.py" "$OUT/scripts/"
+cp "$SWITCH_DIR/scripts/make_nacp.py" "$SWITCH_DIR/scripts/patch_npdm.py" \
+    "$SWITCH_DIR/scripts/check_icon.py" "$OUT/scripts/"
+# The control icon must be the plain JFIF qlaunch accepts; fail the kit build
+# here rather than shipping a blank HOME tile (see check_icon.py).
+python3 "$SWITCH_DIR/scripts/check_icon.py" icon "$SWITCH_BUILD/icon.jpg"
+python3 "$SWITCH_DIR/scripts/check_icon.py" logo "$OUT/diag/logo"
 python3 "$SWITCH_DIR/scripts/make_nacp.py" --title-id "$TID" --version "$VERSION" \
     --out "$OUT/control/control.nacp"
 # 256x256 baseline JPEG without metadata; the same picture for every language slot.

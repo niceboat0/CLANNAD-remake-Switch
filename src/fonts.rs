@@ -14,9 +14,8 @@ use std::{
 
 pub const DEFAULT_FAMILY: &str = "Noto Sans CJK SC";
 pub const TITLE_MENU_FACE: &str = "EB Garamond SC 12";
-/// The Switch installs these after the title intro (see `prefetch_serif`), so they are missing
-/// from the font database for the first few seconds. A saved preference naming one is not
-/// "unavailable" during that window and must not be reset.
+/// Families a saved preference may name before the database lists them; such
+/// a preference is not "unavailable" and must not be reset.
 pub const DEFERRED_FAMILIES: [&str; 1] = ["Noto Serif CJK SC"];
 pub const MIN_FONT_SIZE: u8 = 18;
 pub const MAX_FONT_SIZE: u8 = 42;
@@ -303,39 +302,6 @@ impl FontPreferences {
     }
 }
 
-/// The Switch reads the fonts from the SD card. Reading them on core 2 at
-/// start-up lets the renderer and the audio decoder find them in memory instead of waiting on
-/// the card later. This does not open the story gate: main opens it once audio is up, after
-/// the first frame has loaded the title pictures.
-///
-/// The two Serif faces (47 MB) are deliberately NOT listed here. The title draws its wordmark,
-/// ruby and copyright as PNGs and shapes its six menu words from EBGaramondSC12 alone
-/// (title_lettering builds its own database), so no Serif glyph is needed before the menu becomes
-/// interactive. Every byte read here shares the card's measured ~51 MB/s with the main thread's
-/// own start-up reads, so leaving them out brings the menu forward by about what they cost.
-/// `prefetch_serif` reads them once the intro is over.
-#[cfg(target_os = "horizon")]
-pub fn prefetch() {
-    let files: [fn() -> &'static [u8]; 5] = [
-        || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
-        || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
-        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
-        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
-        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
-    ];
-    let spawned = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
-        clannad_remake::switch::pin_current_thread(2);
-        for read in files {
-            read();
-        }
-        clannad_remake::startup_mark("字体已读入内存");
-    });
-    if spawned.is_err() {
-        // No prefetch thread: nothing would ever open the gate.
-        clannad_remake::switch::release_background_io();
-    }
-}
-
 pub fn font_system() -> FontSystem {
     let mut fonts = FontSystem::new_with_fonts([
         glyphon::fontdb::Source::Binary(Arc::new(
@@ -352,10 +318,8 @@ pub fn font_system() -> FontSystem {
         )),
     ]);
     let db = fonts.db_mut();
-    // Desktop and preview embed every face up front. The Switch leaves the two Serif faces out
-    // until the title intro has played out, then adds them via Renderer::install_serif_fonts.
-    // Loaded before load_title_face so the face order matches the desktop build exactly.
-    #[cfg(not(target_os = "horizon"))]
+    // Every face up front, Serif included (serial start-up, as upstream).
+    // Loaded before load_title_face so the face order matches everywhere.
     load_serif_faces(db);
     load_title_face(db);
     // The Switch's button symbols (U+E0E0 A, U+E0E1 B, ...) from the system's shared font;
@@ -392,37 +356,6 @@ pub fn load_serif_faces(db: &mut glyphon::fontdb::Database) {
     db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(
         clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
     )));
-}
-
-#[cfg(target_os = "horizon")]
-static SERIF_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// True once the deferred Serif bytes are in the asset cache and can be installed without I/O.
-#[cfg(target_os = "horizon")]
-pub fn serif_ready() -> bool {
-    SERIF_READY.load(std::sync::atomic::Ordering::Acquire)
-}
-
-/// The Switch: fetch the deferred Serif faces on core 2 once the title intro is over and the
-/// story files are already in memory, so this 47 MB does not share the card with the score.
-/// Only the bytes are fetched here -- inserting them into the font database is main-thread
-/// work (Renderer::install_serif_fonts), which owns the renderer.
-#[cfg(target_os = "horizon")]
-pub fn prefetch_serif() {
-    let spawned = std::thread::Builder::new()
-        .name("serif-prefetch".into())
-        .spawn(move || {
-            clannad_remake::switch::pin_current_thread(2);
-            let _ = clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf");
-            let _ = clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf");
-            SERIF_READY.store(true, std::sync::atomic::Ordering::Release);
-            clannad_remake::startup_mark("宋体已读入内存（标题之后）");
-        });
-    if spawned.is_err() {
-        // No thread: the main thread will install them and read the bytes itself. Correctness
-        // over smoothness -- the faces must still arrive.
-        SERIF_READY.store(true, std::sync::atomic::Ordering::Release);
-    }
 }
 
 /// cosmic-text can skip a named family entirely when the requested weight is unavailable.

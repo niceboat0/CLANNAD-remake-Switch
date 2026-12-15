@@ -153,9 +153,10 @@ mod horizon {
         PACK.get().map(|p| p.root.as_path())
     }
 
-    /// What this program needs, for messages.
+    /// What this program needs, for messages. The commit is reference only:
+    /// data folders from another commit with the same slot list are fine.
     pub fn expected_version() -> String {
-        format!("程序 {BUILD_COMMIT}，{COUNT} 个资源，清单 {LIST_FINGERPRINT:016x}")
+        format!("程序 {BUILD_COMMIT}（commit 仅供参考），{COUNT} 个资源，清单 {LIST_FINGERPRINT:016x}")
     }
 
     /// Opens `standard.idx` and its banks. Call once before the UI starts.
@@ -242,19 +243,33 @@ mod horizon {
 
     fn check_version(root: &Path) -> Option<String> {
         let Ok(text) = std::fs::read_to_string(root.join("ASSETS_VERSION")) else {
-            return Some(format!(
-                "{} 没有 ASSETS_VERSION，无法确认数据版本；资源数量相符，继续运行。\
-                 可用 make-data.sh --update 补上。",
+            // The slot count already fits; a missing manifest is log-only.
+            crate::startup_mark(&format!(
+                "{} 没有 ASSETS_VERSION，资源数量相符，继续运行",
                 root.display()
             ));
+            return None;
         };
         let list = manifest_field(&text, "list")
             .and_then(|v| u64::from_str_radix(v.trim_start_matches("0x"), 16).ok());
         if list == Some(LIST_FINGERPRINT) {
             return None;
         }
+        // The index already proved the slot count fits this program. A list
+        // fingerprint that differs only by path spelling (the @OUT fix) or by
+        // commit is not a player-facing problem: log it, do not warn. Only a
+        // manifest that also disagrees on the slot count still warns.
+        let slots = manifest_field(&text, "slots").and_then(|v| v.parse::<usize>().ok());
+        if slots.is_none_or(|slots| slots == COUNT) {
+            crate::startup_mark(&format!(
+                "数据清单指纹不同（槽数相符，继续运行）{}，需要：{}",
+                found_version(root),
+                expected_version()
+            ));
+            return None;
+        }
         Some(format!(
-            "数据版本与程序不一致{}，需要：{}。资源数量相符，继续运行；如画面或声音错乱，请重新生成 data 文件夹。",
+            "数据版本与程序不一致{}，需要：{}。如画面或声音错乱，请重新生成 data 文件夹。",
             found_version(root),
             expected_version()
         ))
@@ -309,7 +324,6 @@ mod horizon {
         let (bank, start, length) = pack.ranges[index];
         // 计时包在 bank 锁外面：持锁时打点会串行它要测的读取。因此这里的耗时
         // **含等 bank 锁的时间**，看 io-trace.txt 时要记得这一点。
-        let traced = crate::io_trace_start();
         let bytes = {
             let mut file = pack.banks[bank as usize].lock().unwrap();
             let mut bytes = vec![0; length as usize];
@@ -318,7 +332,6 @@ mod horizon {
                 .unwrap_or_else(|error| panic!("read asset slot {index}: {error}"));
             bytes
         };
-        crate::io_trace_end(traced, &format!("slot {index}"), bytes.len());
         bytes
     }
 
@@ -422,12 +435,10 @@ mod horizon {
                 .unwrap_or_default()
         ));
         let packed_started = std::time::Instant::now();
-        let traced = crate::io_trace_start();
         match std::fs::read(&packed) {
             Ok(bytes) => {
                 let packed_len = bytes.len();
                 let read_secs = packed_started.elapsed().as_secs_f64();
-                crate::io_trace_end(traced, &format!("{path}.z"), packed_len);
                 let decode_started = std::time::Instant::now();
                 let raw = miniz_oxide::inflate::decompress_to_vec_zlib(&bytes)
                     .map_err(|error| anyhow::anyhow!("解压 {}: {error:?}", packed.display()))?;
@@ -444,17 +455,14 @@ mod horizon {
                 return Ok(Cow::Owned(text));
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                crate::io_trace_end(traced, &format!("{path}.z（不存在）"), 0);
             }
             Err(error) => {
                 return Err(error).with_context(|| format!("读取 {}", packed.display()));
             }
         }
         let started = std::time::Instant::now();
-        let traced = crate::io_trace_start();
         let text =
             std::fs::read_to_string(&file).with_context(|| format!("读取 {}", file.display()))?;
-        crate::io_trace_end(traced, path, text.len());
         crate::startup_mark(&format!(
             "  读取 {path} {:.1} MB 用时 {:.2}s",
             text.len() as f64 / 1048576.0,
@@ -492,10 +500,8 @@ mod horizon {
                 .join("text")
                 .join(path);
             let started = std::time::Instant::now();
-            let traced = crate::io_trace_start();
             let bytes = std::fs::read(&file)
                 .unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
-            crate::io_trace_end(traced, path, bytes.len());
             if bytes.len() > 1 << 20 {
                 crate::startup_mark(&format!(
                     "  读取 {path} {:.1} MB 用时 {:.2}s",
@@ -516,105 +522,6 @@ mod horizon {
                 .unwrap()
                 .retain(|&claimed| claimed != path);
             return kept;
-        }
-    }
-
-    /// 裸读与 zlib 解码吞吐基准（`io-bench` 开关）。裸读用同一个文件几种读法各读一遍，
-    /// 最后一遍重复第一种读法，用来暴露卡/控制器的缓存效应——否则后几种读法可能只是
-    /// 因为读过了才更快，会把结论带偏。
-    ///
-    /// zlib 用刚读出的真实 JSON 在机内压缩再解压，不需要额外测试文件。74a5d6d 的 `.z`
-    /// 试验只记了总时长，901aeed 又只说「比直接读慢」，无法分辨卡读取与解码各占多少；
-    /// 这里把两者分开。压缩本身可能数秒，仅诊断开关下执行。
-    pub fn bench_read() {
-        let root = match mounted_root() {
-            Ok(root) => root,
-            Err(error) => {
-                crate::startup_mark(&format!("读吞吐基准无法确定数据目录：{error:#}"));
-                return;
-            }
-        };
-        // read_text 的调用参数带 assets/；真实路径是 text/assets/story/...。fixed29 漏掉
-        // 这一层，metadata 失败后静默返回，所以日志只有「读吞吐基准=开」而没有测量行。
-        const PATH: &str = "assets/story/japanese.json";
-        let file = root.join("text").join(PATH);
-        let meta = match std::fs::metadata(&file) {
-            Ok(meta) => meta,
-            Err(error) => {
-                crate::startup_mark(&format!("读吞吐基准找不到 {}：{error}", file.display()));
-                return;
-            }
-        };
-        let size = meta.len() as usize;
-        if size == 0 {
-            return;
-        }
-        crate::startup_mark(&format!("读吞吐基准 {PATH} {:.2}MB", size as f64 / 1048576.0));
-        let report = |name: &str, bytes: usize, took: std::time::Duration| {
-            let secs = took.as_secs_f64();
-            let rate = if secs > 0.0 {
-                bytes as f64 / 1048576.0 / secs
-            } else {
-                0.0
-            };
-            crate::startup_mark(&format!("  {name}: {bytes}B {secs:.3}s {rate:.1}MB/s"));
-        };
-        let t = std::time::Instant::now();
-        let n = std::fs::read_to_string(&file).map(|s| s.len()).unwrap_or(0);
-        report("read_to_string（现用）", n, t.elapsed());
-        let t = std::time::Instant::now();
-        let n = std::fs::File::open(&file)
-            .ok()
-            .and_then(|mut f| {
-                let mut v = Vec::with_capacity(size);
-                f.read_to_end(&mut v).ok().map(|_| v.len())
-            })
-            .unwrap_or(0);
-        report("预留容量 read_to_end", n, t.elapsed());
-        let t = std::time::Instant::now();
-        let n = std::fs::File::open(&file)
-            .ok()
-            .and_then(|f| {
-                let mut r = std::io::BufReader::with_capacity(1 << 20, f);
-                let mut v = Vec::with_capacity(size);
-                r.read_to_end(&mut v).ok().map(|_| v.len())
-            })
-            .unwrap_or(0);
-        report("1MB BufReader", n, t.elapsed());
-        let t = std::time::Instant::now();
-        let n = std::fs::read_to_string(&file).map(|s| s.len()).unwrap_or(0);
-        report("read_to_string（第二遍）", n, t.elapsed());
-
-        let raw = match std::fs::read(&file) {
-            Ok(raw) => raw,
-            Err(error) => {
-                crate::startup_mark(&format!("zlib 基准读取失败 {}：{error}", file.display()));
-                return;
-            }
-        };
-        crate::startup_mark("zlib 基准：机内压缩同一份 JSON（这一步可能数秒）");
-        let t = std::time::Instant::now();
-        let packed = miniz_oxide::deflate::compress_to_vec_zlib(&raw, 6);
-        let compress_secs = t.elapsed().as_secs_f64();
-        crate::startup_mark(&format!(
-            "  zlib 压缩：{:.2}MB -> {:.2}MB（{:.2}x），{compress_secs:.3}s",
-            raw.len() as f64 / 1048576.0,
-            packed.len() as f64 / 1048576.0,
-            raw.len() as f64 / packed.len().max(1) as f64
-        ));
-        let t = std::time::Instant::now();
-        let decoded = miniz_oxide::inflate::decompress_to_vec_zlib(&packed);
-        let decode_time = t.elapsed();
-        match decoded {
-            Ok(decoded) if decoded.as_slice() == raw.as_slice() => {
-                report("miniz_oxide zlib 解压（字节校验一致）", raw.len(), decode_time);
-            }
-            Ok(decoded) => crate::startup_mark(&format!(
-                "  zlib 解压校验失败：原 {}B，解出 {}B 且内容不同",
-                raw.len(),
-                decoded.len()
-            )),
-            Err(error) => crate::startup_mark(&format!("  zlib 解压失败：{error:?}")),
         }
     }
 

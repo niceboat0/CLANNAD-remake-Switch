@@ -90,8 +90,10 @@ impl Ui {
     }
 
     pub(in crate::ui) fn read_selected(&mut self) {
+        // Focus may sit on an empty slot; only a real file can be read.
         if self.view == View::Load
             && let Some(slot) = self.archive.selection
+            && self.slot(slot).is_file()
         {
             self.request_archive(slot);
         }

@@ -23,32 +23,6 @@ pub fn startup_flush() {
     #[cfg(target_os = "horizon")]
     switch::startup_flush();
 }
-/// Extra delay before the title buttons accept input (`menu-hold.txt` on the Switch; 0 elsewhere).
-#[inline]
-pub fn menu_hold_ms() -> u64 {
-    #[cfg(target_os = "horizon")]
-    return switch::menu_hold_ms();
-    #[cfg(not(target_os = "horizon"))]
-    return 0;
-}
-
-/// Start timing one asset read. Returns `None` unless the Switch build has the `io-trace`
-/// flag, so callers do no extra work when it is off.
-#[inline]
-pub fn io_trace_start() -> Option<std::time::Instant> {
-    #[cfg(target_os = "horizon")]
-    return switch::io_trace_start();
-    #[cfg(not(target_os = "horizon"))]
-    return None;
-}
-
-/// Record one asset read. Call it **outside** the asset cache lock (see `switch::io_trace_end`).
-#[inline]
-pub fn io_trace_end(_started: Option<std::time::Instant>, _what: &str, _bytes: usize) {
-    #[cfg(target_os = "horizon")]
-    switch::io_trace_end(_started, _what, _bytes);
-}
-
 pub mod profile;
 pub mod captions;
 pub mod movies;

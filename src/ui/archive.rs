@@ -248,7 +248,9 @@ struct Card {
 enum Slot {
     #[default]
     Empty,
-    Unavailable,
+    /// The file exists but its snapshot cannot be read; carries the reason so
+    /// the card (and the save log) can say why instead of a bare "unavailable".
+    Unavailable(String),
     Saved(Card),
 }
 
@@ -547,9 +549,13 @@ impl Archive {
         }
         let visible = self.visible_slots();
         for index in 0..SLOTS_PER_PAGE {
-            let enabled = saving || matches!(self.slots[index], Slot::Saved(_));
+            // Focus may land on any slot (empty and unavailable included);
+            // only Enter is gated on Saved. `saving` no longer matters here.
+            let _ = saving;
             let target =
-                if enabled && (self.selection == Some(visible[index]) || over(card_rect(index))) {
+                if visible[index] != 0
+                    && (self.selection == Some(visible[index]) || over(card_rect(index)))
+                {
                     1.
                 } else {
                     0.
@@ -717,25 +723,38 @@ impl Ui {
         slot: usize,
         modified: Option<std::time::SystemTime>,
         with_full: bool,
-    ) -> Option<Card> {
+    ) -> Result<Card, String> {
         // Copy the recorded clock before `snapshot.direction` is moved below.
         let saved_at = snapshot.saved_at;
-        let node = self.engine.node_by_id(&snapshot.node_id)?;
-        if snapshot.version != 1 || snapshot.story_id != self.engine.story.id {
-            return None;
+        let node = self
+            .engine
+            .node_by_id(&snapshot.node_id)
+            .ok_or_else(|| format!("找不到节点 {}", snapshot.node_id))?;
+        if snapshot.version != 1 {
+            return Err(format!("存档版本 {} 不受支持", snapshot.version));
+        }
+        if snapshot.story_id != self.engine.story.id {
+            return Err(format!("存档属于另一部作品（{}）", snapshot.story_id));
         }
         let primary = self.settings.text_mode.primary();
         let section = self.archive.section(node);
         let direction = match snapshot.direction {
             Some(saved) => {
-                let saved = self.director.upgrade_snapshot(saved).ok()?;
-                self.director.validate_snapshot(&saved, &node.id).ok()?;
+                let saved = self
+                    .director
+                    .upgrade_snapshot(saved)
+                    .map_err(|error| format!("演出状态升级失败：{error:#}"))?;
+                self.director
+                    .validate_snapshot(&saved, &node.id)
+                    .map_err(|error| format!("演出状态校验失败：{error:#}"))?;
                 saved
             }
             None => {
                 // Node-only saves are restored by seeking. Use the same state for their cards.
                 let mut replay = self.director.clone();
-                replay.seek(&node.id).ok()?;
+                replay
+                    .seek(&node.id)
+                    .map_err(|error| format!("节点定位失败：{error:#}"))?;
                 replay.snapshot()
             }
         };
@@ -765,10 +784,12 @@ impl Ui {
         let branch = self.archive.branches.is_some() && slot != 0;
         let line = if branch {
             let mut replay = self.director.clone();
-            replay.restore(direction.clone(), &node.id).ok()?;
+            replay
+                .restore(direction.clone(), &node.id)
+                .map_err(|error| format!("分支状态恢复失败：{error:#}"))?;
             let options = replay.choice_options();
             if options.is_empty() || snapshot.review {
-                return None;
+                return Err("分支存档没有可回到的选择".into());
             }
             options
                 .iter()
@@ -795,7 +816,7 @@ impl Ui {
         } else {
             state.date.split('·').next().unwrap_or("").trim()
         };
-        Some(Card {
+        Ok(Card {
             picture,
             full,
             // The date shares its row with the saved-at stamp on the right.
@@ -842,7 +863,7 @@ impl Ui {
             let kind = match &entry {
                 Slot::Saved(_) => "saved",
                 Slot::Empty => "empty",
-                Slot::Unavailable => "unavailable",
+                Slot::Unavailable(_) => "unavailable",
             };
             let thumb = self.archive.thumb_us.get() as f64 / 1000.;
             self.trace(format!(
@@ -856,14 +877,51 @@ impl Ui {
     fn read_archive_file(&self, path: &std::path::Path, slot: usize) -> Slot {
         let meta = match std::fs::metadata(path) {
             Ok(meta) if meta.is_file() => meta,
-            Ok(_) => return Slot::Unavailable,
+            Ok(_) => return Slot::Unavailable("不是普通文件".into()),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Slot::Empty,
-            Err(_) => return Slot::Unavailable,
+            Err(error) => return Slot::Unavailable(format!("无法读取文件信息：{error}")),
         };
-        persistence::read_snapshot(path)
-            .ok()
-            .and_then(|snap| self.archive_card(snap, slot, meta.modified().ok(), false))
-            .map_or(Slot::Unavailable, Slot::Saved)
+        // A zero-byte file is a leftover, not a damaged save.
+        if meta.len() == 0 {
+            return Slot::Empty;
+        }
+        let snapshot = match persistence::read_snapshot(path) {
+            Ok(snapshot) => snapshot,
+            Err(error) => {
+                let reason = format!("存档解析失败：{error:#}");
+                self.append_save_log(&format!("slot {slot:02} unavailable: {reason}\n"));
+                return Slot::Unavailable(reason);
+            }
+        };
+        let saved_at = snapshot.saved_at;
+        match self.archive_card(snapshot, slot, meta.modified().ok(), false) {
+            Ok(card) => Slot::Saved(card),
+            Err(reason) => {
+                // The snapshot parsed; only the preview card failed. Show the
+                // slot as saved with a placeholder picture and the reason,
+                // and let a load attempt surface the real error — calling it
+                // "unavailable" here misreported healthy saves as damaged.
+                self.append_save_log(&format!(
+                    "slot {slot:02} card degraded: {reason}\n"
+                ));
+                Slot::Saved(Card {
+                    picture: Vec::new(),
+                    full: Vec::new(),
+                    date: String::new(),
+                    title: format!("存档 {slot:02}"),
+                    line: caption(&format!("预览不可用（{reason}），仍可尝试读取"), TEXT_W, 16.),
+                    saved_at: saved_at
+                        .map(|secs| std::time::UNIX_EPOCH + Duration::from_secs(secs))
+                        .or(meta.modified().ok())
+                        .map(|time| {
+                            DateTime::<Local>::from(time)
+                                .format("保存于  %Y.%m.%d   %H:%M")
+                                .to_string()
+                        })
+                        .unwrap_or_default(),
+                })
+            }
+        }
     }
 
     fn newest_archive_slot(&mut self, occupied: &BTreeSet<usize>) -> Option<(usize, Slot)> {
@@ -926,7 +984,12 @@ impl Ui {
         self.remember_visible_cards();
         self.archive.branches = None;
         let listed = Instant::now();
-        let occupied = clannad_legacy::apply::occupied_slots(&self.save_dir);
+        let occupied: BTreeSet<usize> = clannad_legacy::apply::occupied_slots(&self.save_dir)
+            .into_iter()
+            .filter(|&slot| {
+                std::fs::metadata(self.slot(slot)).is_ok_and(|meta| meta.len() > 0)
+            })
+            .collect();
         self.trace(format!(
             "directory_listing {:.1} ms  files {}",
             ms_since(listed),
@@ -961,6 +1024,10 @@ impl Ui {
             .restart_entry(!self.settings.no_window_animation);
         let built = Instant::now();
         self.refresh_archive(latest.into_iter().collect());
+        // Preselect the slot the page opened on (newest save / first free).
+        if self.archive.visible_slots().contains(&target) {
+            self.archive.selection = Some(target);
+        }
         self.trace(format!(
             "build_visible_page {:.1} ms  page {}",
             ms_since(built),
@@ -992,21 +1059,6 @@ impl Ui {
             self.archive.trace.push_str(&line);
             self.archive.trace.push('\n');
         }
-    }
-
-    /// The shell is on screen while the story is still parsing, so the page is not
-    /// blank for the whole of start-up. The real open is logged when the story arrives.
-    pub(super) fn note_archive_deferred(&mut self) {
-        let line = format!(
-            "\n== {} page {} ==\ndeferred: story still parsing; the page shell is shown before any save is read\n",
-            if self.view == View::Save {
-                "save"
-            } else {
-                "load"
-            },
-            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
-        );
-        self.append_save_log(&line);
     }
 
     fn append_save_log(&self, text: &str) {
@@ -1059,7 +1111,7 @@ impl Ui {
         let meta = std::fs::metadata(self.slot(slot)).ok();
         let fresh = match (cached, meta, stamp) {
             (Slot::Empty, None, None) => true,
-            (Slot::Saved(_) | Slot::Unavailable, Some(meta), Some((len, modified, _))) => {
+            (Slot::Saved(_) | Slot::Unavailable(_), Some(meta), Some((len, modified, _))) => {
                 meta.is_file() && meta.len() == len && meta.modified().ok() == modified
             }
             _ => false,
@@ -1068,6 +1120,15 @@ impl Ui {
     }
 
     fn refresh_archive(&mut self, mut cached: Vec<(usize, Slot)>) {
+        // Where the focus sat before the refresh, so a page turn or scroll
+        // keeps it (same slot when still visible, else the same card index)
+        // instead of dropping it and killing the direction keys.
+        let previous_index = self.archive.selection.and_then(|slot| {
+            self.archive
+                .visible_slots()
+                .iter()
+                .position(|&id| id == slot)
+        });
         self.archive.slots = self.archive.visible_slots().map(|slot| {
             if slot == 0 {
                 Slot::Empty
@@ -1088,7 +1149,14 @@ impl Ui {
         self.archive.resume = self.resume_path().is_file();
         // Discard stale hit targets until the next frame has drawn the new cards.
         self.buttons.clear();
-        self.archive.selection = None;
+        let visible = self.archive.visible_slots();
+        self.archive.selection = match self.archive.selection {
+            Some(slot) if visible.contains(&slot) => Some(slot),
+            _ => previous_index
+                .and_then(|index| visible.get(index).copied())
+                .filter(|&slot| slot != 0)
+                .or_else(|| visible.iter().copied().find(|&slot| slot != 0)),
+        };
         self.archive.cancel_double_click();
     }
 
@@ -1256,7 +1324,7 @@ impl Ui {
 
     /// Full-screen scene quads for a slot, including the quick-save slot which has no card.
     fn fullscreen_picture(&self, snapshot: Snapshot) -> Option<Vec<Quad>> {
-        let card = self.archive_card(snapshot, 1, None, true)?;
+        let card = self.archive_card(snapshot, 1, None, true).ok()?;
         (!card.full.is_empty()).then_some(card.full)
     }
 
@@ -1422,7 +1490,7 @@ impl Ui {
         let Ok(snap) = persistence::read_snapshot(&path) else {
             return;
         };
-        let Some(card) = self.archive_card(snap, slot, meta.modified().ok(), true) else {
+        let Ok(card) = self.archive_card(snap, slot, meta.modified().ok(), true) else {
             return;
         };
         if let Slot::Saved(existing) = &mut self.archive.slots[index] {
@@ -1571,6 +1639,19 @@ impl Ui {
         if self.view != View::Load || self.archive.zoom.is_some() || self.archive.confirming() {
             return;
         }
+        if slot != 0
+            && !self
+                .archive
+                .visible_slots()
+                .iter()
+                .position(|&id| id == slot)
+                .is_some_and(|index| matches!(self.archive.slots[index], Slot::Saved(_)))
+        {
+            // Empty / unavailable: focus it, never try to load it.
+            self.archive.selection = Some(slot);
+            self.archive.cancel_double_click();
+            return;
+        }
         if slot == 0 && !self.archive.fullscreen {
             self.request_archive(0);
         } else if (slot == 0 || self.archive.visible_slots().contains(&slot))
@@ -1592,7 +1673,7 @@ impl Ui {
             return;
         }
         let step = if backwards { -1 } else { 1 };
-        let mut next = match self
+        let next = match self
             .archive
             .selection
             .and_then(|id| self.archive.list.binary_search(&id).ok())
@@ -1606,16 +1687,9 @@ impl Ui {
             } else if index >= self.archive.scroll + rows {
                 self.scroll_archive_to(index + 1 - rows);
             }
-            if self.view == View::Save
-                || matches!(
-                    self.archive.slots[index - self.archive.scroll],
-                    Slot::Saved(_)
-                )
-            {
-                self.archive.selection = Some(self.archive.list[index]);
-                break;
-            }
-            next = index.checked_add_signed(step);
+            // Focus may land on any slot; Enter alone is gated on Saved.
+            self.archive.selection = Some(self.archive.list[index]);
+            break;
         }
     }
 
@@ -1691,11 +1765,22 @@ impl Ui {
                 if let Some(slot) = self.archive.selection {
                     if self.view == View::Save {
                         self.archive_save(slot);
-                    } else if self.archive.branches.is_some() || !self.archive.fullscreen {
-                        self.request_archive(slot);
-                    } else {
-                        self.archive_load(slot);
+                    } else if self
+                        .archive
+                        .visible_slots()
+                        .iter()
+                        .position(|&id| id == slot)
+                        .is_some_and(|index| {
+                            matches!(self.archive.slots[index], Slot::Saved(_))
+                        })
+                    {
+                        if self.archive.branches.is_some() || !self.archive.fullscreen {
+                            self.request_archive(slot);
+                        } else {
+                            self.archive_load(slot);
+                        }
                     }
+                    // Empty / unavailable slot on the load page: Enter does nothing.
                 }
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft) if list => {
@@ -1712,9 +1797,8 @@ impl Ui {
                 | NamedKey::Tab),
             ) => {
                 let visible = self.archive.visible_slots();
-                let available = |index: usize| {
-                    self.view == View::Save || matches!(self.archive.slots[index], Slot::Saved(_))
-                };
+                // Focus may land on any slot, saved or not.
+                let available = |index: usize| visible[index] != 0;
                 let current = self
                     .archive
                     .selection
@@ -1782,12 +1866,9 @@ impl Ui {
         if let Some(title) = f.text.iter_mut().find(|t| t.id == "archive_title") {
             title.id = "panel_heading".into();
         }
-        let waiting = self.story_loading();
         f.styled_text(
             "archive_hint",
-            if waiting {
-                "剧本仍在读取，列表马上显示。"
-            } else if branch {
+            if branch {
                 "保留最近 10 次选择前的进度，读取后可重新选择。"
             } else {
                 match (
@@ -1958,7 +2039,10 @@ impl Ui {
             let rect = card_rect(index);
             let drawn_at = (f.quads.len(), f.text.len());
             let filled = matches!(entry, Slot::Saved(_));
-            let enabled = saving || filled;
+            // Every card is a hit target so focus can land anywhere; the
+            // action itself gates loading on Saved (pick_archive / Enter).
+            let enabled = true;
+            let _ = saving;
             let progress = if animated {
                 motion::stagger(enter_elapsed, index)
             } else {
@@ -1992,7 +2076,9 @@ impl Ui {
 
             let picture = [x + 12., y + 11., PICTURE_W, PICTURE_H];
             let tx = x + TEXT_DX;
-            if let Slot::Saved(saved) = entry {
+            if let Slot::Saved(saved) = entry
+                && !saved.picture.is_empty()
+            {
                 for quad in &saved.picture {
                     let mut quad = quad.clone();
                     quad.rect[0] += picture[0];
@@ -2011,10 +2097,16 @@ impl Ui {
                     6.,
                     0.,
                 );
+                // A degraded Saved card (preview failed) gets the placeholder
+                // picture and mark only; its title/line draw below as usual.
+                let degraded = matches!(entry, Slot::Saved(_));
                 let (mark, label, note) = match (entry, saving) {
-                    (Slot::Unavailable, _) => ("—", "存档不可用", "文件损坏或版本不兼容"),
-                    (_, true) => ("＋", "存到这里", "把这一刻写进信纸"),
-                    _ => ("—", "空位", "这一页还没有故事"),
+                    (Slot::Unavailable(reason), _) => {
+                        ("—", "存档不可用", caption(reason, TEXT_W, 15.))
+                    }
+                    (Slot::Saved(_), _) => ("—", "", String::new()),
+                    (_, true) => ("＋", "存到这里", "把这一刻写进信纸".to_string()),
+                    _ => ("—", "空位", "这一页还没有故事".to_string()),
                 };
                 f.styled_text(
                     format!("slot_{slot}_mark"),
@@ -2031,6 +2123,7 @@ impl Ui {
                         ..Default::default()
                     },
                 );
+                if !degraded {
                 f.styled_text(
                     format!("slot_{slot}_name"),
                     label,
@@ -2049,6 +2142,7 @@ impl Ui {
                     15.,
                     design::ink_alpha(design::MUTED, alpha * 0.85),
                 );
+                }
             }
             design::rounded(
                 f,

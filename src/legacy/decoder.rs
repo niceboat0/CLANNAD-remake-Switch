@@ -47,6 +47,12 @@ pub struct Source {
 impl Source {
     /// Open an original installation or one of its save folders for reading.
     pub fn open(location: impl AsRef<Path>) -> Result<Self> {
+        // On the console the location is an "sdmc:/..." path: absolute()
+        // would prepend the working directory and break it, and there is no
+        // canonical form to resolve. Use it as given.
+        #[cfg(target_os = "horizon")]
+        let location = location.as_ref().to_path_buf();
+        #[cfg(not(target_os = "horizon"))]
         let location = std::path::absolute(location.as_ref())?;
         let is_save_dir = location.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
             SAVE_DIRS.iter().any(|folder| name.eq_ignore_ascii_case(folder))
@@ -65,6 +71,10 @@ impl Source {
                 bail!("{} 中没有找到 global.sav", location.display());
             }
             location
+        } else if root.join("global.sav").is_file() {
+            // Flat layout: the .sav files sit beside the executable (how
+            // players copy them to the SD card for the console import).
+            root.clone()
         } else {
             SAVE_DIRS
                 .iter()
@@ -72,8 +82,9 @@ impl Source {
                 .find(|dir| dir.join("global.sav").is_file())
                 .with_context(|| {
                     format!(
-                        "{} 下没有找到 global.sav（savedata_zh / SAVEDATA）",
-                        root.display()
+                        "{} 下没有找到 global.sav（savedata_zh / SAVEDATA，或与 {} 同目录平铺）",
+                        root.display(),
+                        ENGINE_EXE
                     )
                 })?
         };
@@ -94,7 +105,13 @@ impl Source {
     }
 
     pub fn cg_table(&self) -> PathBuf {
-        self.root.join("dat").join("mode.cgm")
+        let nested = self.root.join("dat").join("mode.cgm");
+        if nested.is_file() {
+            nested
+        } else {
+            // Flat layout: mode.cgm copied beside the executable.
+            self.root.join("mode.cgm")
+        }
     }
 
     /// Original `NNNN.sav` slot files, ascending by number.

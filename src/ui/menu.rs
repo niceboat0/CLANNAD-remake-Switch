@@ -23,13 +23,16 @@ pub(super) fn is_menu(view: View) -> bool {
             | View::Timeline
     )
 }
-/// Centred pause paper, 560 wide; its centre is the screen centre.
-const PANEL: Rect = [360., 32., 560., 656.];
+/// Centred pause paper, 560 wide; its centre is the screen centre. Height
+/// fits the shared geometry: header, eight `ROW_H + ROW_GAP` rows, footer.
+const PANEL: Rect = [360., 24., 560., 672.];
 const SHEET: Rect = [70., 55., 1140., 610.];
-/// Inner margin of the paper; rows and header share this column.
-const PANEL_PAD: f32 = 56.;
-/// Row tops: header (28 pad + `page_header`'s 96) then eight `ROW_H` rows.
-const ROWS: [f32; 8] = [156., 212., 268., 324., 380., 436., 492., 548.];
+/// Inner margin of the paper; rows and header share this column. Matches
+/// `design::MARGIN`, like the full-screen pages.
+const PANEL_PAD: f32 = 64.; // == design::MARGIN
+/// Row tops: header (20 pad + `page_header`'s 96) then eight rows on the
+/// shared `ROW_H + ROW_GAP` pitch.
+const ROWS: [f32; 8] = [140., 202., 264., 326., 388., 450., 512., 574.];
 /// The unified pause entries: the union of the old desktop drawer (6) and the
 /// Switch grid (8). Quick save/load, previously Switch-only, are now everywhere.
 const PAUSE_LABELS: [&str; 8] = [
@@ -215,11 +218,21 @@ impl SurfaceMotion {
             return delta;
         }
         let entering = self.target > 0.;
-        let nominal = super::motion::surface_ms(entering, pause);
+        // The pause paper runs on the shared page clock (motion::page) with
+        // ease_in_out on both platforms, like the other letter pages.
+        let nominal = if pause {
+            if entering {
+                super::motion::page::enter_ms()
+            } else {
+                super::motion::page::leave_ms()
+            }
+        } else {
+            super::motion::surface_ms(entering, pause)
+        };
         let duration = if self.coast > 0. { self.coast } else { nominal };
         let used = delta.min((duration - self.elapsed).max(0.));
         self.elapsed += used;
-        if super::motion::console_motion() {
+        if pause || super::motion::console_motion() {
             // Ease-in-out across the whole clock. The old exit spent its
             // first 110 ms on a front-loaded shrink, which read as a snap.
             let t = (self.elapsed / duration).min(1.);
@@ -325,7 +338,8 @@ impl MenuState {
         motion.target = shown;
         motion.scale = 1.;
         motion.from_scale = 1.;
-        motion.elapsed = 0.;
+        // Keep the row stagger in step with the finger-held amount.
+        motion.elapsed = shown * super::motion::page::enter_ms();
     }
     /// Aim the surface at `goal` from wherever the finger released it.
     /// `rate` is the shown-amount per millisecond at release (positive opens).
@@ -692,14 +706,6 @@ fn rounded(f: &mut Frame, rect: Rect, tint: [f32; 4], border: f32) {
     f.rect(rect, tint);
     f.quads.last_mut().unwrap().rounding = [30., border];
 }
-fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], color: [f32; 4]) {
-    let dx = b[0] - a[0];
-    let dy = b[1] - a[1];
-    f.rect([a[0], a[1], dx.hypot(dy), 1.7], color);
-    let q = f.quads.last_mut().unwrap();
-    q.rotation = dy.atan2(dx);
-    q.pivot = a;
-}
 impl Ui {
     pub(super) fn menu_control(&self, selected: bool) -> [f32; 4] {
         if matches!(self.view, View::Settings | View::Fonts) {
@@ -775,13 +781,7 @@ impl Ui {
             self.menu.stationary_start = None;
         }
         if matches!(self.view, View::Save | View::Load) {
-            if self.story_loading() {
-                // The page shell slides in now. Cards are filled when the story lands,
-                // instead of holding the title until every save has been parsed.
-                self.note_archive_deferred();
-            } else {
-                self.open_archive();
-            }
+            self.open_archive();
         }
         if self.menu.take_archive_reveal() {
             // The slot zoom already showed the destination. Snap the menu away so the
@@ -888,9 +888,17 @@ impl Ui {
         f.rect([0., 0., 1280., 720.], design::tint([18, 28, 32], 0.28));
         f.quads.last_mut().unwrap().fixed_in_menu = true;
         design::paper(f, PANEL, 1.);
+        // Inner letter frame, as on the full-screen pages.
+        design::rounded(
+            f,
+            [PANEL[0] + 18., PANEL[1] + 16., PANEL[2] - 36., PANEL[3] - 32.],
+            design::tint(design::RULE, 0.55),
+            14.,
+            1.,
+        );
         let content_x = PANEL[0] + PANEL_PAD;
         let content_w = PANEL[2] - PANEL_PAD * 2.;
-        let header_y = PANEL[1] + 28.;
+        let header_y = PANEL[1] + 20.;
         let rows_top = design::page_header(
             f,
             "pause",
@@ -915,22 +923,34 @@ impl Ui {
             (false, false) => format!("{date} · {chapter}"),
         };
         if !when.is_empty() {
-            f.text(
+            f.styled_text(
                 "pause_scene_date",
                 when,
                 [content_x + content_w - 320., header_y + 44., 320., 26.],
                 design::CAPTION_SIZE,
                 design::MUTED,
+                TextStyle {
+                    right_aligned: true,
+                    tracking: 1.5,
+                    ..Default::default()
+                },
             );
-            f.text.last_mut().unwrap().style.right_aligned = true;
+            f.text.last_mut().unwrap().set_fixed_font(design::SERIF);
         }
-        // Close cross, top-right of the paper. The 48px hit rect is already a
-        // comfortable finger target, so it needs no touch padding.
-        let close = [content_x + content_w - 48., PANEL[1] + 12., 48., 48.];
-        let ink = design::tint([design::INK[0], design::INK[1], design::INK[2]], 0.75);
-        let (cx, cy) = (close[0] + 24., close[1] + 24.);
-        line(f, [cx - 7., cy - 7.], [cx + 7., cy + 7.], ink);
-        line(f, [cx + 7., cy - 7.], [cx - 7., cy + 7.], ink);
+        // Back arrow, top-right of the paper, as on the archive page. The
+        // 48px hit rect is already a comfortable finger target.
+        let close = [content_x + content_w - 48., PANEL[1] + 8., 48., 48.];
+        f.styled_text(
+            "pause_back",
+            "←",
+            [close[0], close[1] + 8., close[2], 34.],
+            24.,
+            design::INK,
+            TextStyle {
+                centered: true,
+                ..Default::default()
+            },
+        );
         self.buttons.push(Button {
             rect: close,
             action: Action::Back,
@@ -943,17 +963,19 @@ impl Ui {
         // before the paper does, and keeps a close-drag from erasing the
         // list while the paper is still mostly on screen. With
         // no_window_animation the amount snaps to 1, so rows snap too.
-        let shown = if self.view == View::Pause {
-            self.menu.drawer.amount
-        } else {
-            1.
-        };
-        let entered = (shown * 1.2).min(1.);
+        // Row stagger runs on the shared page clock: real elapsed time since
+        // the surface started opening, eased per row by `motion::stagger`
+        // (ease_in_out). A settled or underlay draw shows every row.
         let span = super::motion::page::row_ms()
             + (PAUSE_LABELS.len() - 1) as f32 * super::motion::page::STAGGER_MS;
+        let elapsed = if self.view == View::Pause && self.menu.drawer.amount < 1. {
+            self.menu.drawer.elapsed
+        } else {
+            span
+        };
         for (i, label) in PAUSE_LABELS.into_iter().enumerate() {
             let row = pause_row_rect(i);
-            let progress = super::motion::stagger(entered * span, i);
+            let progress = super::motion::stagger(elapsed, i);
             let rise = (1. - progress) * super::motion::page::RISE_PX;
             let drawn = [row[0], row[1] + rise, row[2], row[3]];
             let emphasis = self.menu.emphasis[i].clamp(0., 1.);
@@ -970,7 +992,7 @@ impl Ui {
             }
             let rgb = design::mix(
                 [design::MUTED[0], design::MUTED[1], design::MUTED[2]],
-                [design::INK[0], design::INK[1], design::INK[2]],
+                design::ACCENT,
                 emphasis,
             );
             f.styled_text(
@@ -1014,13 +1036,18 @@ impl Ui {
         }
         let footer_y = ROWS[ROWS.len() - 1] + design::ROW_H + 16.;
         design::rule(f, content_x, footer_y, content_w, 1.);
-        f.text(
+        f.styled_text(
             "pause_hint",
             "↑↓ 移动 · Enter / A 确认 · Esc / B 返回",
             [content_x, footer_y + 12., 360., 28.],
-            15.,
+            design::CAPTION_SIZE,
             design::MUTED,
+            TextStyle {
+                tracking: 1.5,
+                ..Default::default()
+            },
         );
+        f.text.last_mut().unwrap().set_fixed_font(design::SERIF);
         f.image(
             [content_x + content_w - 132., footer_y + 10., 132., 30.],
             crate::render::TITLE_WORDMARK_TEXTURE,
@@ -1437,7 +1464,8 @@ mod tests {
                 assert_eq!(label.value, PAUSE_LABELS[index]);
                 assert!(label.size >= 22.);
                 if index == selection {
-                    assert_eq!(label.color, super::super::design::INK);
+                    let accent = super::super::design::ACCENT;
+                    assert_eq!(label.color, [accent[0], accent[1], accent[2], 255]);
                     // Focused label shifts right by the shared amount.
                     assert_eq!(
                         label.rect[0],

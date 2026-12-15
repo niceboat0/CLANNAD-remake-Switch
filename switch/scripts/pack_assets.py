@@ -40,6 +40,29 @@ def fnv1a64(data: bytes) -> int:
     return h
 
 
+def canonical_slot_path(path: str) -> str:
+    """Canonical spelling of one slot-list path for the fingerprint.
+
+    Must match `canonical_slot_path` in build.rs exactly: a list written
+    before the @OUT fix ("target/.../out/tv-ending/...") fingerprints the
+    same as the corrected "@OUT/tv-ending/..." spelling.
+    """
+    text = path.strip().replace("\\", "/")
+    while "//" in text:
+        text = text.replace("//", "/")
+    while text.startswith("./"):
+        text = text[2:]
+    at = text.rfind("/out/")
+    if at >= 0 and ("target/" in text[:at] or text.startswith("target/")):
+        return "@OUT/" + text[at + len("/out/"):]
+    return text
+
+
+def list_fingerprint(list_path: Path) -> int:
+    canonical = "".join(canonical_slot_path(line) + "\n" for line in read_list(list_path))
+    return fnv1a64(canonical.encode())
+
+
 def read_list(path: Path):
     return [line for line in path.read_text().splitlines() if line]
 
@@ -169,10 +192,10 @@ def write_manifest(out: Path, list_path: Path, files, commit: str, mode: str):
     slots = len(read_list(list_path))
     idx = (out / "standard.idx").read_bytes()
     lines = [
-        "format=1",
+        "format=2",
         f"commit={commit}",
         f"slots={slots}",
-        f"list={fnv1a64(list_path.read_bytes()):016x}",
+        f"list={list_fingerprint(list_path):016x}",
         f"files={len(files)}",
         f"standard_idx_sha256={hashlib.sha256(idx).hexdigest()}",
         f"made_by={mode}",

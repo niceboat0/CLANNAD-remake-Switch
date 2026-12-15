@@ -304,6 +304,14 @@ impl TextureCache {
                 Cow::Owned(clannad_remake::credits::photo_image(
                     index - clannad_remake::credits::texture_start(),
                 )?)
+            } else if cfg!(target_os = "horizon") && self.bytes[index].is_some() {
+                // The data package carries this picture (the title logo among
+                // them). The required-original branch below used to shadow it:
+                // with no original directory on the console it produced a 1x1
+                // transparent image, so the logo never showed. Prefer the
+                // packaged bytes whenever they exist.
+                let bytes = self.bytes[index].unwrap();
+                Cow::Owned(image::load_from_memory(&clannad_remake::asset_data::load(bytes))?.to_rgba8())
             } else if let Some(picture) = super::original_art::required::picture(index) {
                 if picture_source.original_path.is_none() {
                     Cow::Owned(image::RgbaImage::new(1, 1))
@@ -311,7 +319,17 @@ impl TextureCache {
                     Cow::Owned(super::original_art::required::decode(&picture_source, picture)
                         .unwrap_or_else(|error| {
                             crate::audio::sources::failed("picture", picture.id, &error);
-                            image::RgbaImage::new(1, 1)
+                            // Fall back to the packaged bytes rather than a
+                            // transparent pixel when the original decode fails.
+                            self.bytes[index]
+                                .and_then(|bytes| {
+                                    image::load_from_memory(
+                                        &clannad_remake::asset_data::load(bytes),
+                                    )
+                                    .ok()
+                                })
+                                .map(|image| image.to_rgba8())
+                                .unwrap_or_else(|| image::RgbaImage::new(1, 1))
                         }))
                 }
             } else if let Some((id,frame)) = clannad_remake::movies::frame(index) {

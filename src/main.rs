@@ -110,12 +110,6 @@ struct App {
     resize_direction: Option<ResizeDirection>,
     native_aspect: bool,
     consumed_window_press: bool,
-    /// The Switch: real-time audio starts once the first frame is on screen, not before it.
-    #[cfg(target_os = "horizon")]
-    pending_audio: bool,
-    /// The Switch: the story's reads wait for the title fade-in, not just for the audio.
-    #[cfg(target_os = "horizon")]
-    pending_io_release: bool,
     #[cfg(target_os = "horizon")]
     switch: switch_input::SwitchState,
     audio_setup: Option<ui::audio_setup::State>,
@@ -437,15 +431,8 @@ impl ApplicationHandler for App {
                     setup.set_window(Arc::clone(&renderer.window));
                 }
                 self.ui.set_available_fonts(renderer.font_families());
-                // The Switch: reading title.ogg and opening the audio renderer delayed the
-                // picture by ~0.45 s; start them after the first frame is presented instead
-                // (pending_audio, below). It never runs the original-directory setup, so
-                // there is no setup to wait for there.
-                #[cfg(target_os = "horizon")]
-                {
-                    self.pending_audio = true;
-                }
-                #[cfg(not(target_os = "horizon"))]
+                // Audio starts synchronously with the renderer (serial
+                // start-up; the deferred-audio state machine was reverted).
                 if self.audio_setup.is_none() {
                     // Decode/upload the scene library before starting real-time audio.
                     self.ui.start_audio();
@@ -655,24 +642,6 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::RedrawRequested => {
-                match self.ui.poll_story() {
-                    Ok(_installed) => {
-                        // 剧本刚装好这一刻是量裸读吞吐的唯一干净窗口：大读取都已结束，
-                        // 不会和它要测的对象抢卡。只在 io-bench 开关下跑；读取约 0.8s，
-                        // zlib 机内压缩另需数秒。同步落盘，避免诊断结果还在后台线程里
-                        // 用户就已经退出或拷走日志。
-                        #[cfg(target_os = "horizon")]
-                        if _installed && clannad_remake::switch::io_bench_enabled() {
-                            clannad_remake::asset_data::bench_read();
-                            clannad_remake::switch::startup_flush_sync();
-                        }
-                    }
-                    Err(error) => {
-                        self.error = Some(format!("{error:#}"));
-                        events.exit();
-                        return;
-                    }
-                }
                 // The Switch reads audio from its data banks and has no original
                 // directory to re-pick, so source-failure recovery is desktop-only.
                 #[cfg(not(target_os = "horizon"))]
@@ -732,11 +701,6 @@ impl ApplicationHandler for App {
                     for action in std::mem::take(&mut self.launch_actions) {
                         self.ui.perform(action);
                     }
-                    #[cfg(target_os = "horizon")]
-                    {
-                        self.pending_audio = true;
-                    }
-                    #[cfg(not(target_os = "horizon"))]
                     self.ui.start_audio();
                     if offer_legacy_import && has_original_root && self.ui.view == View::Title {
                         self.ui.offer_legacy_import();
@@ -814,56 +778,6 @@ impl ApplicationHandler for App {
                         self.awaiting_startup_title = false;
                         if self.setup_smoke.is_some() {
                             println!("SMOKE_TITLE_MENU_PRESENTED");
-                        }
-                    }
-                }
-                #[cfg(target_os = "horizon")]
-                if std::mem::take(&mut self.pending_audio) {
-                    // Decoding the title music is CPU work on this thread (0.40 s measured at
-                    // normal clocks). No frame is drawn while it runs, so FastLoad's GPU cost
-                    // does not apply here.
-                    clannad_remake::switch::cpu_boost(true);
-                    self.ui.start_audio();
-                    clannad_remake::switch::cpu_boost(false);
-                    clannad_remake::startup_mark("音频就绪");
-                    // Start-up's own reads are done, but the story still waits. Releasing here
-                    // stalled the frames that draw the fade: the card serialises, so the title's
-                    // own small picture reads queued behind the 84 MB score. Dropping the mark's
-                    // stderr write (fixed27) removed a different stall, not that contention, and
-                    // "gate at audio-ready without the stderr write" has never been measured.
-                    // The gate opens below, once the intro has played out and Serif is in;
-                    // wait_background_io's 10 s deadline still bounds it if no frame arrives.
-                    self.pending_io_release = true;
-                }
-                #[cfg(target_os = "horizon")]
-                if self.pending_io_release && self.ui.title_intro_done() {
-                    self.pending_io_release = false;
-                    // Serif is 47 MB and the title never draws it. Read it here, before the
-                    // story: the card does ~51 MB/s however many threads read it, so moving these
-                    // 47 MB past the menu brings the menu forward by ~0.9 s. Waiting for the
-                    // story's bytes instead would put Serif ~1 s later than that, widening the
-                    // fallback-font window for Extras (drawn over the title, ui.rs).
-                    fonts::prefetch_serif();
-                    clannad_remake::startup_mark("入场动画结束，宋体开始读取");
-                }
-                #[cfg(target_os = "horizon")]
-                if fonts::serif_ready() {
-                    if let Some(renderer) = &mut self.renderer {
-                        let install_enter = Instant::now();
-                        if renderer.install_serif_fonts() {
-                            let install_ms = install_enter.elapsed().as_millis();
-                            let families_enter = Instant::now();
-                            let families = renderer.font_families();
-                            let families_ms = families_enter.elapsed().as_millis();
-                            let apply_enter = Instant::now();
-                            self.ui.set_available_fonts(families);
-                            let apply_ms = apply_enter.elapsed().as_millis();
-                            clannad_remake::switch::release_background_io();
-                            // Split the work from the mark: if the gap is in the logging, these
-                            // three stay near zero while the line's own timestamp jumps.
-                            clannad_remake::startup_mark(&format!(
-                                "宋体已装入字体系统，剧本开始读取（装入{install_ms}ms 字族{families_ms}ms 应用{apply_ms}ms）"
-                            ));
                         }
                     }
                 }
@@ -961,8 +875,6 @@ fn main() -> Result<()> {
         if clannad_remake::switch::splash_blank() {
             clannad_remake::startup_mark("启动过渡已就绪（黑帧）");
         }
-        // The fonts (~85 MB) load on core 2 while the story and direction parse.
-        fonts::prefetch();
     }
     let arguments: Vec<_> = std::env::args_os().collect();
     let original_directory = if let Some(position) = arguments.iter().position(|a| a == "--original-audio") {
@@ -994,12 +906,23 @@ fn main() -> Result<()> {
     } else {
         clannad_remake::persistence::save_directory()?
     };
-    let mut ui = Ui::new(save_dir.clone())?;
-    clannad_remake::startup_mark(if ui.story_loading() {
-        "界面就绪，剧本在后台解析"
-    } else {
-        "剧本与演出就绪"
-    });
+    let mut ui = match Ui::new(save_dir.clone()) {
+        Ok(ui) => ui,
+        Err(error) => {
+            // Serial parsing means a broken data package fails here, while
+            // the black splash frame is still up: close it and show why
+            // instead of exiting on a black screen.
+            #[cfg(target_os = "horizon")]
+            {
+                clannad_remake::switch::splash_close();
+                let detail = format!("{error:#}");
+                clannad_remake::switch::show_fatal_message("无法启动 CLANNAD", &detail);
+                clannad_remake::switch::close_saves();
+            }
+            return Err(error);
+        }
+    };
+    clannad_remake::startup_mark("剧本与演出就绪");
     clannad_remake::startup_flush();
     clannad_remake::startup_mark("启动日志已交后台写");
     let audio_config = save_dir.join("audio-sources.json");
@@ -1122,10 +1045,6 @@ fn main() -> Result<()> {
         setup_smoke,
         setup_smoke_stage: 0,
         smoke_started: Instant::now(),
-        #[cfg(target_os = "horizon")]
-        pending_audio: false,
-        #[cfg(target_os = "horizon")]
-        pending_io_release: false,
         #[cfg(target_os = "horizon")]
         switch: switch_input::SwitchState::new(),
     };

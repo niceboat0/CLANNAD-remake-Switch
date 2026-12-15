@@ -106,9 +106,16 @@ impl EmbeddedBytes {
             println!("cargo:rerun-if-env-changed=CLANNAD_ASSET_LIST");
             fs::write(out.join("horizon-count.rs"), self.files.len().to_string()).unwrap();
             // The data folder's ASSETS_VERSION carries the same fingerprint (pack_assets.py).
+            // Both sides hash the canonical spelling of each path, so a list
+            // written before the @OUT fix ("target/.../out/tv-ending/...")
+            // fingerprints the same as the corrected one.
+            let canonical: String = lines
+                .iter()
+                .map(|line| canonical_slot_path(line) + "\n")
+                .collect();
             fs::write(
                 out.join("horizon-fingerprint.rs"),
-                format!("0x{:016x}u64", fnv1a64(list.as_bytes())),
+                format!("0x{:016x}u64", fnv1a64(canonical.as_bytes())),
             )
             .unwrap();
             // Files the program reads whole from the data folder's text/ (bundled_text!,
@@ -182,6 +189,27 @@ impl EmbeddedBytes {
     }
 }
 /// FNV-1a, 64 bit (also in switch/scripts/pack_assets.py).
+/// Canonical spelling of one slot-list path for the fingerprint. Must match
+/// `canonical_slot_path` in switch/scripts/pack_assets.py exactly.
+fn canonical_slot_path(path: &str) -> String {
+    let mut text = path.trim().replace('\\', "/");
+    while text.contains("//") {
+        text = text.replace("//", "/");
+    }
+    while let Some(rest) = text.strip_prefix("./") {
+        text = rest.to_string();
+    }
+    // Generated files were once listed by their build-machine path
+    // ("target/<triple>/<profile>/build/<pkg>/out/tv-ending/..."); the
+    // canonical form is "@OUT/tv-ending/...".
+    if let Some(at) = text.rfind("/out/") {
+        if text[..at].contains("target/") || text.starts_with("target/") {
+            return format!("@OUT/{}", &text[at + "/out/".len()..]);
+        }
+    }
+    text
+}
+
 fn fnv1a64(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, &byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)

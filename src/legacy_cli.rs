@@ -217,6 +217,14 @@ fn execute(root: &Path, options: &Options) -> anyhow::Result<i32> {
 
 /// Reject destinations inside the original installation, including symlinked roots.
 pub fn protect_source(source: &clannad_legacy::Source, path: &Path) -> anyhow::Result<()> {
+    // On the console both paths are fixed SD/save locations that cannot
+    // overlap, and canonicalize does not understand "sdmc:/" paths.
+    #[cfg(target_os = "horizon")]
+    {
+        let _ = (source, path);
+        return Ok(());
+    }
+    #[cfg(not(target_os = "horizon"))]
     let root = source.root.canonicalize()?;
     let saves = source.save_dir.canonicalize()?;
     let absolute = std::path::absolute(path)?;

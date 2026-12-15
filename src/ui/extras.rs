@@ -192,10 +192,14 @@ pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alph
     let (texture, size) = match resource {
         "grove" => (TITLE_BACKGROUND_TEXTURE, [1672., 941.]),
         "uphill" => (scene_texture(Scene::Uphill), [1672., 941.]),
-        id => {
-            let art = clannad_remake::assets::art(id).expect("catalog background");
-            (art.texture, art.size)
-        }
+        // The opening shots are scene textures, not catalogue art: looking
+        // "nagisa-a" up in the catalogue panicked the achievements page.
+        "nagisa-a" => (scene_texture(Scene::NagisaA), [1672., 941.]),
+        id => match clannad_remake::assets::art(id) {
+            Some(art) => (art.texture, art.size),
+            // Unknown id: show the grove instead of crashing the page.
+            None => (TITLE_BACKGROUND_TEXTURE, [1672., 941.]),
+        },
     };
     let scale = (rect[2] / size[0]).max(rect[3] / size[1]);
     let w = rect[2] / (scale * size[0]);

@@ -1,7 +1,7 @@
 //! Settings page: "winter letter" paper, one composition for desktop and Switch.
 //!
-//! Layout: full-screen ivory paper, page header on top, a vertical tab rail on the
-//! left, one content column on the right and an operation-hint footer. The tab
+//! Layout: full-screen ivory paper, page header on top, a horizontal tab rail
+//! under it, one wide content column and an operation-hint footer. The tab
 //! bodies in `settings.rs` / `fonts.rs` still author in the old wide coordinate
 //! space; `finish_settings_content` maps that slice (quads, text, buttons and
 //! slider hits together) into the content column, so hit rects always match what
@@ -28,22 +28,27 @@ const INPUT_SELECTED: [u8; 3] = design::PINE;
 /// The whole 1280x720 canvas: the settings paper fills the screen on both targets.
 pub(super) const SETTINGS_FULL_SCREEN: Rect = [0., 0., 1280., 720.];
 
-/// Vertical tab rail (left) and the content column (right of the divider).
+/// Horizontal tab rail under the header (L moves left, R moves right, as the
+/// shoulders suggest) and the wide content column below it. The column is as
+/// wide as the tab bodies' authored space, so the finish-step mapping is 1:1
+/// in both axes — the old side rail squeezed content by 0.856 x 1.08 and
+/// visibly flattened pictures.
 pub(super) const NAV_X: f32 = design::MARGIN;
-pub(super) const NAV_Y: f32 = 148.;
-pub(super) const NAV_W: f32 = 192.;
-pub(super) const CONTENT_X: f32 = 304.;
-pub(super) const CONTENT_W: f32 = 912.;
-const CONTENT_TOP: f32 = 164.;
+pub(super) const NAV_Y: f32 = 128.;
+pub(super) const NAV_W: f32 = 1280. - design::MARGIN * 2.;
+pub(super) const NAV_CELL: f32 = NAV_W / 6.;
+pub(super) const CONTENT_X: f32 = 108.;
+pub(super) const CONTENT_W: f32 = 1065.;
+const CONTENT_TOP: f32 = 200.;
 /// Tab bodies author against this origin; the finish step maps it to the column.
 const OLD_X: f32 = 100.;
 const OLD_Y: f32 = 232.;
 pub(super) const CONTENT_SX: f32 = CONTENT_W / 1065.;
-const CONTENT_SY: f32 = 1.08;
+const CONTENT_SY: f32 = 1.;
 
 pub(super) fn settings_nav_rect(tab: usize) -> Rect {
     let position = SETTINGS_TABS.iter().position(|&(id, _)| id == tab).unwrap_or(0);
-    [NAV_X, NAV_Y + position as f32 * (design::ROW_H + design::ROW_GAP), NAV_W, design::ROW_H]
+    [NAV_X + position as f32 * NAV_CELL, NAV_Y, NAV_CELL, design::ROW_H]
 }
 pub(super) fn settings_nav_hit_rect(tab: usize) -> Rect {
     let [x, y, w, h] = settings_nav_rect(tab);
@@ -359,18 +364,22 @@ impl Content {
             text: f.text[start.1..].to_vec(),
         }
     }
-    fn paint_one_quad(f: &mut Frame, original: &Quad, opacity: f32, dy: f32) {
+    fn paint_one_quad(f: &mut Frame, original: &Quad, opacity: f32, dx: f32, dy: f32) {
         let mut q = original.clone();
+        q.rect[0] += dx;
+        q.pivot[0] += dx;
         q.rect[1] += dy;
         q.pivot[1] += dy;
         q.tint[3] *= opacity;
         q.bottom_tint[3] *= opacity;
         f.quads.push(q);
     }
-    fn paint_one_text(f: &mut Frame, original: &Text, opacity: f32, dy: f32) {
+    fn paint_one_text(f: &mut Frame, original: &Text, opacity: f32, dx: f32, dy: f32) {
         let mut t = original.clone();
+        t.rect[0] += dx;
         t.rect[1] += dy;
         if let Some(clip) = &mut t.clip {
+            clip[0] += dx;
             clip[1] += dy;
         }
         t.color[3] = (t.color[3] as f32 * opacity).round() as u8;
@@ -382,25 +391,27 @@ impl Content {
         }
         f.text.push(t);
     }
-    fn paint(&self, f: &mut Frame, opacity: f32, dy: f32) {
+    fn paint(&self, f: &mut Frame, opacity: f32, dx: f32, dy: f32) {
         for q in &self.quads {
-            Self::paint_one_quad(f, q, opacity, dy);
+            Self::paint_one_quad(f, q, opacity, dx, dy);
         }
         for t in &self.text {
-            Self::paint_one_text(f, t, opacity, dy);
+            Self::paint_one_text(f, t, opacity, dx, dy);
         }
     }
     /// Incoming rows rise and fade in stagger order (shared page motion): the row
     /// is read off the drawn y, so no per-row state is kept anywhere.
-    fn paint_staggered(&self, f: &mut Frame, elapsed_ms: f32) {
+    /// Rows stagger in; with a tab direction they also slide in horizontally
+    /// from the side the new tab sits on (`dx` is the full travel).
+    fn paint_staggered(&self, f: &mut Frame, elapsed_ms: f32, dx: f32) {
         let row = |y: f32| (((y - CONTENT_TOP) / (design::ROW_H + design::ROW_GAP)).floor().max(0.) as usize).min(7);
         for q in &self.quads {
             let p = motion::stagger(elapsed_ms, row(q.rect[1]));
-            Self::paint_one_quad(f, q, p, motion::page::RISE_PX * (1. - p));
+            Self::paint_one_quad(f, q, p, dx * (1. - p), motion::page::RISE_PX * (1. - p));
         }
         for t in &self.text {
             let p = motion::stagger(elapsed_ms, row(t.rect[1]));
-            Self::paint_one_text(f, t, p, motion::page::RISE_PX * (1. - p));
+            Self::paint_one_text(f, t, p, dx * (1. - p), motion::page::RISE_PX * (1. - p));
         }
     }
 }
@@ -412,10 +423,18 @@ pub(super) struct Motion {
     elapsed: u64,
     presented: Content,
     outgoing: Option<Content>,
+    /// Tab travel direction: +1 the new tab is to the right, -1 to the left,
+    /// 0 for a plain crossfade (character portrait).
+    direction: f32,
 }
 impl Default for Motion {
     fn default() -> Self {
-        Self { elapsed: u64::MAX / 2, presented: Content::default(), outgoing: None }
+        Self {
+            elapsed: u64::MAX / 2,
+            presented: Content::default(),
+            outgoing: None,
+            direction: 0.,
+        }
     }
 }
 impl Motion {
@@ -436,6 +455,10 @@ impl Motion {
         self.settled()
     }
     pub fn begin(&mut self) {
+        self.begin_toward(0.);
+    }
+    pub fn begin_toward(&mut self, direction: f32) {
+        self.direction = direction;
         // A rapid second selection continues the current exit instead of flashing
         // the untouched old page back to full opacity. The newest tab wins.
         if self.elapsed as f32 >= Self::outgoing_ms() {
@@ -461,7 +484,11 @@ impl Motion {
             return false;
         }
         let p = motion::ease_in_out(self.elapsed as f32 / Self::outgoing_ms());
-        self.outgoing.as_ref().unwrap().paint(f, 1. - p, -motion::page::RISE_PX * p);
+        // The old page leaves toward the side opposite the new tab.
+        self.outgoing
+            .as_ref()
+            .unwrap()
+            .paint(f, 1. - p, -self.direction * 24. * p, -motion::page::RISE_PX * p);
         true
     }
     fn finish(&mut self, f: &mut Frame, start: (usize, usize)) {
@@ -469,7 +496,7 @@ impl Motion {
         f.quads.truncate(start.0);
         f.text.truncate(start.1);
         let incoming = (self.elapsed as f32 - Self::outgoing_ms()).max(0.);
-        raw.paint_staggered(f, incoming);
+        raw.paint_staggered(f, incoming, self.direction * 24.);
         self.presented = Content::from_frame(f, start);
     }
     /// Same clock without the row stagger (the character portrait crossfade).
@@ -479,7 +506,7 @@ impl Motion {
         f.text.truncate(start.1);
         let incoming = (self.elapsed as f32 - Self::outgoing_ms()).max(0.);
         let p = motion::ease_in_out(incoming / motion::page::row_ms());
-        raw.paint(f, p, motion::page::RISE_PX * (1. - p));
+        raw.paint(f, p, 0., motion::page::RISE_PX * (1. - p));
         self.presented = Content::from_frame(f, start);
     }
 }
@@ -546,7 +573,7 @@ impl ValueMotion {
     }
 }
 
-/// The selected-tab wash travelling down the rail on the shared content clock.
+/// The selected-tab wash travelling along the rail on the shared content clock.
 struct TabMotion {
     selected: usize,
     from: f32,
@@ -555,7 +582,7 @@ struct TabMotion {
 impl TabMotion {
     fn center(&self) -> f32 {
         let target = settings_nav_rect(self.selected);
-        let target = target[1] + target[3] * 0.5;
+        let target = target[0] + target[2] * 0.5;
         let amount = motion::ease_in_out(self.elapsed as f32 / motion::page::content_ms());
         self.from + (target - self.from) * amount
     }
@@ -574,7 +601,7 @@ impl TabMotion {
 impl Default for TabMotion {
     fn default() -> Self {
         let rect = settings_nav_rect(0);
-        Self { selected: 0, from: rect[1] + rect[3] * 0.5, elapsed: u64::MAX / 2 }
+        Self { selected: 0, from: rect[0] + rect[2] * 0.5, elapsed: u64::MAX / 2 }
     }
 }
 
@@ -824,23 +851,22 @@ impl Ui {
         self.draw_settings_tabs(f);
     }
 
-    /// Vertical tab rail: icon + label rows, the selected row carries the accent
-    /// wash/bar (travelling between rows), a divider and the content row rules.
+    /// Horizontal tab rail under the header: icon + label cells, the selected
+    /// cell carries the accent wash (travelling sideways), then the content
+    /// row rules. L / R move along the rail in the direction they point.
     pub(super) fn draw_settings_tabs(&mut self, f: &mut Frame) {
         if self.settings.no_window_animation {
             self.settings_design.tabs.tick(0, false);
         }
-        // Rail well first: one flat inset behind the six rows.
-        let rail = [NAV_X - 8., NAV_Y - 8., NAV_W + 16., 6. * (design::ROW_H + design::ROW_GAP) + 10.];
+        // Rail well first: one flat inset behind the six cells.
+        let rail = [NAV_X - 8., NAV_Y - 8., NAV_W + 16., design::ROW_H + 16.];
         design::well(f, rail, 1.);
-        // Divider between rail and content column.
-        f.rect([280., NAV_Y, 1., 484.], design::tint(design::RULE, 1.));
         self.draw_content_row_rules(f);
         // Travelling selected wash. A custom UI ink is what the renderer will
-        // paint, so the selected row then takes the contrasting flat fill.
+        // paint, so the selected cell then takes the contrasting flat fill.
         let custom = self.font_preferences.text_color(super::FontTarget::Ui);
         let center = self.settings_design.tabs.center();
-        let wash = [NAV_X, center - design::ROW_H * 0.5, NAV_W, design::ROW_H];
+        let wash = [center - NAV_CELL * 0.5, NAV_Y, NAV_CELL, design::ROW_H];
         match custom {
             Some(rendered) => selected_chip(f, wash, 1., rendered),
             None => design::focus_wash(f, wash, 1., 1.),
@@ -877,14 +903,17 @@ impl Ui {
                 action: Action::SettingsTab(index),
             });
         }
-        // Input hint under the rail; only the wording differs by platform.
-        dandelion_seal(f, [100., 546., 72., 72.], 0.32);
-        f.text(
+        // Input hint at the header's right; only the wording differs by platform.
+        f.styled_text(
             "settings_nav_hint",
             if cfg!(target_os = "horizon") { "L / R 切换页面" } else { "Tab 移动焦点" },
-            [NAV_X, NAV_Y + 6. * (design::ROW_H + design::ROW_GAP) + 18., NAV_W, 24.],
+            [NAV_X + NAV_W - 264., NAV_Y - 28., 264., 24.],
             15.,
             MUTED,
+            TextStyle {
+                right_aligned: true,
+                ..Default::default()
+            },
         );
     }
 
@@ -2454,8 +2483,14 @@ mod tests {
         ui.buttons.clear();
         let mut frame = Frame::default();
         ui.draw_switch_tabs(&mut frame);
-        // Rail well behind the six vertical rows, left of the content column.
-        assert_eq!(frame.quads[0].rect, [NAV_X - 8., NAV_Y - 8., NAV_W + 16., 382.]);
+        // Rail well behind the six horizontal cells, above the content column.
+        assert_eq!(
+            frame.quads[0].rect,
+            [NAV_X - 8., NAV_Y - 8., NAV_W + 16., design::ROW_H + 16.]
+        );
+        // The content mapping is 1:1 in both axes (no picture flattening).
+        assert_eq!(CONTENT_SX, 1.);
+        assert_eq!(CONTENT_SY, 1.);
         for (index, _) in SETTINGS_TABS {
             let hit = settings_nav_hit_rect(index);
             let button = ui
@@ -2465,10 +2500,10 @@ mod tests {
                 .unwrap();
             assert_eq!(button.rect, hit);
             assert!(
-                hit[0] + hit[2] < CONTENT_X,
+                hit[1] + hit[3] <= CONTENT_TOP,
                 "tab rail overlaps the content column"
             );
-            assert!(hit[3] >= 56., "tab row keeps a finger-sized height");
+            assert!(hit[3] >= 56., "tab cell keeps a finger-sized height");
             let label = frame
                 .text
                 .iter()

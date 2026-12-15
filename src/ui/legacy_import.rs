@@ -122,6 +122,11 @@ impl State {
     }
 }
 
+/// On the console there is no folder picker: the player copies the original
+/// files into this fixed SD folder and the import reads them from there.
+#[cfg(target_os = "horizon")]
+const HORIZON_IMPORT_ROOT: &str = "sdmc:/switch/clannad-remake/save/";
+
 const INK: [u8; 4] = [35, 65, 53, 255];
 const MUTED: [u8; 4] = [82, 108, 95, 255];
 const ACCENT: [u8; 4] = [49, 93, 69, 255];
@@ -152,11 +157,18 @@ impl Ui {
 
     pub(super) fn reset_legacy_import(&mut self) {
         let state = &mut self.legacy_import;
-        state.root = state
-            .original_root
-            .as_deref()
-            .map(display_path)
-            .unwrap_or_default();
+        #[cfg(target_os = "horizon")]
+        {
+            state.root = HORIZON_IMPORT_ROOT.to_string();
+        }
+        #[cfg(not(target_os = "horizon"))]
+        {
+            state.root = state
+                .original_root
+                .as_deref()
+                .map(display_path)
+                .unwrap_or_default();
+        }
         state.stage = Stage::Editing;
         state.note.clear();
         state.first_run = false;
@@ -298,10 +310,18 @@ impl Ui {
         let retry = matches!(selection, Selection::Slots(_));
         let state = &mut self.legacy_import;
         let result = (|| {
+            // The console reads the fixed SD folder as-is: normalize_path
+            // canonicalizes, which does not understand "sdmc:/" paths.
+            #[cfg(target_os = "horizon")]
+            let root = PathBuf::from(HORIZON_IMPORT_ROOT);
+            #[cfg(not(target_os = "horizon"))]
             let root =
                 crate::audio::setup::normalize_path(&state.root).map_err(anyhow::Error::msg)?;
             let mut snapshot = legacy::Snapshot::read(&root, None)?;
             legacy_cli::protect_source(&snapshot.source, &self.save_dir)?;
+            #[cfg(target_os = "horizon")]
+            let stats = None;
+            #[cfg(not(target_os = "horizon"))]
             let stats = find_stats(&snapshot.source.root).and_then(|path| {
                 snapshot.steam = legacy::steam::Stats::read(&path).ok();
                 snapshot.steam.as_ref().map(|_| path)
@@ -573,6 +593,42 @@ impl Ui {
 
         let (note, secondary, primary) = match &state.stage {
             Stage::Editing => {
+                #[cfg(target_os = "horizon")]
+                {
+                    // No picker on the console: fixed SD folder, plain instructions.
+                    label(
+                        f,
+                        "import.source",
+                        "原存档位置（固定）",
+                        [298., 191., 300., 27.],
+                        14.,
+                        INK,
+                        false,
+                    );
+                    let field = [298., 220., 714., 56.];
+                    f.rect(field, [0.973, 0.980, 0.965, 1.]);
+                    outline(f, field, BORDER);
+                    label(
+                        f,
+                        "import.path",
+                        HORIZON_IMPORT_ROOT,
+                        [312., 235., 686., 28.],
+                        16.,
+                        INK,
+                        false,
+                    );
+                    label(
+                        f,
+                        "import.source_hint",
+                        "把 Steam 版安装目录里的 SiglusEngine_Steam.exe 和 savedata_zh 文件夹复制到上面的位置（.sav 平铺在同目录也可以；图鉴记录可选 dat/mode.cgm），再点预览导入。",
+                        [298., 286., 714., 52.],
+                        14.,
+                        MUTED,
+                        false,
+                    );
+                }
+                #[cfg(not(target_os = "horizon"))]
+                {
                 label(
                     f,
                     "import.source",
@@ -634,7 +690,7 @@ impl Ui {
                     14.,
                     MUTED,
                     false,
-                );
+                );                }
                 (
                     if state.first_run {
                         "也可稍后从 Extras 导入。".to_owned()

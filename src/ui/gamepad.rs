@@ -147,8 +147,16 @@ impl Ui {
                 if play {
                     self.inputs.held.insert(HeldInput::Pad);
                     self.set_skip_held(true);
+                    Signal::None
+                } else if matches!(self.view, View::Save | View::Load) {
+                    // R turns to the next archive page.
+                    key(self, NamedKey::PageDown)
+                } else if self.view == View::Settings {
+                    self.settings_tab_step(1);
+                    Signal::None
+                } else {
+                    Signal::None
                 }
-                Signal::None
             }
             Event::Down(action) | Event::Repeat(action) => {
                 let repeat = matches!(event, Event::Repeat(_));
@@ -167,6 +175,22 @@ impl Ui {
                     Pad::HideUi if play => self.perform(Action::ToggleDialogue),
                     Pad::Backlog if play => self.perform(Action::Open(View::History)),
                     Pad::Backlog if self.view == View::History => key(self, NamedKey::Escape),
+                    // L / Y (Backlog / Auto) turn archive pages and settings
+                    // tabs; there was no page-turn mapping on the console.
+                    Pad::Backlog if matches!(self.view, View::Save | View::Load) => {
+                        key(self, NamedKey::PageUp)
+                    }
+                    Pad::Auto if matches!(self.view, View::Save | View::Load) => {
+                        key(self, NamedKey::PageDown)
+                    }
+                    Pad::Backlog if self.view == View::Settings => {
+                        self.settings_tab_step(-1);
+                        Signal::None
+                    }
+                    Pad::Auto if self.view == View::Settings => {
+                        self.settings_tab_step(1);
+                        Signal::None
+                    }
                     Pad::Rewind if play => self.perform(Action::Rollback),
                     Pad::Auto if play => self.perform(Action::Auto),
                     Pad::QuickSave if play => self.perform(Action::Save(0)),

@@ -458,7 +458,6 @@ pub struct Renderer {
     capacity: usize,
     fonts: FontSystem,
     family_weights: fonts::FamilyWeights,
-    serif_installed: bool,
     swash: SwashCache,
     viewport: Viewport,
     atlas: TextAtlas,
@@ -751,7 +750,6 @@ impl Renderer {
             fonts,
             family_weights: Default::default(),
             // Desktop/preview already loaded the Serif faces in font_system(); the Switch has not.
-            serif_installed: !cfg!(target_os = "horizon"),
             swash: SwashCache::new(),
             viewport,
             atlas,
@@ -767,21 +765,6 @@ impl Renderer {
     }
     pub fn font_families(&self) -> Vec<fonts::FontFamily> {
         fonts::available_families(&self.fonts)
-    }
-    /// The Switch: add the two deferred Serif faces once their bytes are in memory. Returns true
-    /// only on the frame they were actually installed, so the caller refreshes the font list once.
-    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
-    pub fn install_serif_fonts(&mut self) -> bool {
-        if self.serif_installed {
-            return false;
-        }
-        fonts::load_serif_faces(self.fonts.db_mut());
-        self.serif_installed = true;
-        // Anything shaped before the faces arrived may have cached a fallback family or an empty
-        // weight range for them; drop those caches so the new faces are actually used.
-        self.family_weights = fonts::FamilyWeights::default();
-        self.buffers.clear();
-        true
     }
     pub(crate) fn presented_artwork(&self) -> &[PresentedArtwork] {
         &self.presented_artwork

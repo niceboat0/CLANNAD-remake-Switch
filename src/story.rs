@@ -43,7 +43,9 @@ impl Music {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Credit {
+    #[serde(default)]
     pub heading: String,
+    #[serde(default)]
     pub names: String,
     #[serde(default)]
     pub right: bool,
@@ -64,12 +66,17 @@ pub const OPENING_SHOTS: [(&str, &str, &str); 10] = [
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Story {
+    #[serde(default)]
     pub id: String,
+    #[serde(default)]
     pub title: String,
+    #[serde(default)]
     pub start: String,
+    #[serde(default)]
     pub preview: String,
     #[serde(default)]
     pub additional_starts: Vec<String>,
+    #[serde(default)]
     pub nodes: Vec<Node>,
     #[serde(default)]
     pub node_aliases: HashMap<String, String>,
@@ -77,10 +84,13 @@ pub struct Story {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Node {
+    #[serde(default)]
     pub id: String,
+    #[serde(default)]
     pub source: Option<ScriptPosition>,
     #[serde(default)]
     pub speaker: String,
+    #[serde(default)]
     pub text: String,
     #[serde(default)]
     pub japanese_text: String,
@@ -90,8 +100,11 @@ pub struct Node {
     pub scene: Scene,
     #[serde(default)]
     pub music: Music,
+    #[serde(default)]
     pub credit: Option<Credit>,
+    #[serde(default)]
     pub voice: Option<String>,
+    #[serde(default)]
     pub next: Option<String>,
     #[serde(default)]
     pub choices: Vec<Choice>,
@@ -131,15 +144,25 @@ impl Node {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Choice {
+    #[serde(default)]
     pub text: String,
+    #[serde(default)]
     pub target: String,
+}
+
+fn default_snapshot_version() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Snapshot {
+    #[serde(default = "default_snapshot_version")]
     pub version: u32,
+    #[serde(default)]
     pub story_id: String,
+    #[serde(default)]
     pub node_id: String,
+    #[serde(default)]
     pub history: Vec<String>,
     #[serde(default)]
     pub review: bool,

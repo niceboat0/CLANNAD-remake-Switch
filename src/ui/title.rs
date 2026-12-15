@@ -428,13 +428,9 @@ impl TitleState {
     pub fn ready(&self) -> bool {
         self.elapsed_ms >= self.intro().duration() && self.pending.is_none()
     }
-    /// 按键/触摸是否已经可用：比 [`ready`](Self::ready) 再晚 `menu_hold_ms()`。
-    ///
-    /// **素材闸门必须继续用 `ready()`**（`Ui::title_intro_done`）。把延后算进 ready()，
-    /// 剧本读取会跟着一起推迟，「剧本仍在加载」的窗口反而更长——这正是本改动要避开的。
+    /// 按键/触摸是否已经可用：入场动画结束即可（menu-hold 延后已回退）。
     pub fn menu_live(&self) -> bool {
         self.ready()
-            && self.elapsed_ms >= self.intro().duration() + clannad_remake::menu_hold_ms()
     }
     pub fn finish(&mut self) {
         self.elapsed_ms = self.elapsed_ms.max(self.intro().duration());
@@ -853,14 +849,9 @@ impl Ui {
         for (center, width, turn) in [([620., 340.], 22., 0.4), ([560., 430.], 16., -0.7), ([640., 530.], 18., 1.0), ([500., 250.], 14., 0.2)] {
             super::settings_design::cherry_petal(frame, center, width, turn, logo * 0.75);
         }
-        // 菜单文字的淡入跟着按键一起延后，否则字已全亮却点不动，比现在更难受。
-        // 淡入起点推后 hold，淡完正好落在 duration+hold，与 menu_live() 对齐。
         let menu = self
             .title
-            .phase(
-                intro.menu_start() + clannad_remake::menu_hold_ms(),
-                intro.menu_fade,
-            )
+            .phase(intro.menu_start(), intro.menu_fade)
             .powi(2)
             * (1. - leaving);
         for (index, (word, _)) in MENU_ITEMS.iter().enumerate() {

@@ -560,12 +560,19 @@ impl CompatibleRevision {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Calendar {
+    #[serde(default)]
     pub id: String,
+    #[serde(default)]
     pub label: String,
+    #[serde(default)]
     pub illustration: String,
+    #[serde(default)]
     pub date_resource: String,
+    #[serde(default)]
     pub started_ms: u64,
+    #[serde(default)]
     pub background_started_ms: Option<u64>,
+    #[serde(default)]
     pub parts_started_ms: Option<u64>,
 }
 impl Calendar {
@@ -619,9 +626,13 @@ pub struct Transition {
     pub from_composition: Composition,
     #[serde(default)]
     pub to_composition: Composition,
+    #[serde(default)]
     pub from: String,
+    #[serde(default)]
     pub to: String,
+    #[serde(default)]
     pub started_ms: u64,
+    #[serde(default)]
     pub duration_ms: u64,
     #[serde(default)]
     pub from_portraits: Vec<String>,
@@ -643,15 +654,21 @@ pub struct Transition {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PortraitChange {
+    #[serde(default)]
     pub resource: String,
+    #[serde(default)]
     pub started_ms: u64,
+    #[serde(default)]
     pub duration_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PortraitMotion {
+    #[serde(default)]
     pub motion: String,
+    #[serde(default)]
     pub started_ms: u64,
+    #[serde(default)]
     pub duration_ms: u64,
 }
 
@@ -695,13 +712,21 @@ impl Transition {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Window {
+    #[serde(default)]
     pub shown: bool,
+    #[serde(default)]
     pub was_shown: bool,
+    #[serde(default)]
     pub from_opacity: f32,
+    #[serde(default)]
     pub changed_ms: u64,
+    #[serde(default)]
     pub duration_ms: u64,
+    #[serde(default)]
     pub animation_ms: u64,
+    #[serde(default)]
     pub animation_mode: i32,
+    #[serde(default)]
     pub style: String,
 }
 impl Default for Window {
@@ -737,16 +762,22 @@ impl Window {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ActivePsc {
+    #[serde(default)]
     pub index: usize,
+    #[serde(default)]
     pub started_ms: u64,
 }
 
 /// Source channel volume is independent of play/stop fades and the playhead.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VolumeState {
+    #[serde(default)]
     pub started_ms: u64,
+    #[serde(default)]
     pub duration_ms: u64,
+    #[serde(default)]
     pub from: f32,
+    #[serde(default)]
     pub to: f32,
 }
 impl Default for VolumeState {
@@ -765,13 +796,19 @@ impl VolumeState {
 pub struct MusicState {
     #[serde(default)]
     pub volume: VolumeState,
+    #[serde(default)]
     pub resource: Option<String>,
     #[serde(default = "default_true")]
     pub looping: bool,
+    #[serde(default)]
     pub started_ms: u64,
+    #[serde(default)]
     pub fade_started_ms: u64,
+    #[serde(default)]
     pub fade_duration_ms: u64,
+    #[serde(default)]
     pub fade_from: f32,
+    #[serde(default)]
     pub fade_to: f32,
 }
 impl Default for MusicState {
@@ -804,6 +841,7 @@ impl MusicState {
 pub struct State {
     #[serde(default)]
     pub effects: StageEffects,
+    #[serde(default)]
     pub resource: String,
     #[serde(default)]
     pub portraits: Vec<String>,
@@ -823,11 +861,17 @@ pub struct State {
     pub shake: Option<Shake>,
     #[serde(default)]
     pub calendar: Option<Calendar>,
+    #[serde(default)]
     pub transition: Option<Transition>,
+    #[serde(default)]
     pub window: Window,
+    #[serde(default)]
     pub psc: Vec<ActivePsc>,
+    #[serde(default)]
     pub music: MusicState,
+    #[serde(default)]
     pub message: Option<String>,
+    #[serde(default)]
     pub message_started_ms: u64,
 }
 impl Default for State {
@@ -868,7 +912,9 @@ fn initial_date() -> String {
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Shake {
+    #[serde(default)]
     pub pattern: u32,
+    #[serde(default)]
     pub started_ms: u64,
 }
 impl Shake {
@@ -985,23 +1031,28 @@ impl Shake {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Barrier {
+    #[default]
     Wait,
     Transition,
     Window,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Gate {
+    #[default]
     Ready,
     Message,
     Choice,
     Time {
+        #[serde(default)]
         until_ms: u64,
+        #[serde(default)]
         interruptible: bool,
+        #[serde(default)]
         barrier: Barrier,
     },
     Finished,
@@ -1009,10 +1060,15 @@ pub enum Gate {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlaybackSnapshot {
+    #[serde(default)]
     fingerprint: String,
+    #[serde(default)]
     cursor: usize,
+    #[serde(default)]
     pub now_ms: u64,
+    #[serde(default)]
     pub state: State,
+    #[serde(default)]
     pub gate: Gate,
 }
 

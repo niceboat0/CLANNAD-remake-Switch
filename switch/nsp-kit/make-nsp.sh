@@ -85,6 +85,34 @@ fi
 mkdir -p "$WORK"
 need_python() { command -v python3 >/dev/null || { echo "error: python3 is needed for $1" >&2; exit 1; }; }
 
+# The logo section wants exactly NintendoLogo.png 160x40 RGBA + StartupMovie.gif
+# 256x80; off-spec files can stop the title launching. Validate, and when
+# ffmpeg is around convert to spec into $WORK instead of failing. Echoes the
+# directory to pack.
+normalize_logo() {
+    local dir=$1
+    [ -f "$dir/NintendoLogo.png" ] && [ -f "$dir/StartupMovie.gif" ] ||
+        { echo "error: $dir needs NintendoLogo.png and StartupMovie.gif" >&2; exit 1; }
+    if [ ! -f "$KIT/scripts/check_icon.py" ] || ! command -v python3 >/dev/null; then
+        echo "$dir"; return
+    fi
+    if python3 "$KIT/scripts/check_icon.py" logo "$dir" >/dev/null 2>&1; then
+        echo "$dir"; return
+    fi
+    python3 "$KIT/scripts/check_icon.py" logo "$dir" >&2 || true
+    command -v ffmpeg >/dev/null ||
+        { echo "error: logo files are off-spec (NintendoLogo.png 160x40 RGBA, StartupMovie.gif 256x80) and ffmpeg is not available to convert them" >&2; exit 1; }
+    local out=$WORK/logo-normalized
+    rm -rf "$out" && mkdir -p "$out"
+    echo "==> converting logo files to spec (160x40 RGBA PNG, 256x80 GIF)" >&2
+    ffmpeg -loglevel error -y -i "$dir/NintendoLogo.png" -map_metadata -1 \
+        -vf "scale=160:40,format=rgba" -frames:v 1 "$out/NintendoLogo.png"
+    ffmpeg -loglevel error -y -i "$dir/StartupMovie.gif" -map_metadata -1 \
+        -vf "scale=256:80" -loop 0 "$out/StartupMovie.gif"
+    python3 "$KIT/scripts/check_icon.py" logo "$out" >&2
+    echo "$out"
+}
+
 # pack NAME OUTFILE PROGRAM NPDM TID NACP_MODE LOGO_DIR SUFFIX SIGNED ROMFS_DIR
 #   PROGRAM   exefs/main to use; NPDM the npdm to start from; TID the title ID (hex)
 #   NACP_MODE kit (control.nacp as built) | full | minimal; SUFFIX appended to the title names
@@ -134,6 +162,8 @@ pack() {
     )
     rm -rf "$stage"
 }
+
+if [ -n "$LOGO" ]; then LOGO=$(normalize_logo "$LOGO"); fi
 
 if [ -n "$DIAG" ]; then
     need_python --diag
