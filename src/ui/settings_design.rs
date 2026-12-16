@@ -351,12 +351,32 @@ impl Motion {
         true
     }
     fn finish(&mut self, f: &mut Frame, start: (usize, usize)) {
-        let raw = Content::from_frame(f, start);
-        f.quads.truncate(start.0);
-        f.text.truncate(start.1);
         let p = ((self.elapsed as f32 - 140.) / 260.).clamp(0., 1.);
         let amount = 1. - (1. - p).powi(3);
-        raw.paint(f, amount, 18. * (1. - amount));
+        let dy = 18. * (1. - amount);
+        // Fade/slide the incoming page in place. Cloning it out, painting the
+        // clone back and cloning it again for `presented` tripled the page's
+        // quad/text copies (two String allocations per label) on every frame
+        // of the transition; only the `presented` snapshot still needs a copy.
+        for q in &mut f.quads[start.0..] {
+            q.rect[1] += dy;
+            q.pivot[1] += dy;
+            q.tint[3] *= amount;
+            q.bottom_tint[3] *= amount;
+        }
+        for t in &mut f.text[start.1..] {
+            t.rect[1] += dy;
+            if let Some(clip) = &mut t.clip {
+                clip[1] += dy;
+            }
+            t.color[3] = (t.color[3] as f32 * amount).round() as u8;
+            if let Some((color, _)) = &mut t.style.shadow {
+                color[3] = (color[3] as f32 * amount) as u8;
+            }
+            if let Some((color, _)) = &mut t.style.outline {
+                color[3] = (color[3] as f32 * amount) as u8;
+            }
+        }
         self.presented = Content::from_frame(f, start);
     }
 }
@@ -449,7 +469,14 @@ impl TabMotion {
     fn text_scale(&self, tab: usize) -> f32 {
         let target = if self.selected == tab { 1.10 } else { 1. };
         let amount = ease_between(self.elapsed as f32, 0., 270.);
-        self.text_from[tab] + (target - self.text_from[tab]) * amount
+        let scale = self.text_from[tab] + (target - self.text_from[tab]) * amount;
+        // Quantise to 0.02 steps (exact 1.00/1.10 at rest). Glyphon's glyph
+        // cache key contains the exact font_size * scale bits, so a smoothly
+        // animated scale missed the atlas on every frame: both titles were
+        // re-rasterised and re-uploaded for the whole 270 ms, which read as
+        // frame drops in the tab bar on the Switch. Five steps of ~0.3 px
+        // reuse cached glyphs on the frames in between.
+        1. + ((scale - 1.) / 0.02).round() * 0.02
     }
 
     fn select(&mut self, tab: usize) {
@@ -2577,5 +2604,29 @@ mod tests {
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
         std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn tab_title_scale_reuses_a_few_glyph_sizes() {
+        // A distinct scale per frame re-rasterises the titles (the glyph
+        // cache key holds the exact scaled size); the animation must visit
+        // only the quantised steps, landing exactly on 1.00/1.10.
+        let mut tabs = TabMotion::default();
+        assert_eq!(tabs.text_scale(0), 1.10);
+        tabs.select(1);
+        let mut seen = Vec::new();
+        for elapsed in (0..=270).step_by(5) {
+            tabs.elapsed = elapsed;
+            for tab in [0, 1] {
+                let scale = tabs.text_scale(tab);
+                if !seen.contains(&scale.to_bits()) {
+                    seen.push(scale.to_bits());
+                }
+            }
+        }
+        assert!(seen.len() <= 6, "distinct scales: {}", seen.len());
+        tabs.elapsed = TabMotion::DURATION;
+        assert_eq!(tabs.text_scale(0), 1.);
+        assert_eq!(tabs.text_scale(1), 1.10);
     }
 }

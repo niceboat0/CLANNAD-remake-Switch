@@ -273,9 +273,28 @@ fn parse_story_data() -> anyhow::Result<(Engine, Director, AnimationBank)> {
     {
         let (mut engine, director, animations, japanese) = std::thread::scope(|scope| {
             let director = scope.spawn(|| -> anyhow::Result<Director> {
-                let direction_text =
-                    clannad_remake::bundled_text!("assets/direction/opening.json")?;
-                let director = Director::parse(&direction_text)?;
+                let direction_text: std::sync::Arc<str> =
+                    clannad_remake::bundled_text!("assets/direction/opening.json")?
+                        .into_owned()
+                        .into();
+                // The fingerprint is a byte-at-a-time FNV over ~83 MB
+                // (~0.45 s); run it beside the parse instead of after it.
+                let director = std::thread::scope(|scope| {
+                    let hash_text = std::sync::Arc::clone(&direction_text);
+                    let fingerprint = scope.spawn(move || {
+                        let fingerprint = Director::fingerprint_of(&hash_text);
+                        clannad_remake::startup_mark("  时间轴指纹哈希完（并行）");
+                        fingerprint
+                    });
+                    // Joined only at the end of the parse (see
+                    // parse_with_fingerprint), so the hash runs beside it.
+                    let director = Director::parse_with_fingerprint(&direction_text, || {
+                        fingerprint
+                            .join()
+                            .unwrap_or_else(|_| Director::fingerprint_of(&direction_text))
+                    })?;
+                    Ok::<_, anyhow::Error>(director)
+                })?;
                 drop(direction_text);
                 clannad_remake::startup_mark("演出时间轴已解析");
                 Ok(director)

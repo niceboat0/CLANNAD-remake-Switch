@@ -1109,15 +1109,63 @@ pub struct Director {
 }
 
 impl Director {
+    /// FNV-1a fingerprint of the score JSON (trailing newline normalised:
+    /// packaging minified the score and dropped its final newline, so the
+    /// same score fingerprinted as a different revision; normalising keeps
+    /// saves matching upstream revisions). Byte-at-a-time over ~83 MB this
+    /// costs ~0.45 s on the console, so start-up computes it on a side
+    /// thread while the score parses and hands it to
+    /// [`Director::parse_with_fingerprint`].
+    pub fn fingerprint_of(json: &str) -> String {
+        let mut hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
+            (h ^ b as u64).wrapping_mul(0x100000001b3)
+        });
+        if !json.ends_with('\n') {
+            hash = (hash ^ b'\n' as u64).wrapping_mul(0x100000001b3);
+        }
+        format!("{hash:016x}")
+    }
+
     pub fn parse(json: &str) -> Result<Self> {
+        Self::parse_with_fingerprint(json, || Self::fingerprint_of(json))
+    }
+
+    /// `fingerprint` is only called once the score has parsed, so a caller
+    /// computing it on another thread can join there instead of blocking
+    /// the parse up front.
+    pub fn parse_with_fingerprint(
+        json: &str,
+        fingerprint: impl FnOnce() -> String,
+    ) -> Result<Self> {
         let mut score: Score = serde_json::from_str(json).context("演出时间轴格式无效")?;
-        // Eager, as upstream: review routes parse at start-up, not on first
-        // jump, so format errors and the memory peak stay in start-up.
-        score.review_routes()?;
-        score.dated_review_routes()?;
-        crate::startup_mark("  时间轴反序列化完（篇章路线已解析）");
+        // Desktop, as upstream: review routes parse at start-up, not on
+        // first jump, so format errors and the memory peak stay in
+        // start-up. On the Switch they are a third of the score (101k
+        // entries) and nothing before the first chapter jump reads them,
+        // so they stay as raw JSON and parse on first use (the OnceLock
+        // caches in Score); the title does not wait for them.
+        #[cfg(not(target_os = "horizon"))]
+        {
+            score.review_routes()?;
+            score.dated_review_routes()?;
+        }
+        crate::startup_mark("  时间轴反序列化完");
         ensure!(!score.steps.is_empty(), "演出时间轴为空");
-        ensure!(score.entry_points.values().all(|e|e.cursor<score.steps.len() && score.steps.iter().any(|s|matches!(s,Step::Message{node_id,..} if node_id==&e.first_message))),"篇章入口无效");
+        {
+            let message_ids: std::collections::HashSet<&str> = score
+                .steps
+                .iter()
+                .filter_map(|s| match s {
+                    Step::Message { node_id, .. } => Some(node_id.as_str()),
+                    _ => None,
+                })
+                .collect();
+            ensure!(
+                score.entry_points.values().all(|e| e.cursor < score.steps.len()
+                    && message_ids.contains(e.first_message.as_str())),
+                "篇章入口无效"
+            );
+        }
         // Published scores retain the paired wipe switches as metadata. Their
         // straight-line sequences can be bound to the affected scenes without
         // changing event cursors or adding transient preferences to old saves.
@@ -1266,21 +1314,13 @@ impl Director {
             Step::Message { node_id, .. } => node_id.as_str(),
             _ => unreachable!(),
         });
-        // Fingerprint normalisation: packaging minified the score JSON and
-        // dropped its trailing newline, fingerprinting the same score as a
-        // different revision. Normalise so saves match upstream revisions.
-        let mut hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
-            (h ^ b as u64).wrapping_mul(0x100000001b3)
-        });
-        if !json.ends_with('\n') {
-            hash = (hash ^ b'\n' as u64).wrapping_mul(0x100000001b3);
-        }
+        let fingerprint = fingerprint();
         crate::startup_mark("  时间轴指纹哈希完");
         Ok(Self {
             seek_target: None,
             message_snapshots: VecDeque::new(),
             score: Arc::new(score),
-            fingerprint: format!("{hash:016x}"),
+            fingerprint,
             cursor: 0,
             now_ms: 0,
             state: State::default(),
