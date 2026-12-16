@@ -263,28 +263,54 @@ pub struct Ui {
     lookahead: stage::Lookahead,
     pending_read_count: u8,
 }
-/// Serial story parse. Desktop: embedded skeleton. Switch: each document
-/// is read from the data package, parsed and dropped before the next, so
-/// the peak stays near one document plus the structures parsed from it.
+/// Story parse. Desktop: embedded skeleton. Switch: the four documents
+/// are independent, so they parse on parallel threads (director on its
+/// own, animations + Japanese together, engine on the caller) and join
+/// before the title shows — the title is never shown early, the wait is
+/// just shorter. Each thread drops its document text after parsing.
 fn parse_story_data() -> anyhow::Result<(Engine, Director, AnimationBank)> {
     #[cfg(target_os = "horizon")]
     {
-        let story_text = clannad_remake::bundled_text!("assets/story/opening.json")?;
-        let mut engine = Engine::parse(&story_text)?;
-        drop(story_text);
-        clannad_remake::startup_mark("剧本已解析");
-        let japanese_text = clannad_remake::bundled_text!("assets/story/japanese.json")?;
-        let japanese = clannad_remake::story::JapaneseCatalogue::parse(&japanese_text)?;
-        drop(japanese_text);
+        let (mut engine, director, animations, japanese) = std::thread::scope(|scope| {
+            let director = scope.spawn(|| -> anyhow::Result<Director> {
+                let direction_text =
+                    clannad_remake::bundled_text!("assets/direction/opening.json")?;
+                let director = Director::parse(&direction_text)?;
+                drop(direction_text);
+                clannad_remake::startup_mark("演出时间轴已解析");
+                Ok(director)
+            });
+            let side = scope.spawn(
+                || -> anyhow::Result<(
+                    AnimationBank,
+                    clannad_remake::story::JapaneseCatalogue,
+                )> {
+                    let animation_text =
+                        clannad_remake::bundled_text!("assets/direction/animations.json")?;
+                    let animations: AnimationBank = serde_json::from_str(&animation_text)?;
+                    drop(animation_text);
+                    let japanese_text =
+                        clannad_remake::bundled_text!("assets/story/japanese.json")?;
+                    let japanese =
+                        clannad_remake::story::JapaneseCatalogue::parse(&japanese_text)?;
+                    drop(japanese_text);
+                    clannad_remake::startup_mark("日文文本与动画已解析");
+                    Ok((animations, japanese))
+                },
+            );
+            let story_text = clannad_remake::bundled_text!("assets/story/opening.json")?;
+            let engine = Engine::parse(&story_text)?;
+            drop(story_text);
+            clannad_remake::startup_mark("剧本已解析");
+            let director = director
+                .join()
+                .map_err(|_| anyhow::anyhow!("演出时间轴解析线程崩溃"))??;
+            let (animations, japanese) = side
+                .join()
+                .map_err(|_| anyhow::anyhow!("日文文本与动画解析线程崩溃"))??;
+            Ok::<_, anyhow::Error>((engine, director, animations, japanese))
+        })?;
         engine.attach_japanese_catalogue(japanese)?;
-        let animation_text = clannad_remake::bundled_text!("assets/direction/animations.json")?;
-        let animations: AnimationBank = serde_json::from_str(&animation_text)?;
-        drop(animation_text);
-        clannad_remake::startup_mark("日文文本与动画已解析");
-        let direction_text = clannad_remake::bundled_text!("assets/direction/opening.json")?;
-        let director = Director::parse(&direction_text)?;
-        drop(direction_text);
-        clannad_remake::startup_mark("演出时间轴已解析");
         director.validate_nodes(
             &engine
                 .story

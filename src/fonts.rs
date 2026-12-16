@@ -302,6 +302,28 @@ impl FontPreferences {
     }
 }
 
+/// Read the bundled font files into the data-package cache on a side
+/// thread while the story parses, so `font_system` later hits the cache
+/// instead of reading ~80 MB from the SD card serially. The title still
+/// appears only after everything is ready; this only shortens the wait.
+#[cfg(target_os = "horizon")]
+pub fn prefetch_bundled_fonts() {
+    std::thread::spawn(|| {
+        for bytes in [
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
+            clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
+            clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
+            clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
+        ] {
+            std::hint::black_box(bytes.len());
+        }
+        clannad_remake::startup_mark("字体文件预取完");
+    });
+}
+
 pub fn font_system() -> FontSystem {
     let mut fonts = FontSystem::new_with_fonts([
         glyphon::fontdb::Source::Binary(Arc::new(

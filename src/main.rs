@@ -908,6 +908,14 @@ fn main() -> Result<()> {
     } else {
         clannad_remake::persistence::save_directory()?
     };
+    // Warm the font cache and the original-audio index on side threads
+    // while the story parses. The title still appears only after
+    // everything is ready (no early title); this only shortens the wait.
+    #[cfg(target_os = "horizon")]
+    {
+        fonts::prefetch_bundled_fonts();
+        audio::prefetch_original_scan();
+    }
     let mut ui = match Ui::new(save_dir.clone()) {
         Ok(ui) => ui,
         Err(error) => {

@@ -117,6 +117,18 @@ pub(crate) struct TrackDiagnostics<'a> {
     pub position_ms: u128,
     pub volume: f32,
 }
+/// Warm the original-audio index on a side thread while the story
+/// parses, so starting the title music does not pay the SD-card scan
+/// serially. Failure is left in the OnceLock for the normal path to
+/// report; nothing is shown early.
+#[cfg(target_os = "horizon")]
+pub fn prefetch_original_scan() {
+    std::thread::spawn(|| {
+        let _ = sources::current().original();
+        clannad_remake::startup_mark("原版音频扫描预热完");
+    });
+}
+
 impl Audio {
     pub fn inactive() -> Self {
         Self {
