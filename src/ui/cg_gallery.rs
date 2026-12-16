@@ -481,7 +481,7 @@ impl Ui {
     fn toggle_gallery_original(&mut self) {
         if !self.cg_gallery.original && !self.gallery_artwork_available() {
             #[cfg(target_os = "horizon")]
-            self.notify(super::original_art::ORIGINAL_ART_HINT.into());
+            self.notify(super::original_art::ORIGINAL_ART_HINT.to_owned());
             #[cfg(not(target_os = "horizon"))]
             self.notify("未选择原版目录，请先在 设置 → 显示与画面 → 游戏美术 中选择原版");
             return;

@@ -179,7 +179,7 @@ impl Ui {
                             #[cfg(target_os = "horizon")]
                             {
                                 let _ = e;
-                                self.notify(ORIGINAL_ART_HINT.into());
+                                self.notify(ORIGINAL_ART_HINT.to_owned());
                             }
                             #[cfg(not(target_os = "horizon"))]
                             self.notify(format!("原版美术不可用：{e}"));
