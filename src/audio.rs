@@ -7,7 +7,11 @@ use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 mod horizon;
 #[cfg(target_os = "horizon")]
 use horizon::HorizonOutput as MixerDeviceSink;
-use std::{borrow::Cow, io::Cursor};
+use std::{
+    borrow::Cow,
+    io::Cursor,
+    sync::{Arc, mpsc},
+};
 pub(crate) mod original;
 mod decoder;
 mod music;
@@ -57,6 +61,18 @@ struct AmbientTrack {
     player: Option<Player>,
 }
 
+/// A music-room track loading on a side thread: reading the NWA from
+/// the SD card and seeking the decoder used to block the UI thread on
+/// every track switch. The previous track keeps playing until this
+/// one is ready to install.
+struct AlbumPending {
+    theme: &'static str,
+    _live: Arc<()>,
+    result: mpsc::Receiver<anyhow::Result<Decoder<Cursor<Cow<'static, [u8]>>>>>,
+    paused: bool,
+    seek_ms: Option<u64>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreviewMix {
     Music,
@@ -92,6 +108,8 @@ pub struct Audio {
     preview_id: Option<String>,
     preview_music: Option<Player>,
     album: Option<(&'static str, Player)>,
+    album_pending: Option<AlbumPending>,
+    album_error: Option<String>,
     album_gain: f32,
     preview_mix: Option<PreviewMix>,
     title_select: Option<Player>,
@@ -124,7 +142,7 @@ pub(crate) struct TrackDiagnostics<'a> {
 #[cfg(target_os = "horizon")]
 pub fn prefetch_original_scan() {
     std::thread::spawn(|| {
-        let _ = sources::current().original();
+        let _ = original_audio();
         clannad_remake::startup_mark("原版音频扫描预热完");
     });
 }
@@ -151,6 +169,8 @@ impl Audio {
             preview_id: None,
             preview_music: None,
             album: None,
+            album_pending: None,
+            album_error: None,
             album_gain: 0.65,
             preview_mix: None,
             title_select: None,
@@ -482,6 +502,7 @@ impl Audio {
         }
     }
     pub fn leave_album(&mut self) {
+        self.album_pending = None;
         self.album = None;
         if self.theme == "title"
             && let Some(player) = &self.music
@@ -490,28 +511,84 @@ impl Audio {
         }
     }
     pub fn album_start(&mut self, theme: &'static str, pos: u64) -> anyhow::Result<()> {
-        self.album = None;
-        let device = self
-            .device
-            .as_ref()
-            .ok_or_else(|| anyhow::anyhow!("音频设备不可用"))?;
-        let bytes = music_bytes(theme);
-        let byte_len = bytes.len() as u64;
-        let source = Decoder::builder()
-            .with_data(Cursor::new(bytes))
-            .with_byte_len(byte_len)
-            .with_seekable(true)
-            .build()?;
-        let player = Player::connect_new(device.mixer());
-        player.set_volume(self.album_output_gain());
-        player.append(source);
-        if pos > 0 {
-            player.try_seek(std::time::Duration::from_millis(pos))?;
+        if self.device.is_none() {
+            anyhow::bail!("音频设备不可用");
         }
-        self.album = Some((theme, player));
+        self.album_error = None;
+        let live = Arc::new(());
+        let weak = Arc::downgrade(&live);
+        let (tx, rx) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("album-load".into())
+            .spawn(move || {
+                let cancelled = || weak.strong_count() == 0;
+                let loaded = (|| {
+                    anyhow::ensure!(!cancelled(), "曲目已切换");
+                    let bytes = music_bytes(theme);
+                    anyhow::ensure!(!bytes.is_empty(), "Missing audio: music/{theme}");
+                    let byte_len = bytes.len() as u64;
+                    let mut source = Decoder::builder()
+                        .with_data(Cursor::new(bytes))
+                        .with_byte_len(byte_len)
+                        .with_seekable(true)
+                        .build()?;
+                    anyhow::ensure!(!cancelled(), "曲目已切换");
+                    if pos > 0 {
+                        source.try_seek(std::time::Duration::from_millis(pos))?;
+                    }
+                    Ok(source)
+                })();
+                let _ = tx.send(loaded);
+            })?;
+        self.album_pending = Some(AlbumPending {
+            theme,
+            _live: live,
+            result: rx,
+            paused: false,
+            seek_ms: None,
+        });
         Ok(())
     }
-    pub fn album_toggle(&self) {
+    fn poll_album(&mut self) {
+        let Some(pending) = &self.album_pending else { return };
+        let loaded = match pending.result.try_recv() {
+            Ok(result) => result,
+            Err(mpsc::TryRecvError::Empty) => return,
+            Err(_) => Err(anyhow::anyhow!("曲目加载线程已停止")),
+        };
+        let pending = self.album_pending.take().unwrap();
+        match loaded {
+            Ok(mut source) => {
+                if let Some(ms) = pending.seek_ms
+                    && let Err(error) = source.try_seek(std::time::Duration::from_millis(ms))
+                {
+                    eprintln!("Album seek failed: {error}");
+                }
+                let Some(device) = &self.device else { return };
+                if let Some((_, old)) = self.album.take() {
+                    old.stop();
+                }
+                let player = Player::connect_new(device.mixer());
+                player.set_volume(self.album_output_gain());
+                player.append(source);
+                if pending.paused {
+                    player.pause();
+                }
+                self.album = Some((pending.theme, player));
+            }
+            Err(error) => {
+                eprintln!("Album track {} load failed: {error}", pending.theme);
+                self.album_error = Some(error.to_string());
+            }
+        }
+    }
+    pub fn take_album_error(&mut self) -> Option<String> {
+        self.album_error.take()
+    }
+    pub fn album_toggle(&mut self) {
+        if let Some(pending) = &mut self.album_pending {
+            pending.paused = !pending.paused;
+        }
         if let Some((_, player)) = &self.album {
             if player.is_paused() {
                 player.play();
@@ -521,11 +598,18 @@ impl Audio {
         }
     }
     pub fn album_status(&self) -> Option<(u64, bool, bool)> {
+        if let Some(pending) = &self.album_pending {
+            return Some((pending.seek_ms.unwrap_or(0), !pending.paused, false));
+        }
         self.album
             .as_ref()
             .map(|(_, p)| (p.get_pos().as_millis() as u64, !p.is_paused(), p.empty()))
     }
-    pub fn album_seek(&self, ms: u64) -> anyhow::Result<()> {
+    pub fn album_seek(&mut self, ms: u64) -> anyhow::Result<()> {
+        if let Some(pending) = &mut self.album_pending {
+            pending.seek_ms = Some(ms);
+            return Ok(());
+        }
         if let Some((_, player)) = &self.album {
             player.try_seek(std::time::Duration::from_millis(ms))?;
         }
@@ -949,6 +1033,7 @@ impl Audio {
 
     /// Recompute as clips finish; fades are deterministic and do not alter playback time.
     pub fn update_mix(&mut self, delta_ms: u64, context: MusicContext) {
+        self.poll_album();
         if let Some((decoded, offset, looping)) = self.score_loader.poll() {
             self.install_score(decoded, offset, looping);
         }

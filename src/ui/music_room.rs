@@ -268,6 +268,12 @@ impl Ui {
         drag.is_some()
     }
     pub(super) fn tick_music_room(&mut self, delta: u64) {
+        if let Some(error) = self.audio.take_album_error() {
+            self.music_room.playing = false;
+            self.music_room.started = false;
+            let title = TRACKS[self.music_room.current].title;
+            self.notify(format!("无法播放《{title}》：{error}"));
+        }
         let s = &mut self.music_room;
         s.change_ms = if self.settings.no_window_animation {
             700

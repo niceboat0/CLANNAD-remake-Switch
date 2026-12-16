@@ -1,6 +1,8 @@
 //! One decoder per player. Replacing the receiver invalidates the old cue,
 //! including a completed decode which the UI hasn't consumed yet.
-use super::{MusicSource, load_music, music, sources};
+use super::{MusicSource, music, music_bytes, sources};
+#[cfg(not(target_os = "horizon"))]
+use super::load_music;
 use anyhow::Result;
 use std::{
     sync::{Arc, Weak, mpsc},
@@ -42,9 +44,22 @@ impl Loader {
                         if cancelled() {
                             continue;
                         }
-                        let decoded = load_music(&job.source, job.theme)
-                            .map_err(anyhow::Error::from)
-                            .and_then(|bytes| {
+                        // The Switch keeps BGM in data/audio or data/original,
+                        // which only music_bytes knows about; the desktop
+                        // sources loader has no original path configured
+                        // there and every in-game theme failed to load.
+                        #[cfg(target_os = "horizon")]
+                        let bytes = {
+                            let bytes = music_bytes(job.theme);
+                            if bytes.is_empty() {
+                                Err(anyhow::anyhow!("Missing audio: music/{}", job.theme))
+                            } else {
+                                Ok(bytes)
+                            }
+                        };
+                        #[cfg(not(target_os = "horizon"))]
+                        let bytes = load_music(&job.source, job.theme).map_err(anyhow::Error::from);
+                        let decoded = bytes.and_then(|bytes| {
                                 MusicSource::decode_until(
                                     bytes,
                                     music::specification(job.theme),
