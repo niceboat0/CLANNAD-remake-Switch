@@ -655,7 +655,7 @@ impl Ui {
                 }
                 Ok(ReadEvent::Latest(id, data)) => {
                     cards += 1;
-                    if let Some(card) = data.card(self, id) {
+                    if let Some(card) = data.card_strict(self, id) {
                         self.show_archive_page(Some((id, Slot::Saved(card))));
                     }
                 }

@@ -25,9 +25,19 @@ impl Preview {
     }
 
     pub(super) fn card(self, ui: &Ui, slot: usize) -> Option<Card> {
+        self.card_inner(ui, slot, true)
+    }
+
+    /// Latest-save probing must reject unusable previews, not placeholder them.
+    pub(super) fn card_strict(self, ui: &Ui, slot: usize) -> Option<Card> {
+        self.card_inner(ui, slot, false)
+    }
+
+    fn card_inner(self, ui: &Ui, slot: usize, placeholder: bool) -> Option<Card> {
         let saved_at = self.data.saved_at;
         let mut card = match ui.archive_card(self.data, slot, self.modified) {
             Ok(card) => card,
+            Err(reason) if !placeholder => return None,
             Err(reason) => {
                 // The snapshot parses, so the save is probably loadable;
                 // only its preview failed. Placeholder, not "corrupt".
