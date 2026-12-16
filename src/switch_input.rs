@@ -21,6 +21,8 @@ pub struct SwitchState {
     config_path: PathBuf,
     epoch: Instant,
     choices_seen: bool,
+    /// ZL / ZR bits last frame, for the archive tab-toggle edge below.
+    prev_triggers: u32,
     last_commit: Instant,
     /// Framebuffer size when it differs from winit's 1280x720 (docked 1080p).
     pub render_size: Option<(u32, u32)>,
@@ -36,6 +38,7 @@ impl SwitchState {
             config_path: switch::save_root().join("controller.json"),
             epoch: Instant::now(),
             choices_seen: false,
+            prev_triggers: 0,
             last_commit: Instant::now(),
             render_size: None,
             paused: false,
@@ -100,11 +103,40 @@ impl App {
         }
         let raw = pad.read();
         let now_ms = self.switch.epoch.elapsed().as_millis() as u64;
-        let pad_events = if self.switch.paused {
+        // Physical ZL / ZR edges, tracked every frame (overlay and pause
+        // included) so a held trigger cannot fire stale on return.
+        let triggers = raw.buttons & (Button::ZL.bit() | Button::ZR.bit());
+        let trigger_edges = triggers & !self.switch.prev_triggers;
+        self.switch.prev_triggers = triggers;
+        let mut pad_events = if self.switch.paused {
             Vec::new()
         } else {
             mapper.update(&raw, now_ms)
         };
+        // On the Load page ZL / ZR toggle the normal / auto archive tab
+        // (Tab). The action layer cannot tell ZR from R (both are
+        // FastForward, which pages down), so this is physical, like the
+        // settings L / R stepping below — and only while the triggers
+        // still carry their reading actions (ZL rewind, ZR fast-forward);
+        // a trigger remapped to a menu action keeps only that. The
+        // swallowed FastForward also drops a same-frame R page-down.
+        let archive_tab = self.switch.overlay.is_none()
+            && !self.switch.paused
+            && trigger_edges != 0
+            && self.ui.archive_tab_available()
+            && ((trigger_edges & Button::ZL.bit() != 0
+                && mapper.cfg.binding(PadAction::Rewind) & Button::ZL.bit() != 0)
+                || (trigger_edges & Button::ZR.bit() != 0
+                    && mapper.cfg.binding(PadAction::FastForward) & Button::ZR.bit() != 0));
+        if archive_tab {
+            pad_events.retain(|event| {
+                !matches!(
+                    event,
+                    Event::Down(PadAction::Rewind | PadAction::FastForward)
+                )
+            });
+            self.ui.archive_tab_toggle();
+        }
 
         if pad_events.contains(&Event::Emergency) {
             self.switch.save_config(&mapper.cfg);

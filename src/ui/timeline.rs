@@ -472,6 +472,18 @@ impl Timeline {
         self.selected = Some(i);
     }
     pub(super) fn wheel(&mut self, y: f32, p: (f32, f32)) {
+        // Stick scroll on the Switch has no pointer: the parked cursor
+        // (-1, -1) counts as inside whichever region is open (library,
+        // then directory, else the map centre for zoom).
+        let p = if cfg!(target_os = "horizon") && p == (-1., -1.) {
+            if self.directory && !self.library {
+                (100., 360.)
+            } else {
+                (640., 360.)
+            }
+        } else {
+            p
+        };
         if self.library && p.0 >= self.left() {
             self.library_scroll = (self.library_scroll - y * 75.).clamp(0., self.library_height);
         } else if self.directory && p.0 < self.left() && p.1 >= 64. && p.1 < self.bottom() {

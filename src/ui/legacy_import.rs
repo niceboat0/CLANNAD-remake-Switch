@@ -404,9 +404,13 @@ impl Ui {
             return;
         }
         let delta = if y > 0. { -1 } else { 1 };
+        // Stick scroll on the Switch has no pointer (parked cursor).
+        let parked = self.cursor_parked();
         match &mut self.legacy_import.stage {
-            Stage::Preview(preview) if contains(PLAN_ROWS, self.cursor) => preview.scroll(delta),
-            Stage::Done { failures, scroll } if contains(FAILURE_ROWS, self.cursor) => {
+            Stage::Preview(preview) if parked || contains(PLAN_ROWS, self.cursor) => {
+                preview.scroll(delta)
+            }
+            Stage::Done { failures, scroll } if parked || contains(FAILURE_ROWS, self.cursor) => {
                 scroll_list(scroll, failures.len(), delta);
             }
             _ => {}

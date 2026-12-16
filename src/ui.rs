@@ -746,6 +746,9 @@ Ok(ui)
         if self.director.is_story_ending() {
             self.show_story_end();
         } else {
+            if self.director.gate == clannad_remake::direction::Gate::Finished {
+                self.title.end_focus = Some(1);
+            }
             self.view = if self.director.gate == clannad_remake::direction::Gate::Finished {
                 View::End
             } else {
@@ -2154,6 +2157,14 @@ Ok(ui)
                             30.,
                             INK,
                         );
+                        if let Some(focus) = self.title.end_focus {
+                            let rect = [300. + focus as f32 * 400., 405., 300., 65.];
+                            f.rect(rect, [0.50, 0.68, 0.82, 0.20]);
+                            f.rect(
+                                [rect[0], rect[1] + rect[3] - 2., rect[2], 2.],
+                                [0.48, 0.65, 0.78, 0.8],
+                            );
+                        }
                         self.button(
                             &mut f,
                             "again",

@@ -1,8 +1,8 @@
 //! Original BGM ranges use PCM frames, with a separate first pass and loop.
 //!
 //! Decode one retained track into memory so loop boundaries and seeking do not
-//! depend on a codec's approximate packet seek. `Audio` retains only its current
-//! decoded track; cloning a source for a restore shares the PCM allocation.
+//! depend on a codec's approximate packet seek. `Audio` retains the two most
+//! recent decoded tracks; cloning a source for a restore shares the PCM allocation.
 use anyhow::{Result, ensure};
 use rodio::{ChannelCount, Decoder, SampleRate, Source, source::SeekError};
 use serde::Deserialize;
@@ -56,7 +56,7 @@ pub(super) struct MusicSource {
 
 /// One decoded track. Desktop keeps `f32` (the tests compare those samples). The Switch stores
 /// `i16`: a long BGM is 80–170 MiB as `f32` and half of that as 16-bit, which is the source
-/// width. Only the current track is retained (`Audio::decoded_music`).
+/// width. At most two tracks are retained (`Audio::decoded_music`).
 enum PcmBuf {
     F32(Vec<f32>),
     #[cfg_attr(not(any(test, target_os = "horizon")), allow(dead_code))]
@@ -111,6 +111,18 @@ impl MusicSource {
         cancelled: impl Fn() -> bool,
     ) -> Result<Self> {
         ensure!(!cancelled(), "配乐已切换");
+        let expected = spec
+            .frame_count
+            .checked_mul(usize::from(spec.channels))
+            .ok_or_else(|| anyhow::anyhow!("{} PCM length overflow", spec.resource))?;
+        // Original-game BGM reaches here as a WAV wrapping the NWA PCM
+        // (desktop provider, converted .wav on the Switch). Take the PCM
+        // straight out instead of paying a second decode through rodio;
+        // anything that is not exactly the catalogued PCM16 stream falls
+        // through to the codec path below.
+        if let Some(source) = wav_pcm16(bytes.as_ref(), spec, expected, &cancelled) {
+            return source;
+        }
         let byte_len = bytes.as_ref().len() as u64;
         let mut decoder = Decoder::builder()
             .with_data(Cursor::new(bytes))
@@ -128,10 +140,6 @@ impl MusicSource {
             "{} sample rate changed",
             spec.resource
         );
-        let expected = spec
-            .frame_count
-            .checked_mul(usize::from(spec.channels))
-            .ok_or_else(|| anyhow::anyhow!("{} PCM length overflow", spec.resource))?;
         // The Switch: pack straight into i16 so the f32 expansion never
         // exists, checking cancellation between blocks.
         const BLOCK: usize = 32 * 1024;
@@ -167,6 +175,53 @@ impl MusicSource {
             spec.end_frame,
             spec.loop_frame,
         )
+    }
+
+    /// Build from PCM the original NWA decoder produced directly, with no
+    /// WAV materialisation or rodio pass in between. The catalogued frame
+    /// count must match exactly, as on the codec path.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn from_pcm_i16(
+        samples: Vec<i16>,
+        channels: u16,
+        rate: u32,
+        spec: &MusicSpec,
+    ) -> Result<Self> {
+        ensure!(
+            channels == spec.channels,
+            "{} channel count changed",
+            spec.resource
+        );
+        ensure!(
+            rate == spec.sample_rate,
+            "{} sample rate changed",
+            spec.resource
+        );
+        let expected = spec
+            .frame_count
+            .checked_mul(usize::from(spec.channels))
+            .ok_or_else(|| anyhow::anyhow!("{} PCM length overflow", spec.resource))?;
+        ensure!(
+            samples.len() == expected,
+            "{} decoded PCM length differs from original: got {} scalars, expected {}",
+            spec.resource,
+            samples.len(),
+            expected
+        );
+        Self::from_buf(
+            PcmBuf::I16(samples),
+            spec.channels,
+            spec.sample_rate,
+            spec.start_frame,
+            spec.end_frame,
+            spec.loop_frame,
+        )
+    }
+
+    /// A silent mono source of `scalars` samples, for cache-size tests.
+    #[cfg(test)]
+    pub(super) fn test_source(scalars: usize) -> Self {
+        Self::from_buf(PcmBuf::I16(vec![0; scalars]), 1, 1000, 0, scalars, 0).unwrap()
     }
 
     #[cfg_attr(not(test), allow(dead_code))]
@@ -234,6 +289,97 @@ impl MusicSource {
                 + ((frames - first) % (self.pcm.end - self.pcm.loop_start) as u128) as usize
         }
     }
+}
+
+/// Exact PCM16 WAV matching the catalogue, taken as PCM directly.
+/// `None` for anything else (Ogg, float WAV, a different length), so the
+/// caller falls through to rodio and its existing validation errors.
+fn wav_pcm16(
+    data: &[u8],
+    spec: &MusicSpec,
+    expected: usize,
+    cancelled: &dyn Fn() -> bool,
+) -> Option<Result<MusicSource>> {
+    if data.len() < 44 || &data[..4] != b"RIFF" || &data[8..12] != b"WAVE" {
+        return None;
+    }
+    let u16_at = |at: usize| -> Option<u16> {
+        Some(u16::from_le_bytes(data.get(at..at + 2)?.try_into().ok()?))
+    };
+    let u32_at = |at: usize| -> Option<u32> {
+        Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?))
+    };
+    let mut format = None;
+    let mut pcm = None;
+    let mut at = 12;
+    while at + 8 <= data.len() {
+        let size = u32_at(at + 4)? as usize;
+        let body = data.get(at + 8..at + 8 + size)?;
+        match &data[at..at + 4] {
+            b"fmt " if size >= 16 => {
+                format = Some((
+                    u16_at(at + 8)?,
+                    u16_at(at + 10)?,
+                    u32_at(at + 12)?,
+                    u16_at(at + 22)?,
+                ));
+            }
+            b"data" => pcm = Some(body),
+            _ => {}
+        }
+        at += 8 + size + (size % 2);
+    }
+    let (audio_format, channels, rate, bits) = format?;
+    let pcm = pcm?;
+    if audio_format != 1
+        || bits != 16
+        || channels != spec.channels
+        || rate != spec.sample_rate
+        || pcm.len() != expected.checked_mul(2)?
+    {
+        return None;
+    }
+    const BLOCK: usize = 32 * 1024;
+    #[cfg(target_os = "horizon")]
+    let samples = {
+        let mut samples = Vec::with_capacity(expected);
+        for chunk in pcm.chunks(BLOCK * 2) {
+            if cancelled() {
+                return Some(Err(anyhow::anyhow!("配乐已切换")));
+            }
+            samples.extend(
+                chunk
+                    .chunks_exact(2)
+                    .map(|bytes| i16::from_le_bytes(bytes.try_into().unwrap())),
+            );
+        }
+        PcmBuf::I16(samples)
+    };
+    #[cfg(not(target_os = "horizon"))]
+    let samples = {
+        let mut samples = Vec::with_capacity(expected);
+        for chunk in pcm.chunks(BLOCK * 2) {
+            if cancelled() {
+                return Some(Err(anyhow::anyhow!("配乐已切换")));
+            }
+            // 32768, matching rodio's i16 conversion, so desktop samples
+            // are unchanged from the codec path.
+            samples.extend(
+                chunk
+                    .chunks_exact(2)
+                    .map(|bytes| f32::from(i16::from_le_bytes(bytes.try_into().unwrap())) / 32768.),
+            );
+        }
+        PcmBuf::F32(samples)
+    };
+    Some(MusicSource::from_buf(
+        samples,
+        spec.channels,
+        spec.sample_rate,
+        spec.start_frame,
+        spec.end_frame,
+        spec.loop_frame,
+    ))
 }
 
 impl Iterator for MusicSource {
@@ -391,6 +537,58 @@ mod tests {
             .collect();
         assert_eq!(frames, expect);
         assert!(MusicSource::from_buf(PcmBuf::I16(vec![0; 4]), 2, 1000, 0, 5, 3).is_err());
+    }
+
+    fn mono_spec(frames: usize) -> MusicSpec {
+        MusicSpec {
+            theme: "test".into(),
+            resource: "BGMTEST".into(),
+            asset: "assets/audio/test.ogg".into(),
+            sample_rate: 1000,
+            channels: 1,
+            frame_count: frames,
+            start_frame: 0,
+            end_frame: frames,
+            loop_frame: 0,
+        }
+    }
+
+    #[test]
+    fn direct_pcm_and_wav_pcm16_skip_the_codec_without_moving_samples() {
+        let codes = [0i16, 16384, -16384, i16::MAX, i16::MIN];
+        let spec = mono_spec(codes.len());
+        let mut direct = MusicSource::from_pcm_i16(codes.to_vec(), 1, 1000, &spec).unwrap();
+        direct.set_looping(false);
+        let direct: Vec<f32> = direct.collect();
+        // i16 storage reads back over 32767 on every target.
+        let expect: Vec<f32> = codes.iter().map(|c| f32::from(*c) / 32767.).collect();
+        assert_eq!(direct, expect);
+        assert!(MusicSource::from_pcm_i16(codes.to_vec(), 2, 1000, &spec).is_err());
+        assert!(MusicSource::from_pcm_i16(codes.to_vec(), 1, 2000, &spec).is_err());
+        assert!(MusicSource::from_pcm_i16(vec![0; 4], 1, 1000, &spec).is_err());
+
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + codes.len() as u32 * 2).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
+        wav.extend_from_slice(&1000u32.to_le_bytes());
+        wav.extend_from_slice(&2000u32.to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&(codes.len() as u32 * 2).to_le_bytes());
+        for code in codes {
+            wav.extend_from_slice(&code.to_le_bytes());
+        }
+        let mut source = MusicSource::decode(wav.clone(), &spec).unwrap();
+        source.set_looping(false);
+        let heard: Vec<f32> = source.collect();
+        // Desktop keeps rodio's /32768 f32 samples; the Switch stores i16.
+        #[cfg(not(target_os = "horizon"))]
+        let expect: Vec<f32> = codes.iter().map(|c| f32::from(*c) / 32768.).collect();
+        assert_eq!(heard, expect);
+        // A length that disagrees with the catalogue still errors via rodio.
+        assert!(MusicSource::decode(wav, &mono_spec(4)).is_err());
     }
 }
 

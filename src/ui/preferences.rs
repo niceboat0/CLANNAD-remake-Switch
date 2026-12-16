@@ -276,7 +276,7 @@ impl Ui {
             return self.perform(Action::Binding(super::BindingAction::Input(input.into())));
         }
         if matches!(self.view, View::Fonts | View::Settings) && self.font_dropdown.is_some() {
-            if self.pointer_in_font_list() {
+            if self.pointer_in_font_list() || self.cursor_parked() {
                 self.perform(Action::FontDropdownScroll(if y > 0. { -1 } else { 1 }));
             }
         } else if self.view == View::Settings

@@ -395,7 +395,11 @@ impl State {
                 if self.compare_key || self.compare_mouse {
                     "对照中"
                 } else {
-                    "空格  按住对照"
+                    if cfg!(target_os = "horizon") {
+                        "按住 X 对照"
+                    } else {
+                        "空格  按住对照"
+                    }
                 },
                 [29., 665., 167., 30.],
                 16.,

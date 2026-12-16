@@ -396,7 +396,9 @@ impl Ui {
     }
 
     pub(super) fn achievement_wheel(&mut self, amount: f32) {
-        if !self.achievements.browser.memory && contains(layout::LIST, self.cursor) {
+        if !self.achievements.browser.memory
+            && (contains(layout::LIST, self.cursor) || self.cursor_parked())
+        {
             let state = &mut self.achievements;
             let step = amount.abs().ceil().clamp(1., 3.) as isize;
             state.browser.top = state

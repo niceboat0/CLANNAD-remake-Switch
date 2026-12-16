@@ -171,6 +171,8 @@ pub(super) struct TitleState {
     ending_intro: Option<TitleIntro>,
     orb_elapsed_ms: u64,
     pub selection: usize,
+    /// End page button focus: 0 从第一章开始, 1 返回标题.
+    pub end_focus: Option<usize>,
     pub pending: Option<(usize, u64)>,
     has_focus: bool,
     motion: [WordMotion; MENU_ITEMS.len()],
@@ -212,6 +214,19 @@ mod tests {
         ui.menu_key(&Key::Named(NamedKey::Space));
         assert_eq!(ui.view, View::Play);
         assert!(!ui.hidden);
+        std::fs::remove_dir_all(path).ok();
+    }
+    #[test]
+    fn end_page_arrows_move_focus_and_enter_activates() {
+        let (mut ui, path) = super::super::tests::temporary_ui("end-keys");
+        ui.view = View::End;
+        ui.title.end_focus = Some(1);
+        ui.menu_key(&Key::Named(NamedKey::ArrowLeft));
+        assert_eq!(ui.title.end_focus, Some(0));
+        ui.menu_key(&Key::Named(NamedKey::ArrowRight));
+        assert_eq!(ui.title.end_focus, Some(1));
+        ui.menu_key(&Key::Named(NamedKey::Enter));
+        assert_eq!(ui.view, View::Title);
         std::fs::remove_dir_all(path).ok();
     }
     #[test]
@@ -451,6 +466,9 @@ impl Ui {
         self.audio.play_voice(None);
         self.audio.stop_effects();
         if !self.director.is_story_ending() {
+            // Preset focus on 返回标题 so A / Enter works at once and an
+            // accidental confirm does not restart the story.
+            self.title.end_focus = Some(1);
             self.view = View::End;
             return;
         }
@@ -624,9 +642,32 @@ impl Ui {
             }
         }
     }
+    /// End page: left / right move between 从第一章开始 and 返回标题,
+    /// Enter / Space (A on the Switch) activates the focused button.
+    fn end_key(&mut self, key: &Key) -> Option<Signal> {
+        match key {
+            Key::Named(NamedKey::ArrowLeft) => {
+                self.title.end_focus = Some(0);
+                Some(Signal::None)
+            }
+            Key::Named(NamedKey::ArrowRight) => {
+                self.title.end_focus = Some(1);
+                Some(Signal::None)
+            }
+            Key::Named(NamedKey::Enter | NamedKey::Space) => Some(self.perform(
+                if self.title.end_focus == Some(0) {
+                    Action::Start(false)
+                } else {
+                    Action::Open(View::Title)
+                },
+            )),
+            _ => None,
+        }
+    }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
         if self.view == View::Timeline { return self.timeline_key(key); }
         if self.view == View::LegacyImport { return self.legacy_import_key(key); }
+        if self.view == View::End { return self.end_key(key); }
         if let Some(signal) = self.collection_key(key) {
             return Some(signal);
         }

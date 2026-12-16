@@ -117,9 +117,31 @@ impl Ui {
         }
         false
     }
+    /// A settings popup/editor is open: L / R / Y must not switch tabs
+    /// underneath it (reset / HD-import prompts, font dropdown and colour
+    /// picker, binding and font-size editors, a slider drag).
+    pub(super) fn settings_modal_open(&self) -> bool {
+        self.panel.reset.is_some()
+            || self.hd_import.prompt.is_some()
+            || self.font_dropdown.is_some()
+            || self.font_color_picker.is_some()
+            || self.font_size_editor.is_some()
+            || self.inputs.edit.is_some()
+            || self.panel.dragging.is_some()
+            || self.controller.capture.is_some()
+            || self.controller.pending.is_some()
+    }
+    /// On the Switch the stick scroll has no pointer: a parked cursor
+    /// (-1, -1) counts as inside the scrollable region instead of gating
+    /// the wheel off. Desktop keeps its pointer gating.
+    pub(super) fn cursor_parked(&self) -> bool {
+        cfg!(target_os = "horizon") && self.cursor == (-1., -1.)
+    }
     /// L/R on the Switch: move along the settings tab rail (left / right).
+    /// Physical L / R (switch_input) and Y (Auto, below) both come through
+    /// here, so the modal guard covers every tab-switch input.
     pub fn settings_tab_step(&mut self, step: isize) -> bool {
-        if self.view != View::Settings {
+        if self.view != View::Settings || self.settings_modal_open() {
             return false;
         }
         let tabs = [0, 5, 1, 2, 3, 4];
@@ -134,6 +156,40 @@ impl Ui {
     /// True while the story waits on a choice (for the rumble cue).
     pub fn has_choices(&self) -> bool {
         self.view == View::Play && !self.director.choice_options().is_empty()
+    }
+
+    /// Views whose keyboard path handles PageUp / PageDown, so the
+    /// shoulder buttons can page there. Title / Pause / Extras / End /
+    /// confirm dialogs have no paging; sending the key would fall through
+    /// to the user's keyboard bindings.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    fn page_turn_view(&self) -> bool {
+        matches!(
+            self.view,
+            View::Save
+                | View::Load
+                | View::History
+                | View::Continue
+                | View::MusicRoom
+                | View::CgGallery
+                | View::Achievements
+                | View::Timeline
+                | View::LegacyImport
+        )
+    }
+    /// ZL / ZR on the Load page toggle the normal / auto (branch) archive
+    /// tab, like Tab. Returns false when the toggle is unavailable (not
+    /// Load, or a confirm prompt is up, where Tab would flip its answer),
+    /// so switch_input only swallows the shoulder action when it applies.
+    pub fn archive_tab_toggle(&mut self) -> bool {
+        if self.view != View::Load || self.archive.confirming() {
+            return false;
+        }
+        self.key_pressed(&Key::Named(NamedKey::Tab));
+        true
+    }
+    pub fn archive_tab_available(&self) -> bool {
+        self.view == View::Load && !self.archive.confirming()
     }
 
     /// A message from outside the UI, such as the controller or the system.
@@ -156,14 +212,23 @@ impl Ui {
                 self.release_input(HeldInput::Pad);
                 Signal::None
             }
+            Event::Up(Pad::HideUi) => {
+                // X held in the CG gallery is hold-to-compare (Space).
+                self.release_gallery_space();
+                Signal::None
+            }
             Event::Up(_) => Signal::None,
             Event::Down(Pad::FastForward) => {
                 if play {
                     self.inputs.held.insert(HeldInput::Pad);
                     self.set_skip_held(true);
                     Signal::None
-                } else if matches!(self.view, View::Save | View::Load) {
-                    // R turns to the next archive page.
+                } else if self.page_turn_view() {
+                    // R / ZR page down outside the story and Settings
+                    // (archive, music, CG, achievements, import, review,
+                    // history, timeline). In Load, a physical ZR
+                    // press is intercepted in switch_input for the
+                    // normal/auto tab toggle and never reaches here.
                     key(self, NamedKey::PageDown)
                 } else {
                     // Settings tabs are stepped by the physical L / R buttons
@@ -192,6 +257,17 @@ impl Ui {
                     Pad::Right if play && !repeat && !self.has_choices() => {
                         self.perform(Action::Skip)
                     }
+                    // History: up / down move the row focus (A jumps to
+                    // it, X replays its voice, Y favourites it) instead of
+                    // scrolling the sheet; L / R page through it below.
+                    Pad::Up if self.view == View::History => {
+                        self.controller_history_move(-1);
+                        Signal::None
+                    }
+                    Pad::Down if self.view == View::History => {
+                        self.controller_history_move(1);
+                        Signal::None
+                    }
                     Pad::Up if !play || self.has_choices() => key(self, NamedKey::ArrowUp),
                     Pad::Down if !play || self.has_choices() => key(self, NamedKey::ArrowDown),
                     // Left / right page and adjust in menus; while reading they would roll back.
@@ -204,15 +280,31 @@ impl Ui {
                     Pad::Menu if play => self.perform(Action::Open(View::Pause)),
                     Pad::Menu => key(self, NamedKey::Escape),
                     Pad::HideUi if play => self.perform(Action::ToggleDialogue),
+                    // X is Space where Space does something a confirm
+                    // does not: CG hold-to-compare / rotate, timeline
+                    // details, legacy-import row toggle. History X
+                    // replays the focused line's voice instead.
+                    Pad::HideUi if self.view == View::History => self.controller_history_replay(),
+                    Pad::HideUi
+                        if matches!(
+                            self.view,
+                            View::CgGallery | View::Timeline | View::LegacyImport
+                        ) =>
+                    {
+                        key(self, NamedKey::Space)
+                    }
                     Pad::Backlog if play => self.perform(Action::Open(View::History)),
-                    Pad::Backlog if self.view == View::History => key(self, NamedKey::Escape),
-                    // L / Y (Backlog / Auto) turn archive pages; there was no
-                    // page-turn mapping on the console. Settings tabs are
-                    // stepped by the physical L / R buttons in switch_input,
-                    // so Backlog must not step here too (two-tab jump); Y
-                    // (Auto) keeps stepping as the non-shoulder alternative.
-                    Pad::Backlog if matches!(self.view, View::Save | View::Load) => {
-                        key(self, NamedKey::PageUp)
+                    // L pages up outside the story and Settings (history
+                    // included: L no longer closes it, B does). Settings
+                    // tabs are stepped by the physical L / R buttons in
+                    // switch_input, so Backlog must not step here too
+                    // (two-tab jump); Y (Auto) keeps stepping as the
+                    // non-shoulder alternative, guarded against popups in
+                    // settings_tab_step.
+                    Pad::Backlog if self.page_turn_view() => key(self, NamedKey::PageUp),
+                    Pad::Auto if self.view == View::History => {
+                        self.controller_history_favorite();
+                        Signal::None
                     }
                     Pad::Auto if matches!(self.view, View::Save | View::Load) => {
                         key(self, NamedKey::PageDown)
@@ -223,7 +315,12 @@ impl Ui {
                     }
                     Pad::Rewind if play => self.perform(Action::Rollback),
                     Pad::Auto if play => self.perform(Action::Auto),
-                    Pad::QuickSave if play => self.perform(Action::Save(0)),
+                    // Minus: quick-save while reading and on the Save
+                    // page, quick-load (with its confirm prompt) on Load.
+                    Pad::QuickSave if play || self.view == View::Save => {
+                        self.perform(Action::Save(0))
+                    }
+                    Pad::QuickSave if self.view == View::Load => self.perform(Action::Load(0)),
                     _ => Signal::None,
                 }
             }
@@ -863,6 +960,12 @@ mod tests {
         assert!(ui.settings_tab_step(-1));
         assert_eq!(ui.settings_tab, 4);
         assert!(ui.settings_tab_step(1));
+        assert_eq!(ui.settings_tab, 0);
+        // A popup (reset prompt) blocks L / R / Y tab switching.
+        ui.perform(Action::RequestReset(
+            super::super::settings_input::ResetScope::All,
+        ));
+        assert!(!ui.settings_tab_step(1));
         assert_eq!(ui.settings_tab, 0);
         let _ = std::fs::remove_dir_all(directory);
     }

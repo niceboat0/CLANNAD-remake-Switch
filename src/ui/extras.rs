@@ -97,6 +97,9 @@ impl Ui {
             View::Extras => {
                 if before == View::Title {
                     self.extras = State::default();
+                    // Preset focus so the first row is visibly selected
+                    // for controller/keyboard use; hover overrides it.
+                    self.extras.focus = Some(0);
                     if self.settings.no_window_animation {
                         self.extras.progress = 1.;
                     }
@@ -254,7 +257,11 @@ impl Ui {
         ui_label(
             f,
             "extras.back",
-            "←  返回标题",
+            if cfg!(target_os = "horizon") {
+                "B  返回标题"
+            } else {
+                "←  返回标题"
+            },
             [1128. + x, 38., 132., 40.],
             16.,
             MUTED_GREEN,
@@ -284,6 +291,13 @@ impl Ui {
             let r = row(i);
             let y = r[1] - 4.;
             let tint = color(MUTED_GREEN, ink);
+            if self.extras.focus == Some(i) {
+                // Visible focus row (the scenery crossfade alone was too
+                // subtle to tell where A / Enter would land).
+                let focus_rect = [r[0] + dx - 6., r[1] + 3., r[2] + 12., r[3] - 6.];
+                rounded_all_corners(f, focus_rect, color([112, 136, 118], 0.18 * ink), 8., 0.);
+                rounded_all_corners(f, focus_rect, color([66, 91, 73], 0.55 * ink), 8., 1.2);
+            }
             f.rect([r[0] + dx, r[1], r[2], 1.], color([197, 207, 185], ink));
             if i == 0 {
                 for diameter in [31., 12., 3.] {

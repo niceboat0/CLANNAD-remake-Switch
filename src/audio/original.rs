@@ -175,7 +175,11 @@ impl OriginalAudio {
         lookup(&self.movies, "OP00_HIGH").map(PathBuf::as_path)
     }
 
-    fn nwa(&self, files: &BTreeMap<String, PathBuf>, resource: &str) -> Result<Vec<u8>> {
+    fn nwa_data(
+        &self,
+        files: &BTreeMap<String, PathBuf>,
+        resource: &str,
+    ) -> Result<(PathBuf, Vec<u8>)> {
         let path = lookup(files, resource)?;
         let mut file = File::open(path)?;
         let size = usize::try_from(file.metadata()?.len()).map_err(|_| invalid("NWA too large"))?;
@@ -187,7 +191,26 @@ impl OriginalAudio {
         if data.len() != size {
             return Err(invalid("NWA changed while reading"));
         }
+        Ok((path.clone(), data))
+    }
+
+    fn nwa(&self, files: &BTreeMap<String, PathBuf>, resource: &str) -> Result<Vec<u8>> {
+        let (path, data) = self.nwa_data(files, resource)?;
         decode_nwa(&data).map_err(|e| invalid(format!("{}: {e}", path.display())))
+    }
+
+    /// Music as interleaved i16 PCM, skipping the WAV materialisation and
+    /// the second (rodio) decode the byte form needs. The score loader
+    /// feeds this straight into `MusicSource`.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub fn music_pcm_until(
+        &self,
+        resource: &str,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<(u16, u32, Vec<i16>)> {
+        let (path, data) = self.nwa_data(&self.music, resource)?;
+        decode_nwa_pcm_until(&data, cancelled)
+            .map_err(|e| invalid(format!("{}: {e}", path.display())))
     }
 
     /// Validate the indexed voice entry without loading or decoding its audio payload.
@@ -517,6 +540,35 @@ impl Bits<'_> {
 }
 
 pub fn decode_nwa(data: &[u8]) -> Result<Vec<u8>> {
+    let (channels, rate, pcm) = decode_nwa_pcm_until(data, &|| false)?;
+    let size = pcm.len() * 2;
+    let mut wav = Vec::with_capacity(44 + size);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + size as u32).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0");
+    wav.extend_from_slice(&channels.to_le_bytes());
+    wav.extend_from_slice(&rate.to_le_bytes());
+    wav.extend_from_slice(&(rate * channels as u32 * 2).to_le_bytes());
+    wav.extend_from_slice(&(channels * 2).to_le_bytes());
+    wav.extend_from_slice(&16u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&(size as u32).to_le_bytes());
+    for sample in pcm {
+        wav.extend_from_slice(&sample.to_le_bytes());
+    }
+    Ok(wav)
+}
+
+/// Decode NWA straight to interleaved i16 PCM: `(channels, sample_rate,
+/// samples)`. Cancellation is checked between blocks so a superseded
+/// score cue stops promptly instead of decoding a whole track.
+pub fn decode_nwa_pcm_until(
+    data: &[u8],
+    cancelled: &dyn Fn() -> bool,
+) -> Result<(u16, u32, Vec<i16>)> {
+    if cancelled() {
+        return Err(invalid("NWA 解码已取消"));
+    }
     if data.len() < 44 {
         return Err(invalid("Truncated NWA header"));
     }
@@ -537,23 +589,17 @@ pub fn decode_nwa(data: &[u8]) -> Result<Vec<u8>> {
     {
         return Err(invalid("Unsupported or inconsistent NWA PCM header"));
     }
-    let mut wav = Vec::with_capacity(44 + size);
-    wav.extend_from_slice(b"RIFF");
-    wav.extend_from_slice(&(36 + size as u32).to_le_bytes());
-    wav.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0");
-    wav.extend_from_slice(&channels.to_le_bytes());
-    wav.extend_from_slice(&rate.to_le_bytes());
-    wav.extend_from_slice(&(rate * channels as u32 * 2).to_le_bytes());
-    wav.extend_from_slice(&(channels * 2).to_le_bytes());
-    wav.extend_from_slice(&16u16.to_le_bytes());
-    wav.extend_from_slice(b"data");
-    wav.extend_from_slice(&(size as u32).to_le_bytes());
+    let mut pcm = Vec::with_capacity(samples);
     if mode == -1 {
         if data.len() != 44 + size {
             return Err(invalid("Truncated or oversized raw NWA"));
         }
-        wav.extend_from_slice(&data[44..]);
-        return Ok(wav);
+        pcm.extend(
+            data[44..]
+                .chunks_exact(2)
+                .map(|bytes| i16::from_le_bytes(bytes.try_into().unwrap())),
+        );
+        return Ok((channels, rate, pcm));
     }
     let unit = u32_at(data, 32)? as usize;
     let last = u32_at(data, 36)? as usize;
@@ -590,6 +636,9 @@ pub fn decode_nwa(data: &[u8]) -> Result<Vec<u8>> {
         _ => (8, 2, 8, 9),
     };
     for block in 0..count {
+        if cancelled() {
+            return Err(invalid("NWA 解码已取消"));
+        }
         let start = u32_at(data, 44 + block * 4)? as usize;
         let end = if block + 1 == count {
             start
@@ -650,13 +699,13 @@ pub fn decode_nwa(data: &[u8]) -> Result<Vec<u8>> {
                     }
                 }
             }
-            wav.extend_from_slice(&(*value as i16).to_le_bytes());
+            pcm.push(*value as i16);
         }
     }
-    if wav.len() != size + 44 {
+    if pcm.len() != samples {
         return Err(invalid("NWA decoded length mismatch"));
     }
-    Ok(wav)
+    Ok((channels, rate, pcm))
 }
 
 fn fix_streaming_wav(data: &mut [u8]) -> Result<()> {
@@ -713,6 +762,11 @@ mod tests {
         let wav = decode_nwa(&data).unwrap();
         assert_eq!(&wav[44..], &[0, 128, 255, 127]);
         assert_eq!(u32_at(&wav, 40).unwrap(), 4);
+        // The direct PCM form carries the same samples without the WAV wrap.
+        let (channels, rate, pcm) = decode_nwa_pcm_until(&data, &|| false).unwrap();
+        assert_eq!((channels, rate), (1, 44100));
+        assert_eq!(pcm, vec![i16::MIN, i16::MAX]);
+        assert!(decode_nwa_pcm_until(&data, &|| true).is_err());
         data.pop();
         assert!(decode_nwa(&data).is_err());
         data[20..24].copy_from_slice(&u32::MAX.to_le_bytes());

@@ -559,6 +559,12 @@ impl State {
     pub fn select_shortcut(&mut self, index: usize) {
         self.shortcut = index.min(Shortcut::ALL.len() + FIXED_GUIDE.len() - 1);
     }
+    /// Focus-driven voice-grid scrolling: snap, so the row being focused
+    /// exists in the very next frame's hit targets.
+    pub fn scroll_voices_now(&mut self, delta: f32) {
+        self.scroll_voices(delta);
+        self.voice_scroll = self.voice_scroll_target;
+    }
     pub fn scroll_voices(&mut self, delta: f32) {
         let target = (self.voice_scroll_target + delta).clamp(0., 38.);
         if target != self.voice_scroll_target {

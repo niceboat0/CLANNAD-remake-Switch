@@ -1,23 +1,24 @@
 //! Interactive Switch controller guide for the settings page.
 //!
-//! Drawn like a printed manual page (the reference Parker supplied):
-//! a pink title bar with a black 「基本操作」 segment, the console
-//! centred with both Joy-Con attached, black labels with blue end caps
-//! naming every key and its current action, blue leader lines from
-//! each label to its key, and a top view of the console along the
-//! bottom carrying the ZL / L / ZR / R shoulder keys. Everything is
-//! vector-drawn with the settings page's quad/text primitives; no
-//! artwork and no trademark lettering beyond the plain
-//! 「Nintendo Switch」 caption.
+//! Drawn in the settings page's own upstream-green keycap style: a
+//! pale green card, the console centred with both Joy-Con attached
+//! (white shells, dark bezel, black screen), keycap labels naming
+//! every key and its current action, green leader lines from each
+//! label to its key, and a top view of the console along the bottom
+//! carrying the ZL / L / ZR / R shoulder keys. The console shapes
+//! follow Parker's reference line art (trapezoid ZL/ZR domes, pill
+//! −, bare + cross, SL/SR capsules on the outer Joy-Con edges,
+//! capture square and HOME circle); everything is vector-drawn with
+//! the settings page's quad/text primitives, no artwork embedded.
 //!
 //! Interaction is unchanged from the previous diagram: every physical
 //! key pushes a hit rectangle on the console (or the top view), so the
 //! settings focus system gives d-pad / confirm / touch for free;
 //! landing focus on a key, or tapping it, selects it — the key, its
-//! leader line and its manual label all highlight pink — and the
-//! console screen is the detail area (key, action, description, remap
-//! chips). The live binding list on the right stays in sync and every
-//! row is still clickable.
+//! leader line and its label all highlight green — and the console
+//! screen is the detail area (key, action, description, remap chips).
+//! The live binding list on the right shows the 14 action rows and
+//! stays in sync; every row is still clickable.
 //!
 //! Nothing here is cfg-gated: the tables and owner logic are
 //! unit-tested on the desktop, and only the call site is horizon-only.
@@ -27,12 +28,19 @@ use crate::render::TextStyle;
 use clannad_remake::gamepad::switch::{Action as PadAction, Button as PadButton};
 use glyphon::Weight;
 
-/// Manual-page palette: royal blue label caps and leader lines, near
-/// black label bodies and keys, sakura pink title bar and selection.
-const BLUE: [u8; 3] = [38, 42, 180];
-const BLACK: [u8; 3] = [18, 18, 24];
-const PINK: [u8; 3] = [224, 84, 140];
-const PAPER: [u8; 3] = [253, 250, 247];
+/// Upstream green family, matching the keyboard page's keycaps:
+/// leader lines and label borders, the selection green, and the
+/// three key states (bound dark, selected green, unbound pale).
+const LEADER: [u8; 3] = [0x38, 0x7B, 0x5B];
+const SELECTED: [u8; 3] = [0x28, 0x77, 0x5B];
+const KEY_BOUND: [u8; 3] = [0x2B, 0x2F, 0x33];
+const KEY_UNBOUND: [u8; 3] = [0xD9, 0xDF, 0xDA];
+const LABEL_FILL: [u8; 3] = [0xF7, 0xFF, 0xF3];
+const CARD_FILL: [u8; 3] = [0xF4, 0xFB, 0xEE];
+const JOYCON: [u8; 3] = [0xF8, 0xF8, 0xFA];
+const JOYCON_EDGE: [u8; 3] = [0x3A, 0x3F, 0x44];
+const BEZEL: [u8; 3] = [0x34, 0x38, 0x3D];
+const SCREEN: [u8; 3] = [0x0B, 0x0E, 0x11];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Shape {
@@ -40,6 +48,10 @@ enum Shape {
     Capsule,
     Stick,
     DPad,
+    /// The bare + cross, no base disc (reference front view).
+    Plus,
+    /// ZL / ZR trapezoid dome on the top view.
+    Dome,
 }
 
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
@@ -69,141 +81,142 @@ const fn key(
     }
 }
 
-/// The 18 physical keys on the manual page, inside the same card as
-/// before ([114, 276, 1052, 330]). Front view: console
-/// [272, 358, 416, 148], Joy-Con [272/612, 358, 76, 148], screen
-/// [362, 372, 236, 112] (the detail area), −/+ at the Joy-Con inner
-/// top corners, face cluster centred (650, 408), d-pad centred
-/// (310, 460), sticks (310, 408) / (650, 468), SL/SR capsules along
-/// the Joy-Con bottoms. The shoulder
-/// keys sit on the top view strip ([300, 532, 360, 18]) below, ZL/ZR
-/// on its top edge and L/R under it, as in the reference.
+/// The 18 physical keys, inside the same card as before
+/// ([114, 276, 1052, 330]). Front view: console [272, 342, 416, 164],
+/// Joy-Con [272/623, 342, 65, 164], bezel [337, 342, 286, 164],
+/// screen [355, 360, 250, 128] (the detail area). − is a pill centred
+/// (317, 362), + a bare cross centred (643, 362), sticks Ø30 at
+/// (304, 388) / (656, 435), d-pad group centred (304, 432) with 15.5
+/// spacing, ABXY centred (656, 388) with 16 spacing, both Ø16.5 with
+/// 20×20 hit rects, SL/SR vertical capsules on the outer edges. The
+/// shoulder keys sit on the top view ([272, 532, 416, 15], as wide as
+/// the front view): ZL/ZR domes above it, L/R pills inside it.
 pub(super) const KEYS: [GuideKey; 18] = [
     key(
-        PadButton::ZL,
-        [302., 520., 62., 16.],
-        [302., 522., 62., 14.],
-        Shape::Capsule,
-        "ZL",
-    ),
-    key(
         PadButton::L,
-        [308., 536., 50., 16.],
-        [308., 538., 50., 12.],
+        [282., 533., 58., 15.],
+        [282., 535., 58., 12.],
         Shape::Capsule,
         "L",
     ),
     key(
-        PadButton::ZR,
-        [596., 520., 62., 16.],
-        [596., 522., 62., 14.],
-        Shape::Capsule,
-        "ZR",
-    ),
-    key(
         PadButton::R,
-        [602., 536., 50., 16.],
-        [602., 538., 50., 12.],
+        [620., 533., 58., 15.],
+        [620., 535., 58., 12.],
         Shape::Capsule,
         "R",
     ),
     key(
+        PadButton::ZL,
+        [282., 514., 58., 19.],
+        [282., 516., 58., 17.],
+        Shape::Dome,
+        "ZL",
+    ),
+    key(
+        PadButton::ZR,
+        [620., 514., 58., 19.],
+        [620., 516., 58., 17.],
+        Shape::Dome,
+        "ZR",
+    ),
+    key(
         PadButton::Minus,
-        [323., 359., 26., 26.],
-        [328., 364., 16., 16.],
-        Shape::Round,
-        "−",
+        [306., 351., 22., 22.],
+        [308., 358.5, 18., 7.],
+        Shape::Capsule,
+        "",
     ),
     key(
         PadButton::Plus,
-        [611., 359., 26., 26.],
-        [616., 364., 16., 16.],
-        Shape::Round,
-        "+",
+        [632., 351., 22., 22.],
+        [636., 355., 14., 14.],
+        Shape::Plus,
+        "",
     ),
     key(
         PadButton::LStick,
-        [290., 388., 40., 40.],
-        [291., 389., 38., 38.],
+        [284., 368., 40., 40.],
+        [289., 373., 30., 30.],
         Shape::Stick,
         "L",
     ),
     key(
         PadButton::DUp,
-        [301., 431., 18., 18.],
-        [301., 431., 18., 18.],
+        [294., 406.5, 20., 20.],
+        [295.75, 408.25, 16.5, 16.5],
         Shape::DPad,
         "↑",
     ),
     key(
         PadButton::DDown,
-        [301., 471., 18., 18.],
-        [301., 471., 18., 18.],
+        [294., 437.5, 20., 20.],
+        [295.75, 439.25, 16.5, 16.5],
         Shape::DPad,
         "↓",
     ),
     key(
         PadButton::DLeft,
-        [281., 451., 18., 18.],
-        [281., 451., 18., 18.],
+        [278.5, 422., 20., 20.],
+        [280.25, 423.75, 16.5, 16.5],
         Shape::DPad,
         "←",
     ),
     key(
         PadButton::DRight,
-        [321., 451., 18., 18.],
-        [321., 451., 18., 18.],
+        [309.5, 422., 20., 20.],
+        [311.25, 423.75, 16.5, 16.5],
         Shape::DPad,
         "→",
     ),
     key(
         PadButton::X,
-        [638., 372., 24., 24.],
-        [639., 373., 22., 22.],
+        [646., 362., 20., 20.],
+        [647.75, 363.75, 16.5, 16.5],
         Shape::Round,
         "X",
     ),
     key(
         PadButton::A,
-        [662., 396., 24., 24.],
-        [663., 397., 22., 22.],
+        [662., 378., 20., 20.],
+        [663.75, 379.75, 16.5, 16.5],
         Shape::Round,
         "A",
     ),
     key(
         PadButton::B,
-        [638., 420., 24., 24.],
-        [639., 421., 22., 22.],
+        [646., 394., 20., 20.],
+        [647.75, 395.75, 16.5, 16.5],
         Shape::Round,
         "B",
     ),
     key(
         PadButton::Y,
-        [614., 396., 24., 24.],
-        [615., 397., 22., 22.],
+        [630., 378., 20., 20.],
+        [631.75, 379.75, 16.5, 16.5],
         Shape::Round,
         "Y",
     ),
     key(
         PadButton::RStick,
-        [630., 448., 40., 40.],
-        [631., 449., 38., 38.],
+        [636., 415., 40., 40.],
+        [641., 420., 30., 30.],
         Shape::Stick,
         "R",
     ),
     key(
         PadButton::SL,
-        [284., 489., 52., 15.],
-        [284., 490., 52., 12.],
+        [257., 450., 18., 48.],
+        [266., 452., 7., 44.],
         Shape::Capsule,
-        "SL",
+        "",
     ),
     key(
         PadButton::SR,
-        [624., 489., 52., 15.],
-        [624., 490., 52., 12.],
+        [685., 450., 18., 48.],
+        [687., 452., 7., 44.],
         Shape::Capsule,
-        "SR",
+        "",
     ),
 ];
 
@@ -212,8 +225,8 @@ pub(super) const KEYS: [GuideKey; 18] = [
 enum LabelKind {
     /// One physical key; the label names it and its current action.
     Key(PadButton),
-    /// The four direction buttons share one manual label, as in the
-    /// reference; it names the selected direction when one is picked.
+    /// The four direction buttons share one label; it names the
+    /// selected direction when one is picked.
     DPad,
     /// The touch screen: named for completeness, not a key.
     Touch,
@@ -223,8 +236,8 @@ enum LabelKind {
 struct GuideLabel {
     kind: LabelKind,
     rect: Rect,
-    /// Leader line from the label's edge to the key, elbowed where the
-    /// reference elbows (Y, L, R); the last point is the anchor dot.
+    /// Leader line from the label's edge to the key, straight except
+    /// Y's tightened elbow; the last point is the anchor dot.
     leader: &'static [[f32; 2]],
 }
 
@@ -232,97 +245,98 @@ const fn guide_label(kind: LabelKind, rect: Rect, leader: &'static [[f32; 2]]) -
     GuideLabel { kind, rect, leader }
 }
 
-/// The manual labels around the console: − / 触摸屏 / + along the top,
-/// 左摇杆 / 方向按钮 / SL down the left, X / A / B / Y / 右摇杆 / SR
-/// down the right (the reference's order, leaders crossing to the face
-/// cluster), and ZL / L / ZR / R flanking the top view at the bottom.
+/// The keycap labels around the console, all 108×22: − / 触摸屏 / +
+/// along the top (centres x 317/480/643, y 310), 左摇杆 / 方向按钮 /
+/// SL down the left (x 132, centres y 388/432/474), X / A / B / Y /
+/// 右摇杆 / SR down the right (x 720, centres y 360 step 22), and
+/// ZL / L / ZR / R flanking the top view (centres y 522/542).
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
 const LABELS: [GuideLabel; 16] = [
     guide_label(
         LabelKind::Key(PadButton::Minus),
-        [281., 326., 110., 25.],
-        &[[336., 351.], [336., 364.]],
+        [263., 299., 108., 22.],
+        &[[317., 321.], [317., 355.]],
     ),
     guide_label(
         LabelKind::Touch,
-        [420., 326., 120., 25.],
-        &[[480., 351.], [480., 372.]],
+        [426., 299., 108., 22.],
+        &[[480., 321.], [480., 357.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::Plus),
-        [569., 326., 110., 25.],
-        &[[624., 351.], [624., 364.]],
+        [589., 299., 108., 22.],
+        &[[643., 321.], [643., 352.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::LStick),
-        [132., 396., 116., 24.],
-        &[[248., 408.], [290., 408.]],
+        [132., 377., 108., 22.],
+        &[[240., 388.], [286., 388.]],
     ),
     guide_label(
         LabelKind::DPad,
-        [132., 448., 116., 24.],
-        &[[248., 460.], [280., 460.]],
+        [132., 421., 108., 22.],
+        &[[240., 432.], [277., 432.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::SL),
-        [132., 484., 116., 24.],
-        &[[248., 496.], [284., 496.]],
+        [132., 463., 108., 22.],
+        &[[240., 474.], [263., 474.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::X),
-        [712., 372., 116., 21.],
-        &[[712., 382.], [661., 384.]],
+        [720., 349., 108., 22.],
+        &[[720., 360.], [664., 367.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::A),
-        [712., 395., 116., 21.],
-        &[[712., 405.], [686., 408.]],
+        [720., 371., 108., 22.],
+        &[[720., 382.], [683., 386.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::B),
-        [712., 418., 116., 21.],
-        &[[712., 428.], [661., 432.]],
+        [720., 393., 108., 22.],
+        &[[720., 404.], [667., 404.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::Y),
-        [712., 441., 116., 21.],
+        [720., 415., 108., 22.],
         &[
-            [712., 451.],
-            [692., 451.],
-            [692., 446.],
-            [634., 446.],
-            [626., 420.],
+            [720., 426.],
+            [696., 426.],
+            [696., 415.],
+            [649., 415.],
+            [643., 397.],
         ],
     ),
     guide_label(
         LabelKind::Key(PadButton::RStick),
-        [712., 464., 116., 21.],
-        &[[712., 474.], [670., 468.]],
+        [720., 437., 108., 22.],
+        &[[720., 448.], [672., 440.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::SR),
-        [712., 487., 116., 21.],
-        &[[712., 497.], [676., 496.]],
+        [720., 459., 108., 22.],
+        &[[720., 470.], [697., 472.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::ZL),
-        [132., 518., 116., 23.],
-        &[[248., 529.], [302., 529.]],
+        [132., 511., 108., 22.],
+        &[[240., 522.], [279., 522.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::L),
-        [132., 544., 116., 23.],
-        &[[248., 555.], [272., 555.], [272., 544.], [308., 544.]],
+        [132., 531., 108., 22.],
+        &[[240., 542.], [279., 541.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::ZR),
-        [712., 518., 116., 23.],
-        &[[712., 529.], [658., 529.]],
+        [720., 511., 108., 22.],
+        &[[720., 522.], [681., 522.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::R),
-        [712., 544., 116., 23.],
-        &[[712., 555.], [688., 555.], [688., 544.], [652., 544.]],
+        [720., 531., 108., 22.],
+        &[[720., 542.], [681., 541.]],
     ),
 ];
 
@@ -399,22 +413,22 @@ fn key_name(button: PadButton) -> String {
     }
 }
 
-/// The manual name of a key, as printed on its label.
+/// The short name of a key, as printed on its label.
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
 fn manual_name(button: PadButton) -> String {
     match button {
-        PadButton::Minus => "−按键".into(),
-        PadButton::Plus => "+按键".into(),
+        PadButton::Minus => "−".into(),
+        PadButton::Plus => "+".into(),
         PadButton::LStick => "左摇杆".into(),
         PadButton::RStick => "右摇杆".into(),
-        other => format!("{}按键", other.label()),
+        other => other.label().to_owned(),
     }
 }
 
 /// Label text: key name plus its current action's short name (the
 /// first owner when a key carries a tap + long-press pair; the screen
 /// detail lists both). Unbound keys say so, so the page reads as a
-/// complete manual even before anything is selected.
+/// complete guide even before anything is selected.
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
 fn label_text(kind: LabelKind, masks: &[u32; PadAction::ALL.len()], selected: PadButton) -> String {
     let action = |button: PadButton| {
@@ -480,38 +494,53 @@ fn circle(f: &mut Frame, rect: Rect, tint: [f32; 4], border: f32) {
     rounded_all_corners(f, rect, tint, rect[2] * 0.5, border);
 }
 
-/// One black manual label with blue end caps; the selected label
-/// inverts to a pink cap and white body with dark text, and an
-/// unbound key's label dims.
+/// One keycap label in the keyboard page's style: pale fill, green
+/// border, a green bar down the left; the selected label deepens to
+/// the selection green, an unbound key's label dims.
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
-fn manual_label(f: &mut Frame, id: String, text: &str, rect: Rect, selected: bool, is_bound: bool) {
+fn keycap_label(f: &mut Frame, id: String, text: &str, rect: Rect, selected: bool, is_bound: bool) {
     let [x, y, w, h] = rect;
-    let cap = if selected {
-        color(PINK, 1.)
+    let fill = if selected {
+        color(SELECTED, 0.16)
     } else {
-        color(BLUE, if is_bound { 1. } else { 0.45 })
+        color(LABEL_FILL, if is_bound { 0.65 } else { 0.32 })
     };
-    rounded_all_corners(f, rect, cap, 4., 0.);
-    let body = if selected {
-        color([255, 255, 255], 1.)
-    } else {
-        color(BLACK, if is_bound { 1. } else { 0.72 })
-    };
-    rounded_all_corners(f, [x + 10., y + 2., w - 20., h - 4.], body, 3., 0.);
-    if selected {
-        rounded_all_corners(f, rect, color(PINK, 1.), 4., 1.6);
-    }
+    rounded_all_corners(f, rect, fill, 5., 0.);
+    rounded_all_corners(
+        f,
+        rect,
+        color(
+            if selected { SELECTED } else { LEADER },
+            if selected {
+                0.95
+            } else if is_bound {
+                0.6
+            } else {
+                0.3
+            },
+        ),
+        5.,
+        if selected { 1.4 } else { 0.9 },
+    );
+    rounded_all_corners(
+        f,
+        [x + 5., y + 5., 3., h - 10.],
+        color(
+            if selected { SELECTED } else { LEADER },
+            if is_bound || selected { 0.9 } else { 0.35 },
+        ),
+        1.5,
+        0.,
+    );
     f.styled_text(
         id,
         text,
-        [x + 8., y + (h - 18.75) * 0.5, w - 16., 18.75],
-        12.5,
-        if selected {
-            [146, 32, 84, 255]
-        } else if is_bound {
-            [248, 249, 255, 255]
+        [x + 10., y + (h - 18.) * 0.5, w - 14., 18.],
+        12.,
+        if is_bound || selected {
+            INK
         } else {
-            [190, 196, 220, 200]
+            [70, 105, 85, 165]
         },
         TextStyle {
             centered: true,
@@ -528,15 +557,15 @@ fn manual_label(f: &mut Frame, id: String, text: &str, rect: Rect, selected: boo
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
 impl Ui {
     pub(super) fn draw_switch_guide(&mut self, f: &mut Frame) {
-        // The manual page itself: pale paper over the settings card.
-        rounded_all_corners(f, [114., 276., 1052., 330.], color(PAPER, 0.82), 18., 0.);
+        // The guide card, in the keyboard page's pale green.
         rounded_all_corners(
             f,
             [114., 276., 1052., 330.],
-            color([232, 170, 196], 0.55),
-            18.,
-            1.,
+            color(CARD_FILL, 0.32),
+            14.,
+            0.,
         );
+        rounded_all_corners(f, [114., 276., 1052., 330.], color(LEADER, 0.35), 14., 1.);
 
         // D-pad focus landing on a key selects it (the detail follows
         // without a confirm press, and stays when focus moves on to the
@@ -553,100 +582,153 @@ impl Ui {
         let selected = self.switch_selected;
         let selected_owners = owners(&self.switch_masks, selected);
 
-        // Pink title bar with the black 基本操作 segment, over the
-        // manual area only; the binding list keeps the right side.
-        rounded_all_corners(
-            f,
-            [130., 288., 700., 32.],
-            color([248, 205, 222], 0.95),
-            16.,
-            0.,
-        );
-        rounded_all_corners(
-            f,
-            [130., 288., 700., 32.],
-            color([224, 140, 175], 0.65),
-            16.,
-            1.,
-        );
-        rounded_all_corners(f, [130., 288., 184., 32.], color(BLACK, 1.), 16., 0.);
-        // Square off the black segment's right end against the pink.
-        f.rect([282., 288., 32., 32.], color(BLACK, 1.));
+        // Small caption over the diagram; the binding list keeps the
+        // right side, headed like the keyboard page's columns.
         f.styled_text(
-            "switch_manual_title",
+            "switch_guide_title",
             "基本操作",
-            [146., 290., 160., 28.],
-            19.,
-            [255, 255, 255, 255],
+            [132., 284., 72., 20.],
+            13.5,
+            INK,
             TextStyle {
-                weight: Weight::BOLD,
-                ..Default::default()
-            },
-        );
-        f.styled_text(
-            "switch_manual_caption",
-            "Nintendo Switch",
-            [620., 293., 196., 22.],
-            15.,
-            [120, 52, 84, 255],
-            TextStyle {
-                centered: true,
                 weight: Weight::SEMIBOLD,
                 ..Default::default()
             },
         );
+        f.styled_text(
+            "switch_guide_caption",
+            "Switch 手柄",
+            [196., 285., 110., 20.],
+            12.,
+            MUTED,
+            TextStyle::default(),
+        );
+        f.text(
+            "switch_list_action_column",
+            "操作",
+            [858., 283., 80., 18.],
+            12.,
+            MUTED,
+        );
+        f.styled_text(
+            "switch_list_key_column",
+            "键位",
+            [1098., 283., 44., 18.],
+            12.,
+            MUTED,
+            TextStyle {
+                centered: true,
+                ..Default::default()
+            },
+        );
 
-        // Console body: white Joy-Con, grey bezel, black screen.
-        for rect in [[272., 358., 76., 148.], [612., 358., 76., 148.]] {
-            rounded_all_corners(f, rect, color([248, 248, 250], 0.96), 26., 0.);
-            rounded_all_corners(f, rect, color([84, 88, 108], 0.85), 26., 1.2);
+        // Console body: white Joy-Con with the inner corners squared
+        // off against the dark bezel, black screen inside it.
+        for (rect, inner_x) in [
+            ([272., 342., 65., 164.], 315.),
+            ([623., 342., 65., 164.], 623.),
+        ] {
+            rounded_all_corners(f, rect, color(JOYCON, 0.97), 26., 0.);
+            // Square the two inner corners with same-colour rects.
+            f.rect([inner_x, 342., 22., 30.], color(JOYCON, 0.97));
+            f.rect([inner_x, 476., 22., 30.], color(JOYCON, 0.97));
+            rounded_all_corners(f, rect, color(JOYCON_EDGE, 0.6), 26., 1.2);
+            // Cover the inner outline the rounded border just drew,
+            // then restore the top/bottom edges up to the bezel seam.
+            f.rect([inner_x, 342., 22., 30.], color(JOYCON, 0.97));
+            f.rect([inner_x, 476., 22., 30.], color(JOYCON, 0.97));
+            let edge = color(JOYCON_EDGE, 0.6);
+            if inner_x > 400. {
+                f.rect([623., 372., 1.2, 104.], color(JOYCON, 0.97));
+                line(f, [623., 342.6], [662., 342.6], edge);
+                line(f, [623., 505.4], [662., 505.4], edge);
+            } else {
+                f.rect([335.8, 372., 1.2, 104.], color(JOYCON, 0.97));
+                line(f, [298., 342.6], [337., 342.6], edge);
+                line(f, [298., 505.4], [337., 505.4], edge);
+            }
         }
+        rounded_all_corners(f, [337., 342., 286., 164.], color(BEZEL, 0.98), 6., 0.);
         rounded_all_corners(
             f,
-            [348., 358., 264., 148.],
-            color([64, 66, 76], 0.97),
-            8.,
-            0.,
-        );
-        rounded_all_corners(f, [362., 372., 236., 112.], color([8, 8, 14], 1.), 5., 0.);
-        rounded_all_corners(f, [362., 372., 236., 112.], color(BLUE, 0.75), 5., 1.);
-        // The reference rings the direction buttons in blue.
-        circle(f, [280., 430., 60., 60.], color(BLUE, 0.8), 1.4);
-
-        // Top view of the console along the bottom: a thin body with
-        // the shoulder keys at its ends (drawn with the other keys
-        // below) and vent / port marks in the middle.
-        rounded_all_corners(
-            f,
-            [300., 532., 360., 18.],
-            color([248, 248, 250], 0.96),
-            9.,
-            0.,
-        );
-        rounded_all_corners(
-            f,
-            [300., 532., 360., 18.],
-            color([84, 88, 108], 0.85),
-            9.,
+            [337., 342., 286., 164.],
+            color(JOYCON_EDGE, 0.6),
+            6.,
             1.1,
         );
-        for i in 0..5 {
-            f.rect(
-                [452. + i as f32 * 11., 538., 7., 6.],
-                color([64, 66, 76], 0.8),
+        rounded_all_corners(f, [355., 360., 250., 128.], color(SCREEN, 1.), 4., 0.);
+        rounded_all_corners(f, [355., 360., 250., 128.], color([0, 0, 0], 0.55), 4., 1.);
+
+        // Shoulder arc strips along the Joy-Con top outer corners,
+        // the capture square and the HOME circle: reference
+        // decoration, not keys.
+        let decor = color(JOYCON_EDGE, 0.5);
+        for x in [276., 627.] {
+            rounded_all_corners(f, [x, 346., 57., 20.], decor, 10., 1.1);
+            f.rect([x, 356., 57., 12.], color(JOYCON, 0.97));
+        }
+        rounded_all_corners(f, [297., 471., 14., 14.], decor, 3., 1.1);
+        circle(f, [301., 475., 6., 6.], decor, 1.);
+        circle(f, [648.5, 470.5, 15., 15.], decor, 1.1);
+        // Tiny house inside the HOME circle.
+        line(f, [652., 478.], [656., 474.5], decor);
+        line(f, [656., 474.5], [660., 478.], decor);
+        line(f, [653., 477.5], [653., 481.5], decor);
+        line(f, [659., 477.5], [659., 481.5], decor);
+        line(f, [653., 481.5], [659., 481.5], decor);
+
+        // Top view of the console along the bottom, as wide as the
+        // front view: the shoulder keys sit at its ends (drawn with
+        // the other keys below), vent / GAME CARD / power / volume
+        // marks stay low-alpha decoration.
+        rounded_all_corners(f, [272., 532., 416., 15.], color(JOYCON, 0.97), 7., 0.);
+        rounded_all_corners(f, [272., 532., 416., 15.], color(JOYCON_EDGE, 0.6), 7., 1.1);
+        let faint = color(JOYCON_EDGE, 0.35);
+        circle(f, [364., 535., 9., 9.], faint, 1.);
+        circle(f, [367.5, 538.5, 2., 2.], faint, 0.);
+        rounded_all_corners(f, [384., 536., 36., 7.], faint, 3.5, 1.);
+        f.styled_text(
+            "switch_topview_volume",
+            "−  +",
+            [384., 534.5, 36., 10.],
+            7.,
+            [58, 63, 68, 110],
+            TextStyle {
+                centered: true,
+                ..Default::default()
+            },
+        );
+        for i in 0..4 {
+            rounded_all_corners(
+                f,
+                [448. + i as f32 * 15., 536.5, 11., 6.],
+                color(JOYCON_EDGE, 0.4),
+                2.,
+                0.,
             );
         }
-        f.rect([530., 539., 18., 4.], color([64, 66, 76], 0.8));
-        circle(f, [416., 537., 8., 8.], color([64, 66, 76], 0.55), 1.);
+        circle(f, [526., 537., 5., 5.], faint, 1.);
+        rounded_all_corners(f, [544., 534.5, 64., 10.], faint, 3., 1.);
+        f.styled_text(
+            "switch_topview_gamecard",
+            "GAME CARD",
+            [544., 535., 64., 9.],
+            6.5,
+            [58, 63, 68, 110],
+            TextStyle {
+                centered: true,
+                ..Default::default()
+            },
+        );
 
         // Leader lines under the keys and labels, over the console.
         for guide in &LABELS {
             let is_selected = label_selected(guide.kind, selected);
             let is_bound = label_bound(guide.kind, &self.switch_masks);
             let tint = if is_selected {
-                color(PINK, 1.)
+                color(SELECTED, 0.95)
             } else {
-                color(BLUE, if is_bound { 0.9 } else { 0.4 })
+                color(LEADER, if is_bound { 0.55 } else { 0.28 })
             };
             for pair in guide.leader.windows(2) {
                 line(f, pair[0], pair[1], tint);
@@ -661,80 +743,127 @@ impl Ui {
                 }
             }
             let [ax, ay] = *guide.leader.last().unwrap();
-            let r = if is_selected { 3.6 } else { 2.6 };
+            let r = if is_selected { 3.4 } else { 2.4 };
             circle(f, [ax - r, ay - r, r * 2., r * 2.], tint, 0.);
         }
 
-        // The physical keys: black like the reference, dim when
-        // unbound, pink when selected.
+        // The physical keys in the keycap three states: bound dark
+        // with pale lettering, selected green with an outer ring,
+        // unbound pale with dark lettering.
         for key in &KEYS {
             let is_selected = key.button == selected;
             let is_bound = bound(&self.switch_masks, key.button);
             let fill = if is_selected {
-                color(PINK, 1.)
+                color(SELECTED, 1.)
+            } else if is_bound {
+                color(KEY_BOUND, 0.96)
             } else {
-                color(BLACK, if is_bound { 0.92 } else { 0.38 })
+                color(KEY_UNBOUND, 0.95)
             };
+            let [dx, dy, dw, dh] = key.draw;
+            if is_selected {
+                let ring = [dx - 2.5, dy - 2.5, dw + 5., dh + 5.];
+                let radius = match key.shape {
+                    Shape::Capsule => (dh + 5.) * 0.5,
+                    Shape::Dome => 9.,
+                    Shape::DPad => 8.,
+                    _ => (dw + 5.) * 0.5,
+                };
+                rounded_all_corners(f, ring, color(SELECTED, 0.75), radius, 1.6);
+            }
             match key.shape {
-                Shape::Round => circle(f, key.draw, fill, 0.),
-                Shape::Capsule => rounded_all_corners(f, key.draw, fill, key.draw[3] * 0.5, 0.),
-                Shape::DPad => rounded_all_corners(f, key.draw, fill, 5., 0.),
-                Shape::Stick => {
-                    circle(f, key.draw, fill, 0.);
-                    let inner = [
-                        key.draw[0] + 8.,
-                        key.draw[1] + 8.,
-                        key.draw[2] - 16.,
-                        key.draw[3] - 16.,
-                    ];
-                    circle(
+                Shape::Round | Shape::DPad => circle(f, key.draw, fill, 0.),
+                Shape::Capsule => rounded_all_corners(f, key.draw, fill, dw.min(dh) * 0.5, 0.),
+                Shape::Dome => {
+                    // Trapezoid dome from stacked rounded bars,
+                    // narrower at the top like the reference.
+                    rounded_all_corners(f, [dx + 9., dy, dw - 18., 9.], fill, 4.5, 0.);
+                    rounded_all_corners(f, [dx + 4., dy + 5., dw - 8., 8.], fill, 4., 0.);
+                    rounded_all_corners(f, [dx, dy + 10., dw, dh - 10.], fill, 3.5, 0.);
+                }
+                Shape::Plus => {
+                    let arm = 4.5;
+                    rounded_all_corners(
                         f,
-                        inner,
-                        color([255, 255, 255], if is_selected { 0.4 } else { 0.22 }),
+                        [dx, dy + (dh - arm) * 0.5, dw, arm],
+                        fill,
+                        arm * 0.5,
                         0.,
                     );
-                    circle(f, inner, color([255, 255, 255], 0.35), 1.);
+                    rounded_all_corners(
+                        f,
+                        [dx + (dw - arm) * 0.5, dy, arm, dh],
+                        fill,
+                        arm * 0.5,
+                        0.,
+                    );
+                }
+                Shape::Stick => {
+                    circle(f, key.draw, fill, 0.);
+                    // Double ring and a dished centre.
+                    let ring_tint = if is_bound || is_selected {
+                        color([247, 255, 243], 0.45)
+                    } else {
+                        color(LEADER, 0.45)
+                    };
+                    circle(f, [dx + 3., dy + 3., dw - 6., dh - 6.], ring_tint, 1.1);
+                    let dish = if is_selected {
+                        color([52, 140, 108], 1.)
+                    } else if is_bound {
+                        color([58, 63, 68], 1.)
+                    } else {
+                        color([196, 205, 198], 1.)
+                    };
+                    circle(f, [dx + 7., dy + 7., dw - 14., dh - 14.], dish, 0.);
+                    circle(f, [dx + 7., dy + 7., dw - 14., dh - 14.], ring_tint, 1.);
                 }
             }
-            let size = match key.shape {
-                Shape::Capsule => 9.5,
-                Shape::DPad => 10.,
-                _ => 11.5,
-            };
-            f.styled_text(
-                format!("switch_key_{}", key.button.name()),
-                key.label,
-                [
-                    key.draw[0],
-                    key.draw[1] + (key.draw[3] - size * 1.5) * 0.5,
-                    key.draw[2],
-                    size * 1.5,
-                ],
-                size,
-                if is_bound || is_selected {
-                    [250, 250, 255, 255]
-                } else {
-                    [235, 238, 250, 170]
-                },
-                TextStyle {
-                    centered: true,
-                    weight: if is_bound {
-                        Weight::BOLD
+            if !is_bound && !is_selected && key.shape != Shape::Stick && key.shape != Shape::Plus {
+                // Keycap outline on the pale unbound keys.
+                let radius = match key.shape {
+                    Shape::Capsule => dw.min(dh) * 0.5,
+                    Shape::Dome => 7.,
+                    _ => dw * 0.5,
+                };
+                rounded_all_corners(f, key.draw, color(LEADER, 0.4), radius, 0.9);
+            }
+            if !key.label.is_empty() {
+                let size = match key.shape {
+                    Shape::Capsule | Shape::Dome => 9.,
+                    Shape::DPad => 9.5,
+                    Shape::Stick => 10.,
+                    _ => 10.5,
+                };
+                f.styled_text(
+                    format!("switch_key_{}", key.button.name()),
+                    key.label,
+                    [dx, dy + (dh - size * 1.5) * 0.5, dw, size * 1.5],
+                    size,
+                    if is_bound || is_selected {
+                        [247, 255, 243, 255]
                     } else {
-                        Weight::NORMAL
+                        INK
                     },
-                    ..Default::default()
-                },
-            );
+                    TextStyle {
+                        centered: true,
+                        weight: if is_bound || is_selected {
+                            Weight::BOLD
+                        } else {
+                            Weight::NORMAL
+                        },
+                        ..Default::default()
+                    },
+                );
+            }
             self.buttons.push(Button {
                 rect: key.rect,
                 action: Action::SwitchButton(key.button),
             });
         }
 
-        // The manual labels, over their leader lines.
+        // The keycap labels, over their leader lines.
         for (index, guide) in LABELS.iter().enumerate() {
-            manual_label(
+            keycap_label(
                 f,
                 format!("switch_label_{index}"),
                 &label_text(guide.kind, &self.switch_masks, selected),
@@ -744,21 +873,22 @@ impl Ui {
             );
         }
 
-        // Detail area lit up inside the black screen.
+        // Detail area lit up inside the black screen
+        // ([355, 360, 250, 128], 14px padding).
         f.styled_text(
             "switch_detail_mark",
             "✦",
-            [374., 378., 16., 21.],
-            14.,
-            [255, 183, 213, 255],
+            [369., 369., 16., 24.],
+            15.,
+            [168, 216, 190, 255],
             TextStyle::default(),
         );
         f.styled_text(
             "switch_detail_key",
             key_name(selected),
-            [392., 376., 194., 25.],
-            16.5,
-            [248, 249, 255, 255],
+            [387., 367., 204., 26.],
+            17.,
+            [247, 255, 243, 255],
             TextStyle {
                 weight: Weight::SEMIBOLD,
                 ..Default::default()
@@ -768,9 +898,9 @@ impl Ui {
             f.styled_text(
                 "switch_detail_action",
                 "未绑定",
-                [374., 401., 212., 20.],
+                [369., 397., 222., 20.],
                 13.5,
-                [255, 183, 213, 255],
+                [168, 216, 190, 255],
                 TextStyle {
                     weight: Weight::SEMIBOLD,
                     ..Default::default()
@@ -786,19 +916,19 @@ impl Ui {
             f.text(
                 "switch_detail_description",
                 note,
-                [374., 422., 212., 34.],
-                11.5,
-                [222, 226, 238, 255],
+                [369., 419., 222., 36.],
+                12.,
+                [222, 232, 224, 255],
             );
-            self.switch_chip(f, "打开按键设置", 374., Action::SwitchRemap(None));
+            self.switch_chip(f, "打开按键设置", 369., Action::SwitchRemap(None));
         } else {
             let titles: Vec<_> = selected_owners.iter().map(|a| a.title()).collect();
             f.styled_text(
                 "switch_detail_action",
                 titles.join(" / "),
-                [374., 401., 212., 20.],
+                [369., 397., 222., 20.],
                 13.5,
-                [255, 183, 213, 255],
+                [168, 216, 190, 255],
                 TextStyle {
                     weight: Weight::SEMIBOLD,
                     ..Default::default()
@@ -808,11 +938,11 @@ impl Ui {
             f.text(
                 "switch_detail_description",
                 notes.join(""),
-                [374., 422., 212., 34.],
-                11.5,
-                [222, 226, 238, 255],
+                [369., 419., 222., 36.],
+                12.,
+                [222, 232, 224, 255],
             );
-            let mut x = 374.;
+            let mut x = 369.;
             for action in &selected_owners {
                 x += self.switch_chip(
                     f,
@@ -825,15 +955,16 @@ impl Ui {
 
         // Legend and hint under the top view, like the keyboard page.
         for (i, (x, caption, fill)) in [
-            (132., "当前按键", color(PINK, 1.)),
-            (224., "已绑定", color(BLACK, 0.92)),
-            (316., "未绑定", color(BLACK, 0.38)),
+            (132., "当前按键", color(SELECTED, 1.)),
+            (224., "已绑定", color(KEY_BOUND, 0.96)),
+            (316., "未绑定", color(KEY_UNBOUND, 0.95)),
         ]
         .into_iter()
         .enumerate()
         {
             let swatch = [x, 583., 10., 10.];
             rounded_all_corners(f, swatch, fill, 2., 0.);
+            rounded_all_corners(f, swatch, color(LEADER, 0.45), 2., 1.);
             f.text(
                 format!("switch_legend{i}"),
                 caption,
@@ -854,47 +985,84 @@ impl Ui {
             },
         );
 
-        // Live binding list on the right; the selected key's owner rows
-        // highlight, and every row is clickable (action rows select the
-        // bound key on the diagram, or open the overlay when unbound).
+        // Live binding list on the right, slimmed to the 14 action
+        // rows (the overlay's preset/layout/option rows stay in the
+        // overlay). Row indices keep their overlay numbering —
+        // action rows are 2..16 — so owner highlighting and
+        // Action::SwitchRow still line up with the overlay. The
+        // selected key's owner rows highlight, and every row is
+        // clickable (action rows select the bound key on the
+        // diagram, or open the overlay when unbound).
         let rows = if self.switch_bindings.is_empty() {
             vec![("按键设置".to_owned(), "长按 − 打开".to_owned(), false)]
         } else {
             self.switch_bindings.clone()
         };
         let owner_rows: Vec<usize> = selected_owners.iter().map(|a| 2 + *a as usize).collect();
-        for (index, (name, value, _)) in rows.iter().enumerate() {
-            let y = 292. + index as f32 * 16.5;
-            let rect = [846., y - 2., 304., 16.];
+        let shown: Vec<usize> = if rows.len() > PadAction::ALL.len() {
+            (2..2 + PadAction::ALL.len()).collect()
+        } else {
+            (0..rows.len()).collect()
+        };
+        for (slot, index) in shown.into_iter().enumerate() {
+            let (name, value, _) = &rows[index];
+            let y = 301. + slot as f32 * 21.5;
+            let rect = [846., y, 304., 20.];
             let is_owner = owner_rows.contains(&index);
             if is_owner {
-                rounded_all_corners(f, rect, color(PINK, 0.16), 6., 0.);
-            } else if index % 2 == 0 {
-                rounded_all_corners(f, rect, color([255, 255, 255], 0.5), 6., 0.);
+                rounded_all_corners(f, rect, color(SELECTED, 0.14), 5., 0.);
+                f.rect([846., y + 3., 2., 14.], color(SELECTED, 0.95));
             }
-            f.rect(
-                [846., y - 2., if is_owner { 4. } else { 3. }, 16.],
-                if is_owner {
-                    color(PINK, 1.)
-                } else {
-                    color(BLUE, 0.65)
-                },
-            );
             label(
                 f,
                 &format!("switch_binding_{index}"),
                 name,
-                [858., y, 172., 16.],
-                13.,
+                [858., y + 1., 160., 18.],
+                12.5,
                 is_owner,
             );
-            label(
+            // The bound keys as an upstream keycap chip.
+            let unset = value.contains("未设置");
+            let text_width: f32 = value
+                .chars()
+                .map(|c| if c.is_ascii() { 7.5 } else { 12. })
+                .sum();
+            let chip_w = (text_width + 18.).clamp(36., 132.);
+            let chip = [1142. - chip_w, y + 1., chip_w, 18.];
+            rounded_all_corners(
                 f,
-                &format!("switch_binding_value_{index}"),
+                chip,
+                color(
+                    LABEL_FILL,
+                    if is_owner {
+                        0.85
+                    } else if unset {
+                        0.3
+                    } else {
+                        0.65
+                    },
+                ),
+                5.,
+                0.,
+            );
+            rounded_all_corners(
+                f,
+                chip,
+                color(LEADER, if unset { 0.3 } else { 0.55 }),
+                5.,
+                0.9,
+            );
+            f.styled_text(
+                format!("switch_binding_value_{index}"),
                 value,
-                [1036., y, 114., 16.],
-                13.,
-                true,
+                [chip[0], y + 2., chip_w, 16.],
+                11.5,
+                if unset { [70, 105, 85, 165] } else { INK },
+                TextStyle {
+                    centered: true,
+                    weight: Weight::SEMIBOLD,
+                    ..Default::default()
+                },
             );
             self.buttons.push(Button {
                 rect,
@@ -906,14 +1074,14 @@ impl Ui {
     /// A remap chip in the screen detail area; returns its width.
     fn switch_chip(&mut self, f: &mut Frame, text: &str, x: f32, action: Action) -> f32 {
         let width = text.chars().count() as f32 * 12. + 20.;
-        let rect = [x, 456., width, 24.];
-        rounded_all_corners(f, rect, color(BLUE, 0.95), 12., 0.);
+        let rect = [x, 458., width, 24.];
+        rounded_all_corners(f, rect, color(SELECTED, 0.95), 12., 0.);
         f.styled_text(
             format!("switch_chip_{text}"),
             text,
-            [x, 459., width, 18.],
+            [x, 461., width, 18.],
             12.,
-            [248, 249, 255, 255],
+            [247, 255, 243, 255],
             TextStyle {
                 centered: true,
                 weight: Weight::SEMIBOLD,
@@ -986,11 +1154,15 @@ mod tests {
         let cfg = Config::default();
         assert_eq!(
             label_text(LabelKind::Key(PadButton::A), &cfg.bindings, PadButton::A),
-            "A按键 · 确认"
+            "A · 确认"
+        );
+        assert_eq!(
+            label_text(LabelKind::Key(PadButton::ZR), &cfg.bindings, PadButton::A),
+            "ZR · 快进"
         );
         assert_eq!(
             label_text(LabelKind::Key(PadButton::SL), &cfg.bindings, PadButton::A),
-            "SL按键 · 未绑定"
+            "SL · 未绑定"
         );
         assert_eq!(
             label_text(LabelKind::DPad, &cfg.bindings, PadButton::A),

@@ -6,11 +6,27 @@ pub(super) fn decode_audio<T>(bytes: T) -> anyhow::Result<Decoder<Cursor<T>>>
 where
     T: AsRef<[u8]> + Send + Sync + 'static,
 {
+    decode_audio_seekable(bytes, true)
+}
+
+/// Settings previews play from the start and never seek, so they skip the
+/// seek-table scan a seekable decoder pays up front.
+pub(super) fn decode_audio_unseekable<T>(bytes: T) -> anyhow::Result<Decoder<Cursor<T>>>
+where
+    T: AsRef<[u8]> + Send + Sync + 'static,
+{
+    decode_audio_seekable(bytes, false)
+}
+
+fn decode_audio_seekable<T>(bytes: T, seekable: bool) -> anyhow::Result<Decoder<Cursor<T>>>
+where
+    T: AsRef<[u8]> + Send + Sync + 'static,
+{
     let byte_len = bytes.as_ref().len() as u64;
     Ok(Decoder::builder()
         .with_data(Cursor::new(bytes))
         .with_byte_len(byte_len)
-        .with_seekable(true)
+        .with_seekable(seekable)
         .build()?)
 }
 

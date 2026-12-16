@@ -1,8 +1,10 @@
 //! One decoder per player. Replacing the receiver invalidates the old cue,
 //! including a completed decode which the UI hasn't consumed yet.
-use super::{MusicSource, music, music_bytes, sources};
+#[cfg(target_os = "horizon")]
+use super::decode_score;
 #[cfg(not(target_os = "horizon"))]
 use super::load_music;
+use super::{MusicSource, music, sources};
 use anyhow::Result;
 use std::{
     sync::{Arc, Weak, mpsc},
@@ -44,22 +46,17 @@ impl Loader {
                         if cancelled() {
                             continue;
                         }
-                        // The Switch keeps BGM in data/audio or data/original,
-                        // which only music_bytes knows about; the desktop
-                        // sources loader has no original path configured
-                        // there and every in-game theme failed to load.
+                        // The Switch keeps BGM in data/audio or data/original;
+                        // decode_score knows both and takes original NWA
+                        // straight to PCM. The desktop sources loader has no
+                        // original path configured there and every in-game
+                        // theme failed to load through it.
                         #[cfg(target_os = "horizon")]
-                        let bytes = {
-                            let bytes = music_bytes(job.theme);
-                            if bytes.is_empty() {
-                                Err(anyhow::anyhow!("Missing audio: music/{}", job.theme))
-                            } else {
-                                Ok(bytes)
-                            }
-                        };
+                        let decoded = decode_score(job.theme, &cancelled);
                         #[cfg(not(target_os = "horizon"))]
-                        let bytes = load_music(&job.source, job.theme).map_err(anyhow::Error::from);
-                        let decoded = bytes.and_then(|bytes| {
+                        let decoded = load_music(&job.source, job.theme)
+                            .map_err(anyhow::Error::from)
+                            .and_then(|bytes| {
                                 MusicSource::decode_until(
                                     bytes,
                                     music::specification(job.theme),
@@ -101,6 +98,22 @@ impl Loader {
 
     pub fn busy(&self) -> bool {
         self.pending.is_some()
+    }
+
+    /// A pending cue that never completes, for mix-fade tests.
+    #[cfg(test)]
+    pub(super) fn hold_pending_for_test(&mut self) {
+        let (result, rx) = mpsc::channel();
+        // Keep the sender alive so poll stays Empty instead of Disconnected.
+        std::mem::forget(result);
+        self.pending = Some(Pending {
+            _live: Arc::new(()),
+            source: sources::current(),
+            result: rx,
+            start: Instant::now(),
+            offset_ms: 0,
+            looping: true,
+        });
     }
 
     pub fn poll(&mut self) -> Option<(Result<MusicSource>, u64, bool)> {

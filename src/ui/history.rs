@@ -196,6 +196,12 @@ impl Ui {
         let voice = self.history.focus.and_then(|i| self.history.rows.get(i)).and_then(|row| row.voice.clone());
         voice.map_or(Signal::None, |clip| self.perform(Action::HistoryVoice(clip)))
     }
+    /// Y on the Switch: favourite / unfavourite the focused row.
+    pub(super) fn controller_history_favorite(&mut self) {
+        if let Some(index) = self.history.focus {
+            self.toggle_history_favorite(index);
+        }
+    }
     pub(super) fn toggle_history_favorite(&mut self, index: usize) {
         if self.view != View::History || self.history.languages_open {return;}
         let Some(row) = self.history.rows.get(index) else {return};
