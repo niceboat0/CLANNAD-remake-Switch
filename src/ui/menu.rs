@@ -355,7 +355,7 @@ pub(super) fn portrait_bounds(resource: &str) -> Option<Rect> {
 fn source(ui: &Ui) -> (usize, Option<&'static str>, [f32; 2], [u8; 3]) {
     if ui.title_background() {
         let art = ui.title_art();
-        return (art.texture, Some(art.resource), art.size, TITLE_FALLBACK);
+        return (art.texture, Some(art.resource), art.size, [230, 240, 235]);
     }
     let resource = ui
         .director

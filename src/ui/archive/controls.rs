@@ -121,7 +121,7 @@ impl Ui {
             .map(|(_, entry)| entry);
         let (preview, pending) = match cached {
             Some(Slot::Saved(card)) => (Some(card.clone()), None),
-            Some(Slot::Unavailable) if saving => (None, None),
+            Some(Slot::Unavailable(_)) if saving => (None, None),
             _ => (
                 None,
                 Some(

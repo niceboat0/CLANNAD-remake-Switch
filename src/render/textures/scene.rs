@@ -10,7 +10,7 @@ use std::{
 };
 
 enum Source {
-    Bundled(&'static [u8]),
+    Bundled(clannad_remake::asset_data::AssetData),
     Original(Arc<Pack>),
 }
 
@@ -18,7 +18,7 @@ impl Source {
     fn decode(&self, key: ArtKey) -> Result<RgbaImage> {
         match (self, key) {
             (Self::Bundled(bytes), ArtKey::Bundled(_)) => {
-                Ok(image::load_from_memory(bytes)?.into_rgba8())
+                Ok(image::load_from_memory(&clannad_remake::asset_data::load(*bytes))?.into_rgba8())
             }
             (Self::Original(pack), ArtKey::Original(key)) => pack.decode(key),
             _ => anyhow::bail!("图片来源不匹配"),
@@ -113,7 +113,7 @@ impl Cache {
         pack: &Option<Arc<Pack>>,
         active: &[ArtKey],
         hints: &[ArtKey],
-        bytes: &[Option<&'static [u8]>],
+        bytes: &[Option<clannad_remake::asset_data::AssetData>],
         now: u64,
     ) -> Result<bool> {
         if self.pack.as_ref().map(Arc::as_ptr) != pack.as_ref().map(Arc::as_ptr) {

@@ -877,7 +877,7 @@ impl Ui {
             return;
         }
         let step = if backwards { -1 } else { 1 };
-        let next = match self
+        let mut next = match self
             .archive
             .selection
             .and_then(|id| self.archive.list.binary_search(&id).ok())
