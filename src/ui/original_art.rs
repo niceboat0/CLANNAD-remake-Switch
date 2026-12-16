@@ -12,9 +12,17 @@ use std::{
     sync::{Arc, mpsc},
 };
 
+/// Switch has no folder picker: original art always comes from the fixed SD
+/// location next to the original audio (`data/original/g00/`).
+#[cfg(target_os = "horizon")]
+const ORIGINAL_ART_HINT: &str =
+    "把 Steam 版 g00 文件夹复制到 sdmc:/switch/clannad-remake/data/original/g00/，已恢复重绘";
+
 #[derive(Default)]
 pub(super) struct Selection {
     pub pack: Option<Arc<Pack>>,
+    // Desktop-only input (audio directory); Switch always scans the fixed SD path.
+    #[cfg_attr(target_os = "horizon", allow(dead_code))]
     candidate: Option<PathBuf>,
     scan: Option<mpsc::Receiver<(PathBuf, anyhow::Result<Pack>)>>,
     picker: Option<setup::Job>,
@@ -36,6 +44,8 @@ impl Ui {
     pub(crate) fn resume_artwork(&mut self) {
         // A completed audio import may make the audio configuration point at its
         // own copy on the next launch. Keep the installation for future art switches.
+        // (Not on Switch: the art directory is the fixed SD path, never a picked one.)
+        #[cfg(not(target_os = "horizon"))]
         if self.settings.original_art_directory.is_none()
             && let Some(root) = &self.artwork.candidate
         {
@@ -55,18 +65,30 @@ impl Ui {
             self.save_settings();
             return;
         }
-        let path = self
-            .settings
-            .original_art_directory
-            .clone()
-            .filter(|p| p.is_dir())
-            .or_else(|| self.artwork.candidate.clone());
-        if let Some(path) = path {
-            self.scan_artwork(path, interactive);
-        } else if interactive {
-            self.artwork.picker = Some(setup::choose_directory(None, None));
-        } else {
-            self.artwork_error("请选择原版游戏目录以使用原版美术".into());
+        // Switch: no picker, ever. Scan the fixed SD location (Pack::open
+        // narrows it to its g00/ subfolder); failure just reverts to redrawn
+        // art with placement instructions (see poll_artwork).
+        #[cfg(target_os = "horizon")]
+        {
+            let _ = interactive;
+            let path = PathBuf::from(format!("{}original", clannad_remake::asset_data::SD_DATA));
+            self.scan_artwork(path, false);
+        }
+        #[cfg(not(target_os = "horizon"))]
+        {
+            let path = self
+                .settings
+                .original_art_directory
+                .clone()
+                .filter(|p| p.is_dir())
+                .or_else(|| self.artwork.candidate.clone());
+            if let Some(path) = path {
+                self.scan_artwork(path, interactive);
+            } else if interactive {
+                self.artwork.picker = Some(setup::choose_directory(None, None));
+            } else {
+                self.artwork_error("请选择原版游戏目录以使用原版美术".into());
+            }
         }
     }
     fn scan_artwork(&mut self, path: PathBuf, choose_on_failure: bool) {
@@ -108,9 +130,19 @@ impl Ui {
                     self.save_settings();
                 }
                 Err(e) => {
-                    self.artwork_error(format!("原版美术不可用：{e}"));
-                    if self.artwork.choose_on_failure {
-                        self.artwork.picker = Some(setup::choose_directory(Some(path), None));
+                    // Switch: never reopen a picker (there is none); tell the
+                    // player where the g00 folder belongs and stay redrawn.
+                    #[cfg(target_os = "horizon")]
+                    {
+                        let _ = (e, path, self.artwork.choose_on_failure);
+                        self.artwork_error(ORIGINAL_ART_HINT.into());
+                    }
+                    #[cfg(not(target_os = "horizon"))]
+                    {
+                        self.artwork_error(format!("原版美术不可用：{e}"));
+                        if self.artwork.choose_on_failure {
+                            self.artwork.picker = Some(setup::choose_directory(Some(path), None));
+                        }
                     }
                 }
             }
@@ -121,6 +153,12 @@ impl Ui {
             .as_ref()
             .and_then(|pack| pack.failure.lock().unwrap().take());
         if let Some(error) = error {
+            #[cfg(target_os = "horizon")]
+            {
+                let _ = error;
+                self.artwork_error(ORIGINAL_ART_HINT.into());
+            }
+            #[cfg(not(target_os = "horizon"))]
             self.artwork_error(format!("原版美术读取失败，已恢复重绘：{error}"));
         }
     }

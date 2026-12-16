@@ -198,11 +198,11 @@ impl Ui {
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
-        // The Switch is always full-screen and has no HD pack: those two
-        // rows are desktop-only and the rest shift up on the console.
+        // The Switch is always full-screen, has no HD pack and no frame-rate
+        // limit option: those rows are desktop-only and the rest shift up.
         let row_y = |row: u8| {
             let hidden = if cfg!(target_os = "horizon") {
-                [0u8, 2].iter().filter(|&&h| h < row).count() as u8
+                [0u8, 2, 7].iter().filter(|&&h| h < row).count() as u8
             } else {
                 0
             };
@@ -311,7 +311,16 @@ impl Ui {
             !self.settings.no_window_animation,
             SettingChange::NoWindowAnimation,
         );
-        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(5));
+        Self::settings_label(
+            f,
+            "click_skip_label",
+            if cfg!(target_os = "horizon") {
+                "按键跳过转场"
+            } else {
+                "单击跳过转场"
+            },
+            row_y(5),
+        );
         self.settings_toggle(
             f,
             "click_skip",
@@ -328,6 +337,7 @@ impl Ui {
             SliderTarget::Opacity,
             true,
         );
+        if !cfg!(target_os = "horizon") {
         Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(7));
         self.settings_toggle(
             f,
@@ -337,9 +347,10 @@ impl Ui {
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
+        }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
-        if !self.settings.fullscreen {
+        if !self.settings.fullscreen && !cfg!(target_os = "horizon") {
             f.text(
                 "window_drag_note",
                 "拖动窗口边缘即可调整大小",
@@ -386,36 +397,39 @@ impl Ui {
             selected,
             motion,
         );
-        for (row, id, label, value, change) in [
+        // The Switch has no mouse wheel: that row is desktop-only and the
+        // rows below it shift up on the console.
+        let toggles = [
             (
-                0,
                 "skip_unread",
                 "允许快进未读文字",
                 self.settings.skip_unread,
                 SettingChange::SkipUnread,
             ),
             (
-                1,
                 "wheel_advance",
                 "滚轮向下推进",
                 self.settings.wheel_advance,
                 SettingChange::WheelAdvance,
             ),
             (
-                2,
                 "continue_voice",
                 "换句时继续配音",
                 self.settings.audio.continue_voice,
                 SettingChange::ContinueVoice,
             ),
             (
-                3,
                 "show_date",
                 "剧情日期显示",
                 self.settings.show_date,
                 SettingChange::ShowDate,
             ),
-        ] {
+        ];
+        for (row, (id, label, value, change)) in toggles
+            .into_iter()
+            .filter(|(id, ..)| !(cfg!(target_os = "horizon") && *id == "wheel_advance"))
+            .enumerate()
+        {
             let y = 386. + row as f32 * 50.;
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
@@ -423,7 +437,11 @@ impl Ui {
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
         f.text(
             "skip_help",
-            if skip.is_empty() {
+            if cfg!(target_os = "horizon") {
+                // Keyboard bindings (Ctrl by default) do not exist here; the
+                // fast-forward button is remappable in the pad settings.
+                "按住快进键快进".into()
+            } else if skip.is_empty() {
                 "快进尚未绑定键位".into()
             } else {
                 format!(
@@ -438,6 +456,7 @@ impl Ui {
             18.,
             MUTED,
         );
+        if !cfg!(target_os = "horizon") {
         f.text(
             "wheel_help",
             match self.settings.bindings.owner("WheelDown") {
@@ -451,6 +470,7 @@ impl Ui {
             18.,
             MUTED,
         );
+        }
         self.settings_preview(f, "reading", [835., 236., 310., 250.], true);
         self.button(
             f,

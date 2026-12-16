@@ -1204,6 +1204,8 @@ impl Ui {
         }
         let note = if !self.settings.audio.enabled[0] || self.settings.audio.volumes[0] <= 0. {
             "总音量已静音，请先开启。"
+        } else if cfg!(target_os = "horizon") {
+            "最多试听 20 秒，再选当前项停止。"
         } else {
             "最多试听 20 秒，再点当前项停止。"
         };
@@ -1212,7 +1214,11 @@ impl Ui {
         label(
             f,
             "mute_unfocused_label",
-            "切换窗口时静音",
+            if cfg!(target_os = "horizon") {
+                "切到后台时静音"
+            } else {
+                "切换窗口时静音"
+            },
             [850., 473., 187., 30.],
             18.,
             false,
@@ -1260,6 +1266,12 @@ impl Ui {
             ),
             ("settings_reset", "恢复全部设置…", 510., ResetScope::All),
         ] {
+            if cfg!(target_os = "horizon")
+                && self.settings_tab == 4
+                && matches!(scope, ResetScope::Page(_))
+            {
+                continue;
+            }
             if matches!(scope, ResetScope::All) {
                 if self.settings_tab != 4 {
                     continue;
@@ -1658,7 +1670,11 @@ impl Ui {
         label(
             f,
             "voice_scroll_hint",
-            "滚轮 / PgUp PgDn 浏览全部 20 位角色",
+            if cfg!(target_os = "horizon") {
+                "↑ ↓ 浏览全部 20 位角色"
+            } else {
+                "滚轮 / PgUp PgDn 浏览全部 20 位角色"
+            },
             [489., 445., 660., 28.],
             14.,
             false,
@@ -1668,6 +1684,34 @@ impl Ui {
 
     pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
         self.draw_input_selector(f);
+        // On the Switch this page is the read-only controller guide: the
+        // keyboard/mouse designer below does not exist there, and pad
+        // remapping lives in the long-press − overlay.
+        #[cfg(target_os = "horizon")]
+        {
+            label(
+                f,
+                "system_heading",
+                "手柄操作说明",
+                [120., 235., 615., 36.],
+                24.,
+                true,
+            );
+            f.text.last_mut().unwrap().append_caption(
+                "长按 − 打开按键设置，可自定义每个按键；同时按住 + 和 − 3 秒恢复默认。",
+                13.,
+            );
+            // controller-guide.webp is 1024×512; keep its 2:1 aspect inside
+            // the content area above the footer rule (y 613).
+            f.image(
+                [320., 282., 640., 320.],
+                crate::render::SWITCH_GUIDE_TEXTURE,
+                1.,
+            );
+            return;
+        }
+        #[cfg(not(target_os = "horizon"))]
+        {
         if self.controller.system_pad {
             self.draw_gamepad_settings(f);
             return;
@@ -2209,6 +2253,7 @@ impl Ui {
                 14.,
                 false,
             );
+        }
         }
     }
 }

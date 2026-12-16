@@ -165,18 +165,35 @@ impl Ui {
                 } else if matches!(self.view, View::Save | View::Load) {
                     // R turns to the next archive page.
                     key(self, NamedKey::PageDown)
-                } else if self.view == View::Settings {
-                    self.settings_tab_step(1);
-                    Signal::None
                 } else {
+                    // Settings tabs are stepped by the physical L / R buttons
+                    // in switch_input; stepping here too would jump two tabs.
                     Signal::None
                 }
             }
             Event::Down(action) | Event::Repeat(action) => {
                 let repeat = matches!(event, Event::Repeat(_));
                 match action {
-                    Pad::Up => key(self, NamedKey::ArrowUp),
-                    Pad::Down => key(self, NamedKey::ArrowDown),
+                    // While reading (no choice on screen) the d-pad is the
+                    // old bottom button bar: history / replay / timeline /
+                    // fast-forward toggle. A fresh press only — repeats
+                    // fall through to the `repeat` arm below and do
+                    // nothing. With a choice up, and in every menu, the
+                    // directions keep their arrow-key meaning.
+                    Pad::Up if play && !repeat && !self.has_choices() => {
+                        self.perform(Action::Open(View::History))
+                    }
+                    Pad::Down if play && !repeat && !self.has_choices() => {
+                        self.perform(Action::Replay)
+                    }
+                    Pad::Left if play && !repeat && !self.has_choices() => {
+                        self.perform(Action::Open(View::Timeline))
+                    }
+                    Pad::Right if play && !repeat && !self.has_choices() => {
+                        self.perform(Action::Skip)
+                    }
+                    Pad::Up if !play || self.has_choices() => key(self, NamedKey::ArrowUp),
+                    Pad::Down if !play || self.has_choices() => key(self, NamedKey::ArrowDown),
                     // Left / right page and adjust in menus; while reading they would roll back.
                     Pad::Left if !play => key(self, NamedKey::ArrowLeft),
                     Pad::Right if !play => key(self, NamedKey::ArrowRight),
@@ -189,17 +206,16 @@ impl Ui {
                     Pad::HideUi if play => self.perform(Action::ToggleDialogue),
                     Pad::Backlog if play => self.perform(Action::Open(View::History)),
                     Pad::Backlog if self.view == View::History => key(self, NamedKey::Escape),
-                    // L / Y (Backlog / Auto) turn archive pages and settings
-                    // tabs; there was no page-turn mapping on the console.
+                    // L / Y (Backlog / Auto) turn archive pages; there was no
+                    // page-turn mapping on the console. Settings tabs are
+                    // stepped by the physical L / R buttons in switch_input,
+                    // so Backlog must not step here too (two-tab jump); Y
+                    // (Auto) keeps stepping as the non-shoulder alternative.
                     Pad::Backlog if matches!(self.view, View::Save | View::Load) => {
                         key(self, NamedKey::PageUp)
                     }
                     Pad::Auto if matches!(self.view, View::Save | View::Load) => {
                         key(self, NamedKey::PageDown)
-                    }
-                    Pad::Backlog if self.view == View::Settings => {
-                        self.settings_tab_step(-1);
-                        Signal::None
                     }
                     Pad::Auto if self.view == View::Settings => {
                         self.settings_tab_step(1);
@@ -826,6 +842,28 @@ mod tests {
         assert!(!ui.automatic);
         assert!(!ui.controller.presentation.gamepad);
         assert_eq!(ui.view, View::Pause);
+        let _ = std::fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn settings_tab_step_moves_exactly_one_tab() {
+        // Regression: on the Switch the physical L / R buttons step the tab
+        // rail in switch_input, so the Backlog / FastForward actions must not
+        // step as well; each settings_tab_step call moves one tab only.
+        let (mut ui, directory) = super::super::tests::temporary_ui("settings-tab-step");
+        assert!(!ui.settings_tab_step(1), "no stepping outside Settings");
+        ui.perform(Action::Open(View::Settings));
+        let start = ui.settings_tab;
+        assert!(ui.settings_tab_step(1));
+        assert_ne!(ui.settings_tab, start);
+        assert!(ui.settings_tab_step(-1));
+        assert_eq!(ui.settings_tab, start);
+        // Wrapping backwards from the first rail tab lands on the last one.
+        ui.perform(Action::SettingsTab(0));
+        assert!(ui.settings_tab_step(-1));
+        assert_eq!(ui.settings_tab, 4);
+        assert!(ui.settings_tab_step(1));
+        assert_eq!(ui.settings_tab, 0);
         let _ = std::fs::remove_dir_all(directory);
     }
 }

@@ -617,7 +617,11 @@ impl Ui {
         }
         frame.text(
             "color_help",
-            "拖动 RGB 滑块或选择色块 · 即时预览并自动保存",
+            if cfg!(target_os = "horizon") {
+                "调整 RGB 滑块或选择色块 · 即时预览并自动保存"
+            } else {
+                "拖动 RGB 滑块或选择色块 · 即时预览并自动保存"
+            },
             [365., 549., 550., 27.],
             17.,
             MUTED,
@@ -872,7 +876,13 @@ impl Ui {
         {
             f.text(
                 "font_picker_keys",
-                if cfg!(target_os = "android") { "轻点字体即可使用" } else { "↑ ↓ 预览　Enter 选用　Esc 取消" },
+                if cfg!(target_os = "android") {
+                    "轻点字体即可使用"
+                } else if cfg!(target_os = "horizon") {
+                    "↑ ↓ 预览　A 选用　B 取消"
+                } else {
+                    "↑ ↓ 预览　Enter 选用　Esc 取消"
+                },
                 [912., 551., 252., 23.],
                 11.,
                 MUTED,

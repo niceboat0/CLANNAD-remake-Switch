@@ -311,10 +311,12 @@ pub mod switch {
                 Self::Auto => "自动模式",
                 Self::QuickSave => "快速存档（短按）",
                 Self::Remap => "按键设置（长按）",
-                Self::Up => "上",
-                Self::Down => "下",
-                Self::Left => "左",
-                Self::Right => "右",
+                // In game (no choice on screen) the directions double as
+                // the reading actions; in menus they just move.
+                Self::Up => "上（游戏中：历史）",
+                Self::Down => "下（游戏中：重听）",
+                Self::Left => "左（游戏中：时间线）",
+                Self::Right => "右（游戏中：快进开关）",
             }
         }
         fn from_key(key: &str) -> Option<Self> {
@@ -1074,7 +1076,7 @@ pub mod switch {
         pub fn new() -> Self {
             Self {
                 message: format!(
-                    "{}{} 选择  {}{} 调整  {} 清除  {} 关闭并保存",
+                    "{}{} 选择  {}{} 调整  {} 清除  {} 关闭并保存；游戏中十字键 ↑历史 ↓重听 ←时间线 →快进开关",
                     Button::DUp.symbol(),
                     Button::DDown.symbol(),
                     Button::A.symbol(),

@@ -614,7 +614,11 @@ impl Ui {
             label(
                 f,
                 "tl-hints",
-                "单击查看　双击进入剧情　按住拖动　滚轮缩放　Esc 返回",
+                if cfg!(target_os = "horizon") {
+                    "方向键选择　A 进入剧情　B 返回"
+                } else {
+                    "单击查看　双击进入剧情　按住拖动　滚轮缩放　Esc 返回"
+                },
                 [785., 687., 483., 26.],
                 14.,
                 ink(QUIET),

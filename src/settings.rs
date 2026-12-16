@@ -78,6 +78,9 @@ impl Settings {
         #[cfg(target_os = "horizon")]
         {
             self.hd_art = false;
+            // No frame-rate limit option on the Switch (row hidden in the
+            // display settings); ignore a value carried over from desktop.
+            self.reduce_cpu = false;
         }
         self.audio.normalize();
         self.bindings.normalize();

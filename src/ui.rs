@@ -337,7 +337,7 @@ impl Ui {
         audio.apply_settings(&settings.audio);
         let archive = archive::Archive::new(&engine)?;
         let music_room = music_room::State::load(&save_dir);
-        Ok(Self {
+        let ui = Self {
             cg_gallery: cg_gallery::State::load(&save_dir),
             achievements: achievements::State::load(&save_dir, &story_progress),
             legacy_import: Default::default(),
@@ -409,7 +409,16 @@ impl Ui {
             skip_held: false,
             skip_blocked: false,
             read_dirty: false,
-        })
+        };
+        // The Switch goes straight to the title menu: no intro delay
+        // before the menu is ready and selectable.
+        #[cfg(target_os = "horizon")]
+        let ui = {
+            let mut ui = ui;
+            ui.title.finish();
+            ui
+        };
+        Ok(ui)
     }
     pub(crate) fn notify(&mut self, text: impl Into<String>) {
         self.toast = Some((text.into(), Instant::now()));
@@ -1481,6 +1490,9 @@ impl Ui {
             self.buttons.push(Button { rect, action });
         }
     }
+    // The Switch reading screen has no bottom button bar (see the labels
+    // below); its actions live on the controller instead.
+    #[cfg_attr(target_os = "horizon", allow(dead_code))]
     fn reading_button(&mut self, f: &mut Frame, id: &str, label: &str, rect: Rect, action: Action) {
         let hover = contains(rect, self.cursor);
         if hover {
@@ -1904,46 +1916,51 @@ impl Ui {
                     16.,
                     [191, 212, 244, 255],
                 );
-                let labels = [
-                    ("history", "历史", Action::Open(View::History)),
-                    ("timeline", "时间线", Action::Open(View::Timeline)),
-                    ("replay", "重听", Action::Replay),
-                    (
-                        "auto",
-                        if self.automatic {
-                            "停止自动"
-                        } else {
-                            "自动"
-                        },
-                        Action::Auto,
-                    ),
-                    (
-                        "skip",
-                        if self.is_fast_forwarding() {
-                            "停止快进"
-                        } else {
-                            "快进"
-                        },
-                        Action::Skip,
-                    ),
-                    ("save", "存档", Action::Open(View::Save)),
-                    ("load", "读取", Action::Open(View::Load)),
-                    ("preferences", "设置", Action::Open(View::Settings)),
-                    ("menu", "菜单", Action::Open(View::Pause)),
-                ];
-                f.rect([80., 688., 1120., 1.], [0.68, 0.79, 0.96, 0.15]);
-                let button_width = 83.;
-                let gap = 1.;
-                let step = button_width + gap;
-                let left = 1200. - (step * labels.len() as f32 - gap);
-                for (i, (id, label, action)) in labels.into_iter().enumerate() {
-                    self.reading_button(
-                        &mut f,
-                        id,
-                        label,
-                        [left + i as f32 * step, 689., button_width, 31.],
-                        action,
-                    );
+                // No bottom button bar on the Switch: the date and the
+                // continue marker stay, the actions are on the controller.
+                #[cfg(not(target_os = "horizon"))]
+                {
+                    let labels = [
+                        ("history", "历史", Action::Open(View::History)),
+                        ("timeline", "时间线", Action::Open(View::Timeline)),
+                        ("replay", "重听", Action::Replay),
+                        (
+                            "auto",
+                            if self.automatic {
+                                "停止自动"
+                            } else {
+                                "自动"
+                            },
+                            Action::Auto,
+                        ),
+                        (
+                            "skip",
+                            if self.is_fast_forwarding() {
+                                "停止快进"
+                            } else {
+                                "快进"
+                            },
+                            Action::Skip,
+                        ),
+                        ("save", "存档", Action::Open(View::Save)),
+                        ("load", "读取", Action::Open(View::Load)),
+                        ("preferences", "设置", Action::Open(View::Settings)),
+                        ("menu", "菜单", Action::Open(View::Pause)),
+                    ];
+                    f.rect([80., 688., 1120., 1.], [0.68, 0.79, 0.96, 0.15]);
+                    let button_width = 83.;
+                    let gap = 1.;
+                    let step = button_width + gap;
+                    let left = 1200. - (step * labels.len() as f32 - gap);
+                    for (i, (id, label, action)) in labels.into_iter().enumerate() {
+                        self.reading_button(
+                            &mut f,
+                            id,
+                            label,
+                            [left + i as f32 * step, 689., button_width, 31.],
+                            action,
+                        );
+                    }
                 }
                 if self.settings.show_date && self.director.state.date_visible() {
                     f.game_text(

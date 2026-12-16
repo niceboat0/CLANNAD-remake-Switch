@@ -33,5 +33,22 @@ CLANNAD 重制版 Switch NSP 制作包（nsp-kit）
    （最常见原因：loader 没有 ACID 签名补丁）。然后全部安装，先启动 T。结果含义见
    diag-nsp/README.txt 和仓库 switch/README.md 的“NSP 无法启动”。
 
+5) 用自己的启动 logo（可选；不给 --logo= 就用 kit 里程序生成的 logo，--no-logo 则不带 logo 段）：
+
+    ./make-nsp.sh --logo=./logo /你的/prod.keys
+
+   --logo=DIR 里的 DIR 是直接装着下面两个文件的文件夹，两个文件必须已经是规定规格：
+
+       logo/
+       ├── NintendoLogo.png    160x40、RGBA PNG
+       └── StartupMovie.gif    256x80 GIF
+
+   如果 logo 是从一个 zip 解压出来的，zip 里通常是「顶层文件夹/logo/两个文件」的层级，
+   这时要把 --logo= 指向里面的 logo/ 文件夹（例如 --logo=./logo），不要指向 zip 的顶层
+   文件夹，也不要指向 zip 文件本身。规格不对（尺寸、PNG 不是 RGBA 等）脚本会直接报错并
+   说明原因，不会用 ffmpeg 把你的 logo 拉伸/缩放变形；请自己改到上面规格再打包。
+   任天堂原版 logo 不在 kit 里、也不能随 kit 分发：只能用你从自己游戏里取出的文件，
+   打出的 NSP 仅限自己的主机使用，不要把 logo 文件或 NSP 发给别人。
+
 两种 NSP 标题 ID 相同，可以互相覆盖安装，存档保留。
 生成的数据和完整 NSP 含原作素材，仅限自己的主机使用，不要分发。详见仓库 switch/README.md。

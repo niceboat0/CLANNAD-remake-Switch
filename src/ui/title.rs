@@ -465,7 +465,9 @@ impl Ui {
             ..TitleState::default()
         };
         self.menu.change(View::Title, false);
-        if self.settings.no_window_animation {
+        // The Switch skips the ending intro too; `tick_title(0)` still
+        // clears `ending_intro` and starts the title music.
+        if self.settings.no_window_animation || cfg!(target_os = "horizon") {
             self.title.finish();
             self.tick_title(0);
         }
@@ -576,6 +578,13 @@ impl Ui {
             if matches!(MENU_ITEMS[index].1, Action::Open(View::Extras)) {
                 self.title.has_focus = true;
                 self.perform_inner(Action::Open(View::Extras));
+            } else if cfg!(target_os = "horizon") {
+                // No departure delay on the Switch: act at once, like
+                // Extras. `perform` (not `perform_inner`) keeps the
+                // view-change bookkeeping the pending path relied on
+                // (opening the archive, the quit confirmation, …).
+                self.title.has_focus = true;
+                self.perform(MENU_ITEMS[index].1.clone());
             } else {
                 self.title.pending = Some((index, 0));
             }

@@ -544,6 +544,13 @@ struct CompatibleRevision {
 #[derive(Debug, Deserialize)]
 struct ConditionalFinished { cursor: usize, variable: String, equals: i32 }
 
+/// Fingerprints Switch saves carry from before the trailing-newline
+/// normalisation in `Director::parse`: packaging minified the direction
+/// JSON and dropped its final newline, so these hashed a score whose steps
+/// are identical to the current one yet appear in no compatible_revisions
+/// list. They map identically; see `Director::upgrade_snapshot`.
+const IDENTITY_FINGERPRINT_ALIASES: [&str; 2] = ["84eabc9b4f7e8b68", "4f37230511dcdc98"];
+
 impl CompatibleRevision {
     fn map_cursor(&self, cursor: usize) -> Option<usize> {
         if self.identity_through.is_some_and(|end| cursor <= end) {
@@ -1249,9 +1256,18 @@ impl Director {
             }
         }
         crate::startup_mark("  时间轴校验完");
-        let hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
+        // The fingerprint hashes the raw text, and the score file in the repo
+        // ends with a newline. Packaging that minifies the JSON used to drop
+        // that newline (switch/scripts/pack_assets.py), so Switch builds
+        // fingerprinted a score identical to upstream's as a different
+        // revision and their saves matched no compatible_revisions entry.
+        // Normalise here so the fingerprint does not depend on that newline.
+        let mut hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
             (h ^ b as u64).wrapping_mul(0x100000001b3)
         });
+        if !json.ends_with('\n') {
+            hash = (hash ^ b'\n' as u64).wrapping_mul(0x100000001b3);
+        }
         crate::startup_mark("  时间轴指纹哈希完");
         Ok(Self {
             seek_target: None,
@@ -2367,11 +2383,28 @@ impl Director {
     /// remapping cursors through their original source events.
     pub fn upgrade_snapshot(&self, mut saved: PlaybackSnapshot) -> Result<PlaybackSnapshot> {
         if saved.fingerprint != self.fingerprint {
+            // Saves fingerprinted before the trailing-newline normalisation
+            // (IDENTITY_FINGERPRINT_ALIASES) hold this same score, so give
+            // them a synthetic identity revision and let the flow below run
+            // unchanged. A revision listed in the score still wins.
+            let alias = IDENTITY_FINGERPRINT_ALIASES
+                .contains(&saved.fingerprint.as_str())
+                .then(|| CompatibleRevision {
+                    fingerprint: saved.fingerprint.clone(),
+                    cursors: Vec::new(),
+                    identity_through: Some(self.score.steps.len()),
+                    finished_cursor: None,
+                    finished_cursors: HashMap::new(),
+                    conditional_finished_cursors: HashMap::new(),
+                    message_restarts: HashMap::new(),
+                    tail_cursors: Vec::new(),
+                });
             let revision = self
                 .score
                 .compatible_revisions
                 .iter()
                 .find(|r| r.fingerprint == saved.fingerprint)
+                .or(alias.as_ref())
                 .context("存档的演出时间轴版本不同")?;
             let restart = saved
                 .state
@@ -2876,6 +2909,42 @@ mod tests {
               {"kind":"message","node_id":"c"}]}"#,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn fingerprint_ignores_a_missing_trailing_newline() {
+        // The repo score ends with a newline; packaging minifies it and used
+        // to drop that newline, fingerprinting the same score differently.
+        let minified = r#"{"steps":[{"kind":"message","node_id":"a"}]}"#;
+        let original = format!("{minified}\n");
+        assert_eq!(
+            Director::parse(&original).unwrap().fingerprint,
+            Director::parse(minified).unwrap().fingerprint
+        );
+    }
+
+    #[test]
+    fn pre_normalisation_switch_fingerprints_upgrade_identically() {
+        let mut director =
+            Director::parse(r#"{"steps":[{"kind":"message","node_id":"a"}]}"#).unwrap();
+        director.reset();
+        let saved = director.snapshot();
+        for alias in IDENTITY_FINGERPRINT_ALIASES {
+            for gate in [Gate::Message, Gate::Finished] {
+                let mut old = saved.clone();
+                old.fingerprint = alias.to_string();
+                old.gate = gate.clone();
+                let upgraded = director.upgrade_snapshot(old).unwrap();
+                assert_eq!(upgraded.fingerprint, director.fingerprint);
+                assert_eq!(upgraded.cursor, saved.cursor);
+                assert_eq!(upgraded.gate, gate);
+                director.validate_snapshot(&upgraded, "a").unwrap();
+            }
+        }
+        // The alias table is exact: unknown revisions still refuse.
+        let mut unknown = saved;
+        unknown.fingerprint = "0000000000000000".to_string();
+        assert!(director.upgrade_snapshot(unknown).is_err());
     }
 
     #[test]

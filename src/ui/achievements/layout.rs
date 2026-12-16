@@ -730,7 +730,11 @@ impl Ui {
         text(
             f,
             "ach.keyboard",
-            "↑ ↓  选择成就     Esc  返回",
+            if cfg!(target_os = "horizon") {
+                "↑ ↓  选择成就     B  返回"
+            } else {
+                "↑ ↓  选择成就     Esc  返回"
+            },
             [1011., 667., 215., 22.],
             13.,
             MUTED,

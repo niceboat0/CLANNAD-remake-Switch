@@ -140,12 +140,15 @@ impl App {
             }
             // The physical L / R shoulder buttons page through the settings tabs, whatever
             // they are bound to: their reading actions (backlog, fast-forward) do nothing there.
-            // A shoulder remapped to a menu action (confirm, back, directions) keeps only that.
+            // A shoulder remapped to a menu action (confirm, back, directions) keeps only
+            // that. Auto also steps the settings tabs itself (Y by default), so a shoulder
+            // bound to Auto must not step a second time here.
             if self.switch.overlay.is_none() && !self.switch.paused {
                 let menu = [
                     PadAction::Confirm,
                     PadAction::Back,
                     PadAction::Menu,
+                    PadAction::Auto,
                     PadAction::Up,
                     PadAction::Down,
                     PadAction::Left,

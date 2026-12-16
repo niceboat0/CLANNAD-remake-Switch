@@ -21,8 +21,12 @@
 #            dump, packed under that game's title ID: starts only if the ACID check is the blocker
 #
 # Options for a single NSP (combine freely; Python 3 is needed for --tid/--no-save/--signed-npdm):
-#   --logo[=DIR]      logo section (default: the kit's generated logo), or DIR with NintendoLogo.png +
-#                     StartupMovie.gif (e.g. extracted from your own game, see README)
+#   --logo[=DIR]      logo section (default: the kit's generated logo), or your own DIR holding
+#                     NintendoLogo.png (160x40 RGBA) + StartupMovie.gif (256x80), e.g. extracted
+#                     from your own game. If you unzipped a logo zip, pass its inner logo/ folder:
+#                     --logo=./logo (not the zip's top folder). Your files are validated as-is:
+#                     off-spec files are an error, never stretched/resized by ffmpeg. Nintendo's
+#                     own logo files are not in the kit and must not be redistributed.
 #   --no-logo         no logo section (logo is on by default; V3 showed it is not required)
 #   --tid HEX         another title ID (xx...000, first byte 01-ff); patches npdm (ACI0 + ACID range)
 #                     and NACP. renpy2nsp-style IDs (first byte 10-ff, e.g. 114C414E4E000000) work too
@@ -41,16 +45,20 @@
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
 NACP_OPTS=()
-FULL= DIAG= LOGO=$KIT/diag/logo TID_ARG= NPDM_TEMPLATE= NO_SAVE= CANARY= SIGNED= OUTNAME=
+FULL= DIAG= LOGO=$KIT/diag/logo LOGO_USER= TID_ARG= NPDM_TEMPLATE= NO_SAVE= CANARY= SIGNED= OUTNAME=
 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --full) FULL=1 ;;
         --slim) FULL= ;;
         --diag) DIAG=1 ;;
-        --logo) LOGO=$KIT/diag/logo ;;
-        --no-logo) LOGO= ;;
-        --logo=*) LOGO=$(cd "${1#--logo=}" && pwd) ;;
+        --logo) LOGO=$KIT/diag/logo; LOGO_USER= ;;
+        --no-logo) LOGO=; LOGO_USER= ;;
+        --logo=*)
+            logo_arg=${1#--logo=}
+            [ -n "$logo_arg" ] && [ -d "$logo_arg" ] ||
+                { echo "error: --logo=DIR: '$logo_arg' is not a directory; pass the folder holding NintendoLogo.png + StartupMovie.gif (e.g. --logo=./logo, the logo/ folder inside an unzipped logo zip)" >&2; exit 1; }
+            LOGO=$(cd "$logo_arg" && pwd); LOGO_USER=1 ;;
         --tid) TID_ARG=${2:?--tid needs a value}; shift ;;
         --tid=*) TID_ARG=${1#--tid=} ;;
         --npdm-template) NPDM_TEMPLATE=1 ;;
@@ -62,7 +70,7 @@ while [ $# -gt 0 ]; do
         --signed-npdm) SIGNED=$(realpath "${2:?--signed-npdm needs a file}"); shift ;;
         --signed-npdm=*) SIGNED=$(realpath "${1#--signed-npdm=}") ;;
         --out) OUTNAME=${2:?--out needs a name}; shift ;;
-        -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,44p' "$0"; exit 0 ;;
         -*) echo "error: unknown option $1 (see --help)" >&2; exit 1 ;;
         *) ARGS+=("$1") ;;
     esac
@@ -86,20 +94,31 @@ mkdir -p "$WORK"
 need_python() { command -v python3 >/dev/null || { echo "error: python3 is needed for $1" >&2; exit 1; }; }
 
 # The logo section wants exactly NintendoLogo.png 160x40 RGBA + StartupMovie.gif
-# 256x80; off-spec files can stop the title launching. Validate, and when
-# ffmpeg is around convert to spec into $WORK instead of failing. Echoes the
-# directory to pack.
+# 256x80; off-spec files can stop the title launching. Echoes the directory to
+# pack. A user-supplied --logo=DIR is validated as-is and packed untouched:
+# off-spec files are an error, never stretched to size by ffmpeg (that would
+# distort the logo). Only the kit's own generated logo may be converted into
+# $WORK as a fallback, since the kit controls those pixels.
 normalize_logo() {
-    local dir=$1
-    [ -f "$dir/NintendoLogo.png" ] && [ -f "$dir/StartupMovie.gif" ] ||
-        { echo "error: $dir needs NintendoLogo.png and StartupMovie.gif" >&2; exit 1; }
+    local dir=$1 user=${2:-}
+    if [ ! -f "$dir/NintendoLogo.png" ] || [ ! -f "$dir/StartupMovie.gif" ]; then
+        if [ -f "$dir/logo/NintendoLogo.png" ] && [ -f "$dir/logo/StartupMovie.gif" ]; then
+            echo "error: $dir holds a logo/ subfolder; pass that folder instead: --logo=$dir/logo" >&2
+        else
+            echo "error: $dir needs NintendoLogo.png and StartupMovie.gif directly inside it (e.g. --logo=./logo, the logo/ folder from an unzipped logo zip)" >&2
+        fi
+        exit 1
+    fi
     if [ ! -f "$KIT/scripts/check_icon.py" ] || ! command -v python3 >/dev/null; then
+        [ -z "$user" ] || { echo "error: cannot validate --logo=$dir (python3 + scripts/check_icon.py needed); refusing to pack an unvalidated logo" >&2; exit 1; }
         echo "$dir"; return
     fi
     if python3 "$KIT/scripts/check_icon.py" logo "$dir" >/dev/null 2>&1; then
         echo "$dir"; return
     fi
     python3 "$KIT/scripts/check_icon.py" logo "$dir" >&2 || true
+    [ -z "$user" ] ||
+        { echo "error: --logo=$dir is off-spec (want NintendoLogo.png 160x40 RGBA, StartupMovie.gif 256x80); fix the files yourself -- they will not be stretched/resized for you. Or drop --logo= to use the kit's generated logo, or pass --no-logo" >&2; exit 1; }
     command -v ffmpeg >/dev/null ||
         { echo "error: logo files are off-spec (NintendoLogo.png 160x40 RGBA, StartupMovie.gif 256x80) and ffmpeg is not available to convert them" >&2; exit 1; }
     local out=$WORK/logo-normalized
@@ -163,7 +182,7 @@ pack() {
     rm -rf "$stage"
 }
 
-if [ -n "$LOGO" ]; then LOGO=$(normalize_logo "$LOGO"); fi
+if [ -n "$LOGO" ]; then LOGO=$(normalize_logo "$LOGO" "$LOGO_USER"); fi
 
 if [ -n "$DIAG" ]; then
     need_python --diag

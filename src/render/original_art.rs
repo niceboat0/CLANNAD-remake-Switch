@@ -35,7 +35,17 @@ impl Pack {
     pub fn open(root: &Path) -> Result<Self> {
         let mut files = Vec::new();
         let mut by_name = HashMap::new();
-        let mut dirs = vec![root.to_path_buf()];
+        // A Steam install (and the Switch SD layout, data/original/) keeps the
+        // art in g00/ next to bgm/koe/Wav. When that subfolder exists scan
+        // only it: no walking the audio folders, and stray duplicate .g00
+        // copies elsewhere under root cannot fail the duplicate check.
+        let g00 = root.join("g00");
+        let start = if g00.is_dir() {
+            g00
+        } else {
+            root.to_path_buf()
+        };
+        let mut dirs = vec![start];
         let mut visited = 0;
         while let Some(dir) = dirs.pop() {
             visited += 1;
@@ -213,5 +223,29 @@ mod tests {
         assert_eq!(pack.key("CGSH23F3").unwrap().face, Some(3));
         assert_eq!(pack.key("CGNG13Z_WINDOW_RIGHT"), pack.key("CGNG13Z"));
         assert_ne!(pack.key("BG107N"), pack.key("BG007N1"));
+    }
+
+    #[test]
+    fn open_scans_only_the_g00_subfolder_when_present() {
+        let root =
+            std::env::temp_dir().join(format!("clannad-original-art-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        for dir in ["g00", "bgm", "backup"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        for file in [
+            "g00/BG011.g00",
+            "g00/FGNG01A.g00",
+            // Duplicates outside g00/ must not be seen, let alone rejected.
+            "BG011.g00",
+            "backup/BG011.g00",
+            "bgm/BGM01.nwa",
+        ] {
+            fs::write(root.join(file), []).unwrap();
+        }
+        let pack = Pack::open(&root).unwrap();
+        assert_eq!(pack.files.len(), 2);
+        assert!(pack.key("BG011").is_some() && pack.key("FGNG01A").is_some());
+        fs::remove_dir_all(&root).unwrap();
     }
 }

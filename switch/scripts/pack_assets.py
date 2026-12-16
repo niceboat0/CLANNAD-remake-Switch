@@ -148,10 +148,14 @@ def copy_files(root: Path, files, out: Path):
         dest.parent.mkdir(parents=True, exist_ok=True)
         if src.suffix == ".json":
             # Minified: the Switch reads and parses these at start-up (story/opening.json is
-            # 52 MB pretty-printed, 35 MB minified). Same content, so any build reads either.
+            # 52 MB pretty-printed, 35 MB minified). Keep the trailing newline the repo
+            # files end with: the direction score's fingerprint hashes the raw text
+            # (Director::parse), and dropping it fingerprinted a score identical to
+            # upstream's as an unknown revision, orphaning Switch saves. The parser
+            # now normalises a missing newline too; keep both sides in agreement.
             with src.open(encoding="utf-8") as f:
                 data = json.load(f)
-            text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
             dest.write_bytes(text)
             # The Switch prefers this zlib copy (asset_data.rs): the console measured decoding
             # at 196+ MiB/s against about 50 MiB/s from the card. Keep the plain file for older

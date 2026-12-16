@@ -116,9 +116,19 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
 
 脚本按 `romfs-src/COMMIT` 只稀疏下载需要的素材（约 5.5 GB，放在 `work/src`，以后可删）→ 打包到 `data/`。把 **`data/` 里的全部内容**（`standard.idx`、`standard-0.bin`…`standard-8.bin`、`text/`、`ASSETS_VERSION`）复制到 SD 卡 **`sdmc:/switch/clannad-remake/data/`**。bank 文件每个不超过 512 MiB，FAT32 也能放。
 
-### 原版音频（必需，与上游桌面版一致）
+### 原版音频（必需，与上游桌面版一致）与原版美术（可选）
 
 原版音频不在数据包里。把 Steam 版 CLANNAD 安装目录里的 `bgm`、`koe`、`Wav` 三个文件夹复制到 SD 卡 **`sdmc:/switch/clannad-remake/data/original/`**（即 `data/original/bgm/*.nwa`、`data/original/koe/*.ovk`、`data/original/Wav/*.nwa`），程序用与上游相同的 NWA/OVK 解码读取配乐、语音和音效。或者把转换后的音频（`BGM30.ogg`、`voice-*.ogg`、`effect-*.wav`）放到 `data/audio/`。两者都没有时启动会全屏提示缺什么、放哪里，不会闪退。片头 OP00 音轨在原版影片里，Switch 上需要转换后的 `data/audio/OP00.ogg` 才有声。
+
+想用原版美术的话，再把 Steam 版安装目录里的 **`g00` 文件夹整个复制**到同一个 `original/` 下（即 `data/original/g00/*.g00`），然后在设置里把「游戏美术」切到「原版」。Switch 上没有文件夹选择器，程序只读这个固定位置（只扫描 `original/g00/`，不会去翻 `bgm`/`koe`/`Wav`）；缺文件或不完整时会提示把 `g00` 复制到 `sdmc:/switch/clannad-remake/data/original/g00/` 并自动恢复重绘美术，不会闪退。最终 `data/original/` 下应有四个文件夹：
+
+```
+sdmc:/switch/clannad-remake/data/original/
+├── bgm/    *.nwa（配乐，必需）
+├── koe/    *.ovk（语音，必需）
+├── Wav/    *.nwa（音效，必需）
+└── g00/    *.g00（原版美术，可选；设置里切到「原版」才读）
+```
 
 - 已有同一提交的完整仓库时：`./make-data.sh --assets /path/to/CLANNAD-remake-Switch`
 - 输出到别处：`./make-data.sh --out /path/to/data`
@@ -209,7 +219,7 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
 
 **S 怎么做**：需要一个**你自己的**正版游戏程序 NCA 里的 `main.npdm`（ACID 带任天堂签名），例如用 hactool：`hactool -k prod.keys -t pfs0 --outdir nsp_out 游戏.nsp`，再对最大的程序 NCA 运行 `hactool -k prod.keys --exefsdir exefs_out 程序.nca`（有 rights ID 的游戏要加 `--titlekey=...`，或用 nxdumptool 在主机上直接导出 ExeFS）。S 使用**那款游戏的标题 ID**，安装 S 会**替换该游戏的程序**，请选一款没装或可以重装的游戏，测完删除 S 再重装原游戏。脚本会拒绝没有签名的 npdm。
 
-**单独组合选项**（可叠加；需要 python3）：`--logo`（用 kit 里生成的 logo）、`--logo=目录`（目录里放 `NintendoLogo.png` 和 `StartupMovie.gif`，例如用 `hactool -k prod.keys --section2dir=logo 程序.nca` 从自己的游戏里取出的 logo 段——任天堂原版 logo 不能随 kit 分发，但系统并不要求它）、`--tid 05004C414E4E0000`（换标题 ID，同时改 npdm 的 ACI0 和 ACID 范围，以及 NACP）、`--npdm-template`、`--no-save`、`--canary`、`--out 文件名`。例：`./make-nsp.sh --logo --no-save /path/to/prod.keys`。
+**单独组合选项**（可叠加；需要 python3）：`--logo`（用 kit 里生成的 logo）、`--logo=目录`（目录里直接放 `NintendoLogo.png` 160×40 RGBA 和 `StartupMovie.gif` 256×80，例如用 `hactool -k prod.keys --section2dir=logo 程序.nca` 从自己的游戏里取出的 logo 段；从 zip 解压的要指向 zip 里的 `logo/` 文件夹、不是顶层文件夹。规格不对会直接报错，不会用 ffmpeg 拉伸变形。任天堂原版 logo 不能随 kit 分发，但系统并不要求它）、`--tid 05004C414E4E0000`（换标题 ID，同时改 npdm 的 ACI0 和 ACID 范围，以及 NACP）、`--npdm-template`、`--no-save`、`--canary`、`--out 文件名`。例：`./make-nsp.sh --logo --no-save /path/to/prod.keys`。
 
 kit 里的 logo 是程序画的简单图形（`NintendoLogo.png` 160×40 RGBA PNG，`StartupMovie.gif` 256×80 动画 GIF），不是任天堂的文件。
 
@@ -230,7 +240,9 @@ sdmc:/switch/clannad-remake/data/
 ├── standard.idx          资源索引（CLN1 格式，每个资源一行：bank、偏移、长度）
 ├── standard-0.bin …      资源 bank（每个 ≤ 512 MiB）
 ├── text/assets/…         启动时整块读取的文件：字体、开场美术、title.ogg、剧本/演出 JSON
-└── ASSETS_VERSION        commit、资源数量、清单指纹（list=）、standard.idx 的 SHA-256
+├── ASSETS_VERSION        commit、资源数量、清单指纹（list=）、standard.idx 的 SHA-256
+└── original/             你自己复制的 Steam 原版文件：bgm/、koe/、Wav/（音频，必需），g00/（原版美术，可选）
+                          不在数据包里，make-data.sh 不生成、更新 data 时不要删
 ```
 
 程序启动时（还没初始化图形之前）依次检查 RomFS 和 SD 卡：
