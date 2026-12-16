@@ -1858,7 +1858,11 @@ Ok(ui)
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
         f.hd_art = self.settings.hd_art;
-        if self.settings.original_art {
+        if self.view == View::CgGallery {
+            if self.cg_gallery.original() {
+                f.original_pack = self.artwork.pack.clone();
+            }
+        } else if self.settings.original_art {
             f.original_pack = self.artwork.pack.clone();
         }
         f.fast_forward = self.is_fast_forwarding();
@@ -1893,6 +1897,9 @@ Ok(ui)
         }
         if self.view == View::CgGallery {
             self.draw_cg_gallery(&mut f);
+            if let Some((message, started)) = &self.toast {
+                toast::draw(&mut f, message, started.elapsed());
+            }
             return f;
         }
         if self.view == View::Achievements {

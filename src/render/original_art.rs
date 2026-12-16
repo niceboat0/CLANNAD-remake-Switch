@@ -138,6 +138,13 @@ impl Pack {
         result
     }
 
+    /// Resolve an image without recording a failure for optional callers such as
+    /// the CG gallery, where a single missing frame falls back to bundled art.
+    pub fn lookup(&self, id: &str) -> Option<(Key, [f32; 2])> {
+        self.key(id)
+            .and_then(|key| self.size(key).map(|size| (key, size)))
+    }
+
     pub fn pattern(&self, id: &str, cut: usize) -> Option<Key> {
         Some(Key {
             cut,
@@ -247,5 +254,24 @@ mod tests {
         assert_eq!(pack.files.len(), 2);
         assert!(pack.key("BG011").is_some() && pack.key("FGNG01A").is_some());
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn gallery_lookup_does_not_record_missing_artwork_as_a_failure() {
+        let pack = Pack {
+            files: Vec::new(),
+            by_name: [("FGNG01A".to_string(), 0)].into_iter().collect(),
+            failure: Default::default(),
+        };
+        assert!(pack.lookup("FGNG01A").is_none());
+        assert!(pack.lookup("ED2_01").is_none());
+        assert!(pack.failure.lock().unwrap().is_none());
+        assert!(pack.picture("FGNG01A").is_none());
+        assert!(pack
+            .failure
+            .lock()
+            .unwrap()
+            .as_deref()
+            .is_some_and(|message| message.contains("FGNG01A")));
     }
 }

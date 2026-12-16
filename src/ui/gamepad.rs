@@ -313,6 +313,22 @@ impl Ui {
                         self.settings_tab_step(1);
                         Signal::None
                     }
+                    // CG gallery pickers are pointer buttons upstream; give
+                    // the pad a way in: Y = scope (unlocked / all),
+                    // Minus = version (redrawn / original). Inside the
+                    // picker, up/down + A / B already work via keys.
+                    Pad::Auto if self.view == View::CgGallery => {
+                        self.gallery_control(super::cg_gallery::Control::Open(
+                            super::cg_gallery::Picker::Scope,
+                        ));
+                        Signal::None
+                    }
+                    Pad::QuickSave if self.view == View::CgGallery => {
+                        self.gallery_control(super::cg_gallery::Control::Open(
+                            super::cg_gallery::Picker::Version,
+                        ));
+                        Signal::None
+                    }
                     Pad::Rewind if play => self.perform(Action::Rollback),
                     Pad::Auto if play => self.perform(Action::Auto),
                     // Minus: quick-save while reading and on the Save
