@@ -431,6 +431,33 @@ pub(super) fn scene_picture(
     } else {
         draw_stage(&mut frame, resource, portraits, 1.);
     }
+    // Thumbnails (archive cards, history cover, timeline) always use the
+    // bundled redrawn art, so grade portraits exactly like the main stage
+    // does for redrawn art; otherwise the same scene changed colour
+    // between the stage and its preview.
+    let (tone, filter) = if let Some(t) = transition {
+        (t.from_tone, t.from_filter.as_str())
+    } else {
+        (
+            *state.flags.get("@キャラ色").unwrap_or(&0),
+            state.filter_mode.as_str(),
+        )
+    };
+    // Sepia/negative cover the whole stage on the main screen, background
+    // included; the character tone only touches portraits (quads after
+    // the background).
+    let graded = if matches!(filter, "sepia" | "negative") {
+        0
+    } else {
+        1
+    };
+    for quad in frame.quads.iter_mut().skip(graded) {
+        quad.shape = match filter {
+            "sepia" => 10.,
+            "negative" => 11.,
+            _ => super::stage::tone_shape(tone, false),
+        };
+    }
     let calendar = transition.map_or_else(|| state.calendar.as_ref(), |t| t.from_calendar.as_ref());
     if let Some(art) = calendar.and_then(|c| clannad_remake::assets::art(&c.illustration)) {
         frame.rect([0., 0., 1280., 720.], [1.; 4]);

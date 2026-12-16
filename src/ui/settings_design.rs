@@ -11,7 +11,7 @@ use glyphon::Weight;
 pub(super) const INK: [u8; 4] = [36, 75, 64, 255];
 pub(super) const MUTED: [u8; 4] = [46, 80, 66, 255];
 pub(super) const ACCENT: [u8; 4] = [11, 101, 83, 255];
-const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
+pub(super) const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
 pub(super) fn color(rgb: [u8; 3], alpha: f32) -> [f32; 4] {
     let [r, g, b] = rgb.map(|v| {
         let c = v as f32 / 255.;
@@ -1688,9 +1688,11 @@ impl Ui {
 
     pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
         self.draw_input_selector(f);
-        // On the Switch this page is the read-only controller guide: the
-        // keyboard/mouse designer below does not exist there, and pad
-        // remapping lives in the long-press − overlay.
+        // On the Switch this page is the interactive controller guide:
+        // the keyboard/mouse designer below does not exist there. The
+        // vector diagram and live binding list live in switch_guide;
+        // remapping itself stays in the long-press − overlay, which the
+        // guide's chips and unbound rows open on the right row.
         #[cfg(target_os = "horizon")]
         {
             label(
@@ -1702,60 +1704,10 @@ impl Ui {
                 true,
             );
             f.text.last_mut().unwrap().append_caption(
-                "长按 − 打开按键设置，可自定义每个按键；同时按住 + 和 − 3 秒恢复默认。",
+                "点选按键查看功能，改绑打开按键设置；同时按住 + 和 − 3 秒恢复默认。",
                 13.,
             );
-            // Same visual language as the upstream keyboard/gamepad pages:
-            // a translucent rounded card, the controller art on the left,
-            // and the live binding list on the right (refreshed from the
-            // pad mapper, so remaps show here immediately).
-            rounded(
-                f,
-                [114., 276., 1052., 330.],
-                color([247, 255, 243], 0.55),
-                18.,
-                1.,
-            );
-            // controller-guide.webp is 1024x512; keep its 2:1 aspect.
-            f.image(
-                [132., 304., 548., 274.],
-                crate::render::SWITCH_GUIDE_TEXTURE,
-                1.,
-            );
-            let rows = if self.switch_bindings.is_empty() {
-                vec![("按键设置".to_owned(), "长按 − 打开".to_owned(), false)]
-            } else {
-                self.switch_bindings.clone()
-            };
-            for (index, (name, value, _)) in rows.iter().enumerate() {
-                let y = 292. + index as f32 * 16.5;
-                if index % 2 == 0 {
-                    rounded(
-                        f,
-                        [700., y - 2., 448., 16.],
-                        color([247, 255, 243], 0.45),
-                        6.,
-                        0.,
-                    );
-                }
-                f.rect([700., y - 2., 3., 16.], color(INPUT_SELECTED, 0.8));
-                label(
-                    f,
-                    &format!("switch_binding_{index}"),
-                    name,
-                    [712., y, 210., 16.],
-                    13.,
-                    false,
-                );
-                label(
-                    f,
-                    &format!("switch_binding_value_{index}"),
-                    value,
-                    [930., y, 218., 16.],
-                    13.,
-                    true,
-                );
-            }
+            self.draw_switch_guide(f);
             return;
         }
         #[cfg(not(target_os = "horizon"))]

@@ -42,6 +42,7 @@ mod settings_design;
 mod hd_row;
 mod settings_input;
 mod stage;
+mod switch_guide;
 mod true_credits;
 mod after_captions;
 mod text;
@@ -121,6 +122,12 @@ pub enum Action {
     SelectVoice(usize),
     ScrollVoice(f32),
     SettingsShortcut(usize),
+    /// Switch guide: select a physical key on the diagram.
+    SwitchButton(clannad_remake::gamepad::switch::Button),
+    /// Switch guide: open the remap overlay (on one action, or at the top).
+    SwitchRemap(Option<clannad_remake::gamepad::switch::Action>),
+    /// Switch guide: a binding-list row was picked.
+    SwitchRow(usize),
     Binding(BindingAction),
     ToggleDialogue,
     ReturnFromSettings,
@@ -177,6 +184,15 @@ pub struct Ui {
     /// Switch pad bindings snapshot for the settings guide page,
     /// refreshed by switch_input while Settings is open.
     pub switch_bindings: Vec<(String, String, bool)>,
+    /// Live Switch binding masks per pad action, refreshed with the above;
+    /// the guide diagram derives each key's owner from these.
+    pub switch_masks: [u32; clannad_remake::gamepad::switch::Action::ALL.len()],
+    /// Set by the guide's remap chip / unbound row; consumed by
+    /// switch_input, which owns the overlay. Outer None: no request;
+    /// inner None: open at the top, Some(action): open on its row.
+    pub switch_remap_request: Option<Option<clannad_remake::gamepad::switch::Action>>,
+    /// The guide diagram's selected physical key.
+    switch_selected: clannad_remake::gamepad::switch::Button,
     pub cursor: (f32, f32),
     pub speed: f32,
     pub automatic: bool,
@@ -363,6 +379,9 @@ impl Ui {
             previous: View::Play,
             buttons: Vec::new(),
             switch_bindings: Vec::new(),
+            switch_masks: [0; clannad_remake::gamepad::switch::Action::ALL.len()],
+            switch_remap_request: None,
+            switch_selected: clannad_remake::gamepad::switch::Button::A,
             cursor: (-1., -1.),
             speed: settings.text_speed,
             automatic: false,
@@ -1143,6 +1162,29 @@ Ok(ui)
             Action::SettingsShortcut(index) => {
                 self.inputs.edit = None;
                 self.settings_design.select_shortcut(index);
+            }
+            Action::SwitchButton(button) => self.switch_selected = button,
+            Action::SwitchRemap(action) => self.switch_remap_request = Some(action),
+            Action::SwitchRow(row) => {
+                use clannad_remake::gamepad::switch::Action as PadAction;
+                // Action rows select the bound key on the diagram; an
+                // unbound action (or an option row) opens the overlay.
+                let picked = row
+                    .checked_sub(2)
+                    .and_then(|i| PadAction::ALL.get(i))
+                    .and_then(|action| {
+                        switch_guide::first_guide_button(self.switch_masks[*action as usize])
+                            .map(|button| (action, button))
+                    });
+                match picked {
+                    Some((_, button)) => self.switch_selected = button,
+                    None => {
+                        self.switch_remap_request = Some(
+                            row.checked_sub(2)
+                                .and_then(|i| PadAction::ALL.get(i).copied()),
+                        );
+                    }
+                }
             }
             Action::Binding(action) => self.edit_binding(action),
             Action::Controller(control) => self.controller_control(control),

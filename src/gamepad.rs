@@ -1087,6 +1087,15 @@ pub mod switch {
                 ..Self::default()
             }
         }
+        /// Opens on one action's row (the settings guide's remap chip).
+        /// Never starts capturing: the press that opened the overlay must
+        /// not become the new binding.
+        pub fn at(action: Action) -> Self {
+            Self {
+                row: 2 + action as usize,
+                ..Self::new()
+            }
+        }
         /// Handles one frame's newly pressed physical buttons (`Mapper::pressed`).
         pub fn handle(&mut self, cfg: &mut Config, pressed: u32, now_ms: u64) -> OverlayResult {
             use Button as B;
@@ -1277,6 +1286,17 @@ pub mod switch {
                 let cfg = Config::preset(preset);
                 assert!(cfg.conflicts().is_empty(), "{preset:?}: {:?}", cfg.conflicts());
                 assert_eq!(cfg.unbound_essential(), None);
+            }
+        }
+
+        #[test]
+        fn overlay_at_opens_on_the_action_row_without_capturing() {
+            for action in Action::ALL {
+                let overlay = Overlay::at(action);
+                assert_eq!(overlay.row, 2 + action as usize);
+                assert_eq!(Overlay::rows()[overlay.row], Row::Action(action));
+                assert!(overlay.capturing.is_none());
+                assert!(overlay.conflict.is_none());
             }
         }
 

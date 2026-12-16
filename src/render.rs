@@ -38,8 +38,9 @@ pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
-// Switch guide slot exists on every platform (blank on desktop) so texture
-// indices agree; the TV ending slots after it hold the restored upstream
+// Switch guide slot is reserved (the guide is vector-drawn now, so it
+// stays blank) so texture indices agree; the TV ending slots after it
+// hold the restored upstream
 // film on desktop and, on horizon, data-package banks streamed from the
 // SD card. OP00/SZZC frames fill the virtual movies::SLOTS separately.
 pub const SWITCH_GUIDE_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
@@ -707,11 +708,7 @@ impl Renderer {
             Some(bundled_asset!("assets/cinematics/hill/environment.png")),
         ]);
         debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
-        #[cfg(target_os = "horizon")]
-        texture_bytes.push(Some(clannad_remake::asset_data::embedded(include_bytes!(
-            "../switch/assets/controller-guide.webp"
-        ))));
-        #[cfg(not(target_os = "horizon"))]
+        // Reserved slot: the Switch guide is vector-drawn (switch_guide.rs).
         texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         // Ending-film pictures are not decoded up front. On horizon the

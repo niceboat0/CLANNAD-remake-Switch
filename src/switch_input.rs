@@ -96,6 +96,7 @@ impl App {
         pad.set_single_joycon(mapper.cfg.preset == Preset::SingleJoycon);
         if self.ui.view == crate::ui::View::Settings {
             self.ui.switch_bindings = Overlay::new().lines(&mapper.cfg);
+            self.ui.switch_masks = mapper.cfg.bindings;
         }
         let raw = pad.read();
         let now_ms = self.switch.epoch.elapsed().as_millis() as u64;
@@ -111,6 +112,9 @@ impl App {
                 .show_notice("按键已恢复默认（+ 与 - 同时按住 3 秒）");
         }
         if let Some(mut overlay) = self.switch.overlay.take() {
+            // A guide request cannot be made under the overlay; drop any
+            // stale one so closing does not immediately reopen it.
+            self.ui.switch_remap_request = None;
             let mut cfg = mapper.cfg.clone();
             match overlay.handle(&mut cfg, mapper.pressed, now_ms) {
                 OverlayResult::Stay => {
@@ -140,6 +144,17 @@ impl App {
                         self.signal(signal, events);
                     }
                 }
+            }
+            // The settings guide's remap chip / unbound row asks for the
+            // overlay on a specific action. Reset the mapper so the press
+            // that asked (confirm, or a touch) cannot stick or be captured.
+            if let Some(request) = self.ui.switch_remap_request.take() {
+                self.ui.gamepad(Event::Up(PadAction::FastForward));
+                mapper.reset(raw.buttons);
+                self.switch.overlay = Some(match request {
+                    Some(action) => Overlay::at(action),
+                    None => Overlay::new(),
+                });
             }
             // The physical L / R shoulder buttons page through the settings tabs, whatever
             // they are bound to: their reading actions (backlog, fast-forward) do nothing there.

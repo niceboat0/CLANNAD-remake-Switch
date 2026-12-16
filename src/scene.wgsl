@@ -235,11 +235,22 @@ fn fragment_linear(in:VertexOut) -> vec4<f32> {
     if(in.shape==11.0){return vec4<f32>(vec3<f32>(1.0)-color.rgb,color.a);}
     if(in.shape==3.0 || in.shape==4.0){return color;}
     if(in.shape>=10.0){
-        if(in.shape>19.0){color=vec4<f32>(tone_curve(color.rgb,u32(in.shape)),color.a);}
+        // Tone curves are 8-bit display-space LUTs from the original game,
+        // and the sepia constants were authored the same way, so grade in
+        // sRGB space, not linear light (grading linear exaggerated the
+        // warm shift in the shadows). Shape >= 100 is a redrawn portrait:
+        // it already carries scene lighting, so mix the curve at 0.45
+        // instead of double-warming it; original art keeps full strength.
+        let code=u32(in.shape)%100u;
+        let strength=select(1.0,0.45,in.shape>=100.0);
+        let srgb=linear_to_srgb(color.rgb);
+        var graded=srgb;
+        if(code>19u){graded=tone_curve(srgb,code);}
         else{
-            let mono=dot(color.rgb,vec3<f32>(0.299,0.587,0.114));
-            color=vec4<f32>(clamp(vec3<f32>(mono*0.78)+vec3<f32>(0.294,0.118,0.078),vec3<f32>(0.0),vec3<f32>(1.0)),color.a);
+            let mono=dot(srgb,vec3<f32>(0.299,0.587,0.114));
+            graded=clamp(vec3<f32>(mono*0.78)+vec3<f32>(0.294,0.118,0.078),vec3<f32>(0.0),vec3<f32>(1.0));
         }
+        color=vec4<f32>(srgb_to_linear(mix(srgb,graded,strength)),color.a);
         return color;
     }
     let r=length(in.uv*2.0-vec2<f32>(1.0));

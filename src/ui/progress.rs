@@ -606,7 +606,8 @@ mod tests {
         let saved=ui.director.snapshot();ui.save(1);ui.load(1);assert_eq!(ui.director.snapshot(),saved);
         ui.perform(Action::Jump("after-story.19015280".into()));
         assert_eq!(ui.director.state.flags.get("@キャラ色"),Some(&7));
-        assert!(ui.frame().quads.iter().any(|q|q.shape==24.));
+        // Tone 7 curve (shape 24) at reduced strength for redrawn art (+100).
+        assert!(ui.frame().quads.iter().any(|q|q.shape==124.));
         ui.perform(Action::Open(View::History));
         assert!(ui.frame().text.iter().any(|t|t.id=="history_date"&&t.value.contains("5月6日")&&t.value.contains("星期四")));
         for owner in ["after-story.19015810","after-story.19016140"] {

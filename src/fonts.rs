@@ -322,6 +322,7 @@ pub fn font_system() -> FontSystem {
     // Loaded before load_title_face so the face order matches everywhere.
     load_serif_faces(db);
     load_title_face(db);
+    load_symbol_faces(db);
     // The Switch's button symbols (U+E0E0 A, U+E0E1 B, ...) from the system's shared font;
     // text falls back to it for those private-use code points.
     #[cfg(target_os = "horizon")]
@@ -356,6 +357,22 @@ pub fn load_serif_faces(db: &mut glyphon::fontdb::Database) {
     db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(
         clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
     )));
+}
+
+/// Symbols the bundled Noto CJK faces lack (↶ ▾ ▴ ⌄ ✦ ⅓ ⅔ and a few
+/// reserved marks). Desktop system fonts used to cover them by fallback;
+/// the Switch has no system fallback, so they rendered as tofu boxes.
+/// DejaVu Sans subsets (assets/fonts/dejavu-symbols-provenance.json) at
+/// 400/600/700, embedded with include_bytes! — never bundled_bytes!, or
+/// they would join the SD-card data package and change its fingerprint.
+pub fn load_symbol_faces(db: &mut glyphon::fontdb::Database) {
+    for bytes in [
+        include_bytes!("../assets/fonts/DejaVuSansSymbols-Regular.ttf").as_slice(),
+        include_bytes!("../assets/fonts/DejaVuSansSymbols-Semibold.ttf").as_slice(),
+        include_bytes!("../assets/fonts/DejaVuSansSymbols-Bold.ttf").as_slice(),
+    ] {
+        db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(bytes)));
+    }
 }
 
 /// cosmic-text can skip a named family entirely when the requested weight is unavailable.
@@ -566,6 +583,43 @@ mod tests {
             assert_eq!(glyphs.len(), 4);
             for glyph in glyphs {
                 assert_eq!(fonts.db().face(glyph.font_id).unwrap().families[0].0, name);
+            }
+        }
+    }
+
+    #[test]
+    fn symbol_fallback_covers_glyphs_the_bundled_faces_lack() {
+        use glyphon::{Attrs, Buffer, Family, Metrics, Shaping, Weight, fontdb};
+        // Only the bundled faces plus the symbol subsets: no system fonts,
+        // exactly the Switch's situation.
+        let mut db = fontdb::Database::new();
+        for bytes in [
+            include_bytes!("../assets/fonts/NotoSansSC-Regular.otf").as_slice(),
+            include_bytes!("../assets/fonts/NotoSansSC-Bold.otf").as_slice(),
+            include_bytes!("../assets/fonts/NotoSerifSC.otf").as_slice(),
+            include_bytes!("../assets/fonts/NotoSerifSC-SemiBold.otf").as_slice(),
+        ] {
+            db.load_font_data(bytes.to_vec());
+        }
+        load_symbol_faces(&mut db);
+        let mut fonts = FontSystem::new_with_locale_and_db("zh-CN".into(), db);
+        // Every symbol the UI actually draws, plus the reserved set.
+        let symbols = "↶▾▴⌄✦⅓⅔☒☐☑✔✕↩↵▸◂";
+        for family in [DEFAULT_FAMILY, "Noto Serif CJK SC"] {
+            for weight in [Weight::NORMAL, Weight::SEMIBOLD, Weight::BOLD] {
+                let mut buffer = Buffer::new(&mut fonts, Metrics::new(24., 36.));
+                buffer.set_text(
+                    symbols,
+                    &Attrs::new().family(Family::Name(family)).weight(weight),
+                    Shaping::Advanced,
+                    None,
+                );
+                buffer.shape_until_scroll(&mut fonts, false);
+                let glyphs: Vec<_> = buffer.layout_runs().flat_map(|run| run.glyphs).collect();
+                assert_eq!(glyphs.len(), symbols.chars().count(), "{family} {weight:?}");
+                for glyph in glyphs {
+                    assert_ne!(glyph.glyph_id, 0, "{family} {weight:?} tofu");
+                }
             }
         }
     }
