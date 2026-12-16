@@ -15,9 +15,21 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 VOLUME_MIB = 2000
+ASSET_SIZE_LIMIT = 2 * 1024**3  # GitHub requires strictly less than 2 GiB.
 PUBLISHER = "Murongxin"
 CERTIFICATE_SHA256 = "05e14ea8c2cf252bf78ff75c6233909116418cf8d743ea4dcd7af89fc46950cd"
 SOURCES_MARKER = "<!-- clannad-release-sources:"
+STAGED = "ci-pending-"
+DOWNLOADS_START = "<!-- clannad-downloads -->"
+DOWNLOADS_END = "<!-- /clannad-downloads -->"
+# Keep this independent of the build matrix and the source pins in existing drafts.
+DOWNLOAD_ORDER = {
+    "linux-x86_64": "Linux x86_64",
+    "windows-x64": "Windows x64",
+    "android-arm64": "Android ARM64",
+    "macos-arm64": "macOS Apple Silicon",
+    "ios-arm64": "iPad",
+}
 PLATFORMS = {
     "linux-x86_64": ("main", "ubuntu-24.04"),
     "windows-x64": ("windows_platform", "ubuntu-24.04"),
@@ -143,6 +155,7 @@ def release_body(tag, sources):
     if tag_version(tag) == "2.2.0":
         lines.extend([
             "### 更新内容", "",
+            "- 修复解锁「长长的坡道」或「樱花再开时」后，打开「本地成就」可能导致游戏崩溃的问题。",
             "- 更新角色立绘和事件 CG，减少切换表情时发型、脸型的跳变。",
             "- 支持在设置中导入 [2×](https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261214)"
             " 和 [4×](https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261214) 高清美术包。",
@@ -154,15 +167,16 @@ def release_body(tag, sources):
         "**remake 不包含《CLANNAD》原作游戏资源，需自备官方中文版。** "
         "旧版若只缓存了音频，升级后请重新指定完整的原版游戏目录。",
         "", "### 下载安装", "",
-        "下载对应平台的全部分卷，放在同一文件夹，用 7-Zip 从 `.7z.001` 解压。",
+        DOWNLOADS_START, DOWNLOADS_END, "",
+        "下载到 APK 可直接安装。下载到分卷时，将同一平台的全部分卷放在一起，用 7-Zip 从 `.7z.001` 解压。",
         "",
-        "- **Windows / Linux**　再解压 ZIP 或 `.tar.gz`，启动后选择原版游戏目录。",
+        "- **Linux / Windows**　再解压 `.tar.gz` 或 ZIP，启动后选择原版游戏目录。",
         "- **Android**　安装 APK，把整个原版游戏文件夹复制到手机，首次启动时选中它。",
     ])
     if "macos-arm64" in platforms:
         lines.append("- **macOS**　仅支持 Apple Silicon。解压后打开 `CLANNAD.app`，选择原版游戏目录。实验版未经 Apple 公证。")
     if "ios-arm64" in platforms:
-        lines.append("- **iPad**　另下载同版 IPA，自行签名安装。将资源分卷解压出的 `standard.pak` 和原版游戏文件夹放进「我的 iPad / CLANNAD」。")
+        lines.append("- **iPad**　自行签名安装 IPA。将资源分卷解压出的 `standard.pak` 和原版游戏文件夹放进「我的 iPad / CLANNAD」。")
     # Keep the exact source revisions for safe retries without a visible commit table.
     lines.extend(["", SOURCES_MARKER + json.dumps(sources, separators=(",", ":")) + " -->", ""])
     return "\n".join(lines)
@@ -289,6 +303,27 @@ def ipad_app(tag):
     return f"clannad-remake-{tag}-ios-arm64-unsigned.ipa"
 
 
+def android_app(tag):
+    return f"clannad-remake-{tag}-android-arm64.apk"
+
+
+def package_archive(archive, output, tag, platform):
+    if platform != "android-arm64" or archive.stat().st_size >= ASSET_SIZE_LIMIT:
+        split_archive(archive, output, tag, platform)
+        return
+    if archive.name != expected_original(tag, platform) or not archive.stat().st_size:
+        raise ValueError("Missing or unexpected signed Android APK")
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Package output directory must be empty")
+    output.mkdir(parents=True, exist_ok=True)
+    # Preserve the signed bytes. Only test drafts use a distinct download name.
+    app = output / android_app(tag)
+    app.hardlink_to(archive)
+    checksum = digest(archive)
+    for prefix, name in [("SHA256SUMS", app.name), ("ORIGINAL-SHA256SUMS", archive.name)]:
+        (output / f"{prefix}-{platform}.txt").write_text(f"{checksum}  {name}\n", encoding="utf-8")
+
+
 def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
     if output.exists() and any(output.iterdir()):
         raise ValueError("Package output directory must be empty")
@@ -387,27 +422,43 @@ def build(source, output):
     archive = source / "dist" / expected_original(tag, platform)
     if not archive.is_file():
         raise ValueError("Missing expected release package: " + archive.name)
-    split_archive(archive, output, tag, platform)
+    package_archive(archive, output, tag, platform)
 
 
-def upload(output):
+def stage(output):
     tag, sources = os.environ["RELEASE_TAG"], read_sources()
     release = require_draft(tag, sources)
     if not release:
         raise ValueError("Release draft disappeared")
     platform = os.environ["RELEASE_PLATFORM"]
+    if platform not in {row["platform"] for row in sources}:
+        raise ValueError("Platform not in release plan")
     prefix = volume_stem(tag, platform) + "."
     files = sorted(output.iterdir())
     if not files:
         raise ValueError("No release package files to upload")
+    direct_apk = platform == "android-arm64" and (output / android_app(tag)).is_file()
     for path in files:
-        if not (re.fullmatch(re.escape(prefix) + r"\d{3}", path.name)
+        package = path.name == android_app(tag) if direct_apk else re.fullmatch(re.escape(prefix) + r"\d{3}", path.name)
+        if path.is_symlink() or not path.is_file() or not (package
                 or (platform == "ios-arm64" and path.name == ipad_app(tag)) or path.name in
                 (f"SHA256SUMS-{platform}.txt", f"ORIGINAL-SHA256SUMS-{platform}.txt")):
             raise ValueError("Unexpected release output: " + path.name)
-        if path.stat().st_size >= 2 * 1024**3:
-            raise ValueError("Release asset exceeds GitHub's per-file limit")
-    gh("upload", tag, *files, "--clobber")
+        if not 0 < path.stat().st_size < ASSET_SIZE_LIMIT:
+            raise ValueError("Empty or oversized release asset")
+    if not direct_apk and not any(p.name.startswith(prefix) for p in files):
+        raise ValueError("Missing release volumes for " + platform)
+    # Builders run in parallel. Only the final job creates player-facing assets.
+    # Hard links avoid another copy of a multi-GiB package on the build runner.
+    with tempfile.TemporaryDirectory(dir=output) as temp:
+        staged = []
+        for path in files:
+            if path.suffix != ".txt":
+                link = Path(temp) / (STAGED + path.name)
+                link.hardlink_to(path)
+                path = link
+            staged.append(path)
+        gh("upload", tag, *staged, "--clobber")
 
 
 def parse_checksums(text):
@@ -430,18 +481,104 @@ def expected_original(tag, platform):
     return f"clannad-remake-v{tag_version(tag)}-{suffix}"
 
 
+def download_notes(body, tag, groups):
+    """Replace just the generated section, preserving edits and pinned commits."""
+    base = f"https://github.com/{repository()}/releases/download/{tag}/"
+    # Editing a draft rotates GitHub's untagged-... URLs. Test builds stay
+    # unpublished, so point to their files in Assets without embedding stale links.
+    test_build = tag.startswith("build-test-")
+    heading = "从下方 Assets 下载（按文件名末尾识别，需下载整行）" if test_build else "请下载对应行的全部文件"
+    lines = [DOWNLOADS_START, "", f"| 平台 | {heading} |", "| --- | --- |"]
+    for platform, names in groups.items():
+        entries = []
+        for name in names:
+            if test_build:
+                suffix = name.removeprefix(f"clannad-remake-{tag}-")
+                entries.append(f"`{suffix}`")
+                continue
+            if name == android_app(tag):
+                label = "下载 APK"
+            elif name == ipad_app(tag):
+                label = "未签名 IPA"
+            else:
+                prefix = "资源卷" if platform == "ios-arm64" else "分卷"
+                label = f"{prefix} {name.rsplit('.', 1)[1]}"
+            entries.append(f"[{label}]({base}{name})")
+        lines.append(f"| {DOWNLOAD_ORDER[platform]} | {' · '.join(entries)} |")
+    lines.extend(["", DOWNLOADS_END])
+    table = "\n".join(lines)
+    if DOWNLOADS_START not in body and DOWNLOADS_END not in body:
+        # A draft created before the table was introduced.
+        heading = "### 下载安装"
+        if heading not in body:
+            return table + "\n\n" + body
+        return body.replace(heading, heading + "\n\n" + table, 1)
+    if body.count(DOWNLOADS_START) != 1 or body.count(DOWNLOADS_END) != 1:
+        raise ValueError("Malformed download table markers in draft")
+    before, _, rest = body.partition(DOWNLOADS_START)
+    _, end, after = rest.partition(DOWNLOADS_END)
+    if not end:
+        raise ValueError("Malformed download table markers in draft")
+    return before + table + after
+
+
+def draft_assets(release):
+    assets = api(f"releases/{release['id']}/assets?per_page=100")
+    return {asset["name"]: asset for asset in assets}
+
+
+def check_asset(asset, name, checksum):
+    if not asset or not 0 < asset["size"] < ASSET_SIZE_LIMIT:
+        raise ValueError("Missing or oversized uploaded part: " + name)
+    if asset.get("digest") != "sha256:" + checksum:
+        raise ValueError("Uploaded part checksum mismatch: " + name)
+
+
+def upload_in_order(tag, release, assets, parts):
+    # Validate the entire batch before creating any final attachments. A retry
+    # can keep a matching prefix, including after staging files were cleaned up.
+    pending = []
+    previous_id = 0
+    for name, value in parts.items():
+        staged, final = assets.get(STAGED + name), assets.get(name)
+        check_asset(staged or final, name, value)
+        if (not pending and final and final["id"] > previous_id
+                and final.get("digest") == "sha256:" + value):
+            previous_id = final["id"]
+            continue
+        if not staged:
+            raise ValueError("Retry the platform build to stage " + name)
+        pending.append(name)
+
+    for name in pending:
+        # gh uploads multiple arguments concurrently. One call per file keeps
+        # volumes adjacent even if a later volume is much smaller than the first.
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / name
+            gh("download", tag, "--pattern", STAGED + name, "--dir", temp)
+            (path.parent / (STAGED + name)).rename(path)
+            if digest(path) != parts[name]:
+                raise ValueError("Staged download checksum mismatch: " + name)
+            gh("upload", tag, path, "--clobber")
+        # Keep the staged copy until the new one has been verified, then free it
+        # before transferring another large volume.
+        assets = draft_assets(release)
+        check_asset(assets.get(name), name, parts[name])
+        gh("delete-asset", tag, STAGED + name, "--yes")
+    return draft_assets(release) if pending else assets
+
+
 def finish():
     tag, sources = os.environ["RELEASE_TAG"], read_sources()
     release = require_draft(tag, sources)
     if not release:
         raise ValueError("Missing release draft")
-    assets = api(f"releases/{release['id']}/assets?per_page=100")
-    by_name = {asset["name"]: asset for asset in assets}
+    by_name = draft_assets(release)
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         gh("download", tag, "--pattern", "SHA256SUMS*.txt", "--pattern",
            "ORIGINAL-SHA256SUMS*.txt", "--dir", root)
-        parts, originals, temporary = {}, {}, []
+        parts, originals, groups, temporary = {}, {}, {}, []
         combined = {}
         for prefix in ["SHA256SUMS", "ORIGINAL-SHA256SUMS"]:
             file = root / f"{prefix}.txt"
@@ -449,7 +586,7 @@ def finish():
         for row in sources:
             platform = row["platform"]
             volume_prefix = volume_stem(tag, platform) + "."
-            app = ipad_app(tag) if platform == "ios-arm64" else None
+            app = {"ios-arm64": ipad_app(tag), "android-arm64": android_app(tag)}.get(platform)
             for prefix, target in [("SHA256SUMS", parts), ("ORIGINAL-SHA256SUMS", originals)]:
                 file = root / f"{prefix}-{platform}.txt"
                 # Finalization may be retried after some temporary hash lists were removed.
@@ -461,7 +598,7 @@ def finish():
                     raise ValueError("Missing package checksums for " + platform)
                 if prefix == "ORIGINAL-SHA256SUMS" and set(entries) != {expected_original(tag, platform)}:
                     raise ValueError("Unexpected original package for " + platform)
-                if prefix == "SHA256SUMS" and app and app not in entries:
+                if prefix == "SHA256SUMS" and platform == "ios-arm64" and app not in entries:
                     raise ValueError("Missing iPad IPA checksum")
                 if prefix == "SHA256SUMS" and any(name != app and not re.fullmatch(
                         re.escape(volume_prefix) + r"\d{3}", name) for name in entries):
@@ -473,20 +610,57 @@ def finish():
                     temporary.append(file.name)
             platform_parts = sorted(name for name in parts if
                                     name.startswith(volume_prefix))
+            if platform == "android-arm64" and app in parts:
+                if platform_parts or parts[app] != originals[expected_original(tag, platform)]:
+                    raise ValueError("Mixed Android formats or APK checksum mismatch")
+                groups[platform] = [app]
+                continue
             if not platform_parts or [int(name.rsplit(".", 1)[1]) for name in platform_parts] != list(range(1, len(platform_parts) + 1)):
                 raise ValueError("Missing or non-contiguous package volumes for " + platform)
-        for name, value in parts.items():
-            asset = by_name.get(name)
-            if not asset or asset["size"] >= 2 * 1024**3:
-                raise ValueError("Missing or oversized uploaded part: " + name)
-            if asset.get("digest") and asset["digest"] != "sha256:" + value:
-                raise ValueError("Uploaded part checksum mismatch: " + name)
-        for name, entries in [("SHA256SUMS.txt", parts), ("ORIGINAL-SHA256SUMS.txt", originals)]:
+            groups[platform] = ([app] if platform == "ios-arm64" else []) + platform_parts
+        groups = {key: groups[key] for key in DOWNLOAD_ORDER if key in groups}
+        ordered = {name: parts[name] for names in groups.values() for name in names}
+        if ordered != parts:
+            raise ValueError("Unrecognized platform in release packages")
+        staged = {STAGED + name for name in ordered}
+        manifests = {"SHA256SUMS.txt", "ORIGINAL-SHA256SUMS.txt"}
+        extra = set(by_name) - set(parts) - set(temporary) - staged - manifests
+        if extra:
+            raise ValueError(f"Unexpected draft assets: {sorted(extra)}")
+        by_name = upload_in_order(tag, release, by_name, ordered)
+        # A prior run may have stopped after upload, before deleting its staged copy.
+        temporary.extend(staged.intersection(by_name))
+        last_id = max(by_name[name]["id"] for name in ordered)
+        checksums = {}
+        original_names = [expected_original(tag, platform) for platform in groups]
+        for name, entries, names in [("SHA256SUMS.txt", parts, ordered),
+                                     ("ORIGINAL-SHA256SUMS.txt", originals, original_names)]:
             path = root / name
-            path.write_text("".join(f"{value}  {file}\n" for file, value in sorted(entries.items())), encoding="utf-8")
-            gh("upload", tag, path, "--clobber")
+            path.write_text("".join(f"{entries[file]}  {file}\n" for file in names), encoding="utf-8")
+            checksums[name] = digest(path)
+            existing = by_name.get(name, {})
+            if existing.get("digest") != "sha256:" + checksums[name] or existing["id"] < last_id:
+                gh("upload", tag, path, "--clobber")
+                by_name = draft_assets(release)
+            last_id = by_name[name]["id"]
+        uploaded = draft_assets(release)
+        for name, value in checksums.items():
+            check_asset(uploaded.get(name), name, value)
         for name in temporary:
             gh("delete-asset", tag, name, "--yes")
+        current = require_draft(tag, sources)
+        if not current or current["id"] != release["id"]:
+            raise ValueError("Draft changed during finalization")
+        final = draft_assets(current)
+        if set(final) != set(parts) | manifests:
+            raise ValueError("Attachment list changed during finalization")
+        for name, value in {**parts, **checksums}.items():
+            check_asset(final[name], name, value)
+        notes = download_notes(current["body"], tag, groups)
+        if notes != current["body"]:
+            note_file = root / "release.md"
+            note_file.write_text(notes, encoding="utf-8")
+            gh("edit", tag, "--notes-file", note_file)
     if os.environ.get("PUBLISH_RELEASE") == "true" and not tag.startswith("build-test-"):
         gh("edit", tag, "--draft=false")
         print("Published all verified platform packages")
@@ -496,14 +670,14 @@ def finish():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "draft", "check-draft", "build", "upload", "finish", "clean-signing"])
+    parser.add_argument("command", choices=["plan", "draft", "check-draft", "build", "stage", "upload", "finish", "clean-signing"])
     parser.add_argument("--source", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, default=Path("packages"))
     args = parser.parse_args()
     if args.command == "build":
         build(args.source.resolve(), args.output.resolve())
-    elif args.command == "upload":
-        upload(args.output.resolve())
+    elif args.command in ("stage", "upload"):  # Older tag workflows call this step "upload".
+        stage(args.output.resolve())
     elif args.command == "clean-signing":
         shutil.rmtree(signing_folder(), ignore_errors=True)
     elif args.command == "check-draft":

@@ -382,6 +382,10 @@ impl Engine {
         true
     }
 
+    pub fn history_len(&self) -> usize {
+        self.history.len()
+    }
+
     pub fn history_nodes(&self) -> impl DoubleEndedIterator<Item = &Node> {
         self.history
             .iter()
@@ -413,6 +417,12 @@ impl Engine {
     }
 
     pub fn restore(&mut self, snapshot: Snapshot) -> Result<()> {
+        self.restore_position(&snapshot)
+    }
+
+    /// Validate before committing. The caller can move the large stage
+    /// history into the live player after this succeeds.
+    pub fn restore_position(&mut self, snapshot: &Snapshot) -> Result<()> {
         if snapshot.version != 1 {
             bail!("存档版本暂不支持");
         }
@@ -434,8 +444,8 @@ impl Engine {
         self.current = current;
         self.history = snapshot
             .history
-            .into_iter()
-            .map(|id| self.story.nodes[self.index[&id]].id.clone())
+            .iter()
+            .map(|id| self.story.nodes[self.index[id]].id.clone())
             .collect();
         Ok(())
     }

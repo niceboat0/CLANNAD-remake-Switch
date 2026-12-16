@@ -313,8 +313,8 @@ mod tests {
                 }));
             }
             ui.menu_key(&Key::Named(NamedKey::Enter));
-            ui.tick_title(1000);
             assert_eq!(ui.view, view);
+            assert!(ui.title.pending.is_none());
             assert!(ui.title_background());
             assert_eq!(ui.director.snapshot(), before);
             if view == View::Timeline {
@@ -387,7 +387,8 @@ mod tests {
         ui.save(0);
         ui.perform(Action::Open(View::Title));
         ui.perform(Action::TitleSelect(1));
-        ui.tick_title(1000);
+        assert_eq!(ui.view, View::Load);
+        archive::settle(&mut ui);
         ui.frame();
         assert!(
             ui.buttons
@@ -396,6 +397,7 @@ mod tests {
         );
         ui.perform(Action::PickArchive(0));
         assert_eq!(ui.view, View::Load);
+        archive::settle(&mut ui);
         ui.perform(Action::ArchiveDecide(true));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
@@ -407,7 +409,9 @@ impl TitleState {
     fn intro(&self) -> TitleIntro { self.ending_intro.unwrap_or(TitleIntro::STARTUP) }
 
     pub fn ready(&self) -> bool {
-        self.elapsed_ms >= self.intro().duration() && self.pending.is_none()
+        // Interactive as soon as the menu starts fading in; the rest of
+        // the intro is decoration and must not swallow input.
+        self.elapsed_ms >= self.intro().menu_start() && self.pending.is_none()
     }
     pub fn finish(&mut self) {
         self.elapsed_ms = self.elapsed_ms.max(self.intro().duration());
@@ -467,7 +471,7 @@ impl Ui {
         self.menu.change(View::Title, false);
         // The Switch skips the ending intro too; `tick_title(0)` still
         // clears `ending_intro` and starts the title music.
-        if self.settings.no_window_animation || cfg!(target_os = "horizon") {
+        if self.settings.no_window_animation {
             self.title.finish();
             self.tick_title(0);
         }
@@ -564,9 +568,10 @@ impl Ui {
         self.title.finish();
     }
     pub(super) fn activate_title(&mut self) -> Signal {
+        // First press during the intro both skips it and acts, instead of
+        // being swallowed.
         if !self.title.ready() {
             self.title.finish();
-            return Signal::None;
         }
         self.select_title(self.title.selection);
         Signal::None
@@ -575,17 +580,15 @@ impl Ui {
         if self.title.ready() && index < MENU_ITEMS.len() {
             self.title.selection = index;
             self.audio.play_title_select();
-            if matches!(MENU_ITEMS[index].1, Action::Open(View::Extras)) {
+            // Submenus already animate their own entrance. Only starting the
+            // story needs to wait for the title's departure sequence.
+            if let Action::Open(view) = MENU_ITEMS[index].1 {
                 self.title.has_focus = true;
-                self.perform_inner(Action::Open(View::Extras));
+                self.perform_inner(Action::Open(view));
             } else if cfg!(target_os = "horizon") {
-                // No departure delay on the Switch: act at once, like
-                // Extras. `perform` (not `perform_inner`) keeps the
-                // view-change bookkeeping the pending path relied on
-                // (opening the archive, the quit confirmation, …).
+                // No departure delay on the Switch: act at once.
                 self.title.has_focus = true;
-                self.perform(MENU_ITEMS[index].1.clone());
-            } else {
+                self.perform(MENU_ITEMS[index].1.clone());            } else {
                 self.title.pending = Some((index, 0));
             }
         }
@@ -757,16 +760,7 @@ impl Ui {
             .pending
             .map_or(0., |(_, elapsed)| (elapsed as f32 / 1000.).min(1.).powi(2));
         let logo = chrome
-            * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) }
-            * if self.title.pending.is_some_and(|(index, _)| {
-                MENU_ITEMS
-                    .get(index)
-                    .is_some_and(|(_, action)| matches!(action, Action::Open(View::Load)))
-            }) {
-                1. - leaving
-            } else {
-                1.
-            };
+            * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) };
         frame.image(
             [800., 88., 400., 400. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,

@@ -38,7 +38,7 @@
 | Android 7.0 及以上 · ARM64 | 将 APK 传到手机，打开并按系统提示安装。更新时使用相同签名的 APK 覆盖安装，可保留进度。 |
 | iPadOS 15 及以上 · ARM64 | 下载同一次构建的未签名 IPA 和全部 `ios-arm64-resources` 分卷。自行签名安装 IPA，再从资源分卷解压出 `standard.pak`。 |
 
-如需校验，`SHA256SUMS.txt` 用于分卷和 IPA，`ORIGINAL-SHA256SUMS.txt` 用于解压后的完整游戏包和 iPad 的 `standard.pak`。
+如需校验，`SHA256SUMS.txt` 用于直接下载的 APK、IPA 和分卷，`ORIGINAL-SHA256SUMS.txt` 用于完整游戏包和 iPad 的 `standard.pak`。
 
 ### 首次启动
 

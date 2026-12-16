@@ -645,6 +645,9 @@ impl ApplicationHandler for App {
                 if self.audio_setup.is_none()
                     && let Some(error) = audio::take_source_failure()
                 {
+                    if let Some(root) = &audio::sources::current().original_path {
+                        audio::setup::invalidate(&self.audio_config, root);
+                    }
                     self.background_import = Default::default();
                     self.ui.clear_held_inputs();
                     self.ui.audio = audio::Audio::inactive();
@@ -771,7 +774,9 @@ impl ApplicationHandler for App {
                     {
                         self.ui.notify(message);
                     }
-                    if self.awaiting_startup_title && self.ui.title_menu_ready() {
+                    if self.awaiting_startup_title && self.ui.title_menu_ready()
+                        && self.audio_setup.as_ref().is_none_or(|setup| !setup.silent())
+                    {
                         self.awaiting_startup_title = false;
                         if self.setup_smoke.is_some() {
                             println!("SMOKE_TITLE_MENU_PRESENTED");

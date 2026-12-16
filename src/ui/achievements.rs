@@ -407,3 +407,48 @@ impl Ui {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::render::scene_texture;
+
+    #[test]
+    fn achievement_covers_render_in_list_details_and_memory() {
+        let (mut ui, dir) = super::super::tests::temporary_ui("achievement-covers");
+        ui.perform(Action::Open(View::Extras));
+        ui.perform(Action::Open(View::Achievements));
+        let nagisa = scene_texture(Scene::NagisaA);
+        assert!(!ui.frame().quads.iter().any(|quad| quad.texture == nagisa));
+
+        for item in CATALOG.iter() {
+            let Some(image) = item.image.as_deref() else {
+                continue;
+            };
+            let expected = match image {
+                "nagisa-a" => nagisa,
+                id => {
+                    clannad_remake::assets::art(id)
+                        .expect("achievement artwork")
+                        .texture
+                }
+            };
+            ui.achievements.records.unlocked.insert(item.id, None);
+            ui.achievement_control(Control::Pick(item.id));
+            let page = ui.frame();
+            assert!(
+                page.quads.iter().filter(|q| q.texture == expected).count() >= 2,
+                "{image}"
+            );
+            ui.achievement_control(Control::Memory);
+            let memory = ui.frame();
+            let (first, _) = memory.overlay_start.expect("memory overlay");
+            assert!(
+                memory.quads[first..].iter().any(|q| q.texture == expected),
+                "{image}"
+            );
+            assert!(ui.achievements.close_memory());
+        }
+        let _ = fs::remove_dir_all(dir);
+    }
+}

@@ -68,16 +68,14 @@ pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alph
     if alpha <= 0. {
         return;
     }
+    // Opening shots use built-in scene textures, outside the chapter art index.
+    let size = [1672., 941.];
+    let grove = (TITLE_BACKGROUND_TEXTURE, size);
     let (texture, size) = match resource {
-        "grove" => (TITLE_BACKGROUND_TEXTURE, [1672., 941.]),
-        "uphill" => (scene_texture(Scene::Uphill), [1672., 941.]),
-        // Not in the art catalog; it is a scene texture (tapping the local
-        // achievements used to panic here).
-        "nagisa-a" => (scene_texture(Scene::NagisaA), [1672., 941.]),
-        id => match clannad_remake::assets::art(id) {
-            Some(art) => (art.texture, art.size),
-            None => (TITLE_BACKGROUND_TEXTURE, [1672., 941.]),
-        },
+        "grove" => grove,
+        "uphill" => (scene_texture(Scene::Uphill), size),
+        "nagisa-a" => (scene_texture(Scene::NagisaA), size),
+        id => clannad_remake::assets::art(id).map_or(grove, |art| (art.texture, art.size)),
     };
     let scale = (rect[2] / size[0]).max(rect[3] / size[1]);
     let w = rect[2] / (scale * size[0]);
@@ -385,6 +383,13 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missing_catalog_cover_uses_the_grove() {
+        let mut frame = Frame::default();
+        cover(&mut frame, "missing-cover", [0., 0., 128., 72.], 0.5, 1.);
+        assert_eq!(frame.quads[0].texture, TITLE_BACKGROUND_TEXTURE);
+    }
 
     #[test]
     fn extras_uses_a_single_centered_after_story_title_and_localized_ui_labels() {

@@ -868,7 +868,11 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button { rect, action });
+            if matches!(action, Action::Ignore) {
+                frame.text.last_mut().unwrap().color[3] = 128;
+            } else {
+                self.buttons.push(Button { rect, action });
+            }
         }
     }
 
@@ -1701,13 +1705,57 @@ impl Ui {
                 "长按 − 打开按键设置，可自定义每个按键；同时按住 + 和 − 3 秒恢复默认。",
                 13.,
             );
-            // controller-guide.webp is 1024×512; keep its 2:1 aspect inside
-            // the content area above the footer rule (y 613).
+            // Same visual language as the upstream keyboard/gamepad pages:
+            // a translucent rounded card, the controller art on the left,
+            // and the live binding list on the right (refreshed from the
+            // pad mapper, so remaps show here immediately).
+            rounded(
+                f,
+                [114., 276., 1052., 330.],
+                color([247, 255, 243], 0.55),
+                18.,
+                1.,
+            );
+            // controller-guide.webp is 1024x512; keep its 2:1 aspect.
             f.image(
-                [320., 282., 640., 320.],
+                [132., 304., 548., 274.],
                 crate::render::SWITCH_GUIDE_TEXTURE,
                 1.,
             );
+            let rows = if self.switch_bindings.is_empty() {
+                vec![("按键设置".to_owned(), "长按 − 打开".to_owned(), false)]
+            } else {
+                self.switch_bindings.clone()
+            };
+            for (index, (name, value, _)) in rows.iter().enumerate() {
+                let y = 292. + index as f32 * 16.5;
+                if index % 2 == 0 {
+                    rounded(
+                        f,
+                        [700., y - 2., 448., 16.],
+                        color([247, 255, 243], 0.45),
+                        6.,
+                        0.,
+                    );
+                }
+                f.rect([700., y - 2., 3., 16.], color(INPUT_SELECTED, 0.8));
+                label(
+                    f,
+                    &format!("switch_binding_{index}"),
+                    name,
+                    [712., y, 210., 16.],
+                    13.,
+                    false,
+                );
+                label(
+                    f,
+                    &format!("switch_binding_value_{index}"),
+                    value,
+                    [930., y, 218., 16.],
+                    13.,
+                    true,
+                );
+            }
             return;
         }
         #[cfg(not(target_os = "horizon"))]

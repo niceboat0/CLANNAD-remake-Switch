@@ -48,8 +48,17 @@ pub const TV_ENDING_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 pub enum UiIcon {
     ChevronDown = 2,
     ImportSaves = 5,
+    Search,
+    Fork,
+    Star,
+    StarFill,
+    Book,
+    Ribbon,
+    Forward,
+    Close,
+    Listen,
+    Stop,
 }
-const UI_ICON_COUNT: usize = 6;
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -75,7 +84,7 @@ pub struct Quad {
     pub texture: usize,
     /// Save and chapter previews use the bundled artwork.
     pub standard_art: bool,
-    /// Compact timeline previews decode asynchronously into a small texture cache.
+    /// Timeline and save previews decode asynchronously into a small texture cache.
     pub thumbnail: bool,
     /// Keep logical viewport coordinates during menu transitions while fading with the layer.
     pub fixed_in_menu: bool,
@@ -220,11 +229,21 @@ impl Default for TextStyle {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum ArtKey {
+    Bundled(usize),
+    Original(original_art::Key),
+}
+
 #[derive(Clone, Default)]
 pub struct Frame {
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
     pub hd_art: bool,
+    pub(crate) upcoming: Vec<ArtKey>,
+    pub(crate) fast_forward: bool,
+    /// Large timeline cards can sharpen in place without delaying presentation.
+    pub(crate) refine_thumbnails: bool,
     pub text: Vec<Text>,
     pub fonts: FontPreferences,
     pub text_mode: TextMode,
@@ -296,8 +315,8 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / UI_ICON_COUNT as f32;
-        quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
+        let index = icon as u8;
+        quad.uv = [(index % 8) as f32 / 8., (index / 8) as f32 / 2., 1. / 8., 0.5];
         quad.tint = tint;
         quad.bottom_tint = tint;
     }
@@ -792,14 +811,15 @@ impl Renderer {
     /// Returns true only when the frame has been submitted for presentation.
     pub fn draw(&mut self, frame: &Frame) -> Result<bool> {
         let (scale, ox, oy) = self.geometry();
-        self.textures.prepare(
+        if !self.textures.prepare(
             &self.device,
             &self.queue,
-            &frame.quads,
-            frame.original_pack.as_ref(),
-            frame.hd_art,
+            frame,
             scale,
-        )?;
+        )? {
+            // Present complete shots only. Input and the event loop remain live.
+            return Ok(false);
+        }
         let mut vertices = Vec::with_capacity(frame.quads.len() * 6);
         for quad in &frame.quads {
             let [x, y, w, h] = quad.rect;
@@ -1148,16 +1168,15 @@ impl Renderer {
                 );
                 pass.set_vertex_buffer(0, self.vertices.slice(..));
                 for (i, quad) in frame.quads[..scene_quad].iter().enumerate() {
+                    let Some(group) = self.textures.get(quad, &mut self.presented_artwork) else {
+                        continue;
+                    };
                     pass.set_pipeline(if quad.additive {
                         &self.additive_pipeline
                     } else {
                         &self.pipeline
                     });
-                    pass.set_bind_group(
-                        0,
-                        self.textures.get(quad, &mut self.presented_artwork),
-                        &[],
-                    );
+                    pass.set_bind_group(0, group, &[]);
                     pass.draw(i as u32 * 6..i as u32 * 6 + 6, 0..1);
                 }
                 self.scene_text_renderer
@@ -1228,16 +1247,15 @@ impl Renderer {
                 pass.set_vertex_buffer(0, self.vertices.slice(..));
                 for i in start..end {
                     let quad = &frame.quads[i];
+                    let Some(group) = self.textures.get(quad, &mut self.presented_artwork) else {
+                        continue;
+                    };
                     pass.set_pipeline(if quad.additive {
                         &self.additive_pipeline
                     } else {
                         &self.pipeline
                     });
-                    pass.set_bind_group(
-                        0,
-                        self.textures.get(quad, &mut self.presented_artwork),
-                        &[],
-                    );
+                    pass.set_bind_group(0, group, &[]);
                     pass.draw((i as u32 * 6)..(i as u32 * 6 + 6), 0..1);
                 }
                 text.render(&self.atlas, &self.viewport, &mut pass)?;

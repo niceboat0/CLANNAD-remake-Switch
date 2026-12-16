@@ -88,12 +88,13 @@ pub(super) struct State {
     last_frame: Option<usize>,
     folder: PathBuf,
     seen: HashSet<&'static str>,
+    refresh: Option<std::thread::JoinHandle<HashSet<&'static str>>>,
     retry: Option<Instant>,
 }
 
 impl State {
     pub(super) fn load(dir: &Path) -> Self {
-        let mut s = Self {
+        Self {
             group: 0,
             frame: 0,
             offset: 0,
@@ -108,23 +109,30 @@ impl State {
             compare_key: false,
             last_frame: None,
             folder: dir.join("seen-cg"),
-            seen: HashSet::new(),
+            seen: Self::read_seen(&dir.join("seen-cg")),
+            refresh: None,
             retry: None,
-        };
-        s.refresh_seen();
-        s
+        }
     }
-    fn refresh_seen(&mut self) {
-        if let Ok(files) = fs::read_dir(&self.folder) {
-            for file in files.flatten() {
-                if let Some((id, _)) = file
-                    .file_name()
-                    .to_str()
-                    .and_then(|name| ALBUM.pictures.get_key_value(name))
-                {
-                    self.seen.insert(*id);
-                }
-            }
+    fn read_seen(folder: &Path) -> HashSet<&'static str> {
+        fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|file| {
+                let name = file.file_name();
+                ALBUM
+                    .pictures
+                    .get_key_value(name.to_str()?)
+                    .map(|(id, _)| *id)
+            })
+            .collect()
+    }
+    fn poll_seen(&mut self) {
+        if self.refresh.as_ref().is_some_and(|h| h.is_finished())
+            && let Ok(seen) = self.refresh.take().unwrap().join()
+        {
+            self.seen.extend(seen);
         }
     }
     pub(super) fn observe_stage(&mut self, f: &Frame) {
@@ -184,7 +192,16 @@ impl State {
         }
     }
     pub(super) fn enter(&mut self, animate: bool) {
-        self.refresh_seen();
+        // An already running game can unlock more entries. Keep the local set
+        // visible while checking for those new marker files.
+        self.poll_seen();
+        if self.refresh.is_none() {
+            let folder = self.folder.clone();
+            self.refresh = std::thread::Builder::new()
+                .name("gallery-seen".into())
+                .spawn(move || Self::read_seen(&folder))
+                .ok();
+        }
         self.full = false;
         self.clean = false;
         self.clear_compare();
@@ -238,6 +255,7 @@ impl State {
             .min(ALBUM.groups.len().saturating_sub(VISIBLE));
     }
     pub(super) fn tick(&mut self, ms: u64, animate: bool) {
+        self.poll_seen();
         if self.playing && !self.full && self.current().frames.len() > 1 {
             self.elapsed = self.elapsed.saturating_add(ms);
             if self.elapsed >= INTERVAL {
@@ -425,8 +443,18 @@ mod tests {
         assert!(s.seen.is_empty());
         stage.quads.pop();
         s.observe_stage(&stage);
-        let restored = State::load(&path);
+        let mut restored = State::load(&path);
         assert_eq!(restored.seen, HashSet::from(["FGNG01B"]));
+        fs::write(restored.folder.join("FGNG01A"), []).unwrap();
+        restored.enter(false);
+        assert!(restored.seen.contains("FGNG01B"));
+        let start = Instant::now();
+        while restored.refresh.is_some() {
+            restored.tick(1, false);
+            assert!(start.elapsed() < Duration::from_secs(5));
+            std::thread::yield_now();
+        }
+        assert!(restored.seen.contains("FGNG01A"));
         fs::remove_dir_all(path).unwrap();
     }
 }

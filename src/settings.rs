@@ -19,6 +19,8 @@ pub struct Settings {
     pub window_opacity: f32,
     pub show_date: bool,
     pub skip_unread: bool,
+    pub mark_choices: bool,
+    pub hide_spoilers: bool,
     pub wheel_advance: bool,
     pub bindings: crate::bindings::Bindings,
     pub gamepad: clannad_remake::gamepad::Config,
@@ -44,6 +46,8 @@ impl Default for Settings {
             window_opacity: 0.86,
             show_date: true,
             skip_unread: false,
+            mark_choices: true,
+            hide_spoilers: true,
             wheel_advance: true,
             bindings: Default::default(),
             gamepad: Default::default(),
@@ -140,6 +144,14 @@ pub struct ReadProgress {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn spoiler_protection_defaults_on_and_respects_explicit_opt_out() {
+        assert!(Settings::default().hide_spoilers);
+        assert!(serde_json::from_str::<Settings>("{}").unwrap().hide_spoilers);
+        let saved: Settings = serde_json::from_str(r#"{"hide_spoilers":false}"#).unwrap();
+        assert!(!saved.hide_spoilers);
+    }
+
     #[test]
     fn legacy_instant_animation_preset_migrates_without_changing_appearance() {
         let mut settings: Settings = serde_json::from_str(r#"{"transition_speed":2}"#).unwrap();

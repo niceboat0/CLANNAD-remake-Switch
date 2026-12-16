@@ -101,12 +101,18 @@ fn quantize(sample: f32) -> i16 {
 }
 
 impl MusicSource {
-    pub(super) fn decode(
+    pub(super) fn decode(bytes: impl AsRef<[u8]> + Send + Sync + 'static, spec: &MusicSpec) -> Result<Self> {
+        Self::decode_until(bytes, spec, || false)
+    }
+
+    pub(super) fn decode_until(
         bytes: impl AsRef<[u8]> + Send + Sync + 'static,
         spec: &MusicSpec,
+        cancelled: impl Fn() -> bool,
     ) -> Result<Self> {
+        ensure!(!cancelled(), "配乐已切换");
         let byte_len = bytes.as_ref().len() as u64;
-        let decoder = Decoder::builder()
+        let mut decoder = Decoder::builder()
             .with_data(Cursor::new(bytes))
             .with_byte_len(byte_len)
             .with_seekable(true)
@@ -126,34 +132,31 @@ impl MusicSource {
             .frame_count
             .checked_mul(usize::from(spec.channels))
             .ok_or_else(|| anyhow::anyhow!("{} PCM length overflow", spec.resource))?;
-        // The Switch: pack straight into i16 so the f32 expansion never exists. The compressed
-        // bytes live only inside this decoder and are dropped with it.
+        // The Switch: pack straight into i16 so the f32 expansion never
+        // exists, checking cancellation between blocks.
+        const BLOCK: usize = 32 * 1024;
         #[cfg(target_os = "horizon")]
         let samples = {
             let mut samples = Vec::with_capacity(expected);
-            for sample in decoder {
-                samples.push(quantize(sample));
+            loop {
+                ensure!(!cancelled(), "配乐已切换");
+                let before = samples.len();
+                samples.extend(decoder.by_ref().take(BLOCK).map(quantize));
+                if samples.len() - before < BLOCK { break; }
             }
-            ensure!(
-                samples.len() == expected,
-                "{} decoded PCM length differs from original: got {} scalars, expected {}",
-                spec.resource,
-                samples.len(),
-                expected
-            );
+            ensure!(samples.len() == expected, "{} decoded PCM length differs from original: got {} scalars, expected {}", spec.resource, samples.len(), expected);
             PcmBuf::I16(samples)
         };
         #[cfg(not(target_os = "horizon"))]
         let samples = {
             let mut samples = Vec::with_capacity(expected);
-            samples.extend(decoder);
-            ensure!(
-                samples.len() == expected,
-                "{} decoded PCM length differs from original: got {} scalars, expected {}",
-                spec.resource,
-                samples.len(),
-                expected
-            );
+            loop {
+                ensure!(!cancelled(), "配乐已切换");
+                let before = samples.len();
+                samples.extend(decoder.by_ref().take(BLOCK));
+                if samples.len() - before < BLOCK { break; }
+            }
+            ensure!(samples.len() == expected, "{} decoded PCM length differs from original: got {} scalars, expected {}", spec.resource, samples.len(), expected);
             PcmBuf::F32(samples)
         };
         Self::from_buf(

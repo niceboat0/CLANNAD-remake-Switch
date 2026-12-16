@@ -94,6 +94,9 @@ impl App {
             }
         };
         pad.set_single_joycon(mapper.cfg.preset == Preset::SingleJoycon);
+        if self.ui.view == crate::ui::View::Settings {
+            self.ui.switch_bindings = Overlay::new().lines(&mapper.cfg);
+        }
         let raw = pad.read();
         let now_ms = self.switch.epoch.elapsed().as_millis() as u64;
         let pad_events = if self.switch.paused {

@@ -360,10 +360,11 @@ impl Ui {
     }
 
     pub fn text_search_active(&self) -> bool {
-        self.review_search_active() || self.font_search_active() || self.font_size_edit_active()
+        self.timeline_search_active() || self.review_search_active() || self.font_search_active() || self.font_size_edit_active()
     }
 
     pub fn text_search_rect(&self) -> Option<Rect> {
+        if self.timeline_search_active() { return self.timeline_search_rect(); }
         if self.font_size_edit_active() { return self.font_size_edit_rect(); }
         if self.review_search_active() {
             self.buttons
@@ -381,12 +382,14 @@ impl Ui {
     }
 
     pub fn blur_text_search(&mut self) {
+        self.timeline_blur();
         self.finish_font_size_edit();
         self.blur_review_search();
         self.blur_font_search();
     }
 
     pub fn search_preedit(&mut self, text: String) {
+        if self.timeline_search_active() { self.timeline_preedit(text); return; }
         if self.review_search_active() {
             self.review_browser.preedit = text;
         } else {
@@ -395,6 +398,7 @@ impl Ui {
     }
 
     pub fn type_search_query(&mut self, text: &str) {
+        if self.timeline_search_active() { self.timeline_insert(text); return; }
         if self.font_size_edit_active() { self.type_font_size(text); return; }
         if self.review_search_active() {
             self.review_browser

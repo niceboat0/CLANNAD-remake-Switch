@@ -61,6 +61,7 @@ pub struct State {
     progress: Progress,
     interactive_check: bool,
     opening_notice_until: Option<Instant>,
+    silent: bool,
     busy: bool,
     searching: bool,
     worker: Option<Job>,
@@ -128,6 +129,7 @@ impl State {
             progress: Progress::default(),
             interactive_check: false,
             opening_notice_until: None,
+            silent: false,
             busy: false,
             searching: false,
             worker: None,
@@ -152,12 +154,12 @@ impl State {
     fn start(&mut self, root: Option<PathBuf>, interactive: bool) {
         self.interactive_check = interactive;
         self.opening_notice_until = None;
-        self.worker = Some(setup::check(
-            root,
-            self.force,
-            self.import_audio,
-            Some(&self.config),
-        ));
+        self.silent = !interactive && root.is_some() && !self.force && !self.import_audio;
+        self.worker = Some(if self.silent {
+            setup::startup_check(root, self.force, self.import_audio, &self.config)
+        } else {
+            setup::check(root, self.force, self.import_audio, Some(&self.config))
+        });
         self.busy = true;
         self.searching = false;
         self.progress = Progress {
@@ -199,6 +201,9 @@ impl State {
     pub fn set_window(&mut self, window: std::sync::Arc<winit::window::Window>) {
         self.window = Some(window);
     }
+    pub fn silent(&self) -> bool {
+        self.silent && self.busy
+    }
     pub fn checking(&self) -> bool {
         self.busy
     }
@@ -224,9 +229,25 @@ impl State {
         {
             return None;
         }
-        while let Some(event) = self.worker.as_ref().and_then(|j| j.receiver.try_recv().ok()) {
+        while let Some(worker) = &self.worker {
+            let event = match worker.receiver.try_recv() {
+                Ok(event) => event,
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.worker = None;
+                    self.busy = false;
+                    self.searching = false;
+                    self.silent = false;
+                    self.progress = Progress {
+                        message: "资源检查已中断，请重试。".into(),
+                        ..Default::default()
+                    };
+                    break;
+                }
+            };
             match event {
                 Event::Progress(progress) => {
+                    self.silent = false;
                     self.progress = progress;
                     if self.interactive_check && self.progress.opening_failed
                         && self.progress.errors.is_empty() && self.opening_notice_until.is_none()
@@ -1348,6 +1369,29 @@ mod tests {
         );
         std::fs::remove_dir_all(directory).unwrap();
     }
+    #[test]
+    fn automatic_startup_keeps_a_fast_result_off_screen_until_a_full_check_is_required() {
+        let config = std::env::temp_dir().join(format!("clannad-gate-{}", std::process::id())).join("config.json");
+        let mut state = State::new(config, None, false, true);
+        let (sender, receiver) = std::sync::mpsc::channel();
+        state.worker = Some(Job {
+            receiver,
+            cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        });
+        state.silent = true;
+        state.busy = true;
+        assert!(state.poll().is_none());
+        assert!(state.silent());
+        sender.send(Event::Progress(Progress::default())).ok().unwrap();
+        assert!(state.poll().is_none());
+        assert!(!state.silent());
+        drop(sender);
+        state.silent = true;
+        assert!(state.poll().is_none());
+        assert!(!state.silent() && !state.checking());
+        assert!(state.progress.message.contains("中断"));
+    }
+
     #[test]
     fn changed_path_discards_an_old_success_and_never_saves_it() {
         let directory =

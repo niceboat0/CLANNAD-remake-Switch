@@ -12,7 +12,7 @@ const LANGUAGE_MENU: Rect = [953., 115., 183., 166.];
 const CLOSE: Rect = [1148., 69., 40., 42.];
 const NAV: [Rect; 2] = [[1006., 626., 85., 40.], [1096., 626., 85., 40.]];
 const BODY_X: f32 = 538.;
-const BODY_WIDTH: f32 = 596.;
+const BODY_WIDTH: f32 = 562.;
 const RULE: [f32; 4] = [0.25, 0.37, 0.31, 0.16];
 const PAPER_INK: [u8; 4] = [37, 63, 56, 255];
 const QUIET: [u8; 4] = [79, 102, 90, 255];
@@ -196,6 +196,14 @@ impl Ui {
         let voice = self.history.focus.and_then(|i| self.history.rows.get(i)).and_then(|row| row.voice.clone());
         voice.map_or(Signal::None, |clip| self.perform(Action::HistoryVoice(clip)))
     }
+    pub(super) fn toggle_history_favorite(&mut self, index: usize) {
+        if self.view != View::History || self.history.languages_open {return;}
+        let Some(row) = self.history.rows.get(index) else {return};
+        let Some(snapshot) = self.history_snapshot(index) else {return};
+        if snapshot.state.message.as_ref() == Some(&row.id) {
+            self.favorite_dialogue(snapshot.clone(), row.voice.clone());
+        }
+    }
     pub(super) fn open_history(&mut self) {
         let node = self.engine.node();
         let focus = if self.director.state.resource.starts_with("FGNG01") {
@@ -345,6 +353,12 @@ impl Ui {
             36.,
             PAPER_INK,
         );
+        let favorites = [809., 69., 130., 42.];
+        if contains(favorites, pointer) {
+            settings_design::rounded_all_corners(f, favorites, hover, 19., 0.);
+        }
+        control(f, "history_favorites", "我的收藏", [809., 77., 130., 26.], QUIET);
+        self.buttons.push(Button { rect: favorites, action: Action::Timeline(timeline::Control::Favorites) });
         let selector_width = if h.mode.bilingual() {
             LANGUAGE_MENU[2]
         } else {
@@ -459,7 +473,17 @@ impl Ui {
             for t in &mut f.text[text_start..] {
                 t.clip = Some(LIST);
             }
-            let button = [1147., line_y - 2., 34., 34.];
+            let star = [1147., line_y - 2., 34., 34.];
+            if star[1] >= LIST[1] && star[1] + star[3] <= LIST[1] + LIST[3] {
+                let saved = self.timeline.favorite_line(&row.id);
+                if saved || contains(star,pointer) {
+                    settings_design::rounded_all_corners(f, star, hover, 17., 0.);
+                }
+                control(f, &format!("history_star{index}"), if saved {"★"} else {"☆"},
+                    [star[0],star[1]+5.,star[2],24.], if saved {ROSE} else {QUIET});
+                self.buttons.push(Button {rect: star, action: Action::FavoriteLine(index)});
+            }
+            let button = [1109., line_y - 2., 34., 34.];
             if let Some(id) = &row.voice
                 && button[1] >= LIST[1]
                 && button[1] + button[3] <= LIST[1] + LIST[3]

@@ -94,7 +94,7 @@ fn fade(mut ink: [u8; 4], alpha: f32) -> [u8; 4] {
 }
 
 impl Ui {
-    fn history_snapshot(&self, index: usize) -> Option<&PlaybackSnapshot> {
+    pub(super) fn history_snapshot(&self, index: usize) -> Option<&PlaybackSnapshot> {
         self.direction_history.get(index).or_else(|| {
             (index == self.direction_history.len())
                 .then_some(self.history.current.as_ref())

@@ -1,10 +1,10 @@
 //! Linux HD artwork setup. A selection adds to the library, never replaces it.
 use super::{
-    Action, Frame, Ui, View,
-    settings::SettingChange,
-    settings_design::{ACCENT, MUTED, rounded_all_corners},
+    Action, Button, Frame, TextStyle, Ui, View,
+    settings_design::{ACCENT, MUTED, color, rounded_all_corners},
 };
 use crate::render::hd_art::{self, Coverage, Progress};
+use glyphon::Weight;
 use std::{
     collections::{BTreeSet, HashSet},
     sync::{
@@ -30,6 +30,7 @@ pub(super) struct State {
 }
 
 pub(super) struct Prompt {
+    pub status: Status,
     pub title: &'static str,
     pub detail: String,
     pub sections: Vec<String>,
@@ -67,20 +68,47 @@ impl State {
     }
 }
 
-fn status(c: Coverage) -> (String, &'static str) {
-    if c.installed() == 0 {
-        ("未安装".into(), "选择资源包")
-    } else if c.missing() > 0 {
-        ("资源不完整".into(), "补充资源包")
-    } else if c.quad == 0 {
-        ("已就绪 · 2×".into(), "升级至 4×")
-    } else if c.double > 0 {
-        (
-            format!("混合 · 4× {}%", 100 * c.quad / c.total),
-            "继续升级至 4×",
-        )
-    } else {
-        ("已就绪 · 4×".into(), "重新导入")
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Status {
+    Empty,
+    Partial,
+    Double,
+    Mixed(usize),
+    Ready,
+}
+
+impl Status {
+    fn from_coverage(c: Coverage) -> Self {
+        if c.installed() == 0 {
+            Self::Empty
+        } else if c.missing() > 0 {
+            Self::Partial
+        } else if c.quad == 0 {
+            Self::Double
+        } else if c.double > 0 {
+            Self::Mixed(100 * c.quad / c.total)
+        } else {
+            Self::Ready
+        }
+    }
+
+    fn label(self) -> String {
+        match self {
+            Self::Empty => "导入高清素材".into(),
+            Self::Partial => "补充素材".into(),
+            Self::Double => "2× 可升级".into(),
+            Self::Mixed(percent) => format!("混合 · 4× 占 {percent}%"),
+            Self::Ready => "4× 已就绪".into(),
+        }
+    }
+
+    pub(super) fn select(self) -> &'static str {
+        match self {
+            Self::Empty => "选择资源包",
+            Self::Partial => "补充素材",
+            Self::Double | Self::Mixed(_) => "升级至 4×",
+            Self::Ready => "重新导入",
+        }
     }
 }
 
@@ -186,6 +214,7 @@ impl Ui {
         if self.view != View::Settings
             || self.settings_tab != 0
             || self.settings.original_art
+            || self.artwork.busy()
             || self.hd_import.busy()
             || self.panel.reset.is_some()
         {
@@ -194,35 +223,37 @@ impl Ui {
         let pack = hd_art::installed();
         let c = pack.coverage();
         let mut sections = Vec::new();
-        let (title, detail) = if c.installed() == 0 {
-            (
+        let status = Status::from_coverage(c);
+        let (title, detail) = match status {
+            Status::Empty => (
                 "导入高清素材",
-                "尚未安装高清素材。下一步将打开文件选择窗口。\n请选择全部高清 ZIP，可混选 2× 和 4×。\n游戏会自动解压并启用，无需重启。".into(),
-            )
-        } else if c.missing() > 0 {
-            sections = self.missing_sections(&pack);
-            (
-                "补充高清素材",
-                format!("缺少 {} 张高清图，涉及以下章节或场景", c.missing()),
-            )
-        } else if c.double > 0 {
-            (
+                "请选择一个或多个高清素材 ZIP，可混选 2× 和 4×。\n导入完成后会自动开启高清素材。"
+                    .into(),
+            ),
+            Status::Partial => {
+                sections = self.missing_sections(&pack);
+                (
+                    "补充高清素材",
+                    format!("缺少 {} 张高清图，涉及以下章节或场景", c.missing()),
+                )
+            }
+            Status::Mixed(_) | Status::Double => (
                 "升级高清素材",
                 format!(
-                    "还有 {} 张图片可从 2× 升级至 4×。\n请在接下来的窗口中选择一个或多个 4× ZIP。\n未升级的图片将继续使用 2× 素材。",
+                    "还有 {} 张图片可从 2× 升级至 4×。\n请选择一个或多个 4× ZIP，其他图片仍可使用 2×。",
                     c.double
                 ),
-            )
-        } else {
-            (
-                "重新导入高清素材",
-                "当前已安装完整的 4× 高清素材。\n请选择要更新或修复的 ZIP，已有素材不会降级。".into(),
-            )
+            ),
+            Status::Ready => (
+                "管理高清素材",
+                "已安装完整的 4× 高清素材。\n如需更新或修复，可以重新导入高清素材包。".into(),
+            ),
         };
         self.confirmation.begin_overlay();
         self.panel.focus = None;
         self.buttons.clear();
         self.hd_import.prompt = Some(Prompt {
+            status,
             title,
             detail,
             sections,
@@ -334,102 +365,124 @@ impl Ui {
     }
 
     pub(super) fn draw_hd_controls(&mut self, f: &mut Frame, y: f32) {
-        let c = hd_art::installed().coverage();
-        let enabled = c.installed() > 0 && self.settings.hd_art;
-        let busy = self.hd_import.busy();
-        self.labeled_settings_toggle(
-            f,
-            "hd_art",
-            [375., y, 108., 40.],
-            if enabled { "开启" } else { "关闭" },
-            enabled,
-            (!busy).then_some(Action::Setting(SettingChange::HdArt)),
-        );
-        let (label, button) = status(c);
-        f.text(
-            "hd_status",
-            if busy {
-                "正在导入".to_owned()
+        if let Some(job) = &self.hd_import.job {
+            let cancelling = job.cancel.load(Ordering::Relaxed);
+            self.draw_hd_progress(f, y, self.hd_import.progress, cancelling);
+            return;
+        }
+        let status = Status::from_coverage(hd_art::installed().coverage());
+        self.draw_hd_entry(f, y, status);
+    }
+
+    fn draw_hd_entry(&mut self, f: &mut Frame, y: f32, status: Status) {
+        if status == Status::Empty {
+            self.hd_install_button(f, y, Action::Hd(Control::Open));
+        } else {
+            self.hd_status_button(
+                f,
+                y,
+                &status.label(),
+                status == Status::Partial,
+                Action::Hd(Control::Open),
+            );
+        }
+    }
+
+    fn draw_hd_progress(&mut self, f: &mut Frame, y: f32, p: Progress, cancelling: bool) {
+        let track = [378., y + 17.5, 216., 5.];
+        if p.total == 0 {
+            let label = if p.part == 0 {
+                "正在检查资源包…".into()
             } else {
-                label
-            },
-            [485., y + 10., 163., 28.],
-            16.,
-            MUTED,
-        );
-        self.settings_button(
-            f,
-            "hd_import",
-            if busy { "取消导入" } else { button },
-            [650., y + 1., 156., 38.],
-            Action::Hd(if busy { Control::Cancel } else { Control::Open }),
-            true,
-            false,
-        );
-        if busy {
-            let p = self.hd_import.progress;
-            let text = if p.total == 0 {
-                format!("检查资源包  {} / {}", p.part, p.parts)
-            } else {
-                format!(
-                    "正在导入  {} / {}  ·  {}%",
-                    p.done,
-                    p.total,
-                    p.done * 100 / p.total
-                )
+                format!("正在检查资源包  {} / {}", p.part, p.parts)
             };
-            f.text("hd_progress", text, [835., 470., 310., 32.], 18., ACCENT);
-            rounded_all_corners(f, [835., 507., 310., 6.], [0.17, 0.43, 0.34, 0.15], 3., 0.);
-            if p.total != 0 {
-                if p.done > 0 {
-                    rounded_all_corners(
-                        f,
-                        [835., 507., 310. * p.done as f32 / p.total as f32, 6.],
-                        [0.17, 0.48, 0.37, 1.],
-                        3.,
-                        0.,
-                    );
-                }
-                f.text(
-                    "hd_space",
-                    format!(
-                        "第 {} / {} 包  ·  可用 {:.1} GB",
-                        p.part,
-                        p.parts,
-                        p.free_bytes as f64 / 1e9
-                    ),
-                    [835., 526., 310., 28.],
-                    15.,
-                    MUTED,
+            f.text("hd_progress", label, [378., y + 9., 275., 28.], 17., ACCENT);
+        } else {
+            let done = p.done.min(p.total);
+            let ratio = done as f32 / p.total as f32;
+            rounded_all_corners(f, track, color([71, 108, 95], 0.22), 2.5, 0.);
+            if done > 0 {
+                let width = track[2] * ratio;
+                rounded_all_corners(
+                    f,
+                    [track[0], track[1], width, track[3]],
+                    color([11, 101, 78], 1.),
+                    (width * 0.5).min(2.5),
+                    0.,
                 );
             }
+            f.styled_text(
+                "hd_progress",
+                format!("{}%", 100 * done / p.total),
+                [594., y + 9., 69., 28.],
+                17.,
+                ACCENT,
+                TextStyle {
+                    weight: Weight::MEDIUM,
+                    centered: true,
+                    ..Default::default()
+                },
+            );
+            f.text(
+                "hd_space",
+                format!(
+                    "第 {} / {} 包  ·  可用 {:.1} GB",
+                    p.part,
+                    p.parts,
+                    p.free_bytes as f64 / 1e9
+                ),
+                [835., 470., 310., 28.],
+                15.,
+                MUTED,
+            );
         }
+        f.rect([663., y + 12., 1., 16.], color([51, 101, 76], 0.29));
+        let rect = [664., y, 64., 40.];
+        let (ink, _, lift) = if cancelling {
+            (MUTED, 1., 0.)
+        } else {
+            self.buttons.push(Button {
+                rect,
+                action: Action::Hd(Control::Cancel),
+            });
+            self.settings_hover_style(rect)
+        };
+        f.text(
+            "hd_cancel",
+            if cancelling {
+                "正在取消…"
+            } else {
+                "取消"
+            },
+            [678., y + 9. - lift, 116., 28.],
+            16.,
+            ink,
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::settings::SettingChange;
     use super::*;
     use winit::keyboard::{Key, NamedKey};
 
     #[test]
     fn hd_actions_follow_coverage_including_mixed_and_incomplete() {
-        for (double, quad, button) in [
-            (0, 0, "选择资源包"),
-            (4, 1, "补充资源包"),
-            (10, 0, "升级至 4×"),
-            (3, 7, "继续升级至 4×"),
-            (0, 10, "重新导入"),
+        for (double, quad, label, button) in [
+            (0, 0, "导入高清素材", "选择资源包"),
+            (4, 1, "补充素材", "补充素材"),
+            (10, 0, "2× 可升级", "升级至 4×"),
+            (3, 7, "混合 · 4× 占 70%", "升级至 4×"),
+            (0, 10, "4× 已就绪", "重新导入"),
         ] {
-            let (label, action) = status(Coverage {
+            let status = Status::from_coverage(Coverage {
                 total: 10,
                 double,
                 quad,
             });
-            assert_eq!(action, button);
-            if double == 3 {
-                assert!(label.contains("70%"));
-            }
+            assert_eq!(status.label(), label);
+            assert_eq!(status.select(), button);
         }
         assert_eq!(
             ranges(BTreeSet::from([1, 2, 3, 5, 7, 8]), |n| n.to_string()),
@@ -482,6 +535,158 @@ mod tests {
         ui.settings.original_art = true;
         ui.perform(Action::Hd(Control::Open));
         assert!(ui.hd_import.prompt.is_none());
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn hd_row_only_offers_applicable_actions_and_collapses_for_original_art() {
+        let (mut ui, path) = super::super::tests::temporary_ui("hd-row");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.perform(Action::SettingsTab(0));
+        ui.menu.tick(1000, false);
+        ui.settings.original_art = false;
+        for status in [
+            Status::Empty,
+            Status::Partial,
+            Status::Double,
+            Status::Mixed(70),
+            Status::Ready,
+        ] {
+            let mut f = Frame::default();
+            ui.buttons.clear();
+            ui.draw_hd_entry(&mut f, 332., status);
+            assert!(f.text.iter().any(|t| t.value == status.label()));
+            assert!(!f.text.iter().any(|t| t.value == "重新导入"));
+            let open = ui
+                .buttons
+                .iter()
+                .find(|b| matches!(b.action, Action::Hd(Control::Open)))
+                .unwrap();
+            assert_eq!(open.rect[1], 332.);
+            if status == Status::Empty {
+                assert_eq!(ui.buttons.len(), 1);
+                assert_eq!(open.rect, [375., 332., 216., 40.]);
+                assert!(!f.text.iter().any(|t| t.id == "hd_art"));
+            } else {
+                assert_eq!(ui.buttons.len(), 2);
+                let toggle = ui
+                    .buttons
+                    .iter()
+                    .find(|b| matches!(b.action, Action::Setting(SettingChange::HdArt)))
+                    .unwrap();
+                assert!(toggle.rect[0] + toggle.rect[2] <= open.rect[0]);
+            }
+        }
+        let before = ui.frame();
+        let row = |f: &Frame| {
+            f.text
+                .iter()
+                .find(|t| t.id == "transition_speed_label")
+                .unwrap()
+                .rect[1]
+        };
+        ui.settings.original_art = true;
+        let after = ui.frame();
+        assert!(!after.text.iter().any(|t| t.id.starts_with("hd_")));
+        assert!(!ui.buttons.iter().any(|b| matches!(
+            b.action,
+            Action::Hd(_) | Action::Setting(SettingChange::HdArt)
+        )));
+        assert_eq!(row(&before) - row(&after), 48.);
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn hd_management_defaults_to_done_and_keeps_the_picker_secondary() {
+        let (mut ui, path) = super::super::tests::temporary_ui("hd-manage");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.menu.tick(1000, false);
+        ui.hd_import.prompt = Some(Prompt {
+            status: Status::Ready,
+            title: "管理高清素材",
+            detail: "已安装完整的 4× 高清素材。".into(),
+            sections: vec![],
+            page: 0,
+        });
+        let frame = ui.frame();
+        assert!(frame.text.iter().any(|t| t.value == "重新导入"));
+        assert!(frame.text.iter().any(|t| t.value == "完成"));
+        let button =
+            |c: fn(&Action) -> bool| ui.buttons.iter().find(|b| c(&b.action)).unwrap().rect;
+        let pick = button(|a| matches!(a, Action::Hd(Control::Pick)));
+        let done = button(|a| matches!(a, Action::Hd(Control::Cancel)));
+        assert!(pick[0] < done[0]);
+        assert_eq!(ui.panel.focus, Some(done));
+        ui.key_pressed(&Key::Named(NamedKey::Enter));
+        assert!(ui.hd_import.prompt.is_none() && !ui.hd_import.busy());
+        assert_eq!(ui.view, View::Settings);
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn importing_replaces_toggle_and_guards_art_style_until_cancel_finishes() {
+        let (mut ui, path) = super::super::tests::temporary_ui("hd-progress");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.perform(Action::SettingsTab(0));
+        ui.menu.tick(1000, false);
+        ui.settings.hd_art = false;
+        ui.settings.original_art = false;
+        let (report, progress) = mpsc::channel();
+        let (finish, result) = mpsc::channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        ui.hd_import.job = Some(Job {
+            cancel: cancel.clone(),
+            progress,
+            result,
+        });
+        assert!(
+            ui.frame()
+                .text
+                .iter()
+                .any(|t| t.id == "hd_progress" && t.value.contains("检查"))
+        );
+        report
+            .send(Progress {
+                done: 72,
+                total: 100,
+                part: 1,
+                parts: 2,
+                ..Default::default()
+            })
+            .unwrap();
+        ui.poll_hd_import();
+        let progress = ui.frame();
+        assert!(
+            progress
+                .text
+                .iter()
+                .any(|t| t.id == "hd_progress" && t.value == "72%")
+        );
+        assert!(!ui.buttons.iter().any(|b| matches!(
+            b.action,
+            Action::Setting(SettingChange::HdArt | SettingChange::OriginalArt(true))
+                | Action::Hd(Control::Open)
+        )));
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Hd(Control::Cancel)))
+        );
+        ui.perform(Action::Hd(Control::Cancel));
+        assert!(cancel.load(Ordering::Relaxed));
+        ui.frame();
+        assert!(
+            !ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Hd(Control::Cancel)))
+        );
+        finish.send(Err(anyhow::anyhow!("已取消导入"))).unwrap();
+        ui.poll_hd_import();
+        assert!(!ui.hd_import.busy());
+        assert!(!ui.settings.hd_art);
         let _ = std::fs::remove_dir_all(path);
     }
 }

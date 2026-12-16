@@ -34,6 +34,8 @@ impl Stamp {
 }
 #[derive(Default, PartialEq, Serialize, Deserialize)]
 pub(super) struct Index {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub startup: Option<super::startup::Receipt>,
     pub source: Option<PathBuf>,
     pub local: BTreeMap<PathBuf, Stamp>,
     pub original: BTreeMap<PathBuf, (Stamp, String)>,

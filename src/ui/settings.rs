@@ -19,6 +19,7 @@ pub enum SettingChange {
     WindowOpacity(f32),
     ShowDate,
     SkipUnread,
+    MarkChoices,
     WheelAdvance,
     ClickSkipTransitions,
     ReduceCpu,
@@ -117,7 +118,7 @@ impl Ui {
         use super::settings_design::color;
         let action = action.into();
 
-        let x = rect[0] + rect[2] - 108.;
+        let x = rect[0] + (rect[2] - 108.).max(0.);
         let y = rect[1];
         let (ink, scale, lift) = if action.is_some() {
             self.settings_hover_style(rect)
@@ -200,9 +201,13 @@ impl Ui {
     fn draw_display_settings(&mut self, f: &mut Frame) {
         // The Switch is always full-screen, has no HD pack and no frame-rate
         // limit option: those rows are desktop-only and the rest shift up.
+        // On desktop the HD row also disappears in original-art mode.
+        let original = self.settings.original_art;
         let row_y = |row: u8| {
             let hidden = if cfg!(target_os = "horizon") {
                 [0u8, 2, 7].iter().filter(|&&h| h < row).count() as u8
+            } else if original && row > 2 {
+                1
             } else {
                 0
             };
@@ -228,7 +233,6 @@ impl Ui {
             motion,
         );
         }
-        let original = self.settings.original_art;
         Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
         let selected = usize::from(original);
         let motion = self
@@ -241,7 +245,14 @@ impl Ui {
             [375., row_y(1), 216., 40.],
             [
                 ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
-                ("原版", Action::Setting(SettingChange::OriginalArt(true))),
+                (
+                    "原版",
+                    if self.hd_import.busy() {
+                        Action::Ignore
+                    } else {
+                        Action::Setting(SettingChange::OriginalArt(true))
+                    },
+                ),
             ],
             selected,
             motion,
@@ -255,29 +266,9 @@ impl Ui {
                 MUTED,
             );
         }
-        if !cfg!(target_os = "horizon") {
-        Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
-        if original {
-            f.text.last_mut().unwrap().color = MUTED;
-            let enabled = crate::render::hd_art::available() && self.settings.hd_art;
-            self.labeled_settings_toggle(
-                f,
-                "hd_art",
-                [375., row_y(2), 108., 40.],
-                if enabled { "开启" } else { "关闭" },
-                enabled,
-                None,
-            );
-            f.text(
-                "hd_art_inactive",
-                "仅用于重绘美术",
-                [505., row_y(2) + 9., 260., 30.],
-                16.,
-                MUTED,
-            );
-        } else {
+        if !cfg!(target_os = "horizon") && !original {
+            Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
             self.draw_hd_controls(f, row_y(2));
-        }
         }
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(3));
         let selected = if self.settings.no_transition_animation {
@@ -361,24 +352,25 @@ impl Ui {
         }
     }
     fn draw_reading_settings(&mut self, f: &mut Frame) {
-        Self::settings_label(f, "text_speed_label", "文字速度", 236.);
+        let row_y = |row: u8| 236. + 46. * f32::from(row);
+        Self::settings_label(f, "text_speed_label", "文字速度", row_y(0));
         self.settings_slider(
             f,
             "text_speed",
-            [375., 236., 420., 40.],
+            [375., row_y(0), 420., 40.],
             SliderTarget::TextSpeed,
             !self.settings.instant_text,
         );
-        Self::settings_label(f, "instant_text_label", "立即显示整句", 286.);
+        Self::settings_label(f, "instant_text_label", "立即显示整句", row_y(1));
         self.settings_toggle(
             f,
             "instant_text",
             375.,
-            286.,
+            row_y(1),
             self.settings.instant_text,
             SettingChange::InstantText,
         );
-        Self::settings_label(f, "auto_speed_label", "自动阅读等待", 336.);
+        Self::settings_label(f, "auto_speed_label", "自动阅读等待", row_y(2));
         // Display short first while retaining the saved timing values (0 = long, 1 = short).
         let waits = [("较短", 1), ("较长", 0), ("不等待", 2)];
         let selected = waits
@@ -392,7 +384,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "auto_speed",
-            [375., 336., 240., 40.],
+            [375., row_y(2), 240., 40.],
             waits.map(|(label, speed)| (label, Action::Setting(SettingChange::AutoSpeed(speed)))),
             selected,
             motion,
@@ -401,37 +393,47 @@ impl Ui {
         // rows below it shift up on the console.
         let toggles = [
             (
+                0,
                 "skip_unread",
                 "允许快进未读文字",
                 self.settings.skip_unread,
                 SettingChange::SkipUnread,
             ),
             (
+                1,
                 "wheel_advance",
                 "滚轮向下推进",
                 self.settings.wheel_advance,
                 SettingChange::WheelAdvance,
             ),
             (
+                2,
                 "continue_voice",
                 "换句时继续配音",
                 self.settings.audio.continue_voice,
                 SettingChange::ContinueVoice,
             ),
             (
+                3,
                 "show_date",
                 "剧情日期显示",
                 self.settings.show_date,
                 SettingChange::ShowDate,
             ),
+            (
+                4,
+                "mark_choices",
+                "标记已选过的选项",
+                self.settings.mark_choices,
+                SettingChange::MarkChoices,
+            ),
         ];
-        for (row, (id, label, value, change)) in toggles
+        for (index, (_row, id, label, value, change)) in toggles
             .into_iter()
-            .filter(|(id, ..)| !(cfg!(target_os = "horizon") && *id == "wheel_advance"))
+            .filter(|(_, id, ..)| !(cfg!(target_os = "horizon") && *id == "wheel_advance"))
             .enumerate()
         {
-            let y = 386. + row as f32 * 50.;
-            Self::settings_label(f, &format!("{id}_label"), label, y);
+            let y = row_y(index as u8 + 3);            Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
         }
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
@@ -452,7 +454,7 @@ impl Ui {
                         .join(" / ")
                 )
             },
-            [510., 394., 280., 30.],
+            [510., row_y(3) + 8., 280., 30.],
             18.,
             MUTED,
         );
@@ -466,7 +468,7 @@ impl Ui {
                 Some((group, _)) => format!("向下滚动可{}", group.title()),
                 None => "滚轮向下未绑定".into(),
             },
-            [510., 444., 290., 30.],
+            [510., row_y(4) + 8., 290., 30.],
             18.,
             MUTED,
         );
