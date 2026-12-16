@@ -105,6 +105,7 @@ impl TvEnding {
             .unwrap_or(0)
     }
 
+    #[cfg(not(target_os = "horizon"))]
     fn parse(sizes: &[u8], mut banks: impl Iterator<Item = &'static [u8]>) -> Option<Self> {
         // A damaged index must never poison the process-wide LazyLock.
         if sizes.is_empty() || sizes.len() % 4 != 0 {
@@ -264,7 +265,6 @@ mod tv_stream {
     }
 }
 
-#[cfg(not(target_os = "horizon"))]
 /// Validate dimensions before allocating a full pixel buffer or GPU texture.
 pub fn decode_tv_frame(bytes: &[u8]) -> anyhow::Result<image::RgbaImage> {
     use image::ImageDecoder;
@@ -273,6 +273,7 @@ pub fn decode_tv_frame(bytes: &[u8]) -> anyhow::Result<image::RgbaImage> {
     Ok(image::DynamicImage::from_decoder(decoder)?.into_rgba8())
 }
 
+#[cfg(not(target_os = "horizon"))]
 pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
     let sizes = crate::assets::TV_ENDING_SIZES;
     let banks = crate::assets::TV_ENDING_BANKS.iter().copied();
