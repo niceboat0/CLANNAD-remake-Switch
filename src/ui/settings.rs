@@ -56,7 +56,12 @@ impl Ui {
         self.settings_footer(f);
         let start = self.settings_content_start(f);
         if self.paint_settings_outgoing(f) {
+            // Spend transition frames warming the voice page caches.
+            self.prewarm_voice_page(f);
             return;
+        }
+        if self.settings_tab != 3 {
+            self.prewarm_voice_page(f);
         }
         match self.settings_tab {
             0 => self.draw_display_settings(f),

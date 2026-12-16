@@ -7,7 +7,7 @@
 //! label to its key, and a top view of the console along the bottom
 //! carrying the ZL / L / ZR / R shoulder keys. The console shapes
 //! follow Parker's reference line art (trapezoid ZL/ZR domes, pill
-//! −, bare + cross, SL/SR capsules on the outer Joy-Con edges,
+//! −, bare + cross,
 //! capture square and HOME circle); everything is vector-drawn with
 //! the settings page's quad/text primitives, no artwork embedded.
 //!
@@ -81,17 +81,17 @@ const fn key(
     }
 }
 
-/// The 18 physical keys, inside the same card as before
+/// The 16 physical keys, inside the same card as before
 /// ([114, 276, 1052, 330]). Front view: console [272, 342, 416, 164],
 /// Joy-Con [272/623, 342, 65, 164], bezel [337, 342, 286, 164],
 /// screen [355, 360, 250, 128] (the detail area). − is a pill centred
 /// (317, 362), + a bare cross centred (643, 362), sticks Ø30 at
 /// (304, 388) / (656, 435), d-pad group centred (304, 432) with 15.5
 /// spacing, ABXY centred (656, 388) with 16 spacing, both Ø16.5 with
-/// 20×20 hit rects, SL/SR vertical capsules on the outer edges. The
+/// 20×20 hit rects. The
 /// shoulder keys sit on the top view ([272, 532, 416, 15], as wide as
 /// the front view): ZL/ZR domes above it, L/R pills inside it.
-pub(super) const KEYS: [GuideKey; 18] = [
+pub(super) const KEYS: [GuideKey; 16] = [
     key(
         PadButton::L,
         [282., 533., 58., 15.],
@@ -204,20 +204,6 @@ pub(super) const KEYS: [GuideKey; 18] = [
         Shape::Stick,
         "R",
     ),
-    key(
-        PadButton::SL,
-        [257., 450., 18., 48.],
-        [266., 452., 7., 44.],
-        Shape::Capsule,
-        "",
-    ),
-    key(
-        PadButton::SR,
-        [685., 450., 18., 48.],
-        [687., 452., 7., 44.],
-        Shape::Capsule,
-        "",
-    ),
 ];
 
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
@@ -246,12 +232,12 @@ const fn guide_label(kind: LabelKind, rect: Rect, leader: &'static [[f32; 2]]) -
 }
 
 /// The keycap labels around the console, all 108×22: − / 触摸屏 / +
-/// along the top (centres x 317/480/643, y 310), 左摇杆 / 方向按钮 /
-/// SL down the left (x 132, centres y 388/432/474), X / A / B / Y /
-/// 右摇杆 / SR down the right (x 720, centres y 360 step 22), and
+/// along the top (centres x 317/480/643, y 310), 左摇杆 / 方向按钮
+/// down the left (x 132, centres y 388/432), X / A / B / Y /
+/// 右摇杆 down the right (x 720, centres y 360 step 22), and
 /// ZL / L / ZR / R flanking the top view (centres y 522/542).
 #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
-const LABELS: [GuideLabel; 16] = [
+const LABELS: [GuideLabel; 14] = [
     guide_label(
         LabelKind::Key(PadButton::Minus),
         [263., 299., 108., 22.],
@@ -276,11 +262,6 @@ const LABELS: [GuideLabel; 16] = [
         LabelKind::DPad,
         [132., 421., 108., 22.],
         &[[240., 432.], [277., 432.]],
-    ),
-    guide_label(
-        LabelKind::Key(PadButton::SL),
-        [132., 463., 108., 22.],
-        &[[240., 474.], [263., 474.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::X),
@@ -312,11 +293,6 @@ const LABELS: [GuideLabel; 16] = [
         LabelKind::Key(PadButton::RStick),
         [720., 437., 108., 22.],
         &[[720., 448.], [672., 440.]],
-    ),
-    guide_label(
-        LabelKind::Key(PadButton::SR),
-        [720., 459., 108., 22.],
-        &[[720., 470.], [697., 472.]],
     ),
     guide_label(
         LabelKind::Key(PadButton::ZL),
@@ -910,7 +886,6 @@ impl Ui {
                 PadButton::LStick | PadButton::RStick => {
                     "摇杆方向用于菜单移动与列表滚动，按下可另行分配功能。"
                 }
-                PadButton::SL | PadButton::SR => "单 Joy-Con 横握时使用，也可分配功能。",
                 _ => "这个按键还没有功能，可在按键设置里分配。",
             };
             f.text(
@@ -1099,8 +1074,8 @@ mod tests {
     use clannad_remake::gamepad::switch::Config;
 
     #[test]
-    fn guide_table_covers_the_18_physical_keys_once() {
-        assert_eq!(KEYS.len(), 18);
+    fn guide_table_covers_the_16_physical_keys_once() {
+        assert_eq!(KEYS.len(), 16);
         let mut seen = Vec::new();
         for key in &KEYS {
             assert!(!seen.contains(&key.button), "{:?} twice", key.button);
@@ -1111,14 +1086,21 @@ mod tests {
             assert!(key.rect[1] + key.rect[3] <= 276. + 330.);
             assert!(key.rect[2] >= 18. && key.rect[3] >= 14.);
         }
-        // The only physical buttons without a key are the stick directions.
+        // The only physical buttons without a key are the stick
+        // directions and SL/SR (sideways Joy-Con only; Parker asked
+        // for them off the guide).
         for button in PadButton::ALL {
             let on_guide = seen.contains(&button);
-            let nav = matches!(
+            let off_guide = matches!(
                 button,
-                PadButton::NavUp | PadButton::NavDown | PadButton::NavLeft | PadButton::NavRight
+                PadButton::NavUp
+                    | PadButton::NavDown
+                    | PadButton::NavLeft
+                    | PadButton::NavRight
+                    | PadButton::SL
+                    | PadButton::SR
             );
-            assert_eq!(on_guide, !nav, "{button:?}");
+            assert_eq!(on_guide, !off_guide, "{button:?}");
         }
     }
 
@@ -1161,8 +1143,8 @@ mod tests {
             "ZR · 快进"
         );
         assert_eq!(
-            label_text(LabelKind::Key(PadButton::SL), &cfg.bindings, PadButton::A),
-            "SL · 未绑定"
+            label_text(LabelKind::Key(PadButton::L), &cfg.bindings, PadButton::A),
+            "L · 对话记录"
         );
         assert_eq!(
             label_text(LabelKind::DPad, &cfg.bindings, PadButton::A),

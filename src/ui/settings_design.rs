@@ -527,6 +527,8 @@ pub(super) struct State {
     time: f32,
     voice_scroll: f32,
     voice_scroll_target: f32,
+    /// Voice-page prewarm progress (see `prewarm_voice_page`).
+    voice_warm: usize,
 }
 impl Default for State {
     fn default() -> Self {
@@ -548,6 +550,7 @@ impl Default for State {
             time: 0.,
             voice_scroll: 0.,
             voice_scroll_target: 0.,
+            voice_warm: 0,
         }
     }
 }
@@ -1433,6 +1436,76 @@ impl Ui {
             self.panel.sliders.truncate(start.3);
         }
         self.settings_design.page.finish(f, (start.0, start.1));
+    }
+    /// First entry into the character-voice page stuttered on
+    /// hardware: the portrait texture decodes from the data package
+    /// and twenty character names shape for the first time in the
+    /// same frame. Spread that work over the frames spent on other
+    /// settings tabs (and the page transition): one invisible
+    /// portrait quad, then the names five at a time, all with the
+    /// exact ids/rects/sizes the real page uses so the shaped-buffer
+    /// and texture caches hit when the page actually opens.
+    pub(super) fn prewarm_voice_page(&mut self, f: &mut Frame) {
+        let step = self.settings_design.voice_warm;
+        if step > 5 {
+            return;
+        }
+        self.settings_design.voice_warm += 1;
+        let clear = [0, 0, 0, 0];
+        match step {
+            0 => {
+                let i = self.settings_design.character;
+                if let Some((resource, crop)) = PORTRAITS.get(i) {
+                    if let Some(art) = clannad_remake::assets::art(resource) {
+                        f.image([125., 284., 260., 260.], art.texture, 0.);
+                        f.quads.last_mut().unwrap().uv = [
+                            crop[0] / art.size[0],
+                            crop[1] / art.size[1],
+                            crop[2] / art.size[0],
+                            crop[3] / art.size[1],
+                        ];
+                    }
+                }
+                for (id, value, rect, size, bold) in [
+                    ("voice_heading", "角色语音", [120., 235., 300., 34.], 24., true),
+                    ("voice_note", "选择角色，单独调整配音。", [489., 240., 660., 30.], 16., false),
+                    ("voice_enable_label", "角色配音", [489., 490., 170., 34.], 20., true),
+                    ("voice_volume_label", "相对音量", [489., 538., 150., 34.], 20., true),
+                ] {
+                    f.styled_text(id, value, rect, size, clear, TextStyle {
+                        weight: if bold { Weight::SEMIBOLD } else { Weight::NORMAL },
+                        ..Default::default()
+                    });
+                }
+            }
+            1..=4 => {
+                for character in VOICE_CHARACTERS.iter().skip((step - 1) * 5).take(5) {
+                    let i = usize::from(character.code);
+                    f.styled_text(
+                        format!("voice_select{i}"),
+                        character.name,
+                        [489. + (i % 4) as f32 * 167., 285. + (i / 4) as f32 * 38., 155., 29.],
+                        17.,
+                        clear,
+                        TextStyle {
+                            weight: Weight::MEDIUM,
+                            centered: true,
+                            ..Default::default()
+                        },
+                    );
+                }
+            }
+            _ => {
+                f.text("voice_status", "配音已开启", [120., 590., 270., 22.], 14., clear);
+                f.text(
+                    "voice_volume_note",
+                    "100% 为原始音量，可调整至 200%。更改只影响当前角色。",
+                    [489., 582., 660., 30.],
+                    15.,
+                    clear,
+                );
+            }
+        }
     }
     pub(super) fn draw_character_designer(&mut self, f: &mut Frame) {
         label(

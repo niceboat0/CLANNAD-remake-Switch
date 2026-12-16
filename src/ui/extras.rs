@@ -3,7 +3,7 @@ use super::settings_design::{color, line, rounded_all_corners};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
-    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, UiIcon, scene_texture},
+    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, scene_texture},
 };
 use winit::keyboard::{Key, NamedKey};
 
@@ -330,7 +330,30 @@ impl Ui {
             } else if matches!(action, Action::Open(View::Achievements)) {
                 achievements::icon(f, "light", [785. + dx, y + 22., 34., 34.], tint);
             } else if matches!(action, Action::Open(View::LegacyImport)) {
-                f.icon([783. + dx, y + 20., 38., 38.], UiIcon::ImportSaves, tint);
+                // Vector-drawn, not the controls atlas: the SD data
+                // package still carries the older atlas whose
+                // import-saves cell renders as a clipped fragment on
+                // hardware (Parker's photo), and changing the atlas
+                // would invalidate the 2.7GB package fingerprint.
+                // Document outline with a folded corner and an
+                // incoming arrow, matching the atlas glyph.
+                let x = 793. + dx;
+                let top = y + 22.;
+                for (a, b) in [
+                    ([x, top], [x + 15., top]),
+                    ([x + 15., top], [x + 24., top + 9.]),
+                    ([x + 24., top + 9.], [x + 24., top + 34.]),
+                    ([x + 24., top + 34.], [x, top + 34.]),
+                    ([x, top + 34.], [x, top + 24.]),
+                    ([x, top + 16.], [x, top]),
+                    ([x + 15., top], [x + 15., top + 9.]),
+                    ([x + 15., top + 9.], [x + 24., top + 9.]),
+                    ([x - 8., top + 20.], [x + 9., top + 20.]),
+                    ([x + 3., top + 14.], [x + 9., top + 20.]),
+                    ([x + 3., top + 26.], [x + 9., top + 20.]),
+                ] {
+                    line(f, a, b, tint);
+                }
             } else {
                 for side in [0., 1.] {
                     let left = 786. + dx + side * 15.;
@@ -439,9 +462,9 @@ mod tests {
             assert!((text.effective_size(&frame.fonts) - text.size * 0.9).abs() < 0.001,
                 "{} must follow the UI size instead of a fixed design font", text.id);
         }
-        let mut icon = Frame::default();
-        icon.icon([0., 0., 38., 38.], UiIcon::ImportSaves, [1.; 4]);
-        assert!(frame.quads.iter().any(|quad| quad.texture == icon.quads[0].texture && quad.uv == icon.quads[0].uv));
+        // The import icon is vector-drawn (rotated line quads), not
+        // sampled from the controls atlas the data package carries.
+        assert!(frame.quads.iter().any(|quad| quad.rotation != 0.));
         assert!(ui.buttons.iter().any(|button| matches!(button.action, Action::Open(View::LegacyImport))));
         let _ = std::fs::remove_dir_all(directory);
     }
