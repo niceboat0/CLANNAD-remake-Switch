@@ -108,8 +108,13 @@ impl Request {
                                     std::time::UNIX_EPOCH
                                         .checked_add(std::time::Duration::from_secs(secs))
                                 });
+                            // saved_at first (console files have no mtime),
+                            // mtime as tiebreak for same-second saves.
                             newest.push((
-                                std::cmp::Reverse(stamped.or_else(|| meta.modified().ok())),
+                                std::cmp::Reverse((
+                                    stamped.or_else(|| meta.modified().ok()),
+                                    meta.modified().ok(),
+                                )),
                                 id,
                             ));
                         }
