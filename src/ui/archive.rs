@@ -1065,8 +1065,9 @@ impl Ui {
             };
             let [x, y, w, h] = rect;
             let filled = matches!(entry, Slot::Saved(_));
-            let enabled =
-                !self.archive.opening && !matches!(entry, Slot::Loading) && (saving || filled);
+            // Empty slots stay tappable so gamepad/touch focus can land on
+            // them; picking one only selects it.
+            let enabled = !self.archive.opening && !matches!(entry, Slot::Loading);
             let selected = self.archive.selection == Some(slot);
             let hover = contains(rect, pointer);
             let paper = if p.dark {
