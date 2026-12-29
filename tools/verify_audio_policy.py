@@ -110,7 +110,10 @@ def check_source(source):
                 raise ValueError(f"Unexpected TV ending source: {name}")
 
     def paths(*args):
-        files = subprocess.check_output(["git", "-C", str(source), "ls-files", "-z", *args])
+        # CI containers may mount the checkout under a different owner; declare it
+        # safe for this invocation only instead of relying on global git config.
+        files = subprocess.check_output(
+            ["git", "-c", f"safe.directory={source}", "-C", str(source), "ls-files", "-z", *args])
         return set(filter(None, files.decode().split("\0")))
 
     # Include sparse paths in CI, but allow pending local removals to be verified.
