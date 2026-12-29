@@ -79,7 +79,7 @@ jobs:
           cat "$RUNNER_TEMP/data/ASSETS_VERSION"
           du -sh "$RUNNER_TEMP/data" "$RUNNER_TEMP/data/text"
           # --update keeps compatible banks and rewrites text/ + ASSETS_VERSION.
-          rm -rf "$RUNNER_TEMP/data/text" "$RUNNER_TEMP/data/ASSETS_VERSION"
+          rm -rf "$RUNNER_TEMP/data/text"
           python3 switch/scripts/pack_assets.py --update "$RUNNER_TEMP/data" --root . \
             --list switch/build/assets.txt --files switch/build/files.txt --commit ${{ github.sha }}
           rm -rf "$RUNNER_TEMP/data"
