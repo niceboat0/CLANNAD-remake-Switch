@@ -14,9 +14,6 @@ use std::{
 
 pub const DEFAULT_FAMILY: &str = "Noto Sans CJK SC";
 pub const TITLE_MENU_FACE: &str = "EB Garamond SC 12";
-/// Families a saved preference may name before the database lists them; such
-/// a preference is not "unavailable" and must not be reset.
-pub const DEFERRED_FAMILIES: [&str; 1] = ["Noto Serif CJK SC"];
 pub const MIN_FONT_SIZE: u8 = 18;
 pub const MAX_FONT_SIZE: u8 = 42;
 fn default_game_size() -> u8 { 27 }
@@ -66,10 +63,15 @@ impl TextMode {
             Self::BilingualJapanese => "双语·日文主体",
         }
     }
+    pub fn chinese_only() -> bool {
+        clannad_remake::content::active().is_some_and(|c| !c.japanese)
+    }
     pub fn bilingual(self) -> bool {
+        if Self::chinese_only() { return false; }
         matches!(self, Self::BilingualChinese | Self::BilingualJapanese)
     }
     pub fn primary(self) -> FontTarget {
+        if Self::chinese_only() { return FontTarget::Game; }
         if matches!(self, Self::Japanese | Self::BilingualJapanese) {
             FontTarget::Japanese
         } else {
@@ -77,6 +79,7 @@ impl TextMode {
         }
     }
     pub fn languages(self) -> &'static [FontTarget] {
+        if Self::chinese_only() { return &[FontTarget::Game]; }
         match self {
             Self::Chinese => &[FontTarget::Game],
             Self::Japanese => &[FontTarget::Japanese],
@@ -295,33 +298,36 @@ impl FontPreferences {
         file.write_all(&serde_json::to_vec_pretty(self)?)?;
         file.sync_all()?;
         drop(file);
-        let renamed = fs::rename(temporary, path).context("无法保存字体设置");
+        fs::rename(temporary, path).context("无法保存字体设置")?;
         #[cfg(target_os = "horizon")]
-        clannad_remake::switch::commit_saves();
-        renamed
+        clannad_remake::switch::commit_saves()?;
+        Ok(())
     }
 }
 
-/// Read the bundled font files into the data-package cache on a side
-/// thread while the story parses, so `font_system` later hits the cache
-/// instead of reading ~80 MB from the SD card serially. The title still
-/// appears only after everything is ready; this only shortens the wait.
+/// Load the fonts on core 2 while the main thread prepares the title screen.
 #[cfg(target_os = "horizon")]
-pub fn prefetch_bundled_fonts() {
-    std::thread::spawn(|| {
-        for bytes in [
-            clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
-            clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
-            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
-            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
-            clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
-            clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
-            clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
-        ] {
-            std::hint::black_box(bytes.len());
+pub fn prefetch() {
+    let files: [fn() -> &'static [u8]; 7] = [
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
+    ];
+    let spawned = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
+        clannad_remake::switch::pin_current_thread(2);
+        for read in files {
+            read();
         }
-        clannad_remake::startup_mark("字体文件预取完");
+        clannad_remake::startup_mark("字体已读入内存");
     });
+    if spawned.is_err() {
+        // No prefetch thread: nothing would ever open the gate.
+        clannad_remake::switch::release_background_io();
+    }
 }
 
 pub fn font_system() -> FontSystem {
@@ -338,13 +344,15 @@ pub fn font_system() -> FontSystem {
         glyphon::fontdb::Source::Binary(Arc::new(
             clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
         )),
+        glyphon::fontdb::Source::Binary(Arc::new(
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
+        )),
+        glyphon::fontdb::Source::Binary(Arc::new(
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
+        )),
     ]);
     let db = fonts.db_mut();
-    // Every face up front, Serif included (serial start-up, as upstream).
-    // Loaded before load_title_face so the face order matches everywhere.
-    load_serif_faces(db);
     load_title_face(db);
-    load_symbol_faces(db);
     // The Switch's button symbols (U+E0E0 A, U+E0E1 B, ...) from the system's shared font;
     // text falls back to it for those private-use code points.
     #[cfg(target_os = "horizon")]
@@ -368,33 +376,6 @@ pub fn load_title_face(db: &mut glyphon::fontdb::Database) {
         .push((TITLE_MENU_FACE.into(), title_face.families[0].1));
     db.remove_face(title_id);
     db.push_face_info(title_face);
-}
-
-/// The two Serif faces (47 MB on the Switch). One place only, so the start-up database and the
-/// late install cannot drift apart.
-pub fn load_serif_faces(db: &mut glyphon::fontdb::Database) {
-    db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(
-        clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
-    )));
-    db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(
-        clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
-    )));
-}
-
-/// Symbols the bundled Noto CJK faces lack (↶ ▾ ▴ ⌄ ✦ ⅓ ⅔ and a few
-/// reserved marks). Desktop system fonts used to cover them by fallback;
-/// the Switch has no system fallback, so they rendered as tofu boxes.
-/// DejaVu Sans subsets (assets/fonts/dejavu-symbols-provenance.json) at
-/// 400/600/700, embedded with include_bytes! — never bundled_bytes!, or
-/// they would join the SD-card data package and change its fingerprint.
-pub fn load_symbol_faces(db: &mut glyphon::fontdb::Database) {
-    for bytes in [
-        include_bytes!("../assets/fonts/DejaVuSansSymbols-Regular.ttf").as_slice(),
-        include_bytes!("../assets/fonts/DejaVuSansSymbols-Semibold.ttf").as_slice(),
-        include_bytes!("../assets/fonts/DejaVuSansSymbols-Bold.ttf").as_slice(),
-    ] {
-        db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(bytes)));
-    }
 }
 
 /// cosmic-text can skip a named family entirely when the requested weight is unavailable.
@@ -457,7 +438,7 @@ impl FamilyWeights {
 
 pub const PICKER_SAMPLES: [&str; 3] = [
     "「你喜欢这所学校吗？」",
-    "「この学校は、好きですか」",
+    "「你喜欢这所学校吗」",
     "存档　读档　返回",
 ];
 
@@ -605,43 +586,6 @@ mod tests {
             assert_eq!(glyphs.len(), 4);
             for glyph in glyphs {
                 assert_eq!(fonts.db().face(glyph.font_id).unwrap().families[0].0, name);
-            }
-        }
-    }
-
-    #[test]
-    fn symbol_fallback_covers_glyphs_the_bundled_faces_lack() {
-        use glyphon::{Attrs, Buffer, Family, Metrics, Shaping, Weight, fontdb};
-        // Only the bundled faces plus the symbol subsets: no system fonts,
-        // exactly the Switch's situation.
-        let mut db = fontdb::Database::new();
-        for bytes in [
-            include_bytes!("../assets/fonts/NotoSansSC-Regular.otf").as_slice(),
-            include_bytes!("../assets/fonts/NotoSansSC-Bold.otf").as_slice(),
-            include_bytes!("../assets/fonts/NotoSerifSC.otf").as_slice(),
-            include_bytes!("../assets/fonts/NotoSerifSC-SemiBold.otf").as_slice(),
-        ] {
-            db.load_font_data(bytes.to_vec());
-        }
-        load_symbol_faces(&mut db);
-        let mut fonts = FontSystem::new_with_locale_and_db("zh-CN".into(), db);
-        // Every symbol the UI actually draws, plus the reserved set.
-        let symbols = "↶▾▴⌄✦⅓⅔☒☐☑✔✕↩↵▸◂";
-        for family in [DEFAULT_FAMILY, "Noto Serif CJK SC"] {
-            for weight in [Weight::NORMAL, Weight::SEMIBOLD, Weight::BOLD] {
-                let mut buffer = Buffer::new(&mut fonts, Metrics::new(24., 36.));
-                buffer.set_text(
-                    symbols,
-                    &Attrs::new().family(Family::Name(family)).weight(weight),
-                    Shaping::Advanced,
-                    None,
-                );
-                buffer.shape_until_scroll(&mut fonts, false);
-                let glyphs: Vec<_> = buffer.layout_runs().flat_map(|run| run.glyphs).collect();
-                assert_eq!(glyphs.len(), symbols.chars().count(), "{family} {weight:?}");
-                for glyph in glyphs {
-                    assert_ne!(glyph.glyph_id, 0, "{family} {weight:?} tofu");
-                }
             }
         }
     }

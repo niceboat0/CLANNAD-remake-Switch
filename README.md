@@ -7,22 +7,14 @@
 <p align="center"><strong>学园篇 · After Story</strong>　从樱花坡道上的相遇开始</p>
 
 <p align="center">
-  <a href="#switch-版">Switch 版</a>　·　<a href="#开始游玩">开始游玩</a>　·　<a href="#首次启动">首次启动</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
+  <a href="#开始游玩">开始游玩</a>　·　<a href="#首次启动">首次启动</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
 **CLANNAD Remake 不包含《CLANNAD》原作的任何游戏资源文件，必须配合原版游戏使用。** 目前支持官方中文版。
 
 这是玩家制作的非官方扩展，用 Rust 重写了剧情引擎和界面，提供重绘美术、中日双语、剧情时间线和本地成就。
 
-## Switch 版
-
-本仓库的 `switch_platform` 分支是 **Nintendo Switch 移植版**，采用 slim 架构：安装包（NSP / NRO）不含游戏素材，需另行准备完整数据包放到 SD 卡 `switch/clannad-remake/data/`，NSP 与 NRO 共用同一份数据。
-
-- **NSP**：用 DBI 安装，标题 ID `01004C414E4E0000`，建议 emuMMC + 90DNS；安装即覆盖旧版，存档保留。
-- **NRO**：免安装，放到 `sdmc:/switch/clannad-remake.nro`，按住 R 点任意正版游戏进 hbmenu 启动（勿从相册进，内存不够）。
-- 构建、打包与排障见 [switch/NSP-BUILD.md](switch/NSP-BUILD.md)。
-
-预编译安装包与完整数据包将通过本仓库的 **GitHub Release** 提供。下文「开始游玩」等桌面 / 移动版说明来自上游 [MuRongxin/CLANNAD-remake](https://github.com/MuRongxin/CLANNAD-remake)，不适用于 Switch。
+> 本分支为 Nintendo Switch 实验性移植。安装步骤见 [Switch 指南](switch/README.md)，原版资源需要在电脑上预先准备。
 
 ## 开始游玩
 
@@ -38,7 +30,7 @@
 | Android 7.0 及以上 · ARM64 | 将 APK 传到手机，打开并按系统提示安装。更新时使用相同签名的 APK 覆盖安装，可保留进度。 |
 | iPadOS 15 及以上 · ARM64 | 下载同一次构建的未签名 IPA 和全部 `ios-arm64-resources` 分卷。自行签名安装 IPA，再从资源分卷解压出 `standard.pak`。 |
 
-如需校验，`SHA256SUMS.txt` 用于直接下载的 APK、IPA 和分卷，`ORIGINAL-SHA256SUMS.txt` 用于完整游戏包和 iPad 的 `standard.pak`。
+如需校验，`SHA256SUMS.txt` 用于分卷和 IPA，`ORIGINAL-SHA256SUMS.txt` 用于解压后的完整游戏包和 iPad 的 `standard.pak`。
 
 ### 首次启动
 
@@ -117,7 +109,7 @@ Android 可轻点台词推进，点选分支，用系统返回键打开菜单或
 | [2× 高清美术扩展包][hd-2x] | 3 个 ZIP | 约 5.68 GB |
 | [4× 高清美术扩展包][hd-4x] | 10 个 ZIP | 约 19.25 GB |
 
-进入 **设置 → 显示与画面 → 高清素材**，点击「选择资源包」。后续可用「补充资源包」追加缺少的图片。没有匹配的高清图时，游戏会使用标准图。
+进入 **设置 → 显示与画面**，点击「素材清晰度」右侧的当前画质。桌面版和 Android 可在弹窗中导入高清素材、补充缺图或切回标准画质。iOS 和 Switch 需先手动安装高清包并重启游戏，识别到素材后才会显示此项。没有匹配的高清图时，游戏会使用标准图。
 
 - **Windows / Linux / macOS**　可一次选择多个 ZIP。游戏会校验、解压并启用，导入成功后可删除 ZIP。兼容的 2× 和 4× 可以混用，同一张图优先使用 4×。
 - **Android**　一次选择同倍率、同版本的 ZIP，游戏直接读取压缩包。请保留原 ZIP，换倍率时重新选择整套文件。
@@ -134,7 +126,7 @@ Android 可轻点台词推进，点选分支，用系统返回键打开菜单或
 | 从源码运行 | 仓库根目录的 `assets/` |
 | macOS 应用 | `~/Library/Application Support/org.springhill.clannad-remake/assets/` |
 
-完成后应能找到 `assets/art-upscaled/2x/manifest.json` 或 `assets/art-upscaled/4x/manifest.json`。重启游戏，在「显示与画面」中启用高清素材。
+完成后应能找到 `assets/art-upscaled/2x/manifest.json` 或 `assets/art-upscaled/4x/manifest.json`。重启游戏，在「显示与画面 → 素材清晰度」中选择高清。
 
 </details>
 

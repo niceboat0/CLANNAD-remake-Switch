@@ -9,12 +9,9 @@ The folder is either the full NSP's RomFS or sdmc:/switch/clannad-remake/data/ (
 .nro). Modes:
 
   pack (default)  --root REPO --list assets.txt --generated DIR --files files.txt --out DIR
-  --update DIR    keep the banks of an existing folder whose standard.idx already has the
-                  right slot count (e.g. nsp-kit/work/romfs from an earlier full build); add the
-                  text/ files and ASSETS_VERSION. Needs --root only for the text/ files.
+  --update DIR    repair text/ in a pack with a matching commit, slot list and index checksum.
 """
 import json
-import zlib
 import argparse
 import hashlib
 import shutil
@@ -26,7 +23,6 @@ BANK_LIMIT = 512 * 1024 * 1024
 # no --files list is given (kits made before the list existed).
 DEFAULT_FILES = [
     "assets/story/opening.json",
-    "assets/story/japanese.json",
     "assets/direction/opening.json",
 ]
 MANIFEST = "ASSETS_VERSION"
@@ -41,12 +37,7 @@ def fnv1a64(data: bytes) -> int:
 
 
 def canonical_slot_path(path: str) -> str:
-    """Canonical spelling of one slot-list path for the fingerprint.
-
-    Must match `canonical_slot_path` in build.rs exactly: a list written
-    before the @OUT fix ("target/.../out/tv-ending/...") fingerprints the
-    same as the corrected "@OUT/tv-ending/..." spelling.
-    """
+    """Canonical spelling for the fingerprint; must match build.rs exactly."""
     text = path.strip().replace("\\", "/")
     while "//" in text:
         text = text.replace("//", "/")
@@ -64,7 +55,14 @@ def list_fingerprint(list_path: Path) -> int:
 
 
 def read_list(path: Path):
-    return [line for line in path.read_text().splitlines() if line]
+    lines = [line for line in path.read_text().splitlines() if line]
+    for line in lines:
+        entry = Path(line)
+        if entry.is_absolute() or ".." in entry.parts:
+            raise SystemExit(f"Unexpected nonportable asset path: {line}")
+        if line.startswith("assets/audio/") and entry.suffix != ".json" and line != "assets/audio/menu-hover.wav":
+            raise SystemExit(f"Original audio must come from the player's installation: {line}")
+    return lines
 
 
 def slot_paths(args):
@@ -85,6 +83,7 @@ def write_banks(paths, out: Path):
     if missing:
         raise SystemExit(f"{len(missing)} assets missing, e.g. {missing[0]}")
     out.mkdir(parents=True, exist_ok=True)
+    (out / MANIFEST).unlink(missing_ok=True)
     for old in out.glob("standard-*.bin"):
         old.unlink()
     entries = bytearray()
@@ -112,12 +111,22 @@ def write_banks(paths, out: Path):
     print(f"{len(paths)} asset slots, {len(seen)} unique payloads, {len(banks)} banks, {total:,} bytes")
 
 
-def check_index(out: Path, slots: int):
-    """The existing folder's standard.idx must describe exactly `slots` slots in its banks."""
+def check_index(out: Path, list_path: Path, commit: str):
+    manifest = out / MANIFEST
+    if not manifest.is_file():
+        raise SystemExit("Missing ASSETS_VERSION; run make-data.sh without --update to rebuild")
+    version = dict(line.split("=", 1) for line in manifest.read_text().splitlines() if "=" in line)
+    fingerprint = f"{list_fingerprint(list_path):016x}"
+    if (version.get("format") != "1" or version.get("list") != fingerprint
+            or commit == "unknown" or version.get("commit") != commit):
+        raise SystemExit("Incompatible asset version; run make-data.sh without --update to rebuild")
+    slots = len(read_list(list_path))
     idx = out / "standard.idx"
     if not idx.is_file():
         raise SystemExit(f"{idx} not found")
     data = idx.read_bytes()
+    if version.get("standard_idx_sha256") != hashlib.sha256(data).hexdigest():
+        raise SystemExit("Asset index checksum mismatch; rebuild the data folder")
     if data[:4] != b"CLN1" or len(data) < 8:
         raise SystemExit(f"{idx}: not a CLN1 index")
     found = (len(data) - 8) // 12
@@ -148,55 +157,21 @@ def copy_files(root: Path, files, out: Path):
         dest.parent.mkdir(parents=True, exist_ok=True)
         if src.suffix == ".json":
             # Minified: the Switch reads and parses these at start-up (story/opening.json is
-            # 52 MB pretty-printed, 35 MB minified). Keep the trailing newline the repo
-            # files end with: the direction score's fingerprint hashes the raw text
-            # (Director::parse), and dropping it fingerprinted a score identical to
-            # upstream's as an unknown revision, orphaning Switch saves. The parser
-            # now normalises a missing newline too; keep both sides in agreement.
+            # 52 MB pretty-printed, 35 MB minified). Same content, so any build reads either.
             with src.open(encoding="utf-8") as f:
                 data = json.load(f)
-            text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
-            dest.write_bytes(text)
-            # The Switch prefers this zlib copy (asset_data.rs): the console measured decoding
-            # at 196+ MiB/s against about 50 MiB/s from the card. Keep the plain file for older
-            # builds and as the fallback; ASSETS_VERSION still describes only the original list.
-            packed = zlib.compress(text, 6)
-            dest.with_name(dest.name + ".z").write_bytes(packed)
-            print(f"  {name}: {len(text) / 1048576:.1f} MB -> {len(packed) / 1048576:.1f} MB")
+            with dest.open("w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
         else:
             shutil.copyfile(src, dest)
     print(f"{len(files)} files in text/")
-
-
-def copy_audio(root: Path, out: Path):
-    """Original-game audio (voice/effects/BGM) as plain files under audio/.
-
-    These files are gitignored -- they exist only in a developer checkout that
-    imported them from the original game -- so they cannot be bank slots
-    assigned when the program was built (CI has none, and kits built that way
-    shipped silent). The program reads them by name; a data package made
-    without them still runs, just without voice/BGM.
-    """
-    src = root / "assets" / "audio"
-    files = sorted(f for f in src.glob("*") if f.suffix in (".ogg", ".wav")) if src.is_dir() else []
-    if not files:
-        print("WARNING: no audio files in assets/audio -- the data package will have "
-              "no voice, effects or BGM. Pack from a checkout with the imported "
-              "original audio, or copy audio/ into the data folder by hand.")
-        return
-    dest = out / "audio"
-    dest.mkdir(parents=True, exist_ok=True)
-    for f in files:
-        shutil.copyfile(f, dest / f.name)
-    total = sum(f.stat().st_size for f in files)
-    print(f"{len(files)} audio files in audio/, {total:,} bytes")
 
 
 def write_manifest(out: Path, list_path: Path, files, commit: str, mode: str):
     slots = len(read_list(list_path))
     idx = (out / "standard.idx").read_bytes()
     lines = [
-        "format=2",
+        "format=1",
         f"commit={commit}",
         f"slots={slots}",
         f"list={list_fingerprint(list_path):016x}",
@@ -225,11 +200,10 @@ def main():
 
     if args.update:
         out = args.update
-        check_index(out, len(read_list(args.list)))
+        check_index(out, args.list, args.commit)
         if not args.root:
             raise SystemExit("--root is required to copy the text/ files")
         copy_files(args.root, files, out)
-        copy_audio(args.root, out)
         write_manifest(out, args.list, files, args.commit, "update")
         return
 
@@ -237,7 +211,6 @@ def main():
         raise SystemExit("--root and --out are required")
     write_banks(slot_paths(args), args.out)
     copy_files(args.root, files, args.out)
-    copy_audio(args.root, args.out)
     write_manifest(args.out, args.list, files, args.commit, "pack")
 
 

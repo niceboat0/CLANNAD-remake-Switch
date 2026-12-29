@@ -2,7 +2,7 @@
 use super::{routes::Route, visits::Visit};
 use serde::Deserialize;
 use std::collections::{HashMap, VecDeque};
-use std::sync::LazyLock;
+use clannad_remake::overlay::Reloadable;
 
 #[derive(Deserialize)]
 pub struct OptionDef {
@@ -121,14 +121,38 @@ pub struct Map {
     pub passages: Vec<Passage>,
     pub sections: Vec<Section>,
 }
-pub static MAP: LazyLock<Map> = LazyLock::new(Map::read);
+pub static MAP: Reloadable<Map> = Reloadable::new(Map::read);
 impl Map {
+    fn valid_indices(&self) -> bool {
+        let nodes = self.nodes.len();
+        let valid_nodes = |indices: &[usize]| indices.iter().all(|&n| n < nodes);
+        let valid_edges = |indices: &[usize]| indices.iter().all(|&i| i < self.edges.len());
+        self.start < nodes && self.after_start < nodes && valid_nodes(&self.roots)
+            && self.points.len() == nodes && self.route_ids.len() == nodes
+            && self.route_ids.iter().all(|&id| id < self.routes.len())
+            && self.edges.iter().all(|e| e.to < nodes && e.from < nodes)
+            && self.points.iter().all(|p| p.stop < self.stops.len() && p.group < self.days.len()
+                && p.next.is_none_or(|e| e < self.edges.len())
+                && p.passage.is_none_or(|i| i < self.passages.len())
+                && p.rows.iter().all(|r| valid_nodes(&r.nodes) && valid_edges(&r.edges)))
+            && self.stops.iter().all(|stop| valid_nodes(&stop.nodes))
+            && self.connections.iter().all(|c| c.to < self.stops.len() && c.from < self.stops.len()
+                && valid_edges(&c.edges))
+    }
+
+    pub(crate) fn validate_layout(data: &[u8]) -> anyhow::Result<()> {
+        let map: Self = serde_json::from_slice(data)?;
+        anyhow::ensure!(map.valid_indices(), "时间线布局包含无效的节点或连线");
+        Ok(())
+    }
+
     fn read() -> Self {
-        let mut map: Self = serde_json::from_str(include_str!(concat!(
-            env!("OUT_DIR"),
-            "/timeline-layout.json"
-        )))
-        .expect("compiled timeline");
+        let mut map: Self = clannad_remake::overlay::text(
+            &clannad_update::WorkId::Main, "assets/story/timeline-layout.json")
+            .and_then(|s| serde_json::from_str::<Self>(&s).ok())
+            .filter(Self::valid_indices)
+            .unwrap_or_else(|| serde_json::from_str(include_str!(concat!(
+                env!("OUT_DIR"), "/timeline-layout.json"))).expect("compiled timeline"));
         for node in &mut map.nodes {
             node.title=clannad_remake::local_content::title(&node.title);
             for opt in &mut node.options {

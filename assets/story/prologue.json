@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": "prologue.1000020",
-      "text": "一望无际的白色世界…",
+      "text": "@db:1000020",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -25,7 +25,7 @@
     },
     {
       "id": "prologue.1000030",
-      "text": "………",
+      "text": "@db:1000030",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -44,7 +44,7 @@
     },
     {
       "id": "prologue.1000040",
-      "text": "雪…",
+      "text": "@db:1000040",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -63,7 +63,7 @@
     },
     {
       "id": "prologue.1000050",
-      "text": "对，是雪。",
+      "text": "@db:1000050",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -82,7 +82,7 @@
     },
     {
       "id": "prologue.1000060",
-      "text": "不断飘落，渐渐盖住了我的身体。",
+      "text": "@db:1000060",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -101,7 +101,7 @@
     },
     {
       "id": "prologue.1000070",
-      "text": "啊啊…",
+      "text": "@db:1000070",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -120,7 +120,7 @@
     },
     {
       "id": "prologue.1000080",
-      "text": "我在这里是做什么的…。",
+      "text": "@db:1000080",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -139,7 +139,7 @@
     },
     {
       "id": "prologue.1000090",
-      "text": "是从什么时候开始，独自一人在这里的呢…。",
+      "text": "@db:1000090",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -158,7 +158,7 @@
     },
     {
       "id": "prologue.1000100",
-      "text": "………。",
+      "text": "@db:1000100",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -177,7 +177,7 @@
     },
     {
       "id": "prologue.1000110",
-      "text": "我的手…已被雪埋没。",
+      "text": "@db:1000110",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -196,7 +196,7 @@
     },
     {
       "id": "prologue.1000120",
-      "text": "但似乎还抓着什么。",
+      "text": "@db:1000120",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -215,7 +215,7 @@
     },
     {
       "id": "prologue.1000130",
-      "text": "拉起来。",
+      "text": "@db:1000130",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -234,7 +234,7 @@
     },
     {
       "id": "prologue.1000140",
-      "text": "雪白的手。",
+      "text": "@db:1000140",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -253,7 +253,7 @@
     },
     {
       "id": "prologue.1000150",
-      "text": "是女孩子的手。",
+      "text": "@db:1000150",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -272,7 +272,7 @@
     },
     {
       "id": "prologue.1000160",
-      "text": "啊，我想起来了…。",
+      "text": "@db:1000160",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -291,7 +291,7 @@
     },
     {
       "id": "prologue.1000170",
-      "text": "我并不是孤身一人。",
+      "text": "@db:1000170",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -310,7 +310,7 @@
     },
     {
       "id": "prologue.1000180",
-      "text": "拭去她脸上的雪。",
+      "text": "@db:1000180",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -329,7 +329,7 @@
     },
     {
       "id": "prologue.1000190",
-      "text": "露出来一张安详的睡脸。",
+      "text": "@db:1000190",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -348,7 +348,7 @@
     },
     {
       "id": "prologue.1000200",
-      "text": "对了…",
+      "text": "@db:1000200",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -367,7 +367,7 @@
     },
     {
       "id": "prologue.1000210",
-      "text": "我和她…一直在一起。",
+      "text": "@db:1000210",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -386,7 +386,7 @@
     },
     {
       "id": "prologue.1000220",
-      "text": "在这个世界。",
+      "text": "@db:1000220",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -405,7 +405,7 @@
     },
     {
       "id": "prologue.1000230",
-      "text": "这个，没有任何人，异常悲伤世界。",
+      "text": "@db:1000230",
       "speaker": "",
       "scene": "snow",
       "music": "fantasy",
@@ -425,7 +425,7 @@
     {
       "id": "hill.00020",
       "speaker": "",
-      "text": "我讨厌这座小镇。",
+      "text": "@db:20",
       "scene": "black",
       "music": "town",
       "credit": null,
@@ -440,7 +440,7 @@
     {
       "id": "hill.00030",
       "speaker": "",
-      "text": "因为这里充满了我想要遗忘的回忆。",
+      "text": "@db:30",
       "scene": "black",
       "music": "town",
       "credit": null,
@@ -455,7 +455,7 @@
     {
       "id": "hill.00040",
       "speaker": "",
-      "text": "每天去学校听听课，和朋友聊聊天，然后回到根本不想回的家。",
+      "text": "@db:40",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -474,7 +474,7 @@
     {
       "id": "hill.00050",
       "speaker": "",
-      "text": "周而复始一成不变。",
+      "text": "@db:50",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -493,7 +493,7 @@
     {
       "id": "hill.00060",
       "speaker": "朋也",
-      "text": "（这样下去，会有什么改变吗…）",
+      "text": "@db:60",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -512,7 +512,7 @@
     {
       "id": "hill.00070",
       "speaker": "朋也",
-      "text": "（我的生活，什么时候才会有改变…）",
+      "text": "@db:70",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -531,7 +531,7 @@
     {
       "id": "hill.00080",
       "speaker": "",
-      "text": "小镇保留了很多自然风貌。",
+      "text": "@db:80",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -550,7 +550,7 @@
     {
       "id": "hill.00090",
       "speaker": "",
-      "text": "上学路沿山蜿蜒而上。",
+      "text": "@db:90",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -569,7 +569,7 @@
     {
       "id": "hill.00100",
       "speaker": "",
-      "text": "如果没有这些山，上起学来肯定会轻松很多。",
+      "text": "@db:100",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -588,7 +588,7 @@
     {
       "id": "hill.00110",
       "speaker": "",
-      "text": "走直线的话，至少能缩短２０分钟的时间。",
+      "text": "@db:110",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -607,7 +607,7 @@
     {
       "id": "hill.00120",
       "speaker": "朋也",
-      "text": "（一天，２０分钟…）",
+      "text": "@db:120",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -626,7 +626,7 @@
     {
       "id": "hill.00130",
       "speaker": "朋也",
-      "text": "（这样算来，一年我能省下不知多少时间…）",
+      "text": "@db:130",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -645,7 +645,7 @@
     {
       "id": "hill.00140",
       "speaker": "",
-      "text": "一边算着，一边走着。",
+      "text": "@db:140",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -664,7 +664,7 @@
     {
       "id": "hill.00150",
       "speaker": "朋也",
-      "text": "（啊，还是不算了…）",
+      "text": "@db:150",
       "scene": "road",
       "music": "town",
       "credit": {
@@ -683,7 +683,7 @@
     {
       "id": "hill.00160",
       "speaker": "",
-      "text": "四周已经没了同校的学生。",
+      "text": "@db:160",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -702,7 +702,7 @@
     {
       "id": "hill.00170",
       "speaker": "",
-      "text": "这条通向学校的主路，按说会有很多学生。",
+      "text": "@db:170",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -721,7 +721,7 @@
     {
       "id": "hill.00180",
       "speaker": "",
-      "text": "何况今天并不是什么休息天。",
+      "text": "@db:180",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -740,7 +740,7 @@
     {
       "id": "hill.00190",
       "speaker": "",
-      "text": "也就是说…现在不是学生上学的时间。",
+      "text": "@db:190",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -759,7 +759,7 @@
     {
       "id": "hill.00200",
       "speaker": "",
-      "text": "不过，就算是看到了这冷清的情景我也毫不着急，依然悠闲地迈着步子。",
+      "text": "@db:200",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -778,7 +778,7 @@
     {
       "id": "hill.00210",
       "speaker": "",
-      "text": "………。",
+      "text": "@db:210",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -797,7 +797,7 @@
     {
       "id": "hill.00220",
       "speaker": "",
-      "text": "距离校门还有２００米。",
+      "text": "@db:220",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -816,7 +816,7 @@
     {
       "id": "hill.00230",
       "speaker": "",
-      "text": "停下脚步。",
+      "text": "@db:230",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -835,7 +835,7 @@
     {
       "id": "hill.00240",
       "speaker": "朋也",
-      "text": "「唉…」",
+      "text": "@db:240",
       "scene": "gate",
       "music": "town",
       "credit": {
@@ -854,7 +854,7 @@
     {
       "id": "hill.00250",
       "speaker": "",
-      "text": "抬头望天，一声叹息悄然而出。",
+      "text": "@db:250",
       "scene": "sky",
       "music": "town",
       "credit": null,
@@ -869,7 +869,7 @@
     {
       "id": "hill.00260",
       "speaker": "",
-      "text": "前面就是校门。",
+      "text": "@db:260",
       "scene": "sky",
       "music": "town",
       "credit": null,
@@ -884,7 +884,7 @@
     {
       "id": "hill.00270",
       "speaker": "",
-      "text": "到底是谁把校门建在这种鬼地方的。",
+      "text": "@db:270",
       "scene": "sky",
       "music": "town",
       "credit": null,
@@ -899,7 +899,7 @@
     {
       "id": "hill.00280",
       "speaker": "",
-      "text": "那长长的坡道，宛如噩梦一般蜿蜒着。",
+      "text": "@db:280",
       "scene": "sky",
       "music": "town",
       "credit": null,
@@ -914,7 +914,7 @@
     {
       "id": "hill.sigh",
       "speaker": "声音",
-      "text": "「唉…」",
+      "text": "@db:290",
       "scene": "sky",
       "music": "town",
       "credit": null,
@@ -929,7 +929,7 @@
     {
       "id": "hill.00300",
       "speaker": "",
-      "text": "另一声叹息。比起我的更短，更浅。",
+      "text": "@db:300",
       "scene": "sky",
       "music": "town",
       "credit": null,
@@ -944,7 +944,7 @@
     {
       "id": "hill.00310",
       "speaker": "",
-      "text": "看了看旁边。",
+      "text": "@db:310",
       "scene": "sky",
       "music": "town",
       "credit": null,
@@ -959,7 +959,7 @@
     {
       "id": "hill.girl",
       "speaker": "",
-      "text": "是个和我一样站在这里的女学生。",
+      "text": "@db:320",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -974,7 +974,7 @@
     {
       "id": "hill.00330",
       "speaker": "",
-      "text": "从校章的颜色来看，应该和我一样是三年级学生。",
+      "text": "@db:330",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -989,7 +989,7 @@
     {
       "id": "hill.00340",
       "speaker": "",
-      "text": "不过，是生面孔啊。",
+      "text": "@db:340",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -1004,7 +1004,7 @@
     {
       "id": "hill.00350",
       "speaker": "",
-      "text": "及肩的短发，任由风轻轻吹拂着。",
+      "text": "@db:350",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -1019,7 +1019,7 @@
     {
       "id": "hill.00360",
       "speaker": "女孩",
-      "text": "「………」",
+      "text": "@db:360",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -1034,7 +1034,7 @@
     {
       "id": "hill.00370",
       "speaker": "",
-      "text": "脸上擒着泪水，仿佛随时会决堤。",
+      "text": "@db:370",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -1049,7 +1049,7 @@
     {
       "id": "hill.00380",
       "speaker": "",
-      "text": "我这样的惯犯倒是无所谓，但对于她这种认真的女孩来说…",
+      "text": "@db:380",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -1064,7 +1064,7 @@
     {
       "id": "hill.00390",
       "speaker": "",
-      "text": "在这种时间单独走进教室是有抵触的吧。",
+      "text": "@db:390",
       "scene": "nagisa_a",
       "music": "nagisa",
       "credit": null,
@@ -1079,7 +1079,7 @@
     {
       "id": "hill.nod",
       "speaker": "女孩",
-      "text": "「嗯嗯…」",
+      "text": "@db:400",
       "scene": "nagisa_b",
       "music": "nagisa",
       "credit": null,
@@ -1094,7 +1094,7 @@
     {
       "id": "hill.00410",
       "speaker": "",
-      "text": "仿佛是在为自己打气，她闭上眼睛，点了点头。",
+      "text": "@db:410",
       "scene": "nagisa_b",
       "music": "nagisa",
       "credit": null,
@@ -1109,7 +1109,7 @@
     {
       "id": "hill.00420",
       "speaker": "女孩",
-      "text": "「………」",
+      "text": "@db:420",
       "scene": "nagisa_b",
       "music": "nagisa",
       "credit": null,
@@ -1124,7 +1124,7 @@
     {
       "id": "hill.00430",
       "speaker": "",
-      "text": "然后少女睁开了眼睛。",
+      "text": "@db:430",
       "scene": "nagisa_b",
       "music": "nagisa",
       "credit": null,
@@ -1139,7 +1139,7 @@
     {
       "id": "hill.00440",
       "speaker": "",
-      "text": "一直盯着矗立在高处的校门。",
+      "text": "@db:440",
       "scene": "nagisa_b",
       "music": "nagisa",
       "credit": null,
@@ -1154,7 +1154,7 @@
     {
       "id": "hill.question",
       "speaker": "女孩",
-      "text": "「你喜欢这所学校吗？」",
+      "text": "@db:450",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1169,7 +1169,7 @@
     {
       "id": "hill.00460",
       "speaker": "朋也",
-      "text": "「啊…？」",
+      "text": "@db:460",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1184,7 +1184,7 @@
     {
       "id": "hill.00470",
       "speaker": "",
-      "text": "不，她应该不是在问我。",
+      "text": "@db:470",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1199,7 +1199,7 @@
     {
       "id": "hill.00480",
       "speaker": "",
-      "text": "而是在问心中的某个人。",
+      "text": "@db:480",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1214,7 +1214,7 @@
     {
       "id": "hill.00490",
       "speaker": "",
-      "text": "他（或是她），会怎么回答呢。",
+      "text": "@db:490",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1229,7 +1229,7 @@
     {
       "id": "hill.00500",
       "speaker": "女孩",
-      "text": "「我非常非常喜欢。」",
+      "text": "@db:500",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1244,7 +1244,7 @@
     {
       "id": "hill.00510",
       "speaker": "女孩",
-      "text": "「但是，所有的这一切…都在不断改变着。」",
+      "text": "@db:510",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1259,7 +1259,7 @@
     {
       "id": "hill.00520",
       "speaker": "女孩",
-      "text": "「无论是多么快乐的事，多么开心的事，一切…」",
+      "text": "@db:520",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1274,7 +1274,7 @@
     {
       "id": "hill.00530",
       "speaker": "女孩",
-      "text": "「一切，都在不断改变着。」",
+      "text": "@db:530",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1289,7 +1289,7 @@
     {
       "id": "hill.00540",
       "speaker": "",
-      "text": "她自顾自地在说。",
+      "text": "@db:540",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1304,7 +1304,7 @@
     {
       "id": "hill.00550",
       "speaker": "女孩",
-      "text": "「即使如此，依旧会喜欢上这个地方吗？」",
+      "text": "@db:550",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1319,7 +1319,7 @@
     {
       "id": "hill.00560",
       "speaker": "",
-      "text": "………。",
+      "text": "@db:560",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1334,7 +1334,7 @@
     {
       "id": "hill.00570",
       "speaker": "女孩",
-      "text": "「我…」",
+      "text": "@db:570",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1349,7 +1349,7 @@
     {
       "id": "hill.00580",
       "speaker": "朋也",
-      "text": "「去找一个不就好了。」",
+      "text": "@db:580",
       "scene": "nagisa_c",
       "music": "nagisa",
       "credit": null,
@@ -1364,7 +1364,7 @@
     {
       "id": "hill.surprised",
       "speaker": "女孩",
-      "text": "「哎…？」",
+      "text": "@db:590",
       "scene": "nagisa_d",
       "music": "nagisa",
       "credit": null,
@@ -1379,7 +1379,7 @@
     {
       "id": "hill.00600",
       "speaker": "",
-      "text": "少女吃了一惊，望向我。",
+      "text": "@db:600",
       "scene": "nagisa_d",
       "music": "nagisa",
       "credit": null,
@@ -1394,7 +1394,7 @@
     {
       "id": "hill.00610",
       "speaker": "",
-      "text": "似乎是没料到身旁会有人。",
+      "text": "@db:610",
       "scene": "nagisa_d",
       "music": "nagisa",
       "credit": null,
@@ -1409,7 +1409,7 @@
     {
       "id": "hill.00620",
       "speaker": "朋也",
-      "text": "「去重新找一个快乐和开心的事不就行了。」",
+      "text": "@db:620",
       "scene": "nagisa_d",
       "music": "nagisa",
       "credit": null,
@@ -1424,7 +1424,7 @@
     {
       "id": "hill.00630",
       "speaker": "朋也",
-      "text": "「能让你觉得快乐和开心的事难道就一个？不可能吧。」",
+      "text": "@db:630",
       "scene": "nagisa_d",
       "music": "nagisa",
       "credit": null,
@@ -1439,7 +1439,7 @@
     {
       "id": "hill.00640",
       "speaker": "女孩",
-      "text": "「………」",
+      "text": "@db:640",
       "scene": "nagisa_d",
       "music": "nagisa",
       "credit": null,
@@ -1454,7 +1454,7 @@
     {
       "id": "hill.breeze",
       "speaker": "",
-      "text": "没错。",
+      "text": "@db:650",
       "scene": "nagisa_e",
       "music": "nagisa",
       "credit": null,
@@ -1469,7 +1469,7 @@
     {
       "id": "hill.00660",
       "speaker": "",
-      "text": "对世间一无所知的懵懂时光。",
+      "text": "@db:660",
       "scene": "nagisa_e",
       "music": "nagisa",
       "credit": null,
@@ -1484,7 +1484,7 @@
     {
       "id": "hill.00670",
       "speaker": "",
-      "text": "谁都有过。",
+      "text": "@db:670",
       "scene": "nagisa_e",
       "music": "nagisa",
       "credit": null,
@@ -1499,7 +1499,7 @@
     {
       "id": "hill.uphill",
       "speaker": "朋也",
-      "text": "「好了，该走了。」",
+      "text": "@db:680",
       "scene": "uphill",
       "music": "nagisa",
       "credit": null,

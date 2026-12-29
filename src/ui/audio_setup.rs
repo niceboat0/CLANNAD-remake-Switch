@@ -3,10 +3,7 @@ use crate::{
     audio::setup::{self, Event, Job, LABELS, Progress, Verified},
     render::{Frame, Rect, TITLE_BACKGROUND_TEXTURE, TextStyle},
 };
-use std::{
-    path::PathBuf,
-    time::{Duration, Instant},
-};
+use std::{path::PathBuf, time::Instant};
 use unicode_segmentation::UnicodeSegmentation;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
@@ -59,9 +56,6 @@ pub struct State {
     started: Instant,
     tick: Instant,
     progress: Progress,
-    interactive_check: bool,
-    opening_notice_until: Option<Instant>,
-    silent: bool,
     busy: bool,
     searching: bool,
     worker: Option<Job>,
@@ -127,9 +121,6 @@ impl State {
             started: Instant::now(),
             tick: Instant::now(),
             progress: Progress::default(),
-            interactive_check: false,
-            opening_notice_until: None,
-            silent: false,
             busy: false,
             searching: false,
             worker: None,
@@ -147,19 +138,17 @@ impl State {
         if show {
             setup::clean_interrupted_import();
         } else {
-            state.start(directory, false);
+            state.start(directory);
         }
         state
     }
-    fn start(&mut self, root: Option<PathBuf>, interactive: bool) {
-        self.interactive_check = interactive;
-        self.opening_notice_until = None;
-        self.silent = !interactive && root.is_some() && !self.force && !self.import_audio;
-        self.worker = Some(if self.silent {
-            setup::startup_check(root, self.force, self.import_audio, &self.config)
-        } else {
-            setup::check(root, self.force, self.import_audio, Some(&self.config))
-        });
+    fn start(&mut self, root: Option<PathBuf>) {
+        self.worker = Some(setup::check(
+            root,
+            self.force,
+            self.import_audio,
+            Some(&self.config),
+        ));
         self.busy = true;
         self.searching = false;
         self.progress = Progress {
@@ -190,7 +179,7 @@ impl State {
                 self.path = root.to_string_lossy().into_owned();
                 self.caret = self.path.len();
                 self.anchor = None;
-                self.start(Some(root), true);
+                self.start(Some(root));
             }
             Err(error) => {
                 self.progress.message = error;
@@ -200,9 +189,6 @@ impl State {
     }
     pub fn set_window(&mut self, window: std::sync::Arc<winit::window::Window>) {
         self.window = Some(window);
-    }
-    pub fn silent(&self) -> bool {
-        self.silent && self.busy
     }
     pub fn checking(&self) -> bool {
         self.busy
@@ -222,41 +208,14 @@ impl State {
         self.tick = Instant::now();
         let target = if self.help { 1. } else { 0. };
         self.help_amount += (target - self.help_amount).clamp(-dt / 0.24, dt / 0.24);
-        // Keep the result readable on manual import only. Leave Finished queued
-        // so changing the directory or cancelling still discards the old job.
-        if self.progress.opening_failed
-            && self.opening_notice_until.is_some_and(|until| self.tick < until)
-        {
-            return None;
-        }
-        while let Some(worker) = &self.worker {
-            let event = match worker.receiver.try_recv() {
-                Ok(event) => event,
-                Err(std::sync::mpsc::TryRecvError::Empty) => break,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    self.worker = None;
-                    self.busy = false;
-                    self.searching = false;
-                    self.silent = false;
-                    self.progress = Progress {
-                        message: "资源检查已中断，请重试。".into(),
-                        ..Default::default()
-                    };
-                    break;
-                }
-            };
+        let events: Vec<_> = self
+            .worker
+            .as_ref()
+            .map(|j| j.receiver.try_iter().collect())
+            .unwrap_or_default();
+        for event in events {
             match event {
-                Event::Progress(progress) => {
-                    self.silent = false;
-                    self.progress = progress;
-                    if self.interactive_check && self.progress.opening_failed
-                        && self.progress.errors.is_empty() && self.opening_notice_until.is_none()
-                    {
-                        self.progress.message = "片头将静音播放，不影响进入游戏。".into();
-                        self.opening_notice_until = Some(self.tick + Duration::from_secs(2));
-                        return None;
-                    }
-                }
+                Event::Progress(progress) => self.progress = progress,
                 Event::Finished(result) => {
                     self.worker = None;
                     self.busy = false;
@@ -277,7 +236,7 @@ impl State {
                             if let Some(previous) = self.previous_import.take() {
                                 self.set_input(previous.to_string_lossy().into_owned());
                                 self.import_audio = false;
-                                self.start(Some(previous), false);
+                                self.start(Some(previous));
                                 continue;
                             }
                             self.progress = progress;
@@ -293,7 +252,7 @@ impl State {
                         Ok(mut paths) if paths.len() == 1 => {
                             let root = paths.remove(0);
                             self.set_input(root.to_string_lossy().into_owned());
-                            self.start(Some(root), true);
+                            self.start(Some(root));
                         }
                         Ok(paths) if paths.is_empty() => {
                             self.progress.message =
@@ -324,7 +283,7 @@ impl State {
                 match result {
                     Ok(Some(root)) => {
                         self.set_input(root.to_string_lossy().into_owned());
-                        self.start(Some(root), true);
+                        self.start(Some(root));
                     }
                     Ok(None) => {}
                     Err(error) => self.progress.message = error,
@@ -448,7 +407,7 @@ impl State {
             Control::Candidate(index) => {
                 if let Some(root) = self.candidates.get(index).cloned() {
                     self.set_input(root.to_string_lossy().into_owned());
-                    self.start(Some(root), true);
+                    self.start(Some(root));
                 }
             }
             _ => {}
@@ -505,6 +464,9 @@ impl State {
         Err("当前平台的剪贴板尚未接入。".into())
     }
     pub fn key(&mut self, key: &Key) -> bool {
+        if cfg!(target_os = "horizon") {
+            return matches!(key, Key::Named(NamedKey::Enter | NamedKey::Escape));
+        }
         if matches!(key, Key::Named(NamedKey::Tab)) {
             self.focus = (self.focus
                 + if self.modifiers.shift_key() {
@@ -687,6 +649,18 @@ impl State {
             background
         });
         paper_card(&mut frame, y, height);
+        // On Switch this card is reached only when verified SD resources disappear during play.
+        if cfg!(target_os = "horizon") {
+            self.buttons.clear();
+            text(&mut frame, "audio-error-heading", "原版资源读取失败", [298., y + 42., 710., 48.], 29., INK, true);
+            frame.text("audio-error-help", "请退出游戏，检查 SD 卡上的 switch/clannad-remake/original/ 后重新启动。",
+                [298., y + 128., 710., 84.], 20., INK);
+            if let Some(detail) = self.progress.errors.first() {
+                frame.text("audio-error-detail", detail, [298., y + 224., 710., 100.], 16., MUTED);
+            }
+            self.button(&mut frame, Control::Quit, [812., y + 356., 192., 54.], "退出游戏", true, true);
+            return frame;
+        }
         text(
             &mut frame,
             "audio-setup-heading",
@@ -814,10 +788,7 @@ impl State {
                     14.,
                     MUTED,
                 );
-                let opening_failed = index == 3 && self.progress.opening_failed;
-                let value = if opening_failed {
-                    "解析失败".into()
-                } else if self.progress.total[index] > 0
+                let value = if self.progress.total[index] > 0
                     && self.progress.done[index] == self.progress.total[index]
                 {
                     "通过".into()
@@ -840,7 +811,7 @@ impl State {
                     &value,
                     [722., row, 290., 24.],
                     14.,
-                    if opening_failed { [128, 85, 46, 255] } else { MUTED },
+                    MUTED,
                     false,
                 );
                 frame.text.last_mut().unwrap().style.right_aligned = true;
@@ -962,11 +933,7 @@ impl State {
                 &mut frame,
                 Control::Check,
                 [884., footer, 128., 44.],
-                if self.progress.opening_failed && self.progress.errors.is_empty() {
-                    "正在进入…"
-                } else {
-                    "正在检查…"
-                },
+                "正在检查…",
                 true,
                 false,
             );
@@ -1318,33 +1285,6 @@ mod tests {
         assert!(!state.import_audio);
     }
     #[test]
-    fn opening_failure_is_visible_before_automatic_entry() {
-        let root = std::env::temp_dir().join(format!("clannad-op-ui-{}", std::process::id()));
-        let config = root.join("config.json");
-        let mut state = State::new(config.clone(), None, false, true);
-        state.set_input(root.to_string_lossy().into_owned());
-        state.busy = true;
-        state.interactive_check = true;
-        let (sender, receiver) = std::sync::mpsc::channel();
-        state.worker = Some(Job { receiver, cancel: Default::default() });
-        sender.send(Event::Progress(Progress {
-            total: [1; 4],
-            done: [1; 4],
-            opening_failed: true,
-            ..Default::default()
-        })).ok().unwrap();
-        sender.send(Event::Finished(Ok(setup::test_verified(root.clone())))).ok().unwrap();
-        assert!(state.poll().is_none());
-        let frame = state.frame(false, None);
-        assert!(frame.text.iter().any(|t| t.id == "audio-setup-result-3" && t.value == "解析失败"));
-        assert!(!state.failed() && !config.exists());
-        state.opening_notice_until = Some(Instant::now());
-        assert!(state.poll().is_some());
-        assert!(config.exists());
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn successful_check_saves_and_completes_without_a_second_click() {
         let directory =
             std::env::temp_dir().join(format!("clannad-audio-setup-auto-{}", std::process::id()));
@@ -1369,29 +1309,6 @@ mod tests {
         );
         std::fs::remove_dir_all(directory).unwrap();
     }
-    #[test]
-    fn automatic_startup_keeps_a_fast_result_off_screen_until_a_full_check_is_required() {
-        let config = std::env::temp_dir().join(format!("clannad-gate-{}", std::process::id())).join("config.json");
-        let mut state = State::new(config, None, false, true);
-        let (sender, receiver) = std::sync::mpsc::channel();
-        state.worker = Some(Job {
-            receiver,
-            cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
-        });
-        state.silent = true;
-        state.busy = true;
-        assert!(state.poll().is_none());
-        assert!(state.silent());
-        sender.send(Event::Progress(Progress::default())).ok().unwrap();
-        assert!(state.poll().is_none());
-        assert!(!state.silent());
-        drop(sender);
-        state.silent = true;
-        assert!(state.poll().is_none());
-        assert!(!state.silent() && !state.checking());
-        assert!(state.progress.message.contains("中断"));
-    }
-
     #[test]
     fn changed_path_discards_an_old_success_and_never_saves_it() {
         let directory =

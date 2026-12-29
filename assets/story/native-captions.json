@@ -1,111 +1,111 @@
 {
   "FGMS01": {
-    "chinese": "主人，主人。",
-    "japanese": "ご主人様、ご主人様。"
+    "chinese": "@db:20002200",
+    "japanese": "@db:20002200"
   },
   "FGMS02": {
-    "chinese": "虽然如今的主人，已不是那时候的你…",
-    "japanese": "今のご主人様は、あの日のあなたとは違う人だけど…"
+    "chinese": "@db:20002210",
+    "japanese": "@db:20002210"
   },
   "FGMS03": {
-    "chinese": "但也是一位十分温柔的人。",
-    "japanese": "とても優しい人です。"
+    "chinese": "@db:20002220",
+    "japanese": "@db:20002220"
   },
   "FGMS04": {
-    "chinese": "不过，有时我会非常地不安。",
-    "japanese": "けど、たまに不安になります。"
+    "chinese": "@db:20002230",
+    "japanese": "@db:20002230"
   },
   "FGMS05": {
-    "chinese": "我到底…有没有完成自己的使命。",
-    "japanese": "ぼくは…目的が果たせたのでしょうか。"
+    "chinese": "@db:20002240",
+    "japanese": "@db:20002240"
   },
   "FGMS06": {
-    "chinese": "我是为什么来到这里的呢。",
-    "japanese": "なにかのためにここに来た気がするのです。"
+    "chinese": "@db:20002250",
+    "japanese": "@db:20002250"
   },
   "FGMS07": {
-    "chinese": "应该是要做一件非常重要的事。",
-    "japanese": "とても大事なことだったと思うんです。"
+    "chinese": "@db:20002260",
+    "japanese": "@db:20002260"
   },
   "FGMS08": {
-    "chinese": "那件事，我完成了吗。",
-    "japanese": "それは、果たせたのでしょうか。"
+    "chinese": "@db:20002270",
+    "japanese": "@db:20002270"
   },
   "FGMS09": {
-    "chinese": "因为太过久远，我已经记不起来了。",
-    "japanese": "今はもう、遠すぎて思い出せません。"
+    "chinese": "@db:20002280",
+    "japanese": "@db:20002280"
   },
   "FGMS11": {
-    "chinese": "一切，都已经结束了吗。",
-    "japanese": "もう、すべてはおわったのでしょうか。"
+    "chinese": "@db:20002290",
+    "japanese": "@db:20002290"
   },
   "FGMS12": {
-    "chinese": "现在，我只想保持现状。",
-    "japanese": "ただ、今はこうしていたいです。"
+    "chinese": "@db:20002300",
+    "japanese": "@db:20002300"
   },
   "FGMS13": {
-    "chinese": "这样的我能被原谅吗。",
-    "japanese": "それはゆるされるでしょうか。"
+    "chinese": "@db:20002310",
+    "japanese": "@db:20002310"
   },
   "FGMS14": {
-    "chinese": "在这样安详的生活中。",
-    "japanese": "ずっとこの安らぎの中にいても。"
+    "chinese": "@db:20002320",
+    "japanese": "@db:20002320"
   },
   "FGMS15": {
-    "chinese": "一直陪伴在这个人身边。",
-    "japanese": "この人のそばにいつづけても。"
+    "chinese": "@db:20002330",
+    "japanese": "@db:20002330"
   },
   "FGMS16": {
-    "chinese": "「来，仔细听好了哦。」",
-    "japanese": "「いいかい、よく聞くんだよ」"
+    "chinese": "@db:20002350",
+    "japanese": "@db:20002350"
   },
   "FGMS17": {
-    "chinese": "「这是一个护身符。」",
-    "japanese": "「ここに、お守りがある」"
+    "chinese": "@db:20002360",
+    "japanese": "@db:20002360"
   },
   "FGMS18": {
-    "chinese": "「里面装着的是，光。」",
-    "japanese": "「この中にはね、光が入ってる」"
+    "chinese": "@db:20002370",
+    "japanese": "@db:20002370"
   },
   "FGMS19": {
-    "chinese": "「能实现一个愿望的，光。」",
-    "japanese": "「ひとつだけ、願いごとを叶えることができる、光なんだ」"
+    "chinese": "@db:20002380",
+    "japanese": "@db:20002380"
   },
   "FGMS20": {
-    "chinese": "「你带上这东西，去送给那个人。」",
-    "japanese": "「おまえは今からこれを持って、あの人の元へいく」"
+    "chinese": "@db:20002390",
+    "japanese": "@db:20002390"
   },
   "FGMS21": {
-    "chinese": "「然后，去实现她的愿望。」",
-    "japanese": "「そして、彼女の願いごとを叶える」"
+    "chinese": "@db:20002400",
+    "japanese": "@db:20002400"
   },
   "FGMS22": {
-    "chinese": "「知道了吗？」",
-    "japanese": "「わかったかい？」"
+    "chinese": "@db:20002410",
+    "japanese": "@db:20002410"
   },
   "FGMS23": {
-    "chinese": "…谢谢你。",
-    "japanese": "…ありがとうございました。"
+    "chinese": "@db:20002420",
+    "japanese": "@db:20002420"
   },
   "KAPPEI_THANKS": {
-    "chinese": "──谢谢你…。",
-    "japanese": "──ありがとう…。",
+    "chinese": "@db:11030050",
+    "japanese": "@db:11030050",
     "text_id": 11030050
   },
   "KAPPEI_REUNION": {
-    "chinese": "呀，好久不见──…。",
-    "japanese": "やあ、久しぶり──…。",
+    "chinese": "@db:11032270",
+    "japanese": "@db:11032270",
     "text_id": 11032270,
     "preserve_on_scene": true
   },
   "AFTER_INHERIT": {
-    "chinese": "游戏将以渚线的游戏进度开始。",
-    "japanese": "渚シナリオのプレイデータを引き継いで開始します。",
+    "chinese": "@db:20000160",
+    "japanese": "@db:20000160",
     "text_id": 20000160
   },
   "FGMS42": {
-    "chinese": "我们在攀登着。",
-    "japanese": "俺たちは登って行く。",
+    "chinese": "@db:20002560",
+    "japanese": "@db:20002560",
     "source_text_id": 20002560,
     "color": [
       0,
@@ -114,8 +114,8 @@
     ]
   },
   "FGMS43": {
-    "chinese": "只是按着以前的习惯在活着。",
-    "japanese": "ただ、惰性のように生きていた。",
+    "chinese": "@db:20002580",
+    "japanese": "@db:20002580",
     "source_text_id": 20002580,
     "color": [
       255,
@@ -124,8 +124,8 @@
     ]
   },
   "FGMS44": {
-    "chinese": "起床，",
-    "japanese": "起きて、",
+    "chinese": "@db:20002590",
+    "japanese": "@db:20002590",
     "source_text_id": 20002590,
     "color": [
       255,
@@ -134,8 +134,8 @@
     ]
   },
   "FGMS45": {
-    "chinese": "起床，外出工作，",
-    "japanese": "起きて、仕事に出かけて、",
+    "chinese": "@db:20002600",
+    "japanese": "@db:20002600",
     "source_text_id": 20002600,
     "color": [
       255,
@@ -144,8 +144,8 @@
     ]
   },
   "FGMS46": {
-    "chinese": "起床，外出工作，吃饭，",
-    "japanese": "起きて、仕事に出かけて、食べて、",
+    "chinese": "@db:20002610",
+    "japanese": "@db:20002610",
     "source_text_id": 20002610,
     "color": [
       255,
@@ -154,8 +154,8 @@
     ]
   },
   "FGMS47": {
-    "chinese": "起床，外出工作，吃饭，睡觉…",
-    "japanese": "起きて、仕事に出かけて、食べて、寝て…",
+    "chinese": "@db:20002620",
+    "japanese": "@db:20002620",
     "source_text_id": 20002620,
     "color": [
       255,
@@ -164,8 +164,8 @@
     ]
   },
   "FGMS48": {
-    "chinese": "仅仅是在重复身体已经记住了的动作。",
-    "japanese": "体が覚えていることを、繰り返すだけ。",
+    "chinese": "@db:20002630",
+    "japanese": "@db:20002630",
     "source_text_id": 20002630,
     "color": [
       255,
@@ -174,8 +174,8 @@
     ]
   },
   "FGMS49": {
-    "chinese": "一直过着这样的日子。",
-    "japanese": "そんな日々に生きていた。",
+    "chinese": "@db:20002640",
+    "japanese": "@db:20002640",
     "source_text_id": 20002640,
     "color": [
       255,
@@ -192,16 +192,16 @@
     "japanese": "- クラナド -"
   },
   "SPAPA00": {
-    "chinese": "…再见了…",
-    "japanese": "…さようなら…"
+    "chinese": "@db:20002970",
+    "japanese": "@db:20002970"
   },
   "SPAPA10": {
-    "chinese": "…爸爸…",
-    "japanese": "…パパっ…"
+    "chinese": "@db:20002980",
+    "japanese": "@db:20002980"
   },
   "SZZD00": {
-    "chinese": "『让我带你去吧…』",
-    "japanese": "『お連れしましょう…』",
+    "chinese": "@db:20003000",
+    "japanese": "@db:20003000",
     "source_text_id": 20003000,
     "color": [
       0,
@@ -210,8 +210,8 @@
     ]
   },
   "SZZD10": {
-    "chinese": "『这座小镇，实现愿望的地方。』",
-    "japanese": "『この町の、願いが叶う場所に』",
+    "chinese": "@db:20003010",
+    "japanese": "@db:20003010",
     "source_text_id": 20003010,
     "color": [
       0,
@@ -220,8 +220,8 @@
     ]
   },
   "SZZD20_0": {
-    "chinese": "「是啊…」",
-    "japanese": "「ああ…」",
+    "chinese": "@db:20003030",
+    "japanese": "@db:20003030",
     "source_text_id": 20003030,
     "color": [
       0,
@@ -230,8 +230,8 @@
     ]
   },
   "SZZD20_1": {
-    "chinese": "现在，即将走到终点。",
-    "japanese": "今、終わる。",
+    "chinese": "@db:20003040",
+    "japanese": "@db:20003040",
     "source_text_id": 20003040,
     "color": [
       0,
@@ -240,8 +240,8 @@
     ]
   },
   "SZZD20_2": {
-    "chinese": "伴随小镇思念的…",
-    "japanese": "町の思いに連れられて…",
+    "chinese": "@db:20003050",
+    "japanese": "@db:20003050",
     "source_text_id": 20003050,
     "color": [
       0,
@@ -250,8 +250,8 @@
     ]
   },
   "SZZD20_5": {
-    "chinese": "伸出手去。",
-    "japanese": "手を伸ばす。",
+    "chinese": "@db:20003070",
+    "japanese": "@db:20003070",
     "source_text_id": 20003070,
     "color": [
       0,
@@ -260,52 +260,72 @@
     ]
   },
   "SZZD20_3": {
-    "chinese": "这漫长",
-    "japanese": "その長い、",
+    "chinese": "@db:20003060",
+    "japanese": "@db:20003060",
     "source_text_id": 20003060,
     "color": [
       0,
       0,
       0
     ],
-    "source_split_line": true
+    "source_split_line": true,
+    "split_at": [
+      3,
+      5
+    ],
+    "second_part": false
   },
   "SZZD20_4": {
-    "chinese": "旅途。",
-    "japanese": "長い旅が。",
+    "chinese": "@db:20003060",
+    "japanese": "@db:20003060",
     "source_text_id": 20003060,
     "color": [
       0,
       0,
       0
     ],
-    "source_split_line": true
+    "source_split_line": true,
+    "split_at": [
+      3,
+      5
+    ],
+    "second_part": true
   },
   "SZZD20_6": {
-    "chinese": "与无数的",
-    "japanese": "無数の…",
+    "chinese": "@db:20003080",
+    "japanese": "@db:20003080",
     "source_text_id": 20003080,
     "color": [
       0,
       0,
       0
     ],
-    "source_split_line": true
+    "source_split_line": true,
+    "split_at": [
+      4,
+      4
+    ],
+    "second_part": false
   },
   "SZZD20_7": {
-    "chinese": "光…一起。",
-    "japanese": "光と共に。",
+    "chinese": "@db:20003080",
+    "japanese": "@db:20003080",
     "source_text_id": 20003080,
     "color": [
       0,
       0,
       0
     ],
-    "source_split_line": true
+    "source_split_line": true,
+    "split_at": [
+      4,
+      4
+    ],
+    "second_part": true
   },
   "FGMS35": {
-    "chinese": "「在吗？」",
-    "japanese": "「いますか」",
+    "chinese": "@db:20002480",
+    "japanese": "@db:20002480",
     "source_text_id": 20002480,
     "color": [
       255,
@@ -314,8 +334,8 @@
     ]
   },
   "FGMS36": {
-    "chinese": "「风子来了。」",
-    "japanese": "「風子です」",
+    "chinese": "@db:20002490",
+    "japanese": "@db:20002490",
     "source_text_id": 20002490,
     "color": [
       255,
@@ -324,8 +344,8 @@
     ]
   },
   "FGMS37": {
-    "chinese": "「你叫什么名字？」",
-    "japanese": "「あなたのお名前はなんていうんですか」",
+    "chinese": "@db:20002500",
+    "japanese": "@db:20002500",
     "source_text_id": 20002500,
     "color": [
       255,
@@ -334,8 +354,8 @@
     ]
   },
   "FGMS38": {
-    "chinese": "「可以告诉风子吗？」",
-    "japanese": "「教えてください」",
+    "chinese": "@db:20002510",
+    "japanese": "@db:20002510",
     "source_text_id": 20002510,
     "color": [
       255,
@@ -344,8 +364,8 @@
     ]
   },
   "FGMS39": {
-    "chinese": "「与风子成为朋友，一起玩耍吧。」",
-    "japanese": "「風子とお友達になって、一緒に遊びましょう」",
+    "chinese": "@db:20002520",
+    "japanese": "@db:20002520",
     "source_text_id": 20002520,
     "color": [
       255,
@@ -354,8 +374,8 @@
     ]
   },
   "FGMS40": {
-    "chinese": "「快乐的事情…」",
-    "japanese": "「楽しいことは…」",
+    "chinese": "@db:20002530",
+    "japanese": "@db:20002530",
     "source_text_id": 20002530,
     "color": [
       255,
@@ -364,8 +384,8 @@
     ]
   },
   "FGMS41": {
-    "chinese": "「…现在才要开始呢。」",
-    "japanese": "「…これから始まりますよ」",
+    "chinese": "@db:20002540",
+    "japanese": "@db:20002540",
     "source_text_id": 20002540,
     "color": [
       255,

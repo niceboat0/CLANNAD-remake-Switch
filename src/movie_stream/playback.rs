@@ -56,12 +56,17 @@ impl Cancel {
 impl Playback {
     pub fn start(id: &'static str, sources: Arc<crate::audio::sources::Sources>) -> Result<Self> {
         let cancel = Arc::new(Mutex::new(Cancel::default()));
+        #[cfg(not(target_os = "horizon"))]
         let mut player = Player(None, cancel.clone());
         let (request, work) = mpsc::sync_channel(1);
         let (completed, frames) = mpsc::sync_channel(1);
         std::thread::Builder::new()
             .name("movie-decode".into())
             .spawn(move || {
+                // Native decoder handles never cross threads. Closing the channel
+                // also drops the reader on its owning thread.
+                #[cfg(target_os = "horizon")]
+                let mut player = Player::default();
                 while let Ok(index) = work.recv() {
                     let result = sources
                         .original_path

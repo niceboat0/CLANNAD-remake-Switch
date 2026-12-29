@@ -2,15 +2,27 @@
 //! Rendering and audio consume this clock; waits never sleep the UI thread.
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
-use serde_json::value::RawValue;
 use std::{
     collections::{HashMap, VecDeque},
-    sync::{Arc, OnceLock},
+    sync::Arc,
 };
 fn default_true() -> bool {
     true
 }
+fn compare(a: i32, op: &str, b: i32) -> bool {
+    match op {
+        "==" => a == b,
+        "!=" => a != b,
+        ">" => a > b,
+        "<" => a < b,
+        ">=" => a >= b,
+        "<=" => a <= b,
+        _ => unreachable!(),
+    }
+}
+
 mod effects;
+pub mod outline;
 pub use effects::{Botan, Combo, FantasyTitle, Flash, Movie, StageEffects, Composition, PortraitPlacement, BackgroundOverlay};
 
 const SCENE_RESOURCES: &[&str] = &[
@@ -99,28 +111,66 @@ pub fn date_label(day: i32) -> String {
     }
 }
 
-fn valid_resource(resource: &str) -> bool {
-    resource == "CURRENT"
-        || SCENE_RESOURCES.contains(&resource.to_ascii_uppercase().as_str())
-        || crate::assets::art(resource).is_some()
-}
-fn valid_composition(c: &Composition) -> bool {
-    c.portraits.len() <= 4 && c.portraits.iter().all(|p| valid_portrait(&p.resource) && p.x.unsigned_abs() <= 2560)
-        && c.background_overlay.as_ref().is_none_or(|p| valid_resource(&p.resource))
+// During an expansion preflight the renderer still belongs to the main
+// story. Bind lookups to the candidate just for this Director and its clones.
+#[derive(Default, Clone)]
+pub(crate) struct Bindings(pub Option<Arc<EditionResources>>);
+
+pub(crate) struct EditionResources {
+    pub art: std::collections::HashSet<String>,
+    pub captions: std::collections::HashSet<String>,
+    pub music: std::collections::HashSet<String>,
+    pub effects: std::collections::HashSet<String>,
+    pub opening_ms: u64,
 }
 
-// The two authored BC00 bust-up cues have no image resource; they clear the actor.
-fn valid_scheduled_portrait(resource: &str) -> bool {
-    resource == "BC00" || valid_portrait(resource)
+impl Bindings {
+    fn art(&self, resource: &str) -> bool {
+        self.0.as_ref().map_or_else(|| crate::assets::art(resource).is_some(),
+            |data| data.art.contains(&resource.to_ascii_uppercase()))
+    }
+
+    fn caption(&self, resource: &str) -> bool {
+        self.0.as_ref().map_or_else(|| crate::captions::get(resource).is_some(),
+            |data| data.captions.contains(resource))
+    }
+
+    fn has_music(&self, resource: &str) -> bool {
+        self.0.as_ref().map_or_else(|| crate::assets::has_music(resource),
+            |data| data.music.contains(resource))
+    }
+
+    fn movie_duration(&self, resource: &str) -> Option<u64> {
+        self.0.as_ref().map_or_else(|| crate::movies::duration_ms(resource),
+            |data| (resource == "OP00").then_some(data.opening_ms))
+    }
+
+    fn valid_resource(&self, resource: &str) -> bool {
+        resource == "CURRENT" || ["KURO", "SIRO", "AKA"].contains(&resource)
+            || (self.0.is_none() && SCENE_RESOURCES.contains(&resource.to_ascii_uppercase().as_str()))
+            || self.art(resource)
+    }
+
+    fn valid_composition(&self, c: &Composition) -> bool {
+        c.portraits.len() <= 4
+            && c.portraits.iter().all(|p| self.valid_portrait(&p.resource) && p.x.unsigned_abs() <= 2560)
+            && c.background_overlay.as_ref().is_none_or(|p| self.valid_resource(&p.resource))
+    }
+
+    // The two authored BC00 cues have no image resource and clear the actor.
+    fn valid_scheduled_portrait(&self, resource: &str) -> bool {
+        resource == "BC00" || self.valid_portrait(resource)
+    }
+
+    fn valid_portrait(&self, resource: &str) -> bool {
+        self.art(resource) || self.caption(resource) || ["KURO", "SIRO", "AKA"].contains(&resource)
+            || (self.0.is_none() && ["FGMS23", "FGMS32", "FGMS33", "FGMS34"].contains(&resource))
+    }
 }
 
 fn valid_filter(mode: &str) -> bool {
     ["", "none", "sepia", "negative"].contains(&mode)
         || mode.strip_prefix("dark:").and_then(|s|s.parse::<u8>().ok()).is_some()
-}
-
-fn valid_portrait(resource: &str) -> bool {
-    crate::assets::art(resource).is_some() || crate::captions::get(resource).is_some() || ["KURO", "SIRO", "AKA", "FGMS23", "FGMS32", "FGMS33", "FGMS34"].contains(&resource)
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -457,66 +507,16 @@ struct Score {
     steps: Vec<Step>,
     #[serde(default)]
     psc_definitions: Vec<PscDefinition>,
-    // The review routes are a third of the score (101,384 entries, each with its own
-    // flag map) and are only read when the player jumps to a chapter. Keep the raw JSON
-    // and build the maps on first use, so start-up does not pay for a million allocations
-    // it never looks at. Capturing the raw value still rejects malformed JSON here.
-    #[serde(default, rename = "review_routes")]
-    review_routes_raw: Option<Box<RawValue>>,
-    #[serde(default, rename = "dated_review_routes")]
-    dated_review_routes_raw: Option<Box<RawValue>>,
-    #[serde(skip)]
-    review_routes_cache: OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
-    #[serde(skip)]
-    dated_review_routes_cache: OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
+    #[serde(default)]
+    review_routes: HashMap<String, ReviewRoute>,
+    #[serde(default)]
+    dated_review_routes: HashMap<String, ReviewRoute>,
     #[serde(default)]
     compatible_revisions: Vec<CompatibleRevision>,
     #[serde(default)]
     terminal_messages: Vec<String>,
-}
-
-impl Score {
-    fn parse_routes(
-        raw: Option<&RawValue>,
-        steps: usize,
-    ) -> std::result::Result<HashMap<String, ReviewRoute>, String> {
-        let routes: HashMap<String, ReviewRoute> = match raw {
-            None => HashMap::new(),
-            Some(raw) => serde_json::from_str(raw.get())
-                .map_err(|error| format!("篇章路线格式无效：{error}"))?,
-        };
-        if routes.values().any(|route| route.start_cursor >= steps) {
-            return Err("篇章检查起点无效".to_string());
-        }
-        Ok(routes)
-    }
-
-    fn routes<'a>(
-        cache: &'a OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
-        raw: Option<&RawValue>,
-        steps: usize,
-    ) -> Result<&'a HashMap<String, ReviewRoute>> {
-        cache
-            .get_or_init(|| Self::parse_routes(raw, steps))
-            .as_ref()
-            .map_err(|error| anyhow::anyhow!("{error}"))
-    }
-
-    fn review_routes(&self) -> Result<&HashMap<String, ReviewRoute>> {
-        Self::routes(
-            &self.review_routes_cache,
-            self.review_routes_raw.as_deref(),
-            self.steps.len(),
-        )
-    }
-
-    fn dated_review_routes(&self) -> Result<&HashMap<String, ReviewRoute>> {
-        Self::routes(
-            &self.dated_review_routes_cache,
-            self.dated_review_routes_raw.as_deref(),
-            self.steps.len(),
-        )
-    }
+    #[serde(default)]
+    timed_messages: HashMap<String, u64>,
 }
 #[derive(Clone, Debug, Deserialize)]
 struct EntryPoint {
@@ -547,13 +547,6 @@ struct CompatibleRevision {
 #[derive(Debug, Deserialize)]
 struct ConditionalFinished { cursor: usize, variable: String, equals: i32 }
 
-/// Fingerprints Switch saves carry from before the trailing-newline
-/// normalisation in `Director::parse`: packaging minified the direction
-/// JSON and dropped its final newline, so these hashed a score whose steps
-/// are identical to the current one yet appear in no compatible_revisions
-/// list. They map identically; see `Director::upgrade_snapshot`.
-const IDENTITY_FINGERPRINT_ALIASES: [&str; 2] = ["84eabc9b4f7e8b68", "4f37230511dcdc98"];
-
 impl CompatibleRevision {
     fn map_cursor(&self, cursor: usize) -> Option<usize> {
         if self.identity_through.is_some_and(|end| cursor <= end) {
@@ -570,19 +563,12 @@ impl CompatibleRevision {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Calendar {
-    #[serde(default)]
     pub id: String,
-    #[serde(default)]
     pub label: String,
-    #[serde(default)]
     pub illustration: String,
-    #[serde(default)]
     pub date_resource: String,
-    #[serde(default)]
     pub started_ms: u64,
-    #[serde(default)]
     pub background_started_ms: Option<u64>,
-    #[serde(default)]
     pub parts_started_ms: Option<u64>,
 }
 impl Calendar {
@@ -636,13 +622,9 @@ pub struct Transition {
     pub from_composition: Composition,
     #[serde(default)]
     pub to_composition: Composition,
-    #[serde(default)]
     pub from: String,
-    #[serde(default)]
     pub to: String,
-    #[serde(default)]
     pub started_ms: u64,
-    #[serde(default)]
     pub duration_ms: u64,
     #[serde(default)]
     pub from_portraits: Vec<String>,
@@ -664,21 +646,15 @@ pub struct Transition {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PortraitChange {
-    #[serde(default)]
     pub resource: String,
-    #[serde(default)]
     pub started_ms: u64,
-    #[serde(default)]
     pub duration_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PortraitMotion {
-    #[serde(default)]
     pub motion: String,
-    #[serde(default)]
     pub started_ms: u64,
-    #[serde(default)]
     pub duration_ms: u64,
 }
 
@@ -722,21 +698,13 @@ impl Transition {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Window {
-    #[serde(default)]
     pub shown: bool,
-    #[serde(default)]
     pub was_shown: bool,
-    #[serde(default)]
     pub from_opacity: f32,
-    #[serde(default)]
     pub changed_ms: u64,
-    #[serde(default)]
     pub duration_ms: u64,
-    #[serde(default)]
     pub animation_ms: u64,
-    #[serde(default)]
     pub animation_mode: i32,
-    #[serde(default)]
     pub style: String,
 }
 impl Default for Window {
@@ -772,22 +740,16 @@ impl Window {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ActivePsc {
-    #[serde(default)]
     pub index: usize,
-    #[serde(default)]
     pub started_ms: u64,
 }
 
 /// Source channel volume is independent of play/stop fades and the playhead.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VolumeState {
-    #[serde(default)]
     pub started_ms: u64,
-    #[serde(default)]
     pub duration_ms: u64,
-    #[serde(default)]
     pub from: f32,
-    #[serde(default)]
     pub to: f32,
 }
 impl Default for VolumeState {
@@ -806,19 +768,13 @@ impl VolumeState {
 pub struct MusicState {
     #[serde(default)]
     pub volume: VolumeState,
-    #[serde(default)]
     pub resource: Option<String>,
     #[serde(default = "default_true")]
     pub looping: bool,
-    #[serde(default)]
     pub started_ms: u64,
-    #[serde(default)]
     pub fade_started_ms: u64,
-    #[serde(default)]
     pub fade_duration_ms: u64,
-    #[serde(default)]
     pub fade_from: f32,
-    #[serde(default)]
     pub fade_to: f32,
 }
 impl Default for MusicState {
@@ -837,6 +793,13 @@ impl Default for MusicState {
 }
 impl MusicState {
     pub fn gain(&self, now: u64) -> f32 { self.fade_gain(now) * self.volume.gain(now) }
+    /// A completed bgm.stop is final. A zero channel volume or the first
+    /// frame of a fade-in is still a live, advancing track.
+    pub fn stopped(&self, now: u64) -> bool {
+        self.resource.is_some()
+            && self.fade_to == 0.
+            && (self.fade_from == 0. || now.saturating_sub(self.fade_started_ms) >= self.fade_duration_ms)
+    }
     fn fade_gain(&self, now: u64) -> f32 {
         self.fade_from
             + (self.fade_to - self.fade_from)
@@ -851,7 +814,6 @@ impl MusicState {
 pub struct State {
     #[serde(default)]
     pub effects: StageEffects,
-    #[serde(default)]
     pub resource: String,
     #[serde(default)]
     pub portraits: Vec<String>,
@@ -871,17 +833,11 @@ pub struct State {
     pub shake: Option<Shake>,
     #[serde(default)]
     pub calendar: Option<Calendar>,
-    #[serde(default)]
     pub transition: Option<Transition>,
-    #[serde(default)]
     pub window: Window,
-    #[serde(default)]
     pub psc: Vec<ActivePsc>,
-    #[serde(default)]
     pub music: MusicState,
-    #[serde(default)]
     pub message: Option<String>,
-    #[serde(default)]
     pub message_started_ms: u64,
 }
 impl Default for State {
@@ -922,9 +878,7 @@ fn initial_date() -> String {
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Shake {
-    #[serde(default)]
     pub pattern: u32,
-    #[serde(default)]
     pub started_ms: u64,
 }
 impl Shake {
@@ -1041,28 +995,23 @@ impl Shake {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Barrier {
-    #[default]
     Wait,
     Transition,
     Window,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Gate {
-    #[default]
     Ready,
     Message,
     Choice,
     Time {
-        #[serde(default)]
         until_ms: u64,
-        #[serde(default)]
         interruptible: bool,
-        #[serde(default)]
         barrier: Barrier,
     },
     Finished,
@@ -1070,15 +1019,10 @@ pub enum Gate {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlaybackSnapshot {
-    #[serde(default)]
     fingerprint: String,
-    #[serde(default)]
     cursor: usize,
-    #[serde(default)]
     pub now_ms: u64,
-    #[serde(default)]
     pub state: State,
-    #[serde(default)]
     pub gate: Gate,
 }
 
@@ -1090,11 +1034,13 @@ pub enum Cue {
     Voice(String),
     Sound { resource: String, channel: usize },
     Achievement(u8),
+    TrueCreditsEnded { watched_ms: u64 },
     End,
 }
 
 #[derive(Clone)]
 pub struct Director {
+    bindings: Bindings,
     seek_target: Option<String>,
     message_snapshots: VecDeque<(String, PlaybackSnapshot)>,
     score: Arc<Score>,
@@ -1109,63 +1055,15 @@ pub struct Director {
 }
 
 impl Director {
-    /// FNV-1a fingerprint of the score JSON (trailing newline normalised:
-    /// packaging minified the score and dropped its final newline, so the
-    /// same score fingerprinted as a different revision; normalising keeps
-    /// saves matching upstream revisions). Byte-at-a-time over ~83 MB this
-    /// costs ~0.45 s on the console, so start-up computes it on a side
-    /// thread while the score parses and hands it to
-    /// [`Director::parse_with_fingerprint`].
-    pub fn fingerprint_of(json: &str) -> String {
-        let mut hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
-            (h ^ b as u64).wrapping_mul(0x100000001b3)
-        });
-        if !json.ends_with('\n') {
-            hash = (hash ^ b'\n' as u64).wrapping_mul(0x100000001b3);
-        }
-        format!("{hash:016x}")
-    }
-
     pub fn parse(json: &str) -> Result<Self> {
-        Self::parse_with_fingerprint(json, || Self::fingerprint_of(json))
+        Self::parse_with_bindings(json, Bindings::default())
     }
 
-    /// `fingerprint` is only called once the score has parsed, so a caller
-    /// computing it on another thread can join there instead of blocking
-    /// the parse up front.
-    pub fn parse_with_fingerprint(
-        json: &str,
-        fingerprint: impl FnOnce() -> String,
-    ) -> Result<Self> {
+    pub(crate) fn parse_with_bindings(json: &str, bindings: Bindings) -> Result<Self> {
         let mut score: Score = serde_json::from_str(json).context("演出时间轴格式无效")?;
-        // Desktop, as upstream: review routes parse at start-up, not on
-        // first jump, so format errors and the memory peak stay in
-        // start-up. On the Switch they are a third of the score (101k
-        // entries) and nothing before the first chapter jump reads them,
-        // so they stay as raw JSON and parse on first use (the OnceLock
-        // caches in Score); the title does not wait for them.
-        #[cfg(not(target_os = "horizon"))]
-        {
-            score.review_routes()?;
-            score.dated_review_routes()?;
-        }
-        crate::startup_mark("  时间轴反序列化完");
         ensure!(!score.steps.is_empty(), "演出时间轴为空");
-        {
-            let message_ids: std::collections::HashSet<&str> = score
-                .steps
-                .iter()
-                .filter_map(|s| match s {
-                    Step::Message { node_id, .. } => Some(node_id.as_str()),
-                    _ => None,
-                })
-                .collect();
-            ensure!(
-                score.entry_points.values().all(|e| e.cursor < score.steps.len()
-                    && message_ids.contains(e.first_message.as_str())),
-                "篇章入口无效"
-            );
-        }
+        ensure!(score.review_routes.values().chain(score.dated_review_routes.values()).all(|r|r.start_cursor<score.steps.len()),"篇章检查起点无效");
+        ensure!(score.entry_points.values().all(|e|e.cursor<score.steps.len() && score.steps.iter().any(|s|matches!(s,Step::Message{node_id,..} if node_id==&e.first_message))),"篇章入口无效");
         // Published scores retain the paired wipe switches as metadata. Their
         // straight-line sequences can be bound to the affected scenes without
         // changing event cursors or adding transient preferences to old saves.
@@ -1231,9 +1129,9 @@ impl Director {
                         && *duration_ms <= 3000,
                     "人物移动指令无效"
                 ),
-                Step::BackgroundOverlay {resource,..} => ensure!(valid_resource(resource), "背景叠加资源无效"),
+                Step::BackgroundOverlay {resource,..} => ensure!(bindings.valid_resource(resource), "背景叠加资源无效"),
                 Step::Scene { filter_mode, composition, .. } => ensure!(
-                    valid_composition(composition) &&
+                    bindings.valid_composition(composition) &&
                     valid_filter(filter_mode),
                     "画面滤镜或构图无效：{filter_mode} {composition:?}"
                 ),
@@ -1314,13 +1212,15 @@ impl Director {
             Step::Message { node_id, .. } => node_id.as_str(),
             _ => unreachable!(),
         });
-        let fingerprint = fingerprint();
-        crate::startup_mark("  时间轴指纹哈希完");
+        let hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
+            (h ^ b as u64).wrapping_mul(0x100000001b3)
+        });
         Ok(Self {
+            bindings,
             seek_target: None,
             message_snapshots: VecDeque::new(),
             score: Arc::new(score),
-            fingerprint,
+            fingerprint: format!("{hash:016x}"),
             cursor: 0,
             now_ms: 0,
             state: State::default(),
@@ -1332,7 +1232,31 @@ impl Director {
     }
 
     pub fn embedded() -> Result<Self> {
-        Self::parse(&crate::bundled_text!("assets/direction/opening.json")?)
+        Self::parse(&crate::overlay::main_direction_json())
+    }
+
+    pub const TOMOYO_END: &str = "chapter31.tomoyo.05090490";
+
+    /// The integrated edition plays the school roll alongside After's finale.
+    /// Keep all source cursors (including old snapshots) and the original reward branch.
+    pub fn defer_tomoyo_credits(&mut self) -> Result<()> {
+        let steps = &mut Arc::get_mut(&mut self.score).context("须在进入剧情前设置片尾")?.steps;
+        let last = steps.iter().position(|s| matches!(s, Step::Message { node_id, .. }
+            if node_id == Self::TOMOYO_END)).context("缺少智代线结尾")?;
+        let mut ending = steps.iter().enumerate().skip(last + 1)
+            .take_while(|(_, s)| !matches!(s, Step::Message { .. } | Step::LightGain { .. }));
+        let (start, _) = ending.find(|(_, s)| matches!(s, Step::RouteCredits { show: true }))
+            .context("智代线缺少片尾起点")?;
+        let (stop, _) = ending.find(|(_, s)| matches!(s, Step::RouteCredits { show: false }))
+            .context("智代线缺少片尾终点")?;
+        let (seen, _) = ending.find(|(_, s)| matches!(s, Step::Assign { variable, .. }
+            if variable == "@スタッフロール見た")).context("智代线缺少片尾标记")?;
+        ensure!(start + 1 < stop && matches!(&steps[start + 1], Step::Music { resource, .. }
+            if resource == "BGM33"), "智代线片尾顺序不符");
+        steps[start] = Step::MusicFade { duration_ms: 500 };
+        steps[start + 1] = Step::Goto { target: stop };
+        steps[seen] = Step::Goto { target: seen + 1 };
+        Ok(())
     }
 
     pub fn bind_text(&mut self, db: &crate::legacy::local_text::Catalogue, engine: &mut crate::story::Engine) -> Result<()> {
@@ -1386,34 +1310,25 @@ impl Director {
                     duration_ms,
                     ..
                 } => ensure!(
-                    crate::movies::duration_ms(resource) == Some(*duration_ms),
+                    self.bindings.movie_duration(resource) == Some(*duration_ms),
                     "未绑定的影片"
                 ),
-                // The TV-ending sequence is bound on both paths, differently:
-                // Switch data-package banks (film + soundtrack), or the
-                // embedded desktop frame banks and bundled soundtrack.
-                #[cfg(target_os = "horizon")]
                 Step::TrueCredits { .. } => ensure!(
                     crate::movies::has_tv_film()
                         && crate::assets::has_music(crate::movies::TV_ENDING),
                     "未绑定的真结局片尾资源"
                 ),
-                #[cfg(not(target_os = "horizon"))]
-                Step::TrueCredits { .. } => ensure!(
-                    crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
-                    "未绑定的真结局片尾资源"
-                ),
                 Step::RouteCredits { .. } => ensure!(
-                    crate::credits::SCHOOL_ROLLS.iter().flat_map(|roll| roll.sheets).all(|id| crate::assets::art(id).is_some())
-                        && crate::assets::art("BG043B").is_some() && crate::captions::get("FGMS15").is_some(),
+                    crate::credits::SCHOOL_ROLLS.iter().flat_map(|roll| roll.sheets).all(|id| self.bindings.art(id))
+                        && self.bindings.art("BG043B") && self.bindings.caption("FGMS15"),
                     "未绑定的片尾名单"
                 ),
                 Step::LightGain { resource, .. } => {
-                    ensure!(crate::assets::art(resource.as_deref().unwrap_or("SHGET00")).is_some(), "未绑定的光玉演出")
+                    ensure!(self.bindings.art(resource.as_deref().unwrap_or("SHGET00")), "未绑定的光玉演出")
                 }
                 Step::Music { resource, .. } => {
                     ensure!(
-                        crate::assets::has_music(resource),
+                        self.bindings.has_music(resource),
                         "未绑定的配乐"
                     )
                 }
@@ -1422,9 +1337,9 @@ impl Director {
                     portraits,
                     ..
                 } => {
-                    ensure!(valid_resource(resource), "未绑定的场景：{resource}");
+                    ensure!(self.bindings.valid_resource(resource), "未绑定的场景：{resource}");
                     ensure!(
-                        portraits.iter().all(|r| valid_portrait(r)),
+                        portraits.iter().all(|r| self.bindings.valid_portrait(r)),
                         "未绑定的角色或文字画面"
                     );
                 }
@@ -1435,18 +1350,18 @@ impl Director {
                     id, illustration, ..
                 } => {
                     ensure!(
-                        valid_calendar_id(id) && crate::assets::art(illustration).is_some(),
+                        valid_calendar_id(id) && self.bindings.art(illustration),
                         "日期图片未绑定"
                     );
                 }
                 Step::PortraitSchedule { resource, .. } => {
-                    ensure!(valid_scheduled_portrait(resource), "延时人物资源未绑定")
+                    ensure!(self.bindings.valid_scheduled_portrait(resource), "延时人物资源未绑定")
                 }
                 Step::Botan {
                     resource, gan_set, ..
                 } => {
                     ensure!(
-                        valid_portrait(resource) && [0, 1, 2, 6, 7, 8, 9, 10, 11].contains(gan_set),
+                        self.bindings.valid_portrait(resource) && [0, 1, 2, 6, 7, 8, 9, 10, 11].contains(gan_set),
                         "牡丹动画资源未绑定"
                     )
                 }
@@ -1650,6 +1565,11 @@ impl Director {
                         && self.state.music.fade_to == 1.
                     {
                         continue;
+                    }
+                    // A single tick can cross the end of a fade and the next
+                    // play command without drawing a silent frame in between.
+                    if self.state.music.stopped(self.now_ms) {
+                        cues.push(Cue::StopMusic);
                     }
                     self.state.music = MusicState {
                         volume: self.state.music.volume.clone(),
@@ -1868,16 +1788,7 @@ impl Director {
                 } => {
                     let a = left.get(&self.state.flags);
                     let b = right.get(&self.state.flags);
-                    let passes = match op.as_str() {
-                        "==" => a == b,
-                        "!=" => a != b,
-                        ">" => a > b,
-                        "<" => a < b,
-                        ">=" => a >= b,
-                        "<=" => a <= b,
-                        _ => unreachable!(),
-                    };
-                    if !passes {
+                    if !compare(a, &op, b) {
                         self.cursor = false_target;
                     }
                 }
@@ -2080,6 +1991,10 @@ impl Director {
                     duration_ms,
                 } => {
                     self.state.effects.movie_fade_to_white = None;
+                    if !show && crate::content::active().is_some() && self.state.music.resource.as_ref() == Some(&resource) {
+                        self.state.music = MusicState::default();
+                        cues.push(Cue::StopMusic);
+                    }
                     self.state.effects.movie = show.then_some(Movie {
                         resource,
                         started_ms: self.now_ms,
@@ -2088,6 +2003,10 @@ impl Director {
                 }
                 Step::Cursor { visible } => self.state.effects.cursor_hidden = !visible,
                 Step::TrueCredits { show } => {
+                    // A single tick can cross the last picture and close the film.
+                    if !show && let Some(watched_ms) = self.true_credits_elapsed() {
+                        cues.push(Cue::TrueCreditsEnded { watched_ms });
+                    }
                     self.state.effects.true_credits = show.then_some(self.now_ms);
                     self.state.effects.true_credits_skip_fade = None;
                     if !show && self.state.music.resource.as_deref() == Some(crate::movies::TV_ENDING) {
@@ -2293,7 +2212,19 @@ impl Director {
         Ok(self.pump())
     }
 
+    /// Stop counting at the skip request, even when loading a save during the fade.
+    pub fn true_credits_elapsed(&self) -> Option<u64> {
+        let effects = &self.state.effects;
+        let start = effects.true_credits?;
+        let end = effects.true_credits_skip_fade
+            .map_or(self.now_ms, |(skip, _)| self.now_ms.min(skip));
+        Some(end.saturating_sub(start))
+    }
+
     /// Completed story endings are distinguished from a bounded chapter or subroutine.
+    pub fn timed_message_delay(&self) -> Option<u64> {
+        self.score.timed_messages.get(self.state.message.as_ref()?).copied()
+    }
     pub fn is_story_ending(&self) -> bool {
         self.gate == Gate::Finished && self.state.message.as_ref()
             .is_some_and(|id| self.score.terminal_messages.contains(id))
@@ -2305,18 +2236,29 @@ impl Director {
     }
 
     /// Inspect a bounded linear stretch without advancing clocks, guessing a
-    /// choice, or running any command. The renderer caps the number of hints.
-    pub fn upcoming_shots(&self) -> impl Iterator<Item = (&str, &[String])> {
+    /// choice, or running any command.
+    fn upcoming_steps(&self) -> impl Iterator<Item = &Step> {
         let linear = !matches!(self.gate, Gate::Choice | Gate::Finished)
             && self.state.effects.movie.is_none() && self.state.effects.true_credits.is_none();
-        let mut scene = self.state.resource.as_str();
-        let mut prepared = self.state.effects.background_name.as_deref();
         self.score.steps.get(self.cursor..).unwrap_or_default().iter()
             .take(if linear { 64 } else { 0 })
             .take_while(|step| !matches!(step,
                 Step::Choice { .. } | Step::Branch { .. } | Step::ClockBranch { .. }
                 | Step::Goto { .. } | Step::Call { .. } | Step::Return {}
                 | Step::Movie { .. } | Step::TrueCredits { .. }))
+    }
+
+    pub fn upcoming_music(&self) -> Option<&str> {
+        self.upcoming_steps().take(16).find_map(|step| match step {
+            Step::Music { resource, .. } => Some(resource.as_str()),
+            _ => None,
+        })
+    }
+
+    pub fn upcoming_shots(&self) -> impl Iterator<Item = (&str, &[String])> {
+        let mut scene = self.state.resource.as_str();
+        let mut prepared = self.state.effects.background_name.as_deref();
+        self.upcoming_steps()
             .filter_map(move |step| match step {
                 Step::PrepareScene { resource, .. } => {
                     prepared = Some(resource.as_str());
@@ -2361,7 +2303,7 @@ impl Director {
 
     pub(crate) fn seek_with_preferred_day(&mut self, id: &str, day: Option<i32>) -> Result<()> {
         let authored_day = day.filter(|day| {
-            self.score.dated_review_routes().is_ok_and(|routes| routes.contains_key(&format!("{day}:{id}")))
+            self.score.dated_review_routes.contains_key(&format!("{day}:{id}"))
         });
         self.seek_entry(id, None, authored_day)
     }
@@ -2409,18 +2351,10 @@ impl Director {
             }).is_ok(),
             "演出时间轴中没有该台词：{id}"
         );
-        let dated = match day {
-            Some(day) => self
-                .score
-                .dated_review_routes()?
-                .get(&format!("{day}:{id}"))
-                .cloned(),
-            None => None,
-        };
-        let route = match dated {
-            Some(route) => Some(route),
-            None => self.score.review_routes()?.get(id).cloned(),
-        };
+        let route = day
+            .and_then(|day| self.score.dated_review_routes.get(&format!("{day}:{id}")))
+            .or_else(|| self.score.review_routes.get(id))
+            .cloned();
         self.message_snapshots.clear();
         self.seek_target = Some(id.to_string());
         self.cursor = route.as_ref().map_or(0, |r|r.start_cursor);
@@ -2481,28 +2415,11 @@ impl Director {
     /// remapping cursors through their original source events.
     pub fn upgrade_snapshot(&self, mut saved: PlaybackSnapshot) -> Result<PlaybackSnapshot> {
         if saved.fingerprint != self.fingerprint {
-            // Saves fingerprinted before the trailing-newline normalisation
-            // (IDENTITY_FINGERPRINT_ALIASES) hold this same score, so give
-            // them a synthetic identity revision and let the flow below run
-            // unchanged. A revision listed in the score still wins.
-            let alias = IDENTITY_FINGERPRINT_ALIASES
-                .contains(&saved.fingerprint.as_str())
-                .then(|| CompatibleRevision {
-                    fingerprint: saved.fingerprint.clone(),
-                    cursors: Vec::new(),
-                    identity_through: Some(self.score.steps.len()),
-                    finished_cursor: None,
-                    finished_cursors: HashMap::new(),
-                    conditional_finished_cursors: HashMap::new(),
-                    message_restarts: HashMap::new(),
-                    tail_cursors: Vec::new(),
-                });
             let revision = self
                 .score
                 .compatible_revisions
                 .iter()
                 .find(|r| r.fingerprint == saved.fingerprint)
-                .or(alias.as_ref())
                 .context("存档的演出时间轴版本不同")?;
             let restart = saved
                 .state
@@ -2615,8 +2532,8 @@ impl Director {
             self.validate_calendar(c, saved.now_ms)?;
         }
         ensure!(
-            valid_composition(&saved.state.effects.composition) && valid_resource(&saved.state.resource)
-                && saved.state.portraits.iter().all(|r| valid_portrait(r)),
+            self.bindings.valid_composition(&saved.state.effects.composition) && self.bindings.valid_resource(&saved.state.resource)
+                && saved.state.portraits.iter().all(|r| self.bindings.valid_portrait(r)),
             "存档中的场景资源无效"
         );
         if let Some(t) = &saved.state.transition {
@@ -2624,12 +2541,12 @@ impl Director {
                 self.validate_calendar(c, saved.now_ms)?;
             }
             ensure!(
-                valid_composition(&t.from_composition) && valid_composition(&t.to_composition) && valid_resource(&t.from)
-                    && valid_resource(&t.to)
+                self.bindings.valid_composition(&t.from_composition) && self.bindings.valid_composition(&t.to_composition) && self.bindings.valid_resource(&t.from)
+                    && self.bindings.valid_resource(&t.to)
                     && t.from_portraits
                         .iter()
                         .chain(&t.to_portraits)
-                        .all(|r| valid_portrait(r)),
+                        .all(|r| self.bindings.valid_portrait(r)),
                 "存档中的转场资源无效"
             );
         }
@@ -2639,7 +2556,7 @@ impl Director {
                 .music
                 .resource
                 .as_ref()
-                .is_none_or(|r| crate::assets::has_music(r)),
+                .is_none_or(|r| self.bindings.has_music(r)),
             "存档中的配乐资源无效"
         );
         if let Gate::Time { until_ms, .. } = saved.gate {
@@ -2719,7 +2636,7 @@ impl Director {
                 .state
                 .portrait_change
                 .as_ref()
-                .is_none_or(|c| valid_scheduled_portrait(&c.resource)
+                .is_none_or(|c| self.bindings.valid_scheduled_portrait(&c.resource)
                     && c.duration_ms <= 2000
                     && c.started_ms <= saved.now_ms + 10000),
             "延时表情状态无效"
@@ -2787,7 +2704,15 @@ impl Director {
                     .ambient
                     .iter()
                     .all(|(channel, track)| (*channel < 8 || (*channel == 15 && track.resource.as_deref() == Some("DANGO")))
-                        && matches!(
+                        && (if self.bindings.0.is_some() || crate::content::active().is_some() {
+                            track.resource.as_deref().is_some_and(|name| self.bindings.0.as_ref().map_or_else(
+                                || crate::content::active().is_some_and(|book| book.effect(name).is_some()),
+                                |data| data.effects.contains(name))
+                                && self.score.steps.iter().any(|step| matches!(step,
+                                    Step::Ambient { resource, channel: slot, looping, .. }
+                                    if slot == channel && resource == name && *looping == track.looping)))
+                        } else {
+                        matches!(
                             track.resource.as_deref(),
                             Some(
                                 "AME"
@@ -2815,6 +2740,7 @@ impl Director {
                                 track.resource.as_deref(),
                                 Some("AME" | "NAMI" | "RING" | "MUSHI" | "RAIN_IN" | "RAIN_OUT" | "HIGURASHI" | "ABURA" | "DANGO" | "SIZEN")
                             ))
+                        })
                         && track.volume.valid(saved.now_ms)
                         && track.started_ms <= saved.now_ms
                         && track.fade_started_ms <= saved.now_ms
@@ -2882,7 +2808,7 @@ impl Director {
                 .effects
                 .botan
                 .as_ref()
-                .is_none_or(|b| valid_portrait(&b.resource)
+                .is_none_or(|b| self.bindings.valid_portrait(&b.resource)
                     && [0, 1, 2, 6, 7, 8, 9, 10, 11, 12].contains(&b.gan_set)
                     && b.started_ms <= saved.now_ms),
             "牡丹动画状态无效"
@@ -2893,7 +2819,7 @@ impl Director {
                 .effects
                 .movie
                 .as_ref()
-                .is_none_or(|movie| crate::movies::duration_ms(&movie.resource) == Some(movie.duration_ms)
+                .is_none_or(|movie| self.bindings.movie_duration(&movie.resource) == Some(movie.duration_ms)
                     && movie.started_ms <= saved.now_ms)
                 && saved.state.effects.movie_fade_to_white.is_none_or(|(start, duration)| saved.state.effects.movie.is_some() && start <= saved.now_ms && duration <= 10000)
                 && saved
@@ -2911,8 +2837,8 @@ impl Director {
         ensure!(saved.state.effects.true_credits.is_none_or(|start| start <= saved.now_ms) && saved.state.effects.true_credits_skip_fade.is_none_or(|(start,duration)| saved.state.effects.true_credits.is_some() && start <= saved.now_ms && duration == 2500), "真结局字幕时钟无效");
         ensure!(saved.state.effects.caption_voice.as_ref().is_none_or(|(id,start)| *start<=saved.now_ms && self.score.steps.iter().any(|s|matches!(s,Step::Voice{clip_id,caption_voice:true,..}if clip_id==id))), "字幕配音状态无效");
         ensure!(saved.state.effects.real_clocks.len()<=16 && saved.state.effects.real_clocks.iter().all(|(i,t)| *i<16 && *t<=saved.now_ms), "演出绝对时钟无效");
-        ensure!(saved.state.effects.graphic_captions.len()<=16 && saved.state.effects.graphic_captions.iter().all(|c| c.index<16 && c.started_ms<=saved.now_ms && c.duration_ms<=10000 && c.clearing_ms.is_none_or(|t|t<=10000) && c.x.is_finite() && c.y.is_finite() && c.x>=0. && c.x<=1600. && c.y>=0. && c.y<=1200. && (c.resource=="KOTOMI_CARD" || crate::captions::get(&c.resource).is_some() || (crate::assets::art(&format!("{}_ZH",c.resource)).is_some() && crate::assets::art(&c.resource).is_some()))), "图形文字状态无效");
-        ensure!(saved.state.effects.light_gain_resource.as_deref().is_none_or(|r|["SHGET00","SHGET01","SHGET02"].contains(&r) && crate::assets::art(r).is_some()), "光玉手部资源无效");
+        ensure!(saved.state.effects.graphic_captions.len()<=16 && saved.state.effects.graphic_captions.iter().all(|c| c.index<16 && c.started_ms<=saved.now_ms && c.duration_ms<=10000 && c.clearing_ms.is_none_or(|t|t<=10000) && c.x.is_finite() && c.y.is_finite() && c.x>=0. && c.x<=1600. && c.y>=0. && c.y<=1200. && (c.resource=="KOTOMI_CARD" || self.bindings.caption(&c.resource) || (self.bindings.art(&format!("{}_ZH",c.resource)) && self.bindings.art(&c.resource)))), "图形文字状态无效");
+        ensure!(saved.state.effects.light_gain_resource.as_deref().is_none_or(|r|["SHGET00","SHGET01","SHGET02"].contains(&r) && self.bindings.art(r)), "光玉手部资源无效");
         Ok(())
     }
 
@@ -3010,42 +2936,6 @@ mod tests {
     }
 
     #[test]
-    fn fingerprint_ignores_a_missing_trailing_newline() {
-        // The repo score ends with a newline; packaging minifies it and used
-        // to drop that newline, fingerprinting the same score differently.
-        let minified = r#"{"steps":[{"kind":"message","node_id":"a"}]}"#;
-        let original = format!("{minified}\n");
-        assert_eq!(
-            Director::parse(&original).unwrap().fingerprint,
-            Director::parse(minified).unwrap().fingerprint
-        );
-    }
-
-    #[test]
-    fn pre_normalisation_switch_fingerprints_upgrade_identically() {
-        let mut director =
-            Director::parse(r#"{"steps":[{"kind":"message","node_id":"a"}]}"#).unwrap();
-        director.reset();
-        let saved = director.snapshot();
-        for alias in IDENTITY_FINGERPRINT_ALIASES {
-            for gate in [Gate::Message, Gate::Finished] {
-                let mut old = saved.clone();
-                old.fingerprint = alias.to_string();
-                old.gate = gate.clone();
-                let upgraded = director.upgrade_snapshot(old).unwrap();
-                assert_eq!(upgraded.fingerprint, director.fingerprint);
-                assert_eq!(upgraded.cursor, saved.cursor);
-                assert_eq!(upgraded.gate, gate);
-                director.validate_snapshot(&upgraded, "a").unwrap();
-            }
-        }
-        // The alias table is exact: unknown revisions still refuse.
-        let mut unknown = saved;
-        unknown.fingerprint = "0000000000000000".to_string();
-        assert!(director.upgrade_snapshot(unknown).is_err());
-    }
-
-    #[test]
     fn cancelled_timeline_replay_leaves_live_director_untouched() {
         let mut live = sample();
         live.seek("a").unwrap();
@@ -3062,20 +2952,23 @@ mod tests {
     fn upcoming_art_resolves_pending_scene_without_advancing_or_crossing_a_jump() {
         let mut d = Director::parse(r#"{"steps":[
             {"kind":"message","node_id":"a"},
-            {"kind":"prepare_scene","resource":"BG018","filter_mode":""},
-            {"kind":"scene","resource":"CURRENT","portraits":["CGNG13Z"],"duration_ms":0},
+            {"kind":"scene","resource":"BG018","update_background":true,"duration_ms":0},
             {"kind":"message","node_id":"b"},
+            {"kind":"scene","resource":"CURRENT","portraits":["CGNG13Z"],"duration_ms":0},
             {"kind":"goto","target":6},
-            {"kind":"scene","resource":"BG011","duration_ms":10},
+            {"kind":"scene","resource":"BG011","duration_ms":0},
             {"kind":"message","node_id":"c"}]}"#).unwrap();
         d.tick(0);
         let before = d.snapshot();
-        let (bg, portraits) = d.upcoming_art().unwrap();
-        assert_eq!(bg, "BG018");
-        assert_eq!(portraits, ["CGNG13Z"]);
+        let shots: Vec<_> = d.upcoming_shots().collect();
+        assert_eq!(shots.len(), 2);
+        assert_eq!((shots[0].0, shots[1].0), ("BG018", "BG018"));
+        assert_eq!(shots[1].1, ["CGNG13Z"]);
         assert_eq!(d.snapshot(), before);
-        d.advance();
-        assert!(d.upcoming_art().is_none());
+        assert!(d.seek("unknown").is_err());
+        assert_eq!(d.snapshot(), before);
+        d.seek("c").unwrap();
+        assert_eq!(d.state.message.as_deref(), Some("c"));
     }
 
     #[test]
@@ -3297,6 +3190,51 @@ mod tests {
         d.advance();
         assert_eq!(d.now_ms, 2500);
         assert_eq!(d.state.message.as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn next_music_hint_respects_control_flow_and_never_starts_a_track() {
+        let mut d = sample();
+        d.reset();
+        let before = d.snapshot();
+        assert_eq!(d.upcoming_music(), Some("BGM02A"));
+        assert_eq!(before, d.snapshot());
+        let mut d = Director::parse(
+            r#"{"steps":[
+              {"kind":"message","node_id":"a"},
+              {"kind":"goto","target":3},
+              {"kind":"music","resource":"BGM01"},
+              {"kind":"message","node_id":"b"}]}"#,
+        ).unwrap();
+        d.reset();
+        assert_eq!(d.upcoming_music(), None);
+    }
+
+    #[test]
+    fn music_stop_at_a_frame_boundary_precedes_the_next_cue() {
+        let mut d = Director::parse(
+            r#"{"steps":[
+              {"kind":"music","resource":"BGM01","fade_ms":200},
+              {"kind":"wait","duration_ms":200},
+              {"kind":"music_volume","volume":0,"duration_ms":0},
+              {"kind":"wait","duration_ms":100},
+              {"kind":"music_fade","duration_ms":2500},
+              {"kind":"wait","duration_ms":2500},
+              {"kind":"music","resource":"BGM02A"},
+              {"kind":"message","node_id":"a"}]}"#,
+        ).unwrap();
+        d.reset();
+        assert_eq!(d.state.music.gain(0), 0.);
+        assert!(!d.state.music.stopped(0));
+        d.tick(200);
+        assert_eq!(d.state.music.gain(200), 0.);
+        assert!(!d.state.music.stopped(200));
+        d.tick(2599);
+        assert!(!d.state.music.stopped(d.now_ms));
+        assert_eq!(
+            d.tick(2),
+            vec![Cue::StopMusic, Cue::Music("BGM02A".into()), Cue::Message("a".into())]
+        );
     }
 
     #[test]
@@ -3596,7 +3534,7 @@ mod tests {
     fn pre_calendar_revision_saves_preserve_all_positions_flags_and_live_choices() {
         let mut old = Director::parse(&test_fixture("opening-v5.json")).unwrap();
         let mut new = Director::embedded().unwrap();
-        let ids: Vec<_> = old.score.review_routes().unwrap().keys().cloned().collect();
+        let ids: Vec<_> = old.score.review_routes.keys().cloned().collect();
         for id in ids {
             old.seek(&id).unwrap();
             let before = old.snapshot();
@@ -3639,7 +3577,7 @@ mod tests {
     fn calendar_revision_saves_preserve_positions_and_date_flag() {
         let mut old = Director::parse(&test_fixture("opening-calendar-v5.json")).unwrap();
         let mut new = Director::embedded().unwrap();
-        for id in old.score.review_routes().unwrap().keys().cloned().collect::<Vec<_>>() {
+        for id in old.score.review_routes.keys().cloned().collect::<Vec<_>>() {
             old.seek(&id).unwrap();
             let before = old.snapshot();
             new.restore(before.clone(), &id).unwrap();

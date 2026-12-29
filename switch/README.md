@@ -1,6 +1,6 @@
 # CLANNAD Remake · Nintendo Switch 移植（Atmosphère 自制软件）
 
-这是 `switch_platform` 分支：把本项目移植到装有 [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) 的 Nintendo Switch。**主要产物是可安装的 `.nsp`**。默认是**精简 NSP**：NSP 里只有程序（几十 MB，不是转发器，直接从 HOME 菜单启动），约 4.8 GB 的游戏数据放在 SD 卡 `sdmc:/switch/clannad-remake/data/`，以后更新只需重装这个小 NSP。也可以用 `--full` 做旧式的完整 NSP（数据在 RomFS 里，约 5 GB）。`.nro` 仍可用于调试，和精简 NSP 共用同一个 SD 卡 data 文件夹。
+本分支为装有 Atmosphère 的 Nintendo Switch 提供 NRO 和 NSP。精简 NSP 与 NRO 共用 SD 卡上的 `data/`（重制版数据）和 `original/`（玩家准备的原版资源）。完整 NSP 内含重制版数据，也需要 SD 卡上的 `original/`。
 
 > **状态：能在 GitHub Actions 中编译、打包；尚未在真机上验证。** 下面标“未验证”的部分都还没有在 Switch 上跑过。
 
@@ -17,7 +17,7 @@
 | 手柄 | 可重新绑定，见下表与“按键设置”。**未验证** |
 | 触屏 | 当作鼠标左键（点按 = 点击/推进） |
 | 存档 | 安装为 NSP 时使用主机存档（随用户账号）；`.nro` 用 SD 卡。**未验证** |
-| 已知限制 | 真结局片尾（TV ending）画面边播边从 SD 卡解码（未经真机验证）；按键提示图标目前只出现在按键设置界面，游戏内其他界面仍是键盘文字。语音和音乐不再整段常驻：播放中的一句语音、当前一首 BGM（16-bit PCM）会在停止或切歌后释放。游玩时 `memory.txt` 记录进程内存峰值 |
+| 已知限制 | 真结局片尾（TV ending）画面边播边从 SD 卡解码（未经真机验证）；语音/音乐读入后常驻内存；按键提示图标目前只出现在按键设置界面，游戏内其他界面仍是键盘文字 |
 
 ## 按键
 
@@ -92,6 +92,49 @@
 - **`.nro`**：存档在 `sdmc:/switch/clannad-remake/saves/`。
 - 崩溃信息始终写在 SD 卡 `sdmc:/switch/clannad-remake/fatal.txt` 和 `stderr.txt`。
 
+## 离线检查更新
+
+在电脑上下载[版本清单](https://raw.githubusercontent.com/MuRongxin/CLANNAD-remake/updates/updates.json)，放到 SD 卡的 `/switch/clannad-remake/updates.json`。打开「环境设置 → 系统 → 检查更新」即可读取。刷新清单时需手动替换该文件。
+
+Switch 不联网检查，也没有自动检查、在线下载或 P2P 入口。程序只比较清单中明确列出的 Switch 版本和有版本日期的已安装高清包。清单未列出 Switch 时，游戏版本显示为独立发布。缺少或损坏清单不影响游戏启动。
+
+## 追加篇章（《智代 After》）离线安装
+
+《智代 After》的篇章包与原版资源都从 SD 卡离线安装，不联网下载：
+
+1. 在电脑上把篇章 ZIP（`expansion-tomoyo-after-rN.zip` 完整包，以及按修订号递增的 `content-...` 差分 ZIP）复制到 SD 卡的 `switch/clannad-remake/import/expansions/`。程序会按修订号从旧到新合并安装（完整包必须在最前，差分 ZIP 依次应用），不依赖文件名顺序；差分包需要先装好它声明的基准修订。
+2. 将《智代 After》RealLive 版原版安装目录（含 `SEEN.TXT`、`koe`、`bgm`、`wav`、`mov`、`g00` 文件夹）复制到 SD 卡的 `switch/clannad-remake/original-tomoyo/`。也可以使用 `original-tomoyo` 之外的旧路径 `tomoyo-after-original/`。
+3. **在电脑上预处理片头**：Switch 内没有 FFmpeg，无法在机上转换《智代 After》的 `mov/op00.mpg`。在电脑上运行（源码中为 `switch/scripts/prepare-original.py`，nsp-kit 中为 `prepare-original.py`）：
+
+   ```bash
+   python3 prepare-original.py --tomoyo-opening "/你的/智代 After 原版目录" tomoyo-opening
+   ```
+
+   在源码仓库中请把命令里的 `prepare-original.py` 换成 `switch/scripts/prepare-original.py`。把生成的 `tomoyo-opening/`（`op00.mjpg`、`op00.wav`、`op00.sizes`）复制到 SD 卡的 `switch/clannad-remake/tomoyo-opening/`。
+4. 打开「环境设置 → 系统 → 检查更新 → 追加篇章」，点击「安装 SD 卡篇章包」；或在本篇通关智代线后出现的过场界面选择安装。
+5. 通关本篇智代线后，在「特别收录」中导入原版资源即可进入《智代 After》。导入时会校验 SD 卡上的片头预处理文件（5167 帧、JPEG 边界与 WAV 头）；缺失或损坏时会提示在电脑运行上述脚本，不会启动任何外部转换程序。存档、已读、时间线、成就与音乐鉴赏按作品独立保存；移除篇章不会删除存档与原版目录。
+
+篇章包与原版导入缓存放于 SD 卡的 `expansions/`、`content/` 等目录，不占用主机的 64 MiB 存档空间。`presentation.json`、`scenes.json` 与 `ui/title.webp` 只改界面时，返回本篇再进入即可生效；改动剧情、演出或美术后需要重启游戏。详见 [UPDATE_SYSTEM.md](../UPDATE_SYSTEM.md)。
+
+## 内容包（离线安装）
+
+本篇的内容包（v2 清单 ZIP，包含 `content.json`）也可从 SD 卡离线安装：
+
+1. 在电脑上用 `tools/build_content_patch.py` 制作内容包（`--min-engine` 默认读取当前游戏版本 2.1.1，不得高于它），或取得发布好的内容包 ZIP。
+2. 将 ZIP 复制到 SD 卡的 `switch/clannad-remake/import/content/`。多个 ZIP 会按修订号从旧到新合并安装。
+3. 打开「环境设置 → 系统 → 检查更新 → 内容包」，点击「安装 SD 卡内容包」。界面会显示已安装修订号与资源数；安装完成后请把 ZIP 从该目录移走，避免重复安装。
+
+美术、界面、文本与音效更新在下次显示时生效；剧情、演出或时间线更新需要先回到标题页，通过旧档兼容检查后才会切换。安装前会校验清单、版本、能力与文件哈希；不兼容的更新组不会启用，首次加载失败会自动回滚。Switch 当前只接受本篇内容包，不支持在线内容清单、下载或 P2P 做种。
+
+## 自定义美术（本篇与《智代 After》）
+
+两套自定义图片与索引按作品分开保存，互不覆盖：
+
+- **本篇**：将按素材编号命名的 PNG / WebP 图片放入 SD 卡 `switch/clannad-remake/art-edit/import/`，在暂停菜单「美术自定义」或「环境设置 → 显示与画面 → 游戏美术 → 自定义」中读取并确认导入；导出文件保存在 `art-edit/export/`。
+- **《智代 After》**：使用 `switch/clannad-remake/art-edit/after/import/` 与 `art-edit/after/export/`，入口同样是暂停菜单或设置页的「自定义」。可编辑目标来自当前已安装篇章包中自带的美术（`assets/tomoyo-after/art/...`）；立绘导出会合成当前表情，背景与 CG 按原尺寸导出；导入/恢复默认只作用于当前作品。
+
+自定义文件不占用主机存档空间；安装或移除篇章、切换作品不会清空另一作品的自定义图片。修改还原后可在编辑器中选择恢复默认图片，或删除对应 `images.json` 与 `images/` 目录。片头影片与音乐不在自定义美术的替换范围内。
+
 ## 制作 NSP（推荐：用 CI 的 nsp-kit）
 
 CI 不接触任何主机密钥，也不上传原作资源。它产出一个 **`nsp-kit`**：已编译的程序（`exefs/main`、`main.npdm`）、`control/`（NACP 和各语言图标）、生成 data 文件夹所需的清单与脚本（`romfs-src/`）、`make-nsp.sh`、`make-data.sh`，以及从源码编译的 `hacbrewpack`（Linux x86-64 静态程序）。最终 NSP 在**你自己的电脑上**用**你自己的密钥**生成。
@@ -108,45 +151,31 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
 
 精简模式不下载素材、不需要 git，几秒钟完成（hacbrewpack 的 `--noromfs`：程序 NCA 不带 RomFS 段）。
 
-### 准备 SD 卡上的 data 文件夹（第一次，或数据版本变化时）
+### 准备 SD 卡
+
+在电脑上解开与程序同一次构建的 `nsp-kit`，安装 Git、Python 3 和 FFmpeg，在工具包目录执行：
 
 ```bash
-./make-data.sh                            # → nsp-kit/data/（约 4.8 GB；需要 git、python3，约 11 GB 空间）
+bash make-data.sh
+python3 prepare-original.py "/你的/CLANNAD原版游戏目录" original
 ```
 
-脚本按 `romfs-src/COMMIT` 只稀疏下载需要的素材（约 5.5 GB，放在 `work/src`，以后可删）→ 打包到 `data/`。把 **`data/` 里的全部内容**（`standard.idx`、`standard-0.bin`…`standard-8.bin`、`text/`、`ASSETS_VERSION`）复制到 SD 卡 **`sdmc:/switch/clannad-remake/data/`**。bank 文件每个不超过 512 MiB，FAT32 也能放。
+将两个文件夹复制到 SD 卡的 `switch/clannad-remake/`。`data/` 存放重制版剧情、美术与独立 TV 动画。`original/` 存放工具从玩家原版安装中找到的配乐、语音、音效、片头音轨与美术。FFmpeg 只在电脑上提取一次片头音轨；《智代 After》的片头转换也在电脑上完成。启动时会核验原版资源。
 
-### 原版音频（必需，与上游桌面版一致）与原版美术（可选）
-
-原版音频不在数据包里。把 Steam 版 CLANNAD 安装目录里的 `bgm`、`koe`、`Wav` 三个文件夹复制到 SD 卡 **`sdmc:/switch/clannad-remake/data/original/`**（即 `data/original/bgm/*.nwa`、`data/original/koe/*.ovk`、`data/original/Wav/*.nwa`），程序用与上游相同的 NWA/OVK 解码读取配乐、语音和音效。或者把转换后的音频（`BGM30.ogg`、`voice-*.ogg`、`effect-*.wav`）放到 `data/audio/`。两者都没有时启动会全屏提示缺什么、放哪里，不会闪退。片头 OP00 音轨在原版影片里，Switch 上需要转换后的 `data/audio/OP00.ogg` 才有声。
-
-想用原版美术的话，再把 Steam 版安装目录里的 **`g00` 文件夹整个复制**到同一个 `original/` 下（即 `data/original/g00/*.g00`），然后在设置里把「游戏美术」切到「原版」。Switch 上没有文件夹选择器，程序只读这个固定位置（只扫描 `original/g00/`，不会去翻 `bgm`/`koe`/`Wav`）；缺文件或不完整时会提示把 `g00` 复制到 `sdmc:/switch/clannad-remake/data/original/g00/` 并自动恢复重绘美术，不会闪退。最终 `data/original/` 下应有四个文件夹：
-
-```
-sdmc:/switch/clannad-remake/data/original/
-├── bgm/    *.nwa（配乐，必需）
-├── koe/    *.ovk（语音，必需）
-├── Wav/    *.nwa（音效，必需）
-└── g00/    *.g00（原版美术，可选；设置里切到「原版」才读）
-```
-
-- 已有同一提交的完整仓库时：`./make-data.sh --assets /path/to/CLANNAD-remake-Switch`
-- 输出到别处：`./make-data.sh --out /path/to/data`
-
-### 已经做过完整 NSP（手里有 `nsp-kit/work/romfs`）
-
-以前的完整构建留下的 `work/romfs` 就是 data 文件夹的主体（4.5 GB 的 bank 不用重做），但还缺两样：新版程序启动时读取的 `text/` 文件（字体、开场美术、大型 JSON，已从程序中移出，所以 NSP 才这么小）和 `ASSETS_VERSION`。在**新 kit** 里运行一条命令补上：
+游玩《智代 After》时，还需把其原版目录复制到 SD 卡 `switch/clannad-remake/original-tomoyo/`，并在电脑上多运行一次片头预处理：
 
 ```bash
-./make-data.sh --update /path/to/旧nsp-kit/work/romfs
+python3 prepare-original.py --tomoyo-opening "/你的/智代 After 原版目录" tomoyo-opening
 ```
 
-它会先检查旧 `standard.idx` 的资源数量是否与新程序一致（不一致就拒绝，请改用 `./make-data.sh` 重新生成），然后只稀疏下载 `romfs-src/files.txt` 里列出的文件（约 300 MB）写进 `text/`，并写入 `ASSETS_VERSION`。之后把这个 `romfs` 文件夹的全部内容复制到 `sdmc:/switch/clannad-remake/data/` 即可。
+把生成的 `tomoyo-opening/` 复制到 SD 卡的 `switch/clannad-remake/tomoyo-opening/`。Switch 内没有 FFmpeg，这一步必须在电脑完成。
+
+已有本次提交的源码时，可用 `bash make-data.sh --assets /path/to/checkout` 从本地准备重制版数据。`--update DIR` 只修复同一次构建中已有、版本和索引校验均匹配的数据目录。缺失版本记录、换版本或校验失败时，运行 `bash make-data.sh` 重新生成。
 
 ### 完整 NSP（旧方式）
 
 ```bash
-./make-nsp.sh --full /path/to/prod.keys   # → nsp-kit/CLANNAD-full.nsp（约 5 GB，独立运行）
+./make-nsp.sh --full /path/to/prod.keys   # → nsp-kit/CLANNAD-full.nsp（原版资源仍从 SD 卡读取）
 ./make-nsp.sh --full /path/to/prod.keys /path/to/CLANNAD-remake-Switch   # 用现成仓库的素材
 ```
 
@@ -159,8 +188,8 @@ sdmc:/switch/clannad-remake/data/original/
 ## 安装 NSP 与更新
 
 1. 在 Switch 上打开 [DBI](https://github.com/rashevskyv/dbi)（或 Tinfoil、Awoo Installer 等同类安装器）。
-2. 安装 `CLANNAD.nsp`（精简版很小，USB 或直接放 SD 卡安装都可以；完整版超过 4 GB，FAT32 放不下，建议 USB 安装）。
-3. 确认 SD 卡上有 `sdmc:/switch/clannad-remake/data/`（完整 NSP 不需要），然后从 HOME 菜单启动“CLANNAD 重制版”。
+2. 安装 `CLANNAD.nsp`（精简版很小，USB 或直接放 SD 卡安装都可以；也可通过 USB 安装）。
+3. 确认 SD 卡上有 `sdmc:/switch/clannad-remake/data/`（完整 NSP 已内置此目录），并确认 `original/` 就位，然后从 HOME 菜单启动“CLANNAD 重制版”。
 4. **更新**：下载新的 `nsp-kit`，运行 `./make-nsp.sh /path/to/prod.keys`，用 DBI 覆盖安装新的 `CLANNAD.nsp`。data 文件夹不用动，主机存档保留。只有当启动时提示数据版本不匹配（或更新说明要求）时，才需要用新 kit 重新运行 `make-data.sh`。
 5. 精简版与完整版标题 ID 相同（`01004C414E4E0000`），可以互相覆盖安装；精简版覆盖完整版后，旧的 RomFS 随之删除，改读 SD 卡。两者都在时优先使用 RomFS。
 
@@ -219,7 +248,7 @@ sdmc:/switch/clannad-remake/data/original/
 
 **S 怎么做**：需要一个**你自己的**正版游戏程序 NCA 里的 `main.npdm`（ACID 带任天堂签名），例如用 hactool：`hactool -k prod.keys -t pfs0 --outdir nsp_out 游戏.nsp`，再对最大的程序 NCA 运行 `hactool -k prod.keys --exefsdir exefs_out 程序.nca`（有 rights ID 的游戏要加 `--titlekey=...`，或用 nxdumptool 在主机上直接导出 ExeFS）。S 使用**那款游戏的标题 ID**，安装 S 会**替换该游戏的程序**，请选一款没装或可以重装的游戏，测完删除 S 再重装原游戏。脚本会拒绝没有签名的 npdm。
 
-**单独组合选项**（可叠加；需要 python3）：`--logo`（用 kit 里生成的 logo）、`--logo=目录`（目录里直接放 `NintendoLogo.png` 160×40 RGBA 和 `StartupMovie.gif` 256×80，例如用 `hactool -k prod.keys --section2dir=logo 程序.nca` 从自己的游戏里取出的 logo 段；从 zip 解压的要指向 zip 里的 `logo/` 文件夹、不是顶层文件夹。规格不对会直接报错，不会用 ffmpeg 拉伸变形。任天堂原版 logo 不能随 kit 分发，但系统并不要求它）、`--tid 05004C414E4E0000`（换标题 ID，同时改 npdm 的 ACI0 和 ACID 范围，以及 NACP）、`--npdm-template`、`--no-save`、`--canary`、`--out 文件名`。例：`./make-nsp.sh --logo --no-save /path/to/prod.keys`。
+**单独组合选项**（可叠加；需要 python3）：`--logo`（用 kit 里生成的 logo）、`--logo=目录`（目录里放 `NintendoLogo.png` 和 `StartupMovie.gif`，例如用 `hactool -k prod.keys --section2dir=logo 程序.nca` 从自己的游戏里取出的 logo 段——任天堂原版 logo 不能随 kit 分发，但系统并不要求它）、`--tid 05004C414E4E0000`（换标题 ID，同时改 npdm 的 ACI0 和 ACID 范围，以及 NACP）、`--npdm-template`、`--no-save`、`--canary`、`--out 文件名`。例：`./make-nsp.sh --logo --no-save /path/to/prod.keys`。
 
 kit 里的 logo 是程序画的简单图形（`NintendoLogo.png` 160×40 RGBA PNG，`StartupMovie.gif` 256×80 动画 GIF），不是任天堂的文件。
 
@@ -239,16 +268,14 @@ kit 里的 logo 是程序画的简单图形（`NintendoLogo.png` 160×40 RGBA PN
 sdmc:/switch/clannad-remake/data/
 ├── standard.idx          资源索引（CLN1 格式，每个资源一行：bank、偏移、长度）
 ├── standard-0.bin …      资源 bank（每个 ≤ 512 MiB）
-├── text/assets/…         启动时整块读取的文件：字体、开场美术、title.ogg、剧本/演出 JSON
-├── ASSETS_VERSION        commit、资源数量、清单指纹（list=）、standard.idx 的 SHA-256
-└── original/             你自己复制的 Steam 原版文件：bgm/、koe/、Wav/（音频，必需），g00/（原版美术，可选）
-                          不在数据包里，make-data.sh 不生成、更新 data 时不要删
+├── text/assets/…         启动时整块读取的文件：字体、开场美术、剧本/演出 JSON
+└── ASSETS_VERSION        commit、资源数量、清单指纹（list=）、standard.idx 的 SHA-256
 ```
 
 程序启动时（还没初始化图形之前）依次检查 RomFS 和 SD 卡：
 
 - **找不到数据**、`standard.idx` 资源数量与程序不符、bank 缺失或被截断、`text/` 缺文件：这些都是**无法运行**的情况，屏幕上用系统中文字体显示原因（期望路径、找到的版本与需要的版本），**按 + 退出**；同样内容写入 `sdmc:/switch/clannad-remake/fatal.txt`。
-- **资源数量相符但 `ASSETS_VERSION` 缺失或清单指纹不同**：只是警告，游戏照常运行，右侧弹出提示，详情写在 `fatal.txt`。如果画面或声音错乱，请用当前 kit 重新运行 `make-data.sh`。
+- 资源清单缺失或与程序不匹配时，游戏会提示重新生成重制版数据。
 
 ## 风险提示
 

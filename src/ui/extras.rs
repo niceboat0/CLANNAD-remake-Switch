@@ -3,7 +3,7 @@ use super::settings_design::{color, line, rounded_all_corners};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
-    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, scene_texture},
+    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, UiIcon, scene_texture},
 };
 use winit::keyboard::{Key, NamedKey};
 
@@ -13,25 +13,45 @@ pub(super) const GREEN: [u8; 3] = [38, 72, 62];
 pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
 const EDGE: f32 = 716.8;
 const ROW_HEIGHT: f32 = 60.;
-const ROW_TOP: f32 = 312.;
-const ENTRIES: [(Action, Option<&str>, &str, &str); 6] = [
+type Entry = (Action, Option<&'static str>, &'static str, &'static str);
+const ENTRIES: [Entry; 7] = [
     (Action::Open(View::MusicRoom), Some("音乐鉴赏"), "Music Room", "BG303"),
     (Action::Open(View::CgGallery), Some("CG 鉴赏"), "CG Gallery", "FGKT01A"),
     (Action::StartAfterStory, None, "After Story", "BG315"),
+    (Action::TomoyoAfter, Some("智代 After"), "Tomoyo After", "FGTM01A"),
     (Action::Open(View::Credits), Some("制作人员"), "Staff", "uphill"),
     (Action::Open(View::Achievements), Some("本地成就"), "Achievements", "grove"),
-    (Action::Open(View::LegacyImport), Some("导入原版存档"), "Import Saves", "uphill"),
+    (Action::Open(View::LegacyImport), Some("存档管理"), "Save Data", "uphill"),
 ];
 
-fn row(index: usize) -> Rect {
-    [782., ROW_TOP + index as f32 * ROW_HEIGHT, 432., ROW_HEIGHT]
-}
-
-#[derive(Default)]
 pub(super) struct State {
     pub progress: f32,
     focus: Option<usize>,
+    entries: Vec<Entry>,
     scenery: [f32; ENTRIES.len()],
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self::with_tomoyo(false)
+    }
+}
+
+impl State {
+    fn with_tomoyo(installed: bool) -> Self {
+        Self {
+            progress: 0.,
+            focus: None,
+            entries: ENTRIES.into_iter()
+                .filter(|(action, ..)| installed || !matches!(action, Action::TomoyoAfter))
+                .collect(),
+            scenery: [0.; ENTRIES.len()],
+        }
+    }
+
+    fn row(&self, index: usize) -> Rect {
+        [782., 672. - (self.entries.len() - index) as f32 * ROW_HEIGHT, 432., ROW_HEIGHT]
+    }
 }
 
 pub(super) fn label(
@@ -89,6 +109,29 @@ pub(super) fn smooth(t: f32) -> f32 {
 }
 
 impl Ui {
+    pub(super) fn collection_page(&self) -> Option<crate::render::CollectionPage> {
+        use crate::render::CollectionPage;
+        // Save management draws over Extras and animates its own sheet.
+        if self.settings.no_window_animation || self.view == View::LegacyImport {
+            return None;
+        }
+        if self.view == View::Extras {
+            return Some(CollectionPage::Index);
+        }
+        // Some of these pages can also open from the story or first-run setup.
+        if self.navigation.last() == Some(&View::Extras)
+            && ENTRIES.iter().any(|(action, ..)| matches!(action, Action::Open(v) if *v == self.view))
+        {
+            return Some(CollectionPage::Detail);
+        }
+        None
+    }
+
+    pub(super) fn refresh_extras(&mut self) {
+        self.extras = State::with_tomoyo(self.tomoyo_unlocked());
+        self.extras.progress = 1.;
+    }
+
     pub(super) fn collection_view_changed(&mut self, before: View) {
         if before == View::MusicRoom {
             self.leave_music_room();
@@ -96,16 +139,13 @@ impl Ui {
         match self.view {
             View::Extras => {
                 if before == View::Title {
-                    self.extras = State::default();
-                    // Preset focus so the first row is visibly selected
-                    // for controller/keyboard use; hover overrides it.
-                    self.extras.focus = Some(0);
+                    self.extras = State::with_tomoyo(self.tomoyo_unlocked());
                     if self.settings.no_window_animation {
                         self.extras.progress = 1.;
                     }
                 } else {
                     self.extras.progress = 1.;
-                    self.extras.focus = ENTRIES.iter().position(|(action, ..)| {
+                    self.extras.focus = self.extras.entries.iter().position(|(action, ..)| {
                         matches!(action, Action::Open(view) if *view == before)
                     });
                 }
@@ -154,7 +194,7 @@ impl Ui {
     }
     pub(super) fn collection_pointer(&mut self, pointer: (f32, f32)) {
         if self.view == View::Extras && self.extras.progress >= 1. {
-            self.extras.focus = (0..ENTRIES.len()).find(|&index| contains(row(index), pointer));
+            self.extras.focus = (0..self.extras.entries.len()).find(|&index| contains(self.extras.row(index), pointer));
         } else if self.view == View::MusicRoom {
             self.music_drag(pointer);
         }
@@ -181,7 +221,7 @@ impl Ui {
         match key {
             Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) => {
                 let up = matches!(key, Key::Named(NamedKey::ArrowUp));
-                let len = ENTRIES.len();
+                let len = self.extras.entries.len();
                 self.extras.focus = Some(match (self.extras.focus, up) {
                     (None, false) => 0,
                     (None, true) => len - 1,
@@ -191,11 +231,15 @@ impl Ui {
                 Some(Signal::None)
             }
             Key::Named(NamedKey::Space | NamedKey::Enter) => {
-                Some(self.perform(ENTRIES[self.extras.focus.unwrap_or(0)].0.clone()))
+                Some(self.perform(self.extras.entries[self.extras.focus.unwrap_or(0)].0.clone()))
             }
             _ => None,
         }
     }
+    pub(crate) fn tomoyo_loading_frame(&mut self, message: &str) -> Frame {
+        self.bridge_frame(Some(message))
+    }
+
     pub(super) fn draw_extras(&mut self, f: &mut Frame) {
         let t = self.extras.progress;
         let opening = self.view == View::Extras;
@@ -205,7 +249,7 @@ impl Ui {
         for q in &mut f.quads {
             q.rect[0] -= 0.35 * (1280. - edge);
         }
-        for (i, &(_, _, _, resource)) in ENTRIES.iter().enumerate() {
+        for (i, &(_, _, _, resource)) in self.extras.entries.iter().enumerate() {
             cover(
                 f,
                 resource,
@@ -253,15 +297,12 @@ impl Ui {
         if ink <= 0. {
             return;
         }
+        let top = self.extras.row(0)[1];
         let dx = x + 9. * (1. - ink);
         ui_label(
             f,
             "extras.back",
-            if cfg!(target_os = "horizon") {
-                "B  返回标题"
-            } else {
-                "←  返回标题"
-            },
+            "←  返回标题",
             [1128. + x, 38., 132., 40.],
             16.,
             MUTED_GREEN,
@@ -271,7 +312,7 @@ impl Ui {
             f,
             "extras.heading",
             "Extras",
-            [781. + dx, 141., 450., 142.],
+            [781. + dx, top - 171., 450., 142.],
             99.,
             TITLE_MENU_FACE,
             GREEN,
@@ -281,23 +322,16 @@ impl Ui {
             f,
             "extras.cn",
             "特别收录",
-            [785. + dx, 268., 170., 40.],
+            [785. + dx, top - 44., 170., 40.],
             24.,
             GREEN,
             ink,
         );
-        f.rect([902. + dx, 287., 45., 1.], color([155, 129, 76], ink));
-        for (i, (action, cn, en, _)) in ENTRIES.into_iter().enumerate() {
-            let r = row(i);
+        f.rect([902. + dx, top - 25., 45., 1.], color([155, 129, 76], ink));
+        for (i, (action, cn, en, _)) in self.extras.entries.iter().cloned().enumerate() {
+            let r = self.extras.row(i);
             let y = r[1] - 4.;
             let tint = color(MUTED_GREEN, ink);
-            if self.extras.focus == Some(i) {
-                // Visible focus row (the scenery crossfade alone was too
-                // subtle to tell where A / Enter would land).
-                let focus_rect = [r[0] + dx - 6., r[1] + 3., r[2] + 12., r[3] - 6.];
-                rounded_all_corners(f, focus_rect, color([112, 136, 118], 0.18 * ink), 8., 0.);
-                rounded_all_corners(f, focus_rect, color([66, 91, 73], 0.55 * ink), 8., 1.2);
-            }
             f.rect([r[0] + dx, r[1], r[2], 1.], color([197, 207, 185], ink));
             if i == 0 {
                 for diameter in [31., 12., 3.] {
@@ -327,33 +361,16 @@ impl Ui {
                 line(f, [x, y + 25.], [x, y + 51.], tint);
                 line(f, [x, y + 25.], [x + 23., y + 38.], tint);
                 line(f, [x + 23., y + 38.], [x, y + 51.], tint);
+            } else if matches!(action, Action::TomoyoAfter) {
+                let points = [[792., 24.], [812., 24.], [812., 52.], [802., 45.], [792., 52.], [792., 24.]];
+                for edge in points.windows(2) {
+                    let [a, b] = [edge[0], edge[1]];
+                    line(f, [a[0]+dx, a[1]+y], [b[0]+dx, b[1]+y], tint);
+                }
             } else if matches!(action, Action::Open(View::Achievements)) {
                 achievements::icon(f, "light", [785. + dx, y + 22., 34., 34.], tint);
             } else if matches!(action, Action::Open(View::LegacyImport)) {
-                // Vector-drawn, not the controls atlas: the SD data
-                // package still carries the older atlas whose
-                // import-saves cell renders as a clipped fragment on
-                // hardware (Parker's photo), and changing the atlas
-                // would invalidate the 2.7GB package fingerprint.
-                // Document outline with a folded corner and an
-                // incoming arrow, matching the atlas glyph.
-                let x = 793. + dx;
-                let top = y + 22.;
-                for (a, b) in [
-                    ([x, top], [x + 15., top]),
-                    ([x + 15., top], [x + 24., top + 9.]),
-                    ([x + 24., top + 9.], [x + 24., top + 34.]),
-                    ([x + 24., top + 34.], [x, top + 34.]),
-                    ([x, top + 34.], [x, top + 24.]),
-                    ([x, top + 16.], [x, top]),
-                    ([x + 15., top], [x + 15., top + 9.]),
-                    ([x + 15., top + 9.], [x + 24., top + 9.]),
-                    ([x - 8., top + 20.], [x + 9., top + 20.]),
-                    ([x + 3., top + 14.], [x + 9., top + 20.]),
-                    ([x + 3., top + 26.], [x + 9., top + 20.]),
-                ] {
-                    line(f, a, b, tint);
-                }
+                f.icon([783. + dx, y + 20., 38., 38.], UiIcon::ImportSaves, tint);
             } else {
                 for side in [0., 1.] {
                     let left = 786. + dx + side * 15.;
@@ -407,7 +424,7 @@ impl Ui {
                 self.buttons.push(Button { rect: r, action });
             }
         }
-        f.rect([782. + dx, ROW_TOP + ENTRIES.len() as f32 * ROW_HEIGHT, 432., 1.], color([197, 207, 185], ink));
+        f.rect([782. + dx, self.extras.row(self.extras.entries.len())[1], 432., 1.], color([197, 207, 185], ink));
         if opening && t >= 1. {
             self.buttons.push(Button {
                 rect: [1112., 25., 149., 55.],
@@ -420,6 +437,66 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_extras_and_full_pages_take_part_in_the_dissolve() {
+        use crate::render::CollectionPage;
+        let (mut ui, directory) = super::super::tests::temporary_ui("extras-navigation");
+        ui.settings.no_window_animation = false;
+        assert_eq!(ui.frame().collection_page, None);
+        ui.perform(Action::Open(View::Extras));
+        ui.tick_collection(600);
+        for target in [
+            View::MusicRoom,
+            View::CgGallery,
+            View::Credits,
+            View::Achievements,
+        ] {
+            assert_eq!(ui.frame().collection_page, Some(CollectionPage::Index));
+            ui.perform(Action::Open(target));
+            assert_eq!(ui.frame().collection_page, Some(CollectionPage::Detail));
+            ui.perform(Action::Back);
+            assert_eq!(ui.view, View::Extras);
+        }
+        ui.perform(Action::Open(View::LegacyImport));
+        let frame = ui.frame();
+        assert_eq!(frame.collection_page, None);
+        assert!(frame.frost.is_some());
+        ui.perform(Action::Back);
+        assert_eq!(ui.view, View::Extras);
+        ui.settings.no_window_animation = true;
+        assert_eq!(ui.frame().collection_page, None);
+        ui.perform(Action::Open(View::LegacyImport));
+        assert_eq!(ui.frame().collection_page, None);
+        ui.perform(Action::Back);
+        ui.perform(Action::Back);
+        ui.settings.no_window_animation = false;
+        ui.perform(Action::Open(View::LegacyImport));
+        assert_eq!(ui.frame().collection_page, None);
+        let _ = std::fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn optional_book_has_a_separate_action_and_does_not_move_the_bottom_row() {
+        let (mut ui, directory) = super::super::tests::temporary_ui("extras-tomoyo");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Extras));
+        for installed in [false, true] {
+            ui.extras = State::with_tomoyo(installed);
+            ui.extras.progress = 1.;
+            ui.frame();
+            let book = ui.buttons.iter().find(|b| matches!(b.action, Action::TomoyoAfter));
+            assert_eq!(book.is_some(), installed);
+            let bottom = ui.buttons.iter().find(|b| matches!(b.action, Action::Open(View::LegacyImport))).unwrap();
+            assert_eq!(bottom.rect[1] + bottom.rect[3], 672.);
+            if let Some(book) = book {
+                ui.collection_pointer((900., book.rect[1] + 30.));
+                assert!(matches!(ui.collection_key(&Key::Named(NamedKey::Enter)), Some(Signal::TomoyoAfter)));
+                assert_eq!(ui.view, View::Extras);
+            }
+        }
+        let _ = std::fs::remove_dir_all(directory);
+    }
 
     #[test]
     fn missing_catalog_cover_uses_the_grove() {
@@ -462,9 +539,9 @@ mod tests {
             assert!((text.effective_size(&frame.fonts) - text.size * 0.9).abs() < 0.001,
                 "{} must follow the UI size instead of a fixed design font", text.id);
         }
-        // The import icon is vector-drawn (rotated line quads), not
-        // sampled from the controls atlas the data package carries.
-        assert!(frame.quads.iter().any(|quad| quad.rotation != 0.));
+        let mut icon = Frame::default();
+        icon.icon([0., 0., 38., 38.], UiIcon::ImportSaves, [1.; 4]);
+        assert!(frame.quads.iter().any(|quad| quad.texture == icon.quads[0].texture && quad.uv == icon.quads[0].uv));
         assert!(ui.buttons.iter().any(|button| matches!(button.action, Action::Open(View::LegacyImport))));
         let _ = std::fs::remove_dir_all(directory);
     }

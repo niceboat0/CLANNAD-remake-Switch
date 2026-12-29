@@ -1,6 +1,6 @@
-//! Read-only decoder for a SiglusEngine-era CLANNAD installation.
+//! Save codec for a SiglusEngine-era CLANNAD installation.
 //!
-//! The crate never writes anywhere. It exposes:
+//! Encoding returns bytes and never writes to the source installation.
 //!
 //! * [`locate`] — find and validate the 256-byte mask inside the user's own
 //!   engine executable instead of trusting a hard-coded offset.
@@ -15,10 +15,11 @@
 
 pub mod apply;
 pub mod cg;
+pub mod export;
 pub mod global;
+pub mod local_text;
 pub mod locate;
 pub mod lzss;
-pub mod local_text;
 pub mod manifest;
 pub mod plan;
 pub mod read_flags;
@@ -27,7 +28,7 @@ pub mod steam;
 pub mod tables;
 mod transaction;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
 /// The executable that carries the mask table.
@@ -47,44 +48,59 @@ pub struct Source {
 impl Source {
     /// Open an original installation or one of its save folders for reading.
     pub fn open(location: impl AsRef<Path>) -> Result<Self> {
-        // On the console the location is an "sdmc:/..." path: absolute()
-        // would prepend the working directory and break it, and there is no
-        // canonical form to resolve. Use it as given.
+        Self::open_with_installation(location.as_ref(), None)
+    }
+
+    /// Portable saves obtain the engine and gallery index from the linked game.
+    pub fn open_with_installation(location: &Path, installation: Option<&Path>) -> Result<Self> {
         #[cfg(target_os = "horizon")]
-        let location = location.as_ref().to_path_buf();
+        let location = location.to_owned();
         #[cfg(not(target_os = "horizon"))]
-        let location = std::path::absolute(location.as_ref())?;
-        let is_save_dir = location.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
-            SAVE_DIRS.iter().any(|folder| name.eq_ignore_ascii_case(folder))
-        });
+        let location = std::path::absolute(location)?;
+        let is_save_dir = location.join("global.sav").is_file()
+            || location
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| {
+                    SAVE_DIRS
+                        .iter()
+                        .any(|folder| name.eq_ignore_ascii_case(folder))
+                });
         let root = if is_save_dir {
-            location.parent().context("找不到原版游戏安装目录")?.to_path_buf()
+            location
+                .parent()
+                .context("找不到原版游戏安装目录")?
+                .to_path_buf()
         } else {
             location.clone()
         };
+        let save_base = root.clone();
+        let root = if !root.join(ENGINE_EXE).is_file() {
+            installation.map(Path::to_path_buf).unwrap_or(root)
+        } else {
+            root
+        };
         let exe = root.join(ENGINE_EXE);
         if !exe.is_file() {
-            bail!("找不到 {}，请选择《CLANNAD》原版安装目录或其中的存档文件夹", exe.display());
+            bail!(
+                "找不到 {}，请选择《CLANNAD》原版安装目录或其中的存档文件夹",
+                exe.display()
+            );
         }
         let save_dir = if is_save_dir {
             if !location.join("global.sav").is_file() {
                 bail!("{} 中没有找到 global.sav", location.display());
             }
             location
-        } else if root.join("global.sav").is_file() {
-            // Flat layout: the .sav files sit beside the executable (how
-            // players copy them to the SD card for the console import).
-            root.clone()
         } else {
             SAVE_DIRS
                 .iter()
-                .map(|name| root.join(name))
+                .map(|name| save_base.join(name))
                 .find(|dir| dir.join("global.sav").is_file())
                 .with_context(|| {
                     format!(
-                        "{} 下没有找到 global.sav（savedata_zh / SAVEDATA，或与 {} 同目录平铺）",
-                        root.display(),
-                        ENGINE_EXE
+                        "{} 下没有找到 global.sav（savedata_zh / SAVEDATA）",
+                        save_base.display()
                     )
                 })?
         };
@@ -105,13 +121,7 @@ impl Source {
     }
 
     pub fn cg_table(&self) -> PathBuf {
-        let nested = self.root.join("dat").join("mode.cgm");
-        if nested.is_file() {
-            nested
-        } else {
-            // Flat layout: mode.cgm copied beside the executable.
-            self.root.join("mode.cgm")
-        }
+        self.root.join("dat").join("mode.cgm")
     }
 
     /// Original `NNNN.sav` slot files, ascending by number.
@@ -121,7 +131,8 @@ impl Source {
         let mut slots = Vec::new();
         for entry in entries {
             let path = entry?.path();
-            let Some(stem) = path.file_name()
+            let Some(stem) = path
+                .file_name()
                 .and_then(|name| name.to_str())
                 .and_then(|name| name.strip_suffix(".sav"))
             else {
@@ -134,7 +145,6 @@ impl Source {
         slots.sort();
         Ok(slots)
     }
-
 }
 
 /// Load every decoded piece of one installation.
@@ -152,7 +162,10 @@ pub struct Snapshot {
 impl Snapshot {
     /// Decode an installation. `steam_stats` is the optional binary VDF path.
     pub fn read(location: impl AsRef<Path>, steam_stats: Option<PathBuf>) -> Result<Self> {
-        let source = Source::open(location)?;
+        Self::from_source(Source::open(location)?, steam_stats)
+    }
+
+    pub fn from_source(source: Source, steam_stats: Option<PathBuf>) -> Result<Self> {
         let global = global::Global::read(&source.global_sav(), &source.mask)?;
         let mut slots = Vec::new();
         let mut unreadable_slots = Vec::new();

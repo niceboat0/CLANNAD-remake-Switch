@@ -4,7 +4,6 @@ mod background;
 mod import;
 pub use background::BackgroundImport;
 mod index;
-mod startup;
 use super::{music, original::OriginalAudio, sources};
 use index::{Index, Stamp};
 use sha2::{Digest, Sha256};
@@ -28,7 +27,6 @@ pub struct Progress {
     pub done: [usize; 4],
     pub total: [usize; 4],
     pub active: Option<usize>,
-    pub opening_failed: bool,
     pub errors: Vec<String>,
     pub message: String,
 }
@@ -90,18 +88,6 @@ fn requirements() -> Vec<Required> {
 
 const INDEX_FILE: &str = "audio-validation-v1.json";
 
-// A real read/verification failure supersedes a previous metadata-only success.
-// Keep the source so an accelerated copy cannot silently revive its bundled index.
-pub(crate) fn invalidate(config: &Path, source: &Path) {
-    let invalid = Index {
-        source: Some(source.to_owned()),
-        ..Default::default()
-    };
-    if let Err(error) = invalid.save(&config.with_file_name(INDEX_FILE)) {
-        eprintln!("原版资源校验记录未能清除：{error}");
-    }
-}
-
 pub fn startup_directory(saved: Option<PathBuf>) -> Option<PathBuf> {
     if saved
         .as_ref()
@@ -123,14 +109,6 @@ pub fn clean_interrupted_import() {
 }
 
 pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option<&Path>) -> Job {
-    begin_check(directory, force, copy, config, false)
-}
-
-pub fn startup_check(directory: Option<PathBuf>, force: bool, copy: bool, config: &Path) -> Job {
-    begin_check(directory, force, copy, Some(config), !force && !copy)
-}
-
-fn begin_check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option<&Path>, automatic: bool) -> Job {
     let (sender, receiver) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let cancellation = Arc::clone(&cancel);
@@ -142,49 +120,21 @@ fn begin_check(directory: Option<PathBuf>, force: bool, copy: bool, config: Opti
             let root = directory.ok_or_else(|| Progress {
                 message: "请选择原版游戏安装目录。".into(), ..Default::default()
             })?.canonicalize().map_err(|e|failure("原版游戏位置无法访问，请重新选择。",e))?;
-            let roots = sources::local_roots();
-            let receipt = (!force).then(|| startup::capture(&root, &roots)).flatten();
-            let mut validation = startup::Validation::new(cache.as_deref(), &root, automatic, receipt);
-            let cancelled = || cancellation.load(Ordering::Relaxed);
-            let fast = automatic && validation.hit(&cancellation);
-            if cancelled() {
-                return Err(failure("检查已取消", "已停止当前核验"));
-            }
-            if !fast {
-                let _ = sender.send(Event::Progress(Progress {
-                    message: "正在检查原版双语文本、图片和影片…".into(),
-                    ..Default::default()
-                }));
-            }
-            let text = if fast {
-                clannad_remake::legacy::local_text::Catalogue::load(&root, cancelled)
-            } else {
-                clannad_remake::local_content::load(&root, cancelled)
-            }
-            .map_err(|e| failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。", format!("{e:#}")))?;
-            if fast {
-                // Prepare bindings here so the first voice does not scan directories on the UI thread.
-                let provider = if validation.prior.original.is_empty() {
-                    None
-                } else {
-                    Some(OriginalAudio::open_cancellable(&root, &cancellation)
-                        .map_err(|e| failure("无法识别所选目录中的原版资源。", e))?)
-                };
-                let sources = sources::Sources::verified(roots, Some(root.clone()), false, provider);
-                #[cfg(debug_assertions)]
-                eprintln!("Original resources: verified metadata unchanged");
-                return Ok(Verified { text: Some(text), sources, root: Some(root), plan: None });
-            }
+            let _ = sender.send(Event::Progress(Progress{
+                message:"正在检查原版双语文本、图片和影片…".into(), ..Default::default()
+            }));
+            let text = clannad_remake::local_content::load(&root, ||cancellation.load(Ordering::Relaxed))
+                .map_err(|e|failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。",format!("{e:#}")))?;
             crate::render::original_art::required::verify(&root)
                 .map_err(|e|failure("请检查原版游戏的 g00 目录。",format!("{e:#}")))?;
             crate::movie_stream::verify(&root,&cancellation)
                 .map_err(|e|failure("无法读取原版影片，请检查 mov 目录和 FFmpeg。",format!("{e:#}")))?;
             let mut verified = run_check(
-                roots,
+                sources::local_roots(),
                 Some(root.clone()),
                 force,
                 copy.then_some(store.as_path()),
-                Some(validation),
+                cache.as_deref(),
                 &cancellation,
                 |progress| {
                     let _ = sender.send(Event::Progress(progress.clone()));
@@ -197,6 +147,7 @@ fn begin_check(directory: Option<PathBuf>, force: bool, copy: bool, config: Opti
                 plan.add_local_content().map_err(|e|failure("无法准备原版资源加速",e))?;
             }
             Ok(verified)
+
         })();
         if !cancellation.load(Ordering::Relaxed) {
             let _ = sender.send(Event::Finished(outcome));
@@ -250,13 +201,20 @@ fn run_check(
     directory: Option<PathBuf>,
     force: bool,
     destination: Option<&Path>,
-    validation: Option<startup::Validation<'_>>,
+    cache_path: Option<&Path>,
     cancel: &AtomicBool,
     mut report: impl FnMut(&Progress),
     required: &[Required],
 ) -> Result<Verified, Progress> {
     let local = sources::Sources::verified(roots.clone(), None, false, None);
-    let startup::Validation { path: cache_path, prior: cache, mut next } = validation.unwrap_or_default();
+    let mut cache = cache_path.map(Index::load).unwrap_or_default();
+    if let Some(root) = &directory
+        && cache.source.as_ref() != Some(root)
+        && root.ends_with(Path::new(import::FOLDER).join("current"))
+    {
+        cache = Index::load(&root.join(INDEX_FILE));
+    }
+    let mut next = Index::default();
     let mut progress = Progress {
         message: "正在检查本地音频…".into(),
         ..Default::default()
@@ -266,7 +224,6 @@ fn run_check(
     }
     report(&progress);
     let mut missing = Vec::new();
-    let mut opening_audio = sources::OpeningAudio::LocalFirst;
     if force || roots.is_empty() {
         missing.extend(required);
     } else {
@@ -327,11 +284,6 @@ fn run_check(
                         progress.done[item.group] += 1;
                     }
                     Ok(None) => missing.push(item),
-                    Err(_) if item.group == 3 => {
-                        // A bad loose OP must not mask a working soundtrack in the movie.
-                        opening_audio = sources::OpeningAudio::OriginalOnly;
-                        missing.push(item);
-                    }
                     Err(error) => record(&mut progress, format!("本地音频 {}：{error}", item.id)),
                 }
                 if index % 256 == 0 {
@@ -350,7 +302,6 @@ fn run_check(
         return Err(progress);
     }
     if missing.is_empty() {
-        next.seal_current();
         save_index(cache_path, &cache, &next);
         return Ok(Verified {
             text: None,
@@ -367,7 +318,7 @@ fn run_check(
     };
     progress.message = "正在定位原版音频资源…".into();
     report(&progress);
-    let root = match directory.canonicalize().and_then(|path| {
+    let root = match super::original::installation_path(&directory).and_then(|path| {
         if path.is_dir() {
             Ok(path)
         } else {
@@ -427,22 +378,12 @@ fn run_check(
             if cache.original.get(path) != Some(&entry) {
                 for item in &items {
                     import::interrupted(cancel)?;
-                    if let Err(e) = check_binding(&original, item, cancel) {
-                        if item.group != 3 {
-                            return Err(io::Error::new(e.kind(), format!("{}：{e}", item.id)));
-                        }
-                        import::interrupted(cancel)?;
-                        // The video is checked independently. Accept the movie without
-                        // sound for this session, but retry its audio on the next launch.
-                        opening_audio = sources::OpeningAudio::Silent;
-                        progress.opening_failed = true;
-                    }
+                    check_binding(&original, item, cancel)
+                        .map_err(|e| io::Error::new(e.kind(), format!("{}：{e}", item.id)))?;
                 }
                 stamp.ensure_same(path)?;
             }
-            if group != 3 || opening_audio != sources::OpeningAudio::Silent {
-                next.original.insert(path.to_owned(), entry);
-            }
+            next.original.insert(path.to_owned(), entry);
             Ok(import::Input {
                 path: path.to_owned(),
                 name,
@@ -468,11 +409,6 @@ fn run_check(
         progress.message = "资源核验未通过，请展开详情检查缺失、损坏或版本问题。".into();
         return Err(progress);
     }
-    if opening_audio != sources::OpeningAudio::LocalFirst {
-        // Retry a failed OP track on the next launch.
-        next.startup = None;
-    }
-    next.seal_current();
     save_index(cache_path, &cache, &next);
     let plan = destination
         .filter(|store| store.join("current").canonicalize().ok().as_ref() != Some(&root))
@@ -481,15 +417,12 @@ fn run_check(
             source: root.clone(),
             roots: roots.clone(),
             force,
-            opening_audio,
             files,
             index: next,
         });
-    let mut sources = sources::Sources::verified(roots, Some(root.clone()), force, Some(original));
-    sources.opening_audio = opening_audio;
     Ok(Verified {
         text: None,
-        sources,
+        sources: sources::Sources::verified(roots, Some(root.clone()), force, Some(original)),
         root: Some(root),
         plan,
     })
@@ -554,6 +487,12 @@ fn check_local(path: &Path) -> io::Result<()> {
         Err(io::Error::other("无法识别 Ogg／WAV 音频头"))
     }
 }
+#[cfg(target_os = "horizon")]
+fn check_movie_path(path: &Path, _cancel: &AtomicBool) -> io::Result<()> {
+    check_local(path)
+}
+
+#[cfg(not(target_os = "horizon"))]
 fn check_movie_path(path: &Path, cancel: &AtomicBool) -> io::Result<()> {
     let mut child = super::original::ffmpeg()
         .args(["-nostdin", "-v", "error", "-threads", "1", "-i"])
@@ -600,6 +539,21 @@ pub(crate) fn test_verified(root: PathBuf) -> Verified {
         plan: None,
     }
 }
+#[cfg(target_os = "horizon")]
+pub fn verify_switch(root: &Path) -> anyhow::Result<()> {
+    crate::render::original_art::required::verify(root)?;
+    crate::movie_stream::verify(root,&AtomicBool::new(false))?;
+    let text=clannad_remake::local_content::load(root,||false)?;
+    let index = root.with_file_name(INDEX_FILE);
+    let verified = run_check(Vec::new(), Some(root.to_owned()), true, None, Some(&index),
+        &AtomicBool::new(false), |_| {}, &requirements())
+        .map_err(|failure| anyhow::anyhow!("{}\n{}", failure.message,
+            failure.errors.first().map_or("", String::as_str)))?;
+    sources::install(verified.sources);
+    clannad_remake::local_content::install(text);
+    Ok(())
+}
+
 pub fn check_headless(directory: Option<PathBuf>, force: bool) -> anyhow::Result<()> {
     let directory = if force {
         directory
@@ -1014,42 +968,6 @@ mod tests {
             }
         }
     }
-    #[test]
-    fn unreadable_opening_track_is_nonblocking_and_not_cached_on_import() {
-        let base = std::env::temp_dir().join(format!("clannad-op-audio-{}", std::process::id()));
-        let root = base.join("original");
-        let store = base.join(import::FOLDER);
-        fs::create_dir_all(&root).unwrap();
-        fs::create_dir_all(base.join("assets/audio")).unwrap();
-        fs::write(base.join("assets/audio/OP00.ogg"), b"bad local track").unwrap();
-        // This is the audio-only check. The startup video gate runs separately.
-        fs::write(root.join("OP00_HIGH.wmv"), b"no audio stream").unwrap();
-        let cancel = AtomicBool::new(false);
-        let mut items = vec![Required {
-            group: 3,
-            id: "OP00".into(),
-            paths: vec!["assets/audio/OP00.ogg".into()],
-        }];
-        let mut last = Progress::default();
-        let verified = run_check(
-            vec![base.clone()], Some(root.clone()), false, Some(&store), None,
-            &cancel, |p| last = p.clone(), &items,
-        ).unwrap();
-        assert!(last.opening_failed && last.errors.is_empty());
-        assert_eq!(verified.sources.opening_audio, sources::OpeningAudio::Silent);
-        let imported = verified.plan.unwrap().copy(&cancel, &base.join("config.json")).unwrap();
-        assert_eq!(imported.opening_audio, sources::OpeningAudio::Silent);
-        let live = store.join("current");
-        assert_eq!(fs::read(live.join("OP00_HIGH.wmv")).unwrap(), b"no audio stream");
-        assert!(Index::load(&live.join(INDEX_FILE)).original.is_empty());
-        items.push(Required { group: 2, id: "TRET".into(), paths: vec![] });
-        let Err(progress) = verify_required(vec![], Some(root), true, &cancel, |_| {}, &items)
-        else { panic!("missing effect must still block startup") };
-        assert!(progress.opening_failed);
-        assert!(progress.errors.iter().any(|s| s.contains("TRET")));
-        fs::remove_dir_all(base).unwrap();
-    }
-
     #[test]
     fn mixed_local_and_original_sources_only_require_the_missing_resource() {
         let base =

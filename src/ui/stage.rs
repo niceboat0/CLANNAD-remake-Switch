@@ -87,27 +87,6 @@ pub(super) fn hint_artwork(frame: &mut Frame, bg: &str, portraits: &[String]) {
     }
 }
 
-/// Shader shape code for a character tone curve (@キャラ色). The redrawn
-/// portraits already carry scene lighting, so the original game's curve at
-/// full strength double-warms them (yellow skin at sunset); redrawn art
-/// gets the same curve at reduced strength, encoded as code + 100 and
-/// mixed at 0.45 in scene.wgsl. Original art keeps the full curve.
-pub(super) fn tone_shape(tone: i32, original: bool) -> f32 {
-    let code = match tone {
-        1 => 40.,
-        2 => 41.,
-        3 => 20.,
-        4 => 21.,
-        5 => 22.,
-        6 => 23.,
-        7 => 24.,
-        9 => 30.,
-        10 => 42.,
-        _ => return 0.,
-    };
-    if original { code } else { code + 100. }
-}
-
 pub(super) struct Effects<'a> {
     pub composition: Option<&'a clannad_remake::direction::Composition>,
     pub filter: &'a str,
@@ -228,7 +207,18 @@ pub(super) fn draw(
             };
         }
         if index >= portrait_start && effects.filter != "sepia" && effects.filter != "negative" {
-            quad.shape = tone_shape(effects.tone, quad.original.is_some());
+            quad.shape = match effects.tone {
+                1 => 40.,
+                2 => 41.,
+                3 => 20.,
+                4 => 21.,
+                5 => 22.,
+                6 => 23.,
+                7 => 24.,
+                9 => 30.,
+                10 => 42.,
+                _ => 0.,
+            };
         }
         let portrait = changed_start
             .filter(|(i, _)| *i == start + index)
@@ -416,32 +406,7 @@ pub(super) fn overlays(
         }
         f.rect([0., 0., 1280., 720.], [1., 1., 1., white]);
         let roll = clannad_remake::credits::SchoolRoll::from_flags(flags);
-        let (y, fade) = roll.scroll(elapsed);
-        for (i, sheet) in roll.sheets.iter().enumerate() {
-            if let Some(art) = clannad_remake::assets::art(sheet) {
-                let (x, w) = if f.original_pack.is_some() {
-                    (0., 1280.)
-                } else {
-                    (160., 960.)
-                };
-                f.image([x, y + i as f32 * 1500., w, 1500.], art.texture, 1.);
-            }
-        }
-        f.rect([0., 0., 1280., 720.], [1., 1., 1., fade]);
-        if elapsed >= 137000 {
-            let opacity = if elapsed < 142000 {
-                (elapsed - 137000) as f32 / 5000.
-            } else {
-                1. - elapsed.saturating_sub(144000) as f32 / 5000.
-            };
-            f.game_text(
-                "route-credits.copyright",
-                "© VisualArt's / Key",
-                [860., 660., 360., 40.],
-                18.,
-                [75, 75, 75, (255. * opacity.clamp(0., 1.)) as u8],
-            );
-        }
+        draw_school_roll(f, roll, elapsed);
     }
     for c in &effects.graphic_captions {
         if matches!(c.resource.as_str(), "NAGISA_EC" | "NAGISA_EC_INTRO") {
@@ -769,6 +734,37 @@ pub(super) fn overlays(
     }
     if f.quads.len() != start_layers.0 || f.text.len() != start_layers.1 {
         f.pillarbox_stage(start_layers);
+    }
+}
+
+// These sheets always come from the player's CLANNAD installation, even
+// when the active story and its resource lookup belong to Tomoyo After.
+pub(super) fn draw_school_roll(f: &mut Frame, roll: &clannad_remake::credits::SchoolRoll, elapsed: u64) {
+    let (y, fade) = roll.scroll(elapsed);
+    for (i, sheet) in roll.sheets.iter().enumerate() {
+        if let Some(art) = clannad_remake::assets::CHAPTER_ART.iter().find(|a| a.resource == *sheet) {
+            let (x, w) = if f.original_pack.is_some() {
+                (0., 1280.)
+            } else {
+                (160., 960.)
+            };
+            f.image([x, y + i as f32 * 1500., w, 1500.], art.texture, 1.);
+        }
+    }
+    f.rect([0., 0., 1280., 720.], [1., 1., 1., fade]);
+    if elapsed >= 137000 {
+        let opacity = if elapsed < 142000 {
+            (elapsed - 137000) as f32 / 5000.
+        } else {
+            1. - elapsed.saturating_sub(144000) as f32 / 5000.
+        };
+        f.game_text(
+            "route-credits.copyright",
+            "© VisualArt's / Key",
+            [860., 660., 360., 40.],
+            18.,
+            [75, 75, 75, (255. * opacity.clamp(0., 1.)) as u8],
+        );
     }
 }
 

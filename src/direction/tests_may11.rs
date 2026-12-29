@@ -54,15 +54,15 @@ fn may11_all_2566_messages_and_seven_choices_execute_and_restore() {
             _ => None,
         })
         .collect();
-    for key in base.score.dated_review_routes().unwrap().keys() {
+    for key in base.score.dated_review_routes.keys() {
         if let Some(id) = key.strip_prefix("41:") {
             needed.insert(id.to_string());
         }
     }
     assert_eq!(needed.len(), 2566);
     let mut paths = BTreeMap::new();
-    let mut routes = base.score.review_routes().unwrap().clone();
-    for (key, route) in base.score.dated_review_routes().unwrap() {
+    let mut routes = base.score.review_routes.clone();
+    for (key, route) in &base.score.dated_review_routes {
         if let Some(id) = key.strip_prefix("41:") {
             routes.insert(id.to_string(), route.clone());
         }
@@ -256,7 +256,7 @@ fn may11_conditional_garden_menu_uses_the_authored_encouragement_path() {
     let base = Director::parse(&test_fixture("opening-may11-complete-v5.json")).unwrap();
     let route = base
         .score
-        .review_routes().unwrap()
+        .review_routes
         .get("chapter28.kotomi.03102760")
         .unwrap();
     let mut d = base.clone();

@@ -326,14 +326,24 @@ impl Ui {
             20.,
             INK,
         );
-        self.draw_segmented_choices(
-            frame,
-            "text_mode",
-            [230., 232. - 6. * slide, 934., 41.],
-            TextMode::ALL.map(|mode| (mode.label(), Action::TextMode(mode))),
-            selected,
-            position,
-        );
+        if TextMode::chinese_only() {
+            frame.text(
+                "text_mode_chinese_only",
+                "仅中文 · 当前导入的《智代 After》版本不含日文原文",
+                [240., 242. - 6. * slide, 908., 30.],
+                19.,
+                INK,
+            );
+        } else {
+            self.draw_segmented_choices(
+                frame,
+                "text_mode",
+                [230., 232. - 6. * slide, 934., 41.],
+                TextMode::ALL.map(|mode| (mode.label(), Action::TextMode(mode))),
+                selected,
+                position,
+            );
+        }
 
         rounded_all_corners(frame, editor, color([247, 254, 240], 0.22), 14., 0.);
         rounded_all_corners(frame, editor, color([64, 122, 91], 0.20), 14., 1.);
@@ -391,7 +401,9 @@ impl Ui {
         frame.text(
             "font_arrow",
             if self.font_dropdown == Some(target) {
-                "▴"
+                if cfg!(target_os = "horizon") { "▲" } else { "▴" }
+            } else if cfg!(target_os = "horizon") {
+                "▼"
             } else {
                 "▾"
             },
@@ -617,11 +629,7 @@ impl Ui {
         }
         frame.text(
             "color_help",
-            if cfg!(target_os = "horizon") {
-                "调整 RGB 滑块或选择色块 · 即时预览并自动保存"
-            } else {
-                "拖动 RGB 滑块或选择色块 · 即时预览并自动保存"
-            },
+            "拖动 RGB 滑块或选择色块 · 即时预览并自动保存",
             [365., 549., 550., 27.],
             17.,
             MUTED,
@@ -750,7 +758,13 @@ impl Ui {
                 .unwrap()
                 .set_family_override(&family.name, target);
             if family.name == self.font_preferences.family(target) {
-                f.text("font_saved_mark", "✓", [628., text_y, 22., 24.], 15., INK);
+                f.text(
+                    "font_saved_mark",
+                    if cfg!(target_os = "horizon") { "√" } else { "✓" },
+                    [628., text_y, 22., 24.],
+                    15.,
+                    INK,
+                );
             }
             self.buttons.push(Button {
                 rect,

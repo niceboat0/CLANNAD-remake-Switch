@@ -1,4 +1,5 @@
 mod layout;
+mod records;
 pub(super) use layout::icon;
 
 use super::*;
@@ -8,7 +9,6 @@ use std::{
     collections::{BTreeMap, BTreeSet, VecDeque, btree_map::Entry},
     fs::{self, OpenOptions},
     path::Path,
-    sync::LazyLock,
     time::Duration,
 };
 use winit::keyboard::{Key, NamedKey};
@@ -47,14 +47,26 @@ pub enum Filter {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Overlay {
+    Light,
+    Gamebook(String),
+    Portrait(String),
+}
+
+#[derive(Deserialize)]
 struct Definition {
     id: u8,
     category: Category,
     title: String,
     person: String,
+    #[serde(default)]
     icon: String,
     image: Option<String>,
     anchor: Option<f32>,
+    // Normalized focal point and scale of the list crop, on the portrait if present.
+    thumbnail: Option<[f32; 3]>,
+    overlay: Option<Overlay>,
     description: String,
     condition: String,
     target: Option<usize>,
@@ -62,10 +74,25 @@ struct Definition {
     hint: Option<String>,
 }
 
-static CATALOG: LazyLock<Vec<Definition>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../assets/ui/achievements/catalog.json"))
-        .expect("reviewed achievement catalog")
-});
+pub(super) fn validate_catalog(data: &[u8]) -> anyhow::Result<()> {
+    let items: Vec<Definition> = serde_json::from_slice(data)?;
+    let mut ids = std::collections::HashSet::new();
+    anyhow::ensure!(!items.is_empty() && items.iter().all(|d| ids.insert(d.id)), "成就列表为空或包含重复编号");
+    Ok(())
+}
+
+static CATALOG: clannad_remake::overlay::Reloadable<Vec<Definition>> =
+    clannad_remake::overlay::Reloadable::new(|| {
+        let raw = clannad_remake::overlay::static_json_or(
+            &clannad_update::WorkId::Main,
+            "assets/ui/achievements/catalog.json",
+            include_str!("../../assets/ui/achievements/catalog.json"),
+        );
+        serde_json::from_str(raw).unwrap_or_else(|_| {
+            serde_json::from_str(include_str!("../../assets/ui/achievements/catalog.json"))
+                .expect("reviewed achievement catalog")
+        })
+    });
 
 type Unlocks = BTreeMap<u8, Option<i64>>;
 
@@ -77,6 +104,7 @@ struct Records {
 pub(super) struct State {
     path: PathBuf,
     records: Records,
+    repair: bool,
     pending: Unlocks,
     retry_at: Option<Instant>,
     notices: VecDeque<u8>,
@@ -109,15 +137,14 @@ pub enum Control {
 impl State {
     pub(super) fn load(dir: &Path, progress: &Progress) -> Self {
         let path = dir.join("achievements.json");
-        let records = crate::settings::read_json(&path)
-            .unwrap_or_else(|error| {
-                eprintln!("无法读取成就记录：{error}");
-                None
-            })
-            .unwrap_or_default();
+        let (records, damaged) = Records::read(&path).unwrap_or_else(|error| {
+            eprintln!("无法读取成就记录：{error}");
+            (Records::default(), None)
+        });
         let mut state = Self {
             path,
             records,
+            repair: damaged.is_some(),
             pending: BTreeMap::new(),
             retry_at: None,
             notices: VecDeque::new(),
@@ -180,14 +207,23 @@ impl State {
         let parent = self.path.parent().expect("achievement save directory");
         fs::create_dir_all(parent)?;
         // Keep unlocks monotonic if two game instances use the same profile.
+        // Single instance, no advisory file locking on Horizon.
+        #[cfg(not(target_os = "horizon"))]
         let lock = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(false)
             .open(self.path.with_extension("lock"))?;
-        lock.lock()?;
-        let previous = crate::settings::read_json(&self.path)?.unwrap_or_default();
+        #[cfg(not(target_os = "horizon"))]
+        try_lock_records(&lock)?;
+        // Another instance may have written or repaired the file since load().
+        let (mut previous, damaged) = Records::read(&self.path)?;
+        if damaged.is_some() {
+            for (&id, &date) in &self.records.unlocked {
+                previous.unlocked.entry(id).or_insert(date);
+            }
+        }
         self.records = previous;
         self.complete_collection(self.pending.values().any(Option::is_some));
 
@@ -201,10 +237,11 @@ impl State {
                 added.push((id, date));
             }
         }
-        if !added.is_empty() {
-            crate::settings::write_json(&self.path, &records)?;
+        if !added.is_empty() || damaged.is_some() {
+            records.write(&self.path, damaged.as_deref())?;
         }
         self.records = records;
+        self.repair = false;
         self.pending.clear();
         // Show the completion notice after the last individual achievement.
         added.sort_by_key(|&(id, _)| id == COMPLETION);
@@ -311,11 +348,15 @@ impl Ui {
     pub(super) fn save_achievements(&mut self) {
         let state = &mut self.achievements;
         let now = Instant::now();
-        if state.pending.is_empty() || state.retry_at.is_some_and(|at| now < at) {
+        if (state.pending.is_empty() && !state.repair) || state.retry_at.is_some_and(|at| now < at) {
             return;
         }
         match state.flush() {
             Ok(()) => state.retry_at = None,
+            Err(error) if error.downcast_ref::<std::io::Error>()
+                .is_some_and(|e| e.kind() == std::io::ErrorKind::WouldBlock) => {
+                state.retry_at = Some(now + Duration::from_millis(250));
+            }
             Err(error) => {
                 let first = state.retry_at.is_none();
                 state.retry_at = Some(now + Duration::from_secs(2));
@@ -352,9 +393,10 @@ impl Ui {
                 }
             }
             Control::Memory => {
-                state.browser.memory = state.selected().is_some_and(|item| {
-                    state.is_unlocked(item.id) && item.image.is_some() && !state.browser.memory
-                });
+                state.browser.memory = !state.browser.memory
+                    && state
+                        .selected()
+                        .is_some_and(|item| state.is_unlocked(item.id));
             }
             Control::ClearFilters => {
                 state.browser.category = None;
@@ -396,9 +438,7 @@ impl Ui {
     }
 
     pub(super) fn achievement_wheel(&mut self, amount: f32) {
-        if !self.achievements.browser.memory
-            && (contains(layout::LIST, self.cursor) || self.cursor_parked())
-        {
+        if !self.achievements.browser.memory && contains(layout::LIST, self.cursor) {
             let state = &mut self.achievements;
             let step = amount.abs().ceil().clamp(1., 3.) as isize;
             state.browser.top = state
@@ -410,10 +450,58 @@ impl Ui {
     }
 }
 
+#[cfg(not(target_os = "horizon"))]
+fn try_lock_records(file: &fs::File) -> std::io::Result<()> {
+    file.try_lock().map_err(Into::into)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::render::scene_texture;
+
+    #[test]
+    fn achievement_page_reopens_with_existing_unlocks_and_empty_filters() {
+        let (mut ui, dir) = super::super::tests::temporary_ui("achievement-reopen");
+        let save = dir.join(&ui.engine.story.id);
+        fs::create_dir_all(&save).unwrap();
+        ui.perform(Action::Open(View::Extras));
+        for ids in [vec![1], vec![3], vec![1, 3, 255], (1..=22).collect()] {
+            let records = Records {
+                unlocked: ids.iter().map(|&id| (id, None)).collect(),
+            };
+            crate::settings::write_json(&save.join("achievements.json"), &records).unwrap();
+            ui.achievements = State::load(&save, &ui.story_progress);
+            ui.perform(Action::Open(View::Achievements));
+            let page = ui.frame();
+            assert!(
+                page.quads
+                    .iter()
+                    .any(|q| q.thumbnail && q.texture == scene_texture(Scene::NagisaA))
+            );
+            assert_eq!(
+                ui.achievements.count(),
+                ids.iter().filter(|&&id| id != 255).count()
+            );
+            ui.achievement_control(Control::Filter(Filter::Unlocked));
+            ui.achievement_control(Control::Sort);
+            ui.achievement_control(Control::Memory);
+            assert!(ui.frame().overlay_start.is_some());
+            ui.perform(Action::Back);
+            ui.achievement_control(Control::Filter(Filter::Locked));
+            ui.achievement_control(Control::Category(Some(Category::Lights)));
+            ui.achievement_control(Control::Sort);
+            let filtered = ui.frame();
+            if ids.len() == 22 {
+                assert!(filtered.text.iter().any(|text| text.id == "ach.empty"));
+                ui.achievement_control(Control::Memory);
+                assert!(!ui.achievements.browser.memory);
+            }
+            ui.perform(Action::Back);
+            assert_eq!(ui.view, View::Extras);
+        }
+        let _ = fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn achievement_covers_render_in_list_details_and_memory() {
@@ -421,34 +509,75 @@ mod tests {
         ui.perform(Action::Open(View::Extras));
         ui.perform(Action::Open(View::Achievements));
         let nagisa = scene_texture(Scene::NagisaA);
-        assert!(!ui.frame().quads.iter().any(|quad| quad.texture == nagisa));
+        let texture = |image: &str| match image {
+            "nagisa-a" => nagisa,
+            id => {
+                let art = clannad_remake::assets::art(id).expect("achievement artwork");
+                assert!(art.bytes.is_some(), "{id} must be bundled");
+                art.texture
+            }
+        };
+        for item in CATALOG.iter() {
+            ui.achievement_control(Control::Pick(item.id));
+            ui.achievement_control(Control::Reveal);
+            ui.achievement_control(Control::Memory);
+            assert!(!ui.achievements.browser.memory);
+            let locked = ui.frame();
+            assert!(
+                !locked
+                    .quads
+                    .iter()
+                    .any(|q| q.texture == texture(item.image.as_deref().unwrap()))
+            );
+        }
 
         for item in CATALOG.iter() {
-            let Some(image) = item.image.as_deref() else {
-                continue;
-            };
-            let expected = match image {
-                "nagisa-a" => nagisa,
-                id => {
-                    clannad_remake::assets::art(id)
-                        .expect("achievement artwork")
-                        .texture
-                }
-            };
+            let image = item
+                .image
+                .as_deref()
+                .expect("every achievement has a cover");
+            let expected = texture(image);
             ui.achievements.records.unlocked.insert(item.id, None);
             ui.achievement_control(Control::Pick(item.id));
             let page = ui.frame();
             assert!(
-                page.quads.iter().filter(|q| q.texture == expected).count() >= 2,
+                page.quads
+                    .iter()
+                    .any(|q| q.texture == expected && q.thumbnail)
+                    && page
+                        .quads
+                        .iter()
+                        .any(|q| q.texture == expected && !q.thumbnail),
+                "{image}"
+            );
+            let subject = match &item.overlay {
+                Some(Overlay::Portrait(id)) => texture(id),
+                _ => expected,
+            };
+            let thumb = page
+                .quads
+                .iter()
+                .find(|q| q.texture == subject && q.thumbnail && q.standard_art);
+            let [x, y, w, h] = thumb.expect("list thumbnail").uv;
+            assert!(
+                w > 0. && h > 0. && x >= 0. && y >= 0. && x + w <= 1.001 && y + h <= 1.001,
                 "{image}"
             );
             ui.achievement_control(Control::Memory);
             let memory = ui.frame();
-            let (first, _) = memory.overlay_start.expect("memory overlay");
+            let (first, first_text) = memory.overlay_start.expect("memory overlay");
             assert!(
                 memory.quads[first..].iter().any(|q| q.texture == expected),
                 "{image}"
             );
+            assert!(
+                memory.quads[first..]
+                    .iter()
+                    .any(|q| q.texture == subject && !q.thumbnail)
+            );
+            if let Some(Overlay::Gamebook(name)) = &item.overlay {
+                assert!(memory.text[first_text..].iter().any(|t| &t.value == name));
+            }
             assert!(ui.achievements.close_memory());
         }
         let _ = fs::remove_dir_all(dir);

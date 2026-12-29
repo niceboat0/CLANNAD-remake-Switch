@@ -216,16 +216,26 @@ fn execute(root: &Path, options: &Options) -> anyhow::Result<i32> {
 }
 
 /// Reject destinations inside the original installation, including symlinked roots.
+#[cfg(target_os = "horizon")]
 pub fn protect_source(source: &clannad_legacy::Source, path: &Path) -> anyhow::Result<()> {
-    // On the console both paths are fixed SD/save locations that cannot
-    // overlap, and canonicalize does not understand "sdmc:/" paths.
-    #[cfg(target_os = "horizon")]
-    {
-        let _ = (source, path);
-        return Ok(());
-    }
-    #[cfg(not(target_os = "horizon"))]
-    {
+    let normalize = |path: &Path| -> anyhow::Result<PathBuf> {
+        let path = path.to_string_lossy().to_lowercase();
+        anyhow::ensure!(path.starts_with("sdmc:/") || path.starts_with("save:/"), "请输入 SD 卡上的完整路径");
+        let path = PathBuf::from(path);
+        anyhow::ensure!(!path.components().any(|c| matches!(c, std::path::Component::ParentDir)), "路径含有上级目录");
+        Ok(path)
+    };
+    let destination = normalize(path)?;
+    anyhow::ensure!(
+        !destination.starts_with(normalize(&source.root)?)
+            && !destination.starts_with(normalize(&source.save_dir)?),
+        "请选择重制版存档位置"
+    );
+    Ok(())
+}
+
+#[cfg(not(target_os = "horizon"))]
+pub fn protect_source(source: &clannad_legacy::Source, path: &Path) -> anyhow::Result<()> {
     let root = source.root.canonicalize()?;
     let saves = source.save_dir.canonicalize()?;
     let absolute = std::path::absolute(path)?;
@@ -245,7 +255,6 @@ pub fn protect_source(source: &clannad_legacy::Source, path: &Path) -> anyhow::R
             }
             Err(error) => return Err(error.into()),
         }
-    }
     }
 }
 

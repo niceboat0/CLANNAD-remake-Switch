@@ -30,30 +30,46 @@ impl Caption {
 }
 
 pub fn get(resource: &str) -> Option<&'static Caption> {
-    static CAPTIONS: LazyLock<HashMap<String, Caption>> = LazyLock::new(|| {
+    if let Some(book) = crate::content::active() {return book.captions.get(resource);}
+    static BASE: LazyLock<HashMap<String, Caption>> = LazyLock::new(|| {
         serde_json::from_str(include_str!("../assets/story/native-captions.json"))
             .expect("localized ending captions")
     });
-    static RESOLVED: std::sync::OnceLock<HashMap<String, Caption>> = std::sync::OnceLock::new();
-    let Some(db) = crate::local_content::installed() else {
-        return CAPTIONS.get(resource);
-    };
-    RESOLVED
-        .get_or_init(|| {
-            CAPTIONS
-                .iter()
+    static DYNAMIC: LazyLock<std::sync::RwLock<(u64, bool, &'static HashMap<String, Caption>)>> =
+        LazyLock::new(|| std::sync::RwLock::new((0, false, &BASE)));
+    let epoch = crate::overlay::ui_generation(&clannad_update::WorkId::Main);
+    let has_db = crate::local_content::installed().is_some();
+    {
+        let guard = DYNAMIC.read().unwrap();
+        if guard.0 == epoch && guard.1 == has_db {
+            return guard.2.get(resource);
+        }
+    }
+    let mut guard = DYNAMIC.write().unwrap();
+    if guard.0 != epoch || guard.1 != has_db {
+        let raw: HashMap<String, Caption> = crate::overlay::text(
+            &clannad_update::WorkId::Main,
+            "assets/story/native-captions.json",
+        )
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_else(|| {
+            serde_json::from_str(include_str!("../assets/story/native-captions.json"))
+                .expect("localized ending captions")
+        });
+        let map = if let Some(db) = crate::local_content::installed() {
+            raw.into_iter()
                 .map(|(key, c)| {
+                    let chinese = db
+                        .resolve(&c.chinese, false)
+                        .unwrap_or_else(|_| c.chinese.clone());
+                    let japanese = db
+                        .resolve(&c.japanese, true)
+                        .unwrap_or_else(|_| c.japanese.clone());
                     (
-                        key.clone(),
+                        key,
                         Caption {
-                            chinese: c.segment(
-                                db.resolve(&c.chinese, false).expect("verified caption"),
-                                false,
-                            ),
-                            japanese: c.segment(
-                                db.resolve(&c.japanese, true).expect("verified caption"),
-                                true,
-                            ),
+                            chinese: c.segment(chinese, false),
+                            japanese: c.segment(japanese, true),
                             split_at: None,
                             second_part: false,
                             color: c.color,
@@ -62,8 +78,14 @@ pub fn get(resource: &str) -> Option<&'static Caption> {
                     )
                 })
                 .collect()
-        })
-        .get(resource)
+        } else {
+            raw
+        };
+        guard.0 = epoch;
+        guard.1 = has_db;
+        guard.2 = Box::leak(Box::new(map));
+    }
+    guard.2.get(resource)
 }
 
 /// Six authored album titles share one photograph and jewel-case texture.
@@ -90,11 +112,32 @@ pub fn album_cover(resource: &str) -> Option<&'static AlbumCover> {
     {
         return None;
     }
-    static COVERS: LazyLock<HashMap<String, AlbumCover>> = LazyLock::new(|| {
+    static COVERS_BASE: LazyLock<HashMap<String, AlbumCover>> = LazyLock::new(|| {
         serde_json::from_str(include_str!("../assets/story/album-covers.json"))
             .expect("localized album titles")
     });
-    COVERS.get(&resource.to_ascii_uppercase())
+    static COVERS_DYN: LazyLock<std::sync::RwLock<(u64, &'static HashMap<String, AlbumCover>)>> =
+        LazyLock::new(|| std::sync::RwLock::new((0, &COVERS_BASE)));
+    let epoch = crate::overlay::ui_generation(&clannad_update::WorkId::Main);
+    {
+        let guard = COVERS_DYN.read().unwrap();
+        if guard.0 == epoch {
+            return guard.1.get(&resource.to_ascii_uppercase());
+        }
+    }
+    let mut guard = COVERS_DYN.write().unwrap();
+    if guard.0 != epoch {
+        let map: &'static HashMap<String, AlbumCover> = crate::overlay::text(
+            &clannad_update::WorkId::Main,
+            "assets/story/album-covers.json",
+        )
+        .and_then(|s| serde_json::from_str::<HashMap<String, AlbumCover>>(&s).ok())
+        .map(|m| Box::leak(Box::new(m)) as &'static _)
+        .unwrap_or(&COVERS_BASE);
+        guard.0 = epoch;
+        guard.1 = map;
+    }
+    guard.1.get(&resource.to_ascii_uppercase())
 }
 
 #[cfg(test)]

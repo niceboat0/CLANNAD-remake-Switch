@@ -1,11 +1,10 @@
 //! Shared confirmation layout and story-aware selection of the portrait beside it.
 use super::archive::Archive;
-use super::hd_import::{Control as HdControl, Prompt, Status as HdStatus};
-use super::settings_design::{PORTRAITS, color, rounded_all_corners as rounded};
+use super::settings_design::{portraits, color};
 use super::settings_input::ResetScope;
 use super::{Action, Button, Frame, Rect, Signal, Ui, View, contains};
-use crate::audio::{VOICE_CHARACTERS, actor_group, voice_actor};
-mod paper;
+use crate::audio::{actor_group, cast, voice_actor};
+pub(super) mod paper;
 use clannad_remake::{
     assets::{self, Art},
     story::{Engine, Node},
@@ -69,9 +68,7 @@ impl State {
 
     pub(super) fn hint_quit(&mut self, frame: &mut Frame, now: std::time::Instant) {
         if let Some(portrait) = self.prepare_quit(now) {
-            frame
-                .upcoming
-                .push(crate::render::ArtKey::Bundled(portrait.art.texture));
+            frame.dialog_portrait = Some(portrait.art.texture);
         }
     }
 
@@ -171,7 +168,7 @@ impl State {
 
 struct Dialog {
     question: String,
-    detail: String,
+    detail: &'static str,
     accept: &'static str,
     yes: Action,
     no: Action,
@@ -179,18 +176,17 @@ struct Dialog {
     danger: bool,
 }
 
-struct Layout {
-    card: Rect,
-    cancel: Rect,
-    accept: Rect,
+pub(super) struct Layout {
+    pub(super) card: Rect,
+    pub(super) cancel: Rect,
+    pub(super) accept: Rect,
 }
 
 impl Dialog {
-    fn layout(&self, supplement: Option<&Prompt>) -> Layout {
+    fn layout(&self) -> Layout {
         // Match the 1280 × 720 preview. A short question needs no reserved body row.
         let width = if self.question.chars().count() <= 8
             && self.detail.lines().count() <= 1
-            && supplement.is_none()
         {
             414.
         } else if self.portrait.is_some() {
@@ -204,12 +200,7 @@ impl Dialog {
         } else {
             10. + lines as f32 * LINE_HEIGHT
         };
-        let list = supplement.map_or(0., |p| {
-            // Keep the controls stationary on the last, partially filled page.
-            let rows = p.sections.len().min(Prompt::PAGE_SIZE).div_ceil(2);
-            67. + rows as f32 * LINE_HEIGHT + if p.page_count() > 1 { 38. } else { 0. }
-        });
-        let height = 168. + body + list;
+        let height = 168. + body;
         let center = if self.portrait.is_some() { 486. } else { 640. };
         let top = (720. - height) / 2.;
         let button_width = if self.accept.chars().count() >= 6 {
@@ -227,25 +218,28 @@ impl Dialog {
 }
 
 fn character_portrait(index: usize, background: &str) -> Option<&'static Art> {
-    let (resource, _) = PORTRAITS.get(index)?;
+    let (resource, _) = portraits().get(index)?;
     assets::portrait_art(resource, background)
 }
 
 fn sprite_character(resource: &str) -> Option<usize> {
     let prefix = resource.get(..4)?;
-    PORTRAITS
+    portraits()
         .iter()
         .position(|(portrait, _)| portrait.starts_with(prefix))
 }
 
 fn speaking_character(node: &Node) -> Option<usize> {
     if let Some(index) = node.voice.as_deref().map(|id| actor_group(voice_actor(id)))
-        && index < PORTRAITS.len()
+        && index < portraits().len()
     {
         return Some(index);
     }
-    if let Some(index) = VOICE_CHARACTERS.iter().position(|c| c.name == node.speaker) {
+    if let Some(index) = cast().iter().position(|c| c.name == node.speaker) {
         return Some(index);
+    }
+    if clannad_remake::content::active().is_some() {
+        return None;
     }
     // The compiled dialogue uses both full names and short names.
     match node.speaker.as_str() {
@@ -335,6 +329,7 @@ impl Ui {
                         .and_then(|id| drawn(id))
                 });
         }
+        if self.book.linked { return None; }
         cg_character(background).and_then(|index| character_portrait(index, background))
     }
 
@@ -354,7 +349,7 @@ impl Ui {
             }),
             _ => return,
         };
-        self.panel.focus = Some(self.navigation_confirmation().layout(None).cancel);
+        self.panel.focus = Some(self.navigation_confirmation().layout().cancel);
     }
 
     pub(super) fn confirmation_replaces_stage_portraits(&self) -> bool {
@@ -374,8 +369,7 @@ impl Ui {
                 ""
             } else {
                 "当前阅读位置将自动保存。"
-            }
-            .into(),
+            },
             accept,
             yes,
             no: Action::Back,
@@ -386,7 +380,7 @@ impl Ui {
 
     pub(super) fn navigation_confirmation_key(&mut self, key: &Key) -> Option<Signal> {
         let dialog = self.navigation_confirmation();
-        let Layout { cancel, accept, .. } = dialog.layout(None);
+        let Layout { cancel, accept, .. } = dialog.layout();
         self.menu.keyboard = true;
         let confirming = self.panel.focus == Some(accept);
         let action = match key {
@@ -421,7 +415,7 @@ impl Ui {
     fn reset_dialog(&self, scope: ResetScope) -> Dialog {
         let (question, detail, accept, portrait) = match scope {
             ResetScope::Character(i) => (
-                format!("恢复{}的语音设置？", VOICE_CHARACTERS[i].name),
+                format!("恢复{}的语音设置？", cast()[i].name),
                 "将开启配音，并将相对音量恢复为 100%。",
                 "恢复语音设置",
                 self.confirmation.portrait,
@@ -447,7 +441,7 @@ impl Ui {
                     0 => (
                         "显示",
                         if cfg!(target_os = "horizon") {
-                            "美术、动画和不透明度将恢复默认。"
+                            "动画、不透明度和帧率限制将恢复默认。"
                         } else {
                             "窗口模式、动画、不透明度和帧率限制将恢复默认。"
                         },
@@ -465,7 +459,7 @@ impl Ui {
                         "文本与字体",
                         "将恢复中文、日文和界面的默认文字样式，\n并切回仅中文模式。",
                     ),
-                    _ => ("系统", "键盘和鼠标将恢复默认分配。"),
+                    _ => ("系统", "键盘、鼠标和版本更新提醒将恢复默认。"),
                 };
                 (
                     format!("恢复「{name}」默认设置？"),
@@ -477,7 +471,7 @@ impl Ui {
         };
         Dialog {
             question,
-            detail: detail.into(),
+            detail,
             accept,
             yes: Action::ConfirmReset,
             no: Action::CancelReset,
@@ -511,7 +505,7 @@ impl Ui {
         };
         self.confirmation.begin_overlay();
         self.panel.reset = Some(scope);
-        self.panel.focus = Some(self.reset_dialog(scope).layout(None).cancel);
+        self.panel.focus = Some(self.reset_dialog(scope).layout().cancel);
     }
 
     pub(super) fn draw_navigation_confirmation(&mut self, frame: &mut Frame) {
@@ -522,20 +516,16 @@ impl Ui {
         self.draw_overlay_confirmation(frame, self.reset_dialog(scope));
     }
 
-    pub(super) fn draw_hd_confirmation(&mut self, frame: &mut Frame) {
-        let Some(prompt) = &self.hd_import.prompt else {
-            return;
-        };
-        let dialog = Dialog {
-            question: prompt.title.into(),
-            detail: prompt.detail.clone(),
-            accept: prompt.status.select(),
-            yes: Action::Hd(HdControl::Pick),
-            no: Action::Hd(HdControl::Cancel),
+    pub(super) fn draw_hd_confirmation(&mut self, frame: &mut Frame, tier: super::hd_row::Tier) {
+        self.draw_overlay_confirmation(frame, Dialog {
+            question: "素材清晰度".into(),
+            detail: "没有对应高清图片时，将使用标准素材。",
+            accept: tier.label(),
+            yes: Action::SetHd(true),
+            no: Action::SetHd(false),
             portrait: None,
             danger: false,
-        };
-        self.draw_overlay_confirmation(frame, dialog);
+        });
     }
 
     fn draw_overlay_confirmation(&mut self, frame: &mut Frame, dialog: Dialog) {
@@ -568,17 +558,10 @@ impl Ui {
         if let Some(portrait) = dialog.portrait {
             draw_portrait(frame, portrait.art, portrait.bounds, paper.dark);
         }
-        let sections = self
-            .hd_import
-            .prompt
-            .as_ref()
-            .filter(|p| !p.sections.is_empty());
-        let layout = dialog.layout(sections);
+        let layout = dialog.layout();
         let [x, y, width, _] = layout.card;
         paper.draw(frame, &layout);
-        let heading_id = if self.hd_import.prompt.is_some() {
-            "hd_import_heading"
-        } else if self.panel.reset.is_some() {
+        let heading_id = if self.panel.reset.is_some() {
             "reset_heading"
         } else {
             "panel_heading"
@@ -612,12 +595,8 @@ impl Ui {
 
         let cursor = self.menu.local_point(false, self.cursor);
         let hover = (!self.menu.keyboard).then_some(cursor);
-        let manage = self
-            .hd_import
-            .prompt
-            .as_ref()
-            .is_some_and(|p| p.status == HdStatus::Ready);
-        let default = if manage { layout.accept } else { layout.cancel };
+        let quality = self.panel.hd_quality.is_some();
+        let default = if quality && self.settings.hd_art { layout.accept } else { layout.cancel };
         let focus = *self.panel.focus.get_or_insert(default);
         let selected = if hover.is_some_and(|pt| contains(layout.accept, pt)) {
             layout.accept
@@ -626,30 +605,10 @@ impl Ui {
         } else {
             focus
         };
-        if let Some(prompt) = sections {
-            draw_sections(
-                frame,
-                &paper,
-                &layout,
-                prompt,
-                focus,
-                hover,
-                &mut self.buttons,
-            );
-        }
-        // A complete pack only needs a secondary repair action. Default to Done.
-        let buttons = if manage {
-            [
-                (layout.cancel, dialog.accept, dialog.yes, false),
-                (layout.accept, "完成", dialog.no, true),
-            ]
-        } else {
-            [
-                (layout.cancel, "取消", dialog.no, false),
-                (layout.accept, dialog.accept, dialog.yes, true),
-            ]
-        };
-        for (rect, label, action, accept) in buttons {
+        for (rect, label, action, accept) in [
+            (layout.cancel, if quality { "标准" } else { "取消" }, dialog.no, false),
+            (layout.accept, dialog.accept, dialog.yes, true),
+        ] {
             paper.button(
                 frame,
                 rect,
@@ -663,100 +622,8 @@ impl Ui {
     }
 }
 
-fn draw_sections(
-    f: &mut Frame,
-    paper: &Paper,
-    layout: &Layout,
-    prompt: &Prompt,
-    focus: Rect,
-    hover: Option<(f32, f32)>,
-    buttons: &mut Vec<Button>,
-) {
-    let [x, y, width, _] = layout.card;
-    let left = x + 26.;
-    let col = (width - 52.) * 0.5;
-    let start = y + 111.;
-    let rows = prompt.sections.len().min(Prompt::PAGE_SIZE).div_ceil(2);
-    let end = start + rows as f32 * LINE_HEIGHT + 7.;
-    for line_y in [start - 8., end] {
-        paper.rule(f, [left, line_y, width - 52., 1.]);
-    }
-    for (i, section) in prompt.visible_sections().iter().enumerate() {
-        let rect = [
-            left + (i % 2) as f32 * col,
-            start + (i / 2) as f32 * LINE_HEIGHT,
-            col - 4.,
-            LINE_HEIGHT,
-        ];
-        let units: f32 = section
-            .chars()
-            .map(|c| if c.is_ascii() { 0.62 } else { 1. })
-            .sum();
-        let size = (rect[2] / units.max(1.)).min(16.);
-        label_at(
-            f,
-            format!("confirm_chapter_{i}"),
-            section,
-            rect,
-            size,
-            paper.muted,
-            false,
-        );
-    }
-    label_at(
-        f,
-        "confirm_supplement_hint",
-        "可多选 2× 或 4× ZIP，已有高清图不会降级。",
-        [left, end + 8., width - 52., 27.],
-        17.,
-        paper.muted,
-        false,
-    );
-    if prompt.page_count() <= 1 {
-        return;
-    }
-    let mid = x + width / 2.;
-    let top = end + 37.;
-    label_at(
-        f,
-        "confirm_page",
-        format!("{} / {}", prompt.page + 1, prompt.page_count()),
-        [mid - 40., top + 3., 80., 25.],
-        16.,
-        paper.accent,
-        false,
-    );
-    for (id, delta, dx, enabled) in [
-        ("hd_previous", -1, -84., prompt.page > 0),
-        ("hd_next", 1, 40., prompt.page + 1 < prompt.page_count()),
-    ] {
-        let rect = [mid + dx, top, 44., 32.];
-        let active = enabled && (rect == focus || hover.is_some_and(|p| contains(rect, p)));
-        if active {
-            rounded(f, rect, color(paper.accent, 0.18), 16., 0.);
-        }
-        let label = if delta < 0 { "〈" } else { "〉" };
-        label_at(
-            f,
-            id,
-            label,
-            [rect[0], top + 2., 44., 28.],
-            18.,
-            paper.accent,
-            true,
-        );
-        if enabled {
-            buttons.push(Button {
-                rect,
-                action: Action::Hd(HdControl::Page(delta)),
-            });
-        } else {
-            f.text.last_mut().unwrap().color[3] = 85;
-        }
-    }
-}
-
 fn draw_portrait(frame: &mut Frame, art: &Art, [x, y, w, h]: Rect, dark: bool) {
+    frame.dialog_portrait = Some(art.texture);
     let scale = (440. / w).min(620. / h);
     let (width, height) = (w * scale, h * scale);
     frame.image(
@@ -797,7 +664,7 @@ mod tests {
         let mut frame = Frame::default();
         state.hint_quit(&mut frame, now);
         let chosen = state.quit_portrait(now).unwrap().art.texture;
-        assert_eq!(frame.upcoming, [crate::render::ArtKey::Bundled(chosen)]);
+        assert_eq!(frame.dialog_portrait, Some(chosen));
         assert_ne!(state.quit_portrait(now).unwrap().art.texture, chosen);
     }
 
@@ -807,7 +674,7 @@ mod tests {
         ui.settings.no_window_animation = true;
         ui.perform(Action::Open(View::QuitConfirm));
         ui.menu.tick(1000, false);
-        let layout = ui.navigation_confirmation().layout(None);
+        let layout = ui.navigation_confirmation().layout();
         assert_eq!(layout.card[2..], [414., 168.]);
         assert_eq!(ui.panel.focus, Some(layout.cancel));
         let frame = ui.frame();
@@ -825,62 +692,6 @@ mod tests {
         assert_eq!(ui.panel.focus, Some(layout.accept));
         ui.key_pressed(&Key::Named(NamedKey::Escape));
         assert_eq!(ui.view, View::Title);
-        let _ = std::fs::remove_dir_all(path);
-    }
-
-    #[test]
-    fn supplement_keeps_actions_in_place_and_only_exposes_available_pages() {
-        let (mut ui, path) = temporary_ui("compact-supplement");
-        ui.settings.no_window_animation = true;
-        ui.perform(Action::Open(View::Settings));
-        ui.menu.tick(1000, false);
-        ui.hd_import.prompt = Some(Prompt {
-            status: HdStatus::Partial,
-            title: "补充高清素材",
-            detail: "缺少 28 张高清图，涉及以下章节或场景".into(),
-            sections: (1..=7)
-                .map(|i| format!("After Story · 第 {i} 章"))
-                .collect(),
-            page: 0,
-        });
-        let first = ui.frame();
-        let accept = |f: &Frame| {
-            f.text
-                .iter()
-                .find(|t| t.id == "confirm_accept")
-                .unwrap()
-                .rect
-        };
-        let rows = |f: &Frame| {
-            f.text
-                .iter()
-                .filter(|t| t.id.starts_with("confirm_chapter_"))
-                .count()
-        };
-        assert_eq!(rows(&first), 6);
-        assert!(
-            ui.buttons
-                .iter()
-                .any(|b| matches!(b.action, Action::Hd(HdControl::Page(1))))
-        );
-        ui.key_pressed(&Key::Named(NamedKey::PageDown));
-        let last = ui.frame();
-        assert_eq!(rows(&last), 1);
-        assert_eq!(accept(&first), accept(&last));
-        assert!(last.text.iter().any(|t| t.value == "After Story · 第 7 章"));
-        assert!(
-            ui.buttons
-                .iter()
-                .any(|b| matches!(b.action, Action::Hd(HdControl::Page(-1))))
-        );
-        assert!(
-            !ui.buttons
-                .iter()
-                .any(|b| matches!(b.action, Action::Hd(HdControl::Page(1))))
-        );
-        ui.key_pressed(&Key::Named(NamedKey::Enter));
-        assert!(ui.hd_import.prompt.is_none());
-        assert_eq!(ui.view, View::Settings);
         let _ = std::fs::remove_dir_all(path);
     }
 }

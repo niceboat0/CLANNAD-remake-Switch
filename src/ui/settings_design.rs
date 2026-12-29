@@ -1,9 +1,9 @@
 //! Native presentation for the settings design, sharing the real preferences and audio paths.
 use super::BindingAction;
-use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL};
+use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL, settings_hit_rect};
 use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarget};
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
-use crate::audio::{PreviewMix, VOICE_CHARACTERS};
+use crate::audio::{PreviewMix, cast};
 use crate::bindings::{self, Shortcut};
 use crate::render::{Quad, TITLE_WORDMARK_TEXTURE, Text, TextStyle};
 use glyphon::Weight;
@@ -11,7 +11,7 @@ use glyphon::Weight;
 pub(super) const INK: [u8; 4] = [36, 75, 64, 255];
 pub(super) const MUTED: [u8; 4] = [46, 80, 66, 255];
 pub(super) const ACCENT: [u8; 4] = [11, 101, 83, 255];
-pub(super) const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
+const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
 pub(super) fn color(rgb: [u8; 3], alpha: f32) -> [f32; 4] {
     let [r, g, b] = rgb.map(|v| {
         let c = v as f32 / 255.;
@@ -317,7 +317,6 @@ impl Default for Motion {
     }
 }
 impl Motion {
-    pub fn ready(&self) -> bool { self.elapsed >= 400 }
     pub fn begin(&mut self) {
         // A rapid second selection continues the current exit instead of flashing
         // the untouched old page back to full opacity. The newest tab wins.
@@ -351,32 +350,12 @@ impl Motion {
         true
     }
     fn finish(&mut self, f: &mut Frame, start: (usize, usize)) {
+        let raw = Content::from_frame(f, start);
+        f.quads.truncate(start.0);
+        f.text.truncate(start.1);
         let p = ((self.elapsed as f32 - 140.) / 260.).clamp(0., 1.);
         let amount = 1. - (1. - p).powi(3);
-        let dy = 18. * (1. - amount);
-        // Fade/slide the incoming page in place. Cloning it out, painting the
-        // clone back and cloning it again for `presented` tripled the page's
-        // quad/text copies (two String allocations per label) on every frame
-        // of the transition; only the `presented` snapshot still needs a copy.
-        for q in &mut f.quads[start.0..] {
-            q.rect[1] += dy;
-            q.pivot[1] += dy;
-            q.tint[3] *= amount;
-            q.bottom_tint[3] *= amount;
-        }
-        for t in &mut f.text[start.1..] {
-            t.rect[1] += dy;
-            if let Some(clip) = &mut t.clip {
-                clip[1] += dy;
-            }
-            t.color[3] = (t.color[3] as f32 * amount).round() as u8;
-            if let Some((color, _)) = &mut t.style.shadow {
-                color[3] = (color[3] as f32 * amount) as u8;
-            }
-            if let Some((color, _)) = &mut t.style.outline {
-                color[3] = (color[3] as f32 * amount) as u8;
-            }
-        }
+        raw.paint(f, amount, 18. * (1. - amount));
         self.presented = Content::from_frame(f, start);
     }
 }
@@ -469,14 +448,7 @@ impl TabMotion {
     fn text_scale(&self, tab: usize) -> f32 {
         let target = if self.selected == tab { 1.10 } else { 1. };
         let amount = ease_between(self.elapsed as f32, 0., 270.);
-        let scale = self.text_from[tab] + (target - self.text_from[tab]) * amount;
-        // Quantise to 0.02 steps (exact 1.00/1.10 at rest). Glyphon's glyph
-        // cache key contains the exact font_size * scale bits, so a smoothly
-        // animated scale missed the atlas on every frame: both titles were
-        // re-rasterised and re-uploaded for the whole 270 ms, which read as
-        // frame drops in the tab bar on the Switch. Five steps of ~0.3 px
-        // reuse cached glyphs on the frames in between.
-        1. + ((scale - 1.) / 0.02).round() * 0.02
+        self.text_from[tab] + (target - self.text_from[tab]) * amount
     }
 
     fn select(&mut self, tab: usize) {
@@ -527,8 +499,6 @@ pub(super) struct State {
     time: f32,
     voice_scroll: f32,
     voice_scroll_target: f32,
-    /// Voice-page prewarm progress (see `prewarm_voice_page`).
-    voice_warm: usize,
 }
 impl Default for State {
     fn default() -> Self {
@@ -550,7 +520,6 @@ impl Default for State {
             time: 0.,
             voice_scroll: 0.,
             voice_scroll_target: 0.,
-            voice_warm: 0,
         }
     }
 }
@@ -562,13 +531,10 @@ impl State {
     pub fn select_shortcut(&mut self, index: usize) {
         self.shortcut = index.min(Shortcut::ALL.len() + FIXED_GUIDE.len() - 1);
     }
-    /// Focus-driven voice-grid scrolling: snap, so the row being focused
-    /// exists in the very next frame's hit targets.
-    pub fn scroll_voices_now(&mut self, delta: f32) {
-        self.scroll_voices(delta);
-        self.voice_scroll = self.voice_scroll_target;
-    }
     pub fn scroll_voices(&mut self, delta: f32) {
+        if cast().len() <= 16 {
+            return;
+        }
         let target = (self.voice_scroll_target + delta).clamp(0., 38.);
         if target != self.voice_scroll_target {
             self.voice_scroll_target = target;
@@ -611,7 +577,7 @@ impl Ui {
         (self.settings_hover_ready()
             && self.font_color_picker.is_none()
             && self.menu.pointer_ready()
-            && self.panel.reset.is_none()
+            && !self.panel.overlay_open()
             && self.panel.dragging.is_none())
         .then(|| self.menu.local_point(false, self.cursor))
     }
@@ -636,7 +602,7 @@ impl Ui {
             });
     }
 
-    fn settings_hover_amount(&mut self, rect: Rect) -> f32 {
+    pub(super) fn settings_hover_amount(&mut self, rect: Rect) -> f32 {
         let hovered = self
             .settings_hover_pointer()
             .is_some_and(|point| contains(rect, point));
@@ -727,12 +693,16 @@ impl Ui {
             16.,
             false,
         );
-        f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        if self.book.linked {
+            label(f, "work_settings", "智代 After", [1019., 105., 141., 33.], 20., true);
+        } else {
+            f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        }
         let tint = color([36, 75, 64], 0.85);
         line(f, [125., 111.], [113., 123.], tint);
         line(f, [113., 123.], [125., 135.], tint);
         self.buttons.push(Button {
-            rect: [100., 97., 40., 48.],
+            rect: settings_hit_rect([100., 97., 40., 48.], 20., 8.),
             action: Action::Back,
         });
         f.rect([110., 165., 1050., 1.], color([32, 105, 81], 0.18));
@@ -774,7 +744,7 @@ impl Ui {
         let pointer = self.menu.local_point(false, self.cursor);
         let highlight = if !self.settings.no_window_animation
             && self.menu.pointer_ready()
-            && self.panel.reset.is_none()
+            && !self.panel.overlay_open()
             && contains(TAB_RAIL, pointer)
         {
             ((pointer.0 - lens[0]) / width).clamp(0., 1.)
@@ -845,7 +815,7 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect,
+                rect: Self::settings_tab_hit_rect(index),
                 action: Action::SettingsTab(index),
             });
         }
@@ -904,11 +874,12 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            if matches!(action, Action::Ignore) {
-                frame.text.last_mut().unwrap().color[3] = 128;
-            } else {
-                self.buttons.push(Button { rect, action });
-            }
+            self.buttons.push(Button {
+                rect: settings_hit_rect(rect,
+                    if index == 0 { if id == "transition_speed" { 70. } else { 23. } } else { 0. },
+                    if index + 1 == N { if id == "transition_speed" { 55. } else { 23. } } else { 0. }),
+                action,
+            });
         }
     }
 
@@ -980,11 +951,8 @@ impl Ui {
         let displayed = displayed.clamp(min, max);
         let ratio = (displayed - min) / (max - min);
         let center_y = y + height * 0.5;
-        let compact = matches!(target, SliderTarget::GamepadDeadzone | SliderTarget::GamepadScroll);
-        let end_width = if compact { 24. } else { 34. };
-        let value_width = if compact {
-            44.
-        } else if target == SliderTarget::TextSpeed {
+        let end_width = 34.;
+        let value_width = if target == SliderTarget::TextSpeed {
             92.
         } else {
             60.
@@ -999,7 +967,7 @@ impl Ui {
         let interactive = enabled
             && self.settings_design.page.elapsed >= 400
             && self.menu.pointer_ready()
-            && self.panel.reset.is_none()
+            && !self.panel.overlay_open()
             && self.panel.dragging.is_none();
         let dragging = enabled && self.panel.dragging.is_some_and(|hit| hit.target == target);
         let active = dragging || (interactive && contains(track, pointer));
@@ -1030,9 +998,7 @@ impl Ui {
                 0.,
             );
         }
-        let radius = if compact {
-            if dragging && !self.settings.no_window_animation { 6.5 } else { 5. }
-        } else if dragging && !self.settings.no_window_animation {
+        let radius = if dragging && !self.settings.no_window_animation {
             9.
         } else {
             7.5
@@ -1057,7 +1023,13 @@ impl Ui {
         rounded_all_corners(f, thumb, color(accent, opacity), radius, 1.7);
 
         for (suffix, glyph, left, delta, in_range) in [
-            ("minus", "−", x, -step, value > min),
+            (
+                "minus",
+                if cfg!(target_os = "horizon") { "-" } else { "−" },
+                x,
+                -step,
+                value > min,
+            ),
             (
                 "plus",
                 "+",
@@ -1089,19 +1061,15 @@ impl Ui {
             );
             if step_enabled {
                 self.buttons.push(Button {
-                    rect: hit,
+                    rect: if target == SliderTarget::Opacity {
+                        let (l, r) = if delta < 0. { (52., 0.) } else { (0., 52.) };
+                        settings_hit_rect(hit, l, r)
+                    } else { hit },
                     action: Action::Setting(Self::slider_change(target, delta)),
                 });
             }
         }
         let label = match target {
-            SliderTarget::GamepadScroll => if displayed.round() == 10. {
-                "标准".to_owned()
-            } else if displayed < 10. {
-                "慢速".to_owned()
-            } else {
-                "快速".to_owned()
-            },
             SliderTarget::TextSpeed => format!("{}字/秒", displayed.round() as u32),
             SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => (displayed.round() as u32).to_string(),
             _ => format!("{}%", (displayed * 100.).round() as u32),
@@ -1109,8 +1077,8 @@ impl Ui {
         f.styled_text(
             format!("{id}_value"),
             label,
-            [x + width - value_width, center_y - if compact { 8. } else { 11. }, value_width, if compact { 18. } else { 27. }],
-            if compact { 12. } else { 18. },
+            [x + width - value_width, center_y - 11., value_width, 27.],
+            18.,
             if !enabled {
                 [76, 104, 91, 185]
             } else if active {
@@ -1130,7 +1098,7 @@ impl Ui {
                 target,
             });
             self.buttons.push(Button {
-                rect: track,
+                rect: if target == SliderTarget::Opacity { settings_hit_rect(track, 0., 0.) } else { track },
                 action: Action::Slider(target),
             });
         }
@@ -1244,8 +1212,6 @@ impl Ui {
         }
         let note = if !self.settings.audio.enabled[0] || self.settings.audio.volumes[0] <= 0. {
             "总音量已静音，请先开启。"
-        } else if cfg!(target_os = "horizon") {
-            "最多试听 20 秒，再选当前项停止。"
         } else {
             "最多试听 20 秒，再点当前项停止。"
         };
@@ -1254,11 +1220,7 @@ impl Ui {
         label(
             f,
             "mute_unfocused_label",
-            if cfg!(target_os = "horizon") {
-                "切到后台时静音"
-            } else {
-                "切换窗口时静音"
-            },
+            "切换窗口时静音",
             [850., 473., 187., 30.],
             18.,
             false,
@@ -1300,16 +1262,15 @@ impl Ui {
         for (id, caption, x, scope) in [
             (
                 "settings_page_reset",
-                "↶  恢复本页默认",
+                if cfg!(target_os = "horizon") { "恢复本页默认" } else { "↶  恢复本页默认" },
                 337.,
                 ResetScope::Page(self.settings_tab),
             ),
             ("settings_reset", "恢复全部设置…", 510., ResetScope::All),
         ] {
-            if cfg!(target_os = "horizon")
-                && self.settings_tab == 4
-                && matches!(scope, ResetScope::Page(_))
-            {
+            // The Switch system page is a read-only controller guide, and this reset
+            // only restored keyboard bindings, so it is not offered there.
+            if cfg!(target_os = "horizon") && matches!(scope, ResetScope::Page(4)) {
                 continue;
             }
             if matches!(scope, ResetScope::All) {
@@ -1331,7 +1292,7 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect,
+                rect: settings_hit_rect(rect, 12., 12.),
                 action: Action::RequestReset(scope),
             });
         }
@@ -1382,7 +1343,7 @@ impl Ui {
                 ..Default::default()
             },
         );
-        let underline = if self.panel.focus == Some(rect) {
+        let underline = if self.panel.focus == Some(settings_hit_rect(rect, 20., 20.)) {
             1.
         } else {
             hover
@@ -1398,7 +1359,7 @@ impl Ui {
         rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
         f.styled_text(
             "settings_return_key",
-            self.controller_back_hint().unwrap_or("Esc"),
+            if cfg!(target_os = "horizon") { "B" } else { "Esc" },
             [key[0], mid - 9., key[2], 18.],
             12.,
             [56, 89, 75, 255],
@@ -1408,7 +1369,7 @@ impl Ui {
             },
         );
         self.buttons.push(Button {
-            rect,
+            rect: settings_hit_rect(rect, 20., 20.),
             action: Action::ReturnFromSettings,
         });
     }
@@ -1436,76 +1397,6 @@ impl Ui {
             self.panel.sliders.truncate(start.3);
         }
         self.settings_design.page.finish(f, (start.0, start.1));
-    }
-    /// First entry into the character-voice page stuttered on
-    /// hardware: the portrait texture decodes from the data package
-    /// and twenty character names shape for the first time in the
-    /// same frame. Spread that work over the frames spent on other
-    /// settings tabs (and the page transition): one invisible
-    /// portrait quad, then the names five at a time, all with the
-    /// exact ids/rects/sizes the real page uses so the shaped-buffer
-    /// and texture caches hit when the page actually opens.
-    pub(super) fn prewarm_voice_page(&mut self, f: &mut Frame) {
-        let step = self.settings_design.voice_warm;
-        if step > 5 {
-            return;
-        }
-        self.settings_design.voice_warm += 1;
-        let clear = [0, 0, 0, 0];
-        match step {
-            0 => {
-                let i = self.settings_design.character;
-                if let Some((resource, crop)) = PORTRAITS.get(i) {
-                    if let Some(art) = clannad_remake::assets::art(resource) {
-                        f.image([125., 284., 260., 260.], art.texture, 0.);
-                        f.quads.last_mut().unwrap().uv = [
-                            crop[0] / art.size[0],
-                            crop[1] / art.size[1],
-                            crop[2] / art.size[0],
-                            crop[3] / art.size[1],
-                        ];
-                    }
-                }
-                for (id, value, rect, size, bold) in [
-                    ("voice_heading", "角色语音", [120., 235., 300., 34.], 24., true),
-                    ("voice_note", "选择角色，单独调整配音。", [489., 240., 660., 30.], 16., false),
-                    ("voice_enable_label", "角色配音", [489., 490., 170., 34.], 20., true),
-                    ("voice_volume_label", "相对音量", [489., 538., 150., 34.], 20., true),
-                ] {
-                    f.styled_text(id, value, rect, size, clear, TextStyle {
-                        weight: if bold { Weight::SEMIBOLD } else { Weight::NORMAL },
-                        ..Default::default()
-                    });
-                }
-            }
-            1..=4 => {
-                for character in VOICE_CHARACTERS.iter().skip((step - 1) * 5).take(5) {
-                    let i = usize::from(character.code);
-                    f.styled_text(
-                        format!("voice_select{i}"),
-                        character.name,
-                        [489. + (i % 4) as f32 * 167., 285. + (i / 4) as f32 * 38., 155., 29.],
-                        17.,
-                        clear,
-                        TextStyle {
-                            weight: Weight::MEDIUM,
-                            centered: true,
-                            ..Default::default()
-                        },
-                    );
-                }
-            }
-            _ => {
-                f.text("voice_status", "配音已开启", [120., 590., 270., 22.], 14., clear);
-                f.text(
-                    "voice_volume_note",
-                    "100% 为原始音量，可调整至 200%。更改只影响当前角色。",
-                    [489., 582., 660., 30.],
-                    15.,
-                    clear,
-                );
-            }
-        }
     }
     pub(super) fn draw_character_designer(&mut self, f: &mut Frame) {
         label(
@@ -1535,7 +1426,7 @@ impl Ui {
             self.settings_design.voice.tick(0, false);
         }
         if !self.settings_design.voice.paint_outgoing(f) {
-            let name = VOICE_CHARACTERS[i].name;
+            let name = cast()[i].name;
             rounded(
                 f,
                 [120., 279., 270., 270.],
@@ -1543,7 +1434,7 @@ impl Ui {
                 5.,
                 0.,
             );
-            if let Some((resource, crop)) = PORTRAITS.get(i) {
+            if let Some((resource, crop)) = portraits().get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 1.);
                     f.quads.last_mut().unwrap().uv = [
@@ -1557,7 +1448,7 @@ impl Ui {
                 label(
                     f,
                     "voice_portrait_placeholder",
-                    "暂无头像",
+                    if self.book.linked { "其他角色" } else { "暂无头像" },
                     [187., 391., 166., 35.],
                     21.,
                     false,
@@ -1646,7 +1537,11 @@ impl Ui {
         let (ink, scale, lift) = self.settings_hover_style(restore_rect);
         f.styled_text(
             "voice_restore",
-            "↶  恢复该角色默认",
+            if cfg!(target_os = "horizon") {
+                "恢复该角色默认"
+            } else {
+                "↶  恢复该角色默认"
+            },
             [
                 restore_rect[0],
                 restore_rect[1] + 8. - lift,
@@ -1693,7 +1588,7 @@ impl Ui {
             .font_preferences
             .text_color(super::FontTarget::Ui)
             .is_none_or(|rgb| luminance(color(rgb, 1.)) >= 0.3);
-        for character in &VOICE_CHARACTERS {
+        for character in cast() {
             let i = usize::from(character.code);
             let [x, y, w, h] = [
                 489. + (i % 4) as f32 * 167.,
@@ -1767,66 +1662,69 @@ impl Ui {
                 action: Action::SelectVoice(i),
             });
         }
-        f.rect([1153., 281., 3., 146.], color([32, 105, 81], 0.15));
-        f.rect(
-            [
-                1153.,
-                281. + self.settings_design.voice_scroll / 38. * 29.,
-                3.,
-                117.,
-            ],
-            color([32, 105, 81], 0.5),
-        );
-        label(
-            f,
-            "voice_scroll_hint",
-            if cfg!(target_os = "horizon") {
-                "↑ ↓ 浏览全部 20 位角色"
-            } else {
-                "滚轮 / PgUp PgDn 浏览全部 20 位角色"
-            },
-            [489., 445., 660., 28.],
-            14.,
-            false,
-        );
+        if cast().len() > 16 {
+            f.rect([1153., 281., 3., 146.], color([32, 105, 81], 0.15));
+            f.rect(
+                [
+                    1153.,
+                    281. + self.settings_design.voice_scroll / 38. * 29.,
+                    3.,
+                    117.,
+                ],
+                color([32, 105, 81], 0.5),
+            );
+            label(
+                f,
+                "voice_scroll_hint",
+                if cfg!(target_os = "horizon") {
+                    "右摇杆浏览全部 20 位角色"
+                } else {
+                    "滚轮 / PgUp PgDn 浏览全部 20 位角色"
+                },
+                [489., 445., 660., 28.],
+                14.,
+                false,
+            );
+        }
         f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
-    pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
-        self.draw_input_selector(f);
-        // On the Switch this page is the interactive controller guide:
-        // the keyboard/mouse designer below does not exist there. The
-        // vector diagram and live binding list live in switch_guide;
-        // remapping itself stays in the long-press − overlay, which the
-        // guide's chips and unbound rows open on the right row.
-        #[cfg(target_os = "horizon")]
-        {
-            label(
-                f,
-                "system_heading",
-                "手柄操作说明",
-                [120., 235., 615., 36.],
-                24.,
-                true,
+    /// Switch-only system page: controller reference artwork and default button mappings.
+    /// Read-only; rebinding lives in the controller overlay.
+    pub(super) fn draw_switch_guide(&mut self, f: &mut Frame) {
+        label(f, "system_heading", "Switch 按键说明", [120., 235., 885., 36.], 24., true);
+        f.text.last_mut().unwrap().append_caption(
+            "默认布局：A 确认 / B 返回。表中为默认按键，改键请打开手柄设置。",
+            13.,
+        );
+        // The supplied artwork has a 2:1 aspect ratio. Keep the whole reference visible.
+        f.image([120., 305., 512., 256.], crate::render::SWITCH_GUIDE_TEXTURE, 1.);
+        f.quads.last_mut().unwrap().rounding = [8., 0.];
+        // --- button-to-action table (right), default Nintendo mapping ---
+        // 14 rows must stay above the footer rule at y=613.
+        let cfg = clannad_remake::gamepad::Config::default();
+        for (i, action) in clannad_remake::gamepad::Action::ALL.iter().enumerate() {
+            let y = 286. + i as f32 * 22.;
+            f.text(format!("sw_act{i}"), action.title(), [660., y, 220., 20.], 14., INK);
+            f.text(
+                format!("sw_key{i}"),
+                clannad_remake::gamepad::glyphs(cfg.binding(*action)),
+                [890., y, 270., 20.],
+                14.,
+                MUTED,
             );
-            f.text.last_mut().unwrap().append_caption(
-                "点选按键查看功能，改绑打开按键设置；同时按住 + 和 − 3 秒恢复默认。",
-                13.,
-            );
-            self.draw_switch_guide(f);
-            return;
         }
-        #[cfg(not(target_os = "horizon"))]
-        {
-        if self.controller.system_pad {
-            self.draw_gamepad_settings(f);
+    }
+    pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
+        if cfg!(target_os = "horizon") {
+            self.draw_switch_guide(f);
             return;
         }
         label(
             f,
             "system_heading",
             "键盘与鼠标说明",
-            [120., 235., 615., 36.],
+            [120., 235., 885., 36.],
             24.,
             true,
         );
@@ -2360,7 +2258,6 @@ impl Ui {
                 false,
             );
         }
-        }
     }
 }
 
@@ -2399,6 +2296,20 @@ fn fixed_group(input: &str) -> Option<usize> {
     )
 }
 // Approved canonical sprites, cropped in UV space without modifying artwork.
+pub(super) fn portraits() -> &'static [(&'static str, [f32; 4])] {
+    const AFTER: [(&str, [f32; 4]); 4] = [
+        ("CGTM10", [314., 0., 820., 820.]),
+        ("CGTK10", [93., 0., 900., 900.]),
+        ("CGKN10", [120., 0., 900., 900.]),
+        ("CGTO10", [296., 208., 856., 856.]),
+    ];
+    if clannad_remake::content::active().is_some() {
+        &AFTER
+    } else {
+        &PORTRAITS
+    }
+}
+
 pub(super) const PORTRAITS: [(&str, [f32; 4]); 18] = [
     ("CGNG10", [306.0, 45.0, 850.0, 850.0]),
     ("CGKY10", [338.0, 37.0, 850.0, 850.0]),
@@ -2683,29 +2594,5 @@ mod tests {
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
         std::fs::remove_dir_all(path).unwrap();
-    }
-
-    #[test]
-    fn tab_title_scale_reuses_a_few_glyph_sizes() {
-        // A distinct scale per frame re-rasterises the titles (the glyph
-        // cache key holds the exact scaled size); the animation must visit
-        // only the quantised steps, landing exactly on 1.00/1.10.
-        let mut tabs = TabMotion::default();
-        assert_eq!(tabs.text_scale(0), 1.10);
-        tabs.select(1);
-        let mut seen = Vec::new();
-        for elapsed in (0..=270).step_by(5) {
-            tabs.elapsed = elapsed;
-            for tab in [0, 1] {
-                let scale = tabs.text_scale(tab);
-                if !seen.contains(&scale.to_bits()) {
-                    seen.push(scale.to_bits());
-                }
-            }
-        }
-        assert!(seen.len() <= 6, "distinct scales: {}", seen.len());
-        tabs.elapsed = TabMotion::DURATION;
-        assert_eq!(tabs.text_scale(0), 1.);
-        assert_eq!(tabs.text_scale(1), 1.10);
     }
 }

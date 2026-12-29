@@ -1,7 +1,8 @@
-diff -ruN a/src/unix/mod.rs b/src/unix/mod.rs
+diff --git a/src/unix/mod.rs b/src/unix/mod.rs
+index 62d48c9..d3de3ac 100644
 --- a/src/unix/mod.rs
 +++ b/src/unix/mod.rs
-@@ -626,6 +626,13 @@
+@@ -626,6 +626,13 @@ cfg_if! {
          #[link(name = "root")]
          #[link(name = "network")]
          extern "C" {}
@@ -15,10 +16,11 @@ diff -ruN a/src/unix/mod.rs b/src/unix/mod.rs
      } else if #[cfg(target_env = "newlib")] {
          #[link(name = "c")]
          #[link(name = "m")]
-diff -ruN a/src/unix/newlib/horizon/mod.rs b/src/unix/newlib/horizon/mod.rs
+diff --git a/src/unix/newlib/horizon/mod.rs b/src/unix/newlib/horizon/mod.rs
+index ab0956e..6c1f659 100644
 --- a/src/unix/newlib/horizon/mod.rs
 +++ b/src/unix/newlib/horizon/mod.rs
-@@ -30,21 +30,34 @@
+@@ -30,21 +30,34 @@ s! {
  
      pub struct pollfd {
          pub fd: c_int,
@@ -55,7 +57,7 @@ diff -ruN a/src/unix/newlib/horizon/mod.rs b/src/unix/newlib/horizon/mod.rs
          pub sin_family: crate::sa_family_t,
          pub sin_port: crate::in_port_t,
          pub sin_addr: crate::in_addr,
-@@ -52,6 +65,8 @@
+@@ -52,6 +65,8 @@ s! {
      }
  
      pub struct sockaddr_in6 {
@@ -64,7 +66,7 @@ diff -ruN a/src/unix/newlib/horizon/mod.rs b/src/unix/newlib/horizon/mod.rs
          pub sin6_family: crate::sa_family_t,
          pub sin6_port: crate::in_port_t,
          pub sin6_flowinfo: u32,
-@@ -140,28 +155,46 @@
+@@ -140,28 +155,46 @@ pub const TIMER_ABSTIME: c_uint = 4;
  pub const SOL_SOCKET: c_int = 65535;
  pub const MSG_OOB: c_int = 1;
  pub const MSG_PEEK: c_int = 2;
@@ -125,7 +127,7 @@ diff -ruN a/src/unix/newlib/horizon/mod.rs b/src/unix/newlib/horizon/mod.rs
  
  pub const EAI_AGAIN: c_int = 2;
  pub const EAI_BADFLAGS: c_int = 3;
-@@ -177,8 +210,15 @@
+@@ -177,8 +210,15 @@ pub const EAI_OVERFLOW: c_int = 14;
  pub const EAI_MAX: c_int = 15;
  
  pub const AF_UNIX: c_int = 1;
@@ -141,7 +143,19 @@ diff -ruN a/src/unix/newlib/horizon/mod.rs b/src/unix/newlib/horizon/mod.rs
  pub const FIONBIO: c_ulong = 1;
  
  pub const RTLD_DEFAULT: *mut c_void = ptr::null_mut();
-diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
+@@ -282,3 +322,9 @@ extern "C" {
+ 
+     pub fn gethostid() -> c_long;
+ }
++
++// Switch build: the zip crate's unix extraction helpers reference these open(2)/fstatat(2)
++// flags. Horizon has no such flags, so provide harmless distinct bits for compilation.
++pub const O_DIRECTORY: c_int = 0x0010_0000;
++pub const O_NOFOLLOW: c_int = 0x0020_0000;
++pub const AT_SYMLINK_NOFOLLOW: c_int = 0x200;
+\ No newline at end of file
+diff --git a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
+index e54aed4..02b7fb1 100644
 --- a/src/unix/newlib/mod.rs
 +++ b/src/unix/newlib/mod.rs
 @@ -1,7 +1,14 @@
@@ -161,7 +175,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
  
  cfg_if! {
      if #[cfg(target_os = "rtems")] {
-@@ -20,6 +27,10 @@
+@@ -20,6 +27,10 @@ cfg_if! {
          pub type dev_t = u64;
          pub type ino_t = u64;
          pub type off_t = i64;
@@ -172,7 +186,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
      } else if #[cfg(any(target_arch = "arm", target_arch = "powerpc"))] {
          pub type dev_t = u32;
          pub type ino_t = u32;
-@@ -48,7 +59,9 @@
+@@ -48,7 +59,9 @@ cfg_if! {
  }
  
  cfg_if! {
@@ -183,7 +197,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
          pub type sa_family_t = u16;
      } else {
          pub type sa_family_t = u8;
-@@ -57,6 +70,9 @@
+@@ -57,6 +70,9 @@ cfg_if! {
  
  pub type socklen_t = u32;
  pub type speed_t = u32;
@@ -193,7 +207,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
  pub type suseconds_t = i32;
  cfg_if! {
      if #[cfg(target_os = "espidf")] {
-@@ -334,7 +350,8 @@
+@@ -334,7 +350,8 @@ s! {
          size: [u8; crate::__SIZEOF_PTHREAD_COND_T],
      }
  
@@ -203,7 +217,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
      pub struct pthread_condattr_t {
          // Unverified
          size: [u8; crate::__SIZEOF_PTHREAD_CONDATTR_T],
-@@ -403,6 +420,16 @@
+@@ -403,6 +420,16 @@ cfg_if! {
          pub const __SIZEOF_PTHREAD_RWLOCK_T: usize = 4;
          pub const __SIZEOF_PTHREAD_RWLOCKATTR_T: usize = 12;
          pub const __SIZEOF_PTHREAD_BARRIER_T: usize = 32;
@@ -220,7 +234,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
      } else if #[cfg(target_os = "vita")] {
          const __PTHREAD_INITIALIZER_BYTE: u8 = 0xff;
          pub const __SIZEOF_PTHREAD_ATTR_T: usize = 4;
-@@ -679,7 +706,9 @@
+@@ -679,7 +706,9 @@ pub const SO_RCVLOWAT: c_int = 0x1004;
  pub const SO_SNDTIMEO: c_int = 0x1005;
  pub const SO_RCVTIMEO: c_int = 0x1006;
  cfg_if! {
@@ -231,7 +245,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
          pub const SO_ERROR: c_int = 0x1009;
      } else {
          pub const SO_ERROR: c_int = 0x1007;
-@@ -717,7 +746,7 @@
+@@ -717,7 +746,7 @@ pub const IFF_ALTPHYS: c_int = IFF_LINK2; // use alternate physical connection
  pub const IFF_MULTICAST: c_int = 0x8000; // supports multicast
  
  cfg_if! {
@@ -240,7 +254,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
          pub const TCP_NODELAY: c_int = 1;
          pub const TCP_MAXSEG: c_int = 2;
      } else if #[cfg(target_os = "espidf")] {
-@@ -744,7 +773,9 @@
+@@ -744,7 +773,9 @@ cfg_if! {
  }
  
  cfg_if! {
@@ -251,7 +265,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
          pub const IP_TOS: c_int = 7;
      } else if #[cfg(target_os = "espidf")] {
          pub const IP_TOS: c_int = 1;
-@@ -753,7 +784,7 @@
+@@ -753,7 +784,7 @@ cfg_if! {
      }
  }
  cfg_if! {
@@ -260,7 +274,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
          pub const IP_TTL: c_int = 4;
      } else if #[cfg(target_os = "espidf")] {
          pub const IP_TTL: c_int = 2;
-@@ -775,7 +806,7 @@
+@@ -775,7 +806,7 @@ cfg_if! {
  }
  
  cfg_if! {
@@ -269,7 +283,7 @@ diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
          pub const IP_ADD_MEMBERSHIP: c_int = 12;
          pub const IP_DROP_MEMBERSHIP: c_int = 13;
      } else if #[cfg(target_os = "espidf")] {
-@@ -868,7 +899,7 @@
+@@ -868,7 +899,7 @@ cfg_if! {
          pub const EAI_MEMORY: c_int = 203;
          pub const EAI_NONAME: c_int = 200;
          pub const EAI_SOCKTYPE: c_int = 10;

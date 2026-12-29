@@ -1,7 +1,6 @@
 //! School-route credit rolls and original true-ending photo sequence. The fifteen recap CGs are reused;
 //! only their small numeric vignette masks are stored, with composites made in RAM.
 use serde::Deserialize;
-use std::sync::LazyLock;
 
 /// Staff sheets and scroll cues from seen9999 #Z00 (1280×960 source space).
 pub struct SchoolRoll {
@@ -51,21 +50,48 @@ pub struct Photo {
 }
 #[derive(Deserialize)]
 struct Layout { photos: Vec<Photo> }
-static LAYOUT: LazyLock<Layout> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/cinematics/true-credits/layout.json")).expect("true-credit photo layout"));
+fn parse_layout(bytes: &[u8]) -> anyhow::Result<Layout> {
+    let data: Layout = serde_json::from_slice(bytes)?;
+    anyhow::ensure!(data.photos.len() == PHOTO_COUNT, "片尾图片数量不符");
+    for photo in &data.photos {
+        anyhow::ensure!(
+            photo.mask_width > 0 && photo.mask_height > 0
+                && photo.mask_width.checked_mul(photo.mask_height).map(|n| n as usize) == Some(photo.alpha.len())
+                && crate::assets::art(&photo.base_resource).is_some(),
+            "片尾图片或蒙版无效：{}", photo.resource
+        );
+    }
+    Ok(data)
+}
+pub(crate) fn validate_layout(bytes: &[u8]) -> anyhow::Result<()> {
+    parse_layout(bytes).map(|_| ())
+}
+static LAYOUT: crate::overlay::Reloadable<Layout> = crate::overlay::Reloadable::new(|| {
+    let raw = crate::overlay::static_json_or(
+        &clannad_update::WorkId::Main,
+        "assets/cinematics/true-credits/layout.json",
+        include_str!("../assets/cinematics/true-credits/layout.json"),
+    );
+    parse_layout(raw.as_bytes())
+        .unwrap_or_else(|_| serde_json::from_str::<Layout>(include_str!("../assets/cinematics/true-credits/layout.json")).expect("true-credit photo layout"))
+});
 pub const PHOTO_COUNT: usize = 15;
-pub fn photos() -> &'static [Photo] { &LAYOUT.photos }
+pub fn photos() -> &'static [Photo] { &LAYOUT.get().photos }
 pub fn texture_start() -> usize { 17 + crate::assets::CHAPTER_ART.len() + crate::movies::SLOTS }
 pub fn photo_image(index: usize) -> anyhow::Result<image::RgbaImage> {
-    let p=&photos()[index];
-    let art=crate::assets::art(&p.base_resource).expect("canonical recap CG");
-    // Recap CGs always carry a payload (embedded on desktop, bank slot on
-    // horizon); only the original-directory overlays are None.
-    let bytes=art.bytes.ok_or_else(|| anyhow::anyhow!("Missing recap artwork {}", art.resource))?;
-    let original=image::load_from_memory(&crate::asset_data::load(bytes))?;
+    photo_image_with(index, |_| None)
+}
+pub fn photo_image_with(index: usize, replacement: impl FnOnce(usize) -> Option<image::DynamicImage>) -> anyhow::Result<image::RgbaImage> {
+    let p=photos().get(index).ok_or_else(|| anyhow::anyhow!("片尾图片索引越界"))?;
+    let art=crate::assets::art(&p.base_resource).ok_or_else(|| anyhow::anyhow!("片尾图片资源缺失"))?;
+    let original = match replacement(art.texture) {
+        Some(image) => image,
+        None => image::load_from_memory(&crate::asset_data::load(art.bytes.ok_or_else(|| anyhow::anyhow!("Missing recap artwork {}", art.resource))?))?,
+    };
     let width=(original.height()*4/3).min(original.width());
     let cropped=original.crop_imm((original.width()-width)/2,0,width,original.height());
     let mut rgba=cropped.resize_exact(960,720,image::imageops::FilterType::Lanczos3).to_rgba8();
-    let mask=image::GrayImage::from_raw(p.mask_width,p.mask_height,p.alpha.clone()).expect("vignette dimensions");
+    let mask=image::GrayImage::from_raw(p.mask_width,p.mask_height,p.alpha.clone()).ok_or_else(|| anyhow::anyhow!("片尾图片蒙版尺寸无效"))?;
     let mask=image::imageops::resize(&mask,960,720,image::imageops::FilterType::Triangle);
     for (pixel,alpha) in rgba.pixels_mut().zip(mask.pixels()) {
         let a=(pixel[3] as u32 * alpha[0] as u32)/255;

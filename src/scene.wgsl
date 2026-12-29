@@ -121,12 +121,48 @@ fn glass_tabs(in: VertexOut, lens: bool) -> vec4<f32> {
     return vec4<f32>(rgb, in.tint.a * coverage);
 }
 
+// Soften only the part of the sunset behind the lettering. All taps use the
+// same crop, including when the title fills a wider or taller window.
+fn sunset_title(in:VertexOut) -> vec4<f32> {
+    let center = vec2<f32>(in.rounding.z, 0.47);
+    let radius = length((in.local - center) / vec2<f32>(0.38, 0.63));
+    let timeline = in.rounding.w > 1.5;
+    let soft = select(1.0 - smoothstep(0.24, 0.94, radius), 1.0, timeline);
+    var rgb = textureSampleLevel(picture, picture_sampler, in.uv, 0.0).rgb;
+    if (soft > 0.01) {
+        let step_uv = in.overlay_tint.xy;
+        var sum = rgb * 2.0;
+        for (var i = 0; i < 8; i++) {
+            let angle = f32(i) * 2.4;
+            let delta = vec2<f32>(cos(angle), sin(angle)) * sqrt(f32(i + 1)) * step_uv;
+            sum += textureSampleLevel(picture, picture_sampler, in.uv + delta, 0.0).rgb;
+        }
+        rgb = mix(rgb, sum * 0.1, soft);
+    }
+    // Blend the dusk colors in perceptual space, then return linear light.
+    var ink = sqrt(rgb);
+    if timeline {
+        let sky = smoothstep(0.0, 0.26, in.local.y);
+        let dusk = smoothstep(0.56, 0.99, in.local.y);
+        let warm = 1.0 - smoothstep(0.0, 0.38, distance(in.uv, vec2<f32>(0.21, 0.29)));
+        ink = mix(ink, vec3<f32>(0.17, 0.09, 0.20), 0.82 - 0.18 * sky - 0.21 * warm);
+        ink = mix(ink, vec3<f32>(0.076, 0.046, 0.127), 0.93 * dusk);
+        return vec4<f32>(ink * ink, 1.0);
+    }
+    let sun = 1.0 - smoothstep(0.0, 0.23, distance(in.uv, vec2<f32>(0.21, 0.29)));
+    ink = mix(ink, vec3<f32>(1.0, 0.89, 0.56), 0.4 * sun);
+    let shade = select(0.74 * (1.0 - smoothstep(0.13, 1.16, radius)),
+                       0.64 * smoothstep(0.17, 0.42, in.local.y), in.rounding.w > 0.5);
+    ink = mix(ink, vec3<f32>(0.17, 0.072, 0.15), shade);
+    ink = mix(ink, vec3<f32>(0.084, 0.05, 0.13), 0.92 * smoothstep(0.7, 1.04, in.local.y));
+    return vec4<f32>(ink * ink, 1.0);
+}
+
 fn fragment_linear(in:VertexOut) -> vec4<f32> {
+    if (in.shape == -1.0) { return sunset_title(in); }
     if (in.shape == 19.0) {
         // Petals behind the figure use coverage from the same atlas. Transform
         // each fragment back to the painting, independent of viewport and HD scale.
-        // Linear light like every other branch here; fragment_main applies the
-        // display encode, so a non-sRGB GLES target does not skip it.
         let axis = in.overlay_tint.zw;
         let point = in.overlay_tint.xy + mat2x2<f32>(axis, vec2<f32>(-axis.y,axis.x)) * (in.local - vec2<f32>(0.5));
         let mask_uv = point / vec2<f32>(textureDimensions(picture));
@@ -235,22 +271,11 @@ fn fragment_linear(in:VertexOut) -> vec4<f32> {
     if(in.shape==11.0){return vec4<f32>(vec3<f32>(1.0)-color.rgb,color.a);}
     if(in.shape==3.0 || in.shape==4.0){return color;}
     if(in.shape>=10.0){
-        // Tone curves are 8-bit display-space LUTs from the original game,
-        // and the sepia constants were authored the same way, so grade in
-        // sRGB space, not linear light (grading linear exaggerated the
-        // warm shift in the shadows). Shape >= 100 is a redrawn portrait:
-        // it already carries scene lighting, so mix the curve at 0.45
-        // instead of double-warming it; original art keeps full strength.
-        let code=u32(in.shape)%100u;
-        let strength=select(1.0,0.45,in.shape>=100.0);
-        let srgb=linear_to_srgb(color.rgb);
-        var graded=srgb;
-        if(code>19u){graded=tone_curve(srgb,code);}
+        if(in.shape>19.0){color=vec4<f32>(tone_curve(color.rgb,u32(in.shape)),color.a);}
         else{
-            let mono=dot(srgb,vec3<f32>(0.299,0.587,0.114));
-            graded=clamp(vec3<f32>(mono*0.78)+vec3<f32>(0.294,0.118,0.078),vec3<f32>(0.0),vec3<f32>(1.0));
+            let mono=dot(color.rgb,vec3<f32>(0.299,0.587,0.114));
+            color=vec4<f32>(clamp(vec3<f32>(mono*0.78)+vec3<f32>(0.294,0.118,0.078),vec3<f32>(0.0),vec3<f32>(1.0)),color.a);
         }
-        color=vec4<f32>(srgb_to_linear(mix(srgb,graded,strength)),color.a);
         return color;
     }
     let r=length(in.uv*2.0-vec2<f32>(1.0));

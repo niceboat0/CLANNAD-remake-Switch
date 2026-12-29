@@ -1,4 +1,5 @@
 mod canvas;
+pub(super) use canvas::picture as visit_picture;
 mod compact;
 mod entry;
 mod explore;
@@ -8,6 +9,9 @@ mod trace;
 use trace::{Origin, Trace};
 mod catalog;
 use catalog::MAP;
+pub(super) fn validate_layout(data: &[u8]) -> anyhow::Result<()> {
+    catalog::Map::validate_layout(data)
+}
 
 pub(super) fn chapter_and_route(entry: &str) -> Option<(&'static str, &'static str)> {
     let &index = MAP.scenes.get(entry)?;
@@ -140,7 +144,7 @@ impl Timeline {
         let _ = std::thread::Builder::new()
             .name("timeline-map".into())
             .spawn(|| {
-                std::sync::LazyLock::force(&MAP);
+                MAP.get();
             });
     }
 
@@ -472,18 +476,6 @@ impl Timeline {
         self.selected = Some(i);
     }
     pub(super) fn wheel(&mut self, y: f32, p: (f32, f32)) {
-        // Stick scroll on the Switch has no pointer: the parked cursor
-        // (-1, -1) counts as inside whichever region is open (library,
-        // then directory, else the map centre for zoom).
-        let p = if cfg!(target_os = "horizon") && p == (-1., -1.) {
-            if self.directory && !self.library {
-                (100., 360.)
-            } else {
-                (640., 360.)
-            }
-        } else {
-            p
-        };
         if self.library && p.0 >= self.left() {
             self.library_scroll = (self.library_scroll - y * 75.).clamp(0., self.library_height);
         } else if self.directory && p.0 < self.left() && p.1 >= 64. && p.1 < self.bottom() {
@@ -643,6 +635,9 @@ fn canonical_entry(
 
 impl Ui {
     pub fn timeline_header_hit(&self, point: (f32, f32)) -> bool {
+        if self.view == View::BookTimeline {
+            return self.buttons.iter().any(|b| contains(b.rect, point));
+        }
         self.view == View::Timeline
             && self
                 .buttons
@@ -855,8 +850,25 @@ impl Ui {
         self.finish_timeline_jump(i, director, &id, cursor);
     }
 
-    fn finish_timeline_jump(&mut self, i: usize, mut director: Director, id: &str, cursor: Option<visits::Cursor>) {
-        let node = &MAP.nodes[i];
+    // Return to the exact path and choice state, never a guessed route through the script.
+    pub(super) fn resume_visit(&mut self, key: u64) {
+        if self.view != View::BookTimeline { return; }
+        let journal = &self.timeline.journal;
+        let Some(&index) = journal.by_id.get(&key) else { return; };
+        let visit = &journal.visits[index];
+        let mut director = self.director.clone();
+        if let Err(error) = director.upgrade_snapshot(visit.stage.clone())
+            .and_then(|stage| director.restore(stage, &visit.message)) {
+            self.notify(format!("无法读取这个时间线节点：{error}"));
+            return;
+        }
+        self.enter_timeline_position(director, &visit.message.clone(), Some((key, None)), "");
+    }
+
+    fn finish_timeline_jump(&mut self, i: usize, director: Director, id: &str, cursor: Option<visits::Cursor>) {
+        self.enter_timeline_position(director,id,cursor,&MAP.nodes[i].title);
+    }
+    fn enter_timeline_position(&mut self, mut director: Director, id: &str, cursor: Option<visits::Cursor>, title:&str) {
         if let Err(error) = self.engine.seek(id) {
             self.notify(format!("无法进入剧情：{error}"));
             return;
@@ -879,7 +891,7 @@ impl Ui {
                     id,
                     &self.director.snapshot(),
                     Vec::new(),
-                    Some(&node.title),
+                    Some(title),
                 );
             } else {
                 self.timeline.journal.choice(&self.director);
@@ -919,6 +931,20 @@ impl Ui {
             s.entry.cancel();
         }
         match c {
+            #[cfg(target_os = "horizon")]
+            Control::Search | Control::SearchIcon => {
+                match clannad_remake::switch::timeline_keyboard(&s.explore.query) {
+                    Ok(Some(text)) => {
+                        s.dismiss_details();
+                        s.explore.select_all = true;
+                        self.timeline_insert(&text);
+                        self.timeline_blur();
+                    }
+                    Ok(None) => {}
+                    Err(error) => self.notify(error),
+                }
+            }
+            #[cfg(not(target_os = "horizon"))]
             Control::Search | Control::SearchIcon => {
                 let e = &mut s.explore;
                 if matches!(c, Control::SearchIcon) && e.focused && e.query.is_empty() {
@@ -928,8 +954,10 @@ impl Ui {
                     e.select_all = matches!(c, Control::SearchIcon) && !e.query.is_empty();
                 }
             }
-            Control::EraseQuery => s.clear_query(&self.engine, true),
+            Control::EraseQuery => s.clear_query(&self.engine, !cfg!(target_os = "horizon")),
             Control::Unfinished | Control::Favorites => {
+                #[cfg(target_os = "horizon")]
+                s.dismiss_details();
                 s.show_results();
                 let filter = if matches!(c, Control::Favorites) { Filter::Favorites } else { Filter::Unfinished };
                 let e = &mut s.explore;
@@ -1066,6 +1094,16 @@ impl Ui {
         {
             self.timeline_control(Control::Search);
             self.timeline.explore.select_all = !self.timeline.explore.query.is_empty();
+            return Some(Signal::None);
+        }
+        // After the keyboard applet closes, the D-pad still navigates the results.
+        #[cfg(target_os = "horizon")]
+        if self.timeline.explore.listing() && !self.timeline.details
+            && matches!(key, Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown | NamedKey::Enter))
+        {
+            self.timeline.explore.focused = true;
+            self.search_key(key);
+            self.timeline_blur();
             return Some(Signal::None);
         }
         if self.search_key(key) { return Some(Signal::None); }

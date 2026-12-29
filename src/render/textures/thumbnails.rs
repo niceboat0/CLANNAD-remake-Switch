@@ -40,8 +40,8 @@ pub(super) struct Cache {
     placeholder: Option<wgpu::BindGroup>,
 }
 
-fn decode(bytes: &[u8]) -> Result<RgbaImage> {
-    Ok(image::load_from_memory(bytes)?
+fn decode(index: usize, bytes: &[u8]) -> Result<RgbaImage> {
+    Ok(clannad_remake::content::decode_texture(index, bytes)?
         .thumbnail(EDGE, EDGE)
         .to_rgba8())
 }
@@ -50,11 +50,20 @@ impl Cache {
     pub fn new() -> Result<Self> {
         let (requests, work) = mpsc::sync_channel::<Request>(PENDING_LIMIT);
         let (completed, results) = mpsc::channel();
+        let after = clannad_remake::content::active().is_some();
         std::thread::Builder::new()
             .name("timeline-thumbnails".into())
             .spawn(move || {
+                clannad_remake::content::select(after);
                 while let Ok(Request { index, bytes }) = work.recv() {
-                    if completed.send((index, decode(&clannad_remake::asset_data::load(bytes)))).is_err() {
+                    let result = match super::hd_art::patch::image(index) {
+                        Some(image) => Ok(image.thumbnail(EDGE, EDGE).into_rgba8()),
+                        None => {
+                            let data = clannad_remake::asset_data::load(bytes);
+                            decode(index, data.as_ref())
+                        }
+                    };
+                    if completed.send((index, result)).is_err() {
                         break;
                     }
                 }
@@ -205,7 +214,7 @@ mod tests {
 
     #[test]
     fn preview_preserves_aspect_ratio_and_transparency() {
-        let image = decode(&png()).unwrap();
+        let image = decode(1, &png()).unwrap();
         assert_eq!(image.dimensions(), (384, 192));
         assert_eq!(image.get_pixel(100, 100), &Rgba([40, 80, 120, 128]));
     }

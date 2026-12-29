@@ -37,18 +37,19 @@ fn save_clock() -> Option<u64> {
         .map(|elapsed| elapsed.as_secs())
 }
 
-fn stamped(snapshot: &Snapshot) -> Snapshot {
-    // Keep a caller-supplied time; otherwise stamp with the current clock.
-    // Console save files have no usable mtime, so the save carries its time.
+pub(crate) fn snapshot_bytes(snapshot: &Snapshot) -> Result<Vec<u8>> {
     let mut record = snapshot.clone();
+    // Keep a caller-supplied time; otherwise stamp this save with the current clock.
     if record.saved_at.is_none() {
         record.saved_at = save_clock();
     }
-    record
+    let bytes = serde_json::to_vec_pretty(&record)?;
+    ensure!(bytes.len() as u64 <= MAX_SAVE_BYTES, "存档内容超出容量上限");
+    Ok(bytes)
 }
 
 pub fn write_snapshot(path: &Path, snapshot: &Snapshot) -> Result<()> {
-    let bytes = serde_json::to_vec_pretty(&stamped(snapshot))?;
+    let bytes = snapshot_bytes(snapshot)?;
     write_bytes(path, &bytes)
 }
 
@@ -63,7 +64,7 @@ fn write_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
     drop(file);
     fs::rename(&temporary, path).context("无法完成存档写入")?;
     #[cfg(target_os = "horizon")]
-    crate::switch::commit_saves();
+    crate::switch::commit_saves()?;
     Ok(())
 }
 
@@ -93,15 +94,17 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
 /// playback history on disk until a player actually restores the slot.
 #[derive(serde::Deserialize)]
 pub struct SavePreview {
+    #[serde(default)]
+    pub saved_at: Option<u64>,
     pub version: u32,
     pub story_id: String,
     pub node_id: String,
     #[serde(rename = "history")]
     _history: Vec<serde::de::IgnoredAny>,
     #[serde(default)]
-    pub saved_at: Option<u64>,
-    #[serde(default)]
     pub review: bool,
+    #[serde(default)]
+    pub timeline_visit: Option<(u64, Option<usize>)>,
     #[serde(default)]
     pub direction: Option<crate::direction::PlaybackSnapshot>,
 }
@@ -112,7 +115,7 @@ pub fn read_preview(path: &Path) -> Result<(SavePreview, PathBuf)> {
 
 /// One independent generation for each fixed slot. Branch saves already rotate.
 pub fn write_protected(path: &Path, snapshot: &Snapshot) -> Result<()> {
-    let bytes = serde_json::to_vec_pretty(&stamped(snapshot))?;
+    let bytes = snapshot_bytes(snapshot)?;
     ensure!(bytes.len() as u64 <= MAX_SAVE_BYTES, "存档内容超出容量上限");
     let backup = path.with_extension("json.bak");
     if !path.try_exists()? {

@@ -233,7 +233,12 @@ impl Ui {
             action: Action::FontSizeInput,
         });
         let reset = [1139., y, 25., 29.];
-        f.text("font_size_reset", "↶", [1141., y + 3., 23., 27.], 19., INK);
+        // U+21B6 is absent from the console font; a short label fits the same button.
+        if cfg!(target_os = "horizon") {
+            f.text("font_size_reset", "重置", [1139., y + 7., 25., 20.], 12., INK);
+        } else {
+            f.text("font_size_reset", "↶", [1141., y + 3., 23., 27.], 19., INK);
+        }
         self.buttons.push(Button {
             rect: reset,
             action: Action::FontSizeReset(target),

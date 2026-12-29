@@ -3,7 +3,7 @@ use super::*;
 use chrono::{Datelike, NaiveDate};
 use glyphon::Weight;
 use serde::Deserialize;
-use std::sync::LazyLock;
+use clannad_remake::overlay::Reloadable;
 use winit::keyboard::{Key, NamedKey};
 
 pub(super) const REVIEW_GROUP_LABELS: [&str; 38] = [
@@ -64,9 +64,19 @@ struct Checkpoint {
     #[serde(default)]
     calendar: Option<String>,
 }
-static CHECKPOINTS: LazyLock<Vec<Checkpoint>> = LazyLock::new(|| {
-    let mut entries:Vec<Checkpoint> = serde_json::from_str(include_str!("../../assets/story/checkpoints.json"))
-        .expect("chapter checkpoints");
+pub(super) fn validate_checkpoints(data: &[u8]) -> anyhow::Result<()> {
+    let entries: Vec<Checkpoint> = serde_json::from_slice(data)?;
+    anyhow::ensure!(!entries.is_empty() && entries.iter().all(|c| c.group < REVIEW_GROUP_LABELS.len()), "检查点分组无效");
+    Ok(())
+}
+
+static CHECKPOINTS: Reloadable<Vec<Checkpoint>> = Reloadable::new(|| {
+    let base = include_str!("../../assets/story/checkpoints.json");
+    let mut entries:Vec<Checkpoint> = clannad_remake::overlay::text(
+        &clannad_update::WorkId::Main, "assets/story/checkpoints.json")
+        .and_then(|s| serde_json::from_str::<Vec<Checkpoint>>(&s).ok())
+        .filter(|v| !v.is_empty() && v.iter().all(|c| c.group < REVIEW_GROUP_LABELS.len()))
+        .unwrap_or_else(|| serde_json::from_str(base).expect("chapter checkpoints"));
     for entry in &mut entries {
         entry.label=clannad_remake::local_content::title(&entry.label);
     }
@@ -88,7 +98,7 @@ struct ReviewMonth {
     groups: [Option<usize>; 31],
 }
 
-static GROUPS: LazyLock<Vec<Vec<&Checkpoint>>> = LazyLock::new(|| {
+static GROUPS: Reloadable<Vec<Vec<&Checkpoint>>> = Reloadable::new(|| {
     let mut groups = vec![vec![]; REVIEW_GROUP_LABELS.len()];
     for entry in CHECKPOINTS.iter() {
         groups[entry.group].push(entry);
@@ -102,7 +112,7 @@ struct ReviewChapter {
 }
 
 // Date transitions introduce the following chapter, rather than a separate group.
-static AFTER_CHAPTERS: LazyLock<Vec<ReviewChapter>> = LazyLock::new(|| {
+static AFTER_CHAPTERS: Reloadable<Vec<ReviewChapter>> = Reloadable::new(|| {
     let mut chapters: Vec<ReviewChapter> = Vec::new();
     let mut dates = Vec::new();
     for &entry in &GROUPS[AFTER_STORY] {
@@ -157,7 +167,7 @@ impl Default for Browser {
     }
 }
 
-static MONTHS: LazyLock<Vec<ReviewMonth>> = LazyLock::new(|| {
+static MONTHS: Reloadable<Vec<ReviewMonth>> = Reloadable::new(|| {
     let mut months = std::collections::BTreeMap::new();
     for group in 0..REVIEW_GROUP_LABELS.len() {
         let Some(day) = review_day(group) else {
@@ -198,6 +208,14 @@ fn heading(
     );
 }
 
+/// The console's shared font has no ‹ › glyphs (they render as boxes); arrows are
+/// present in every font this game uses, so Switch gets arrows instead.
+fn prev_mark() -> &'static str {
+    if cfg!(target_os = "horizon") { "←" } else { "‹" }
+}
+fn next_mark() -> &'static str {
+    if cfg!(target_os = "horizon") { "→" } else { "›" }
+}
 fn centered(
     f: &mut Frame,
     id: impl Into<String>,
@@ -223,19 +241,34 @@ fn centered(
 impl Ui {
     /// Inspection entries must not replace the player's normal continue slot.
     pub fn autosave(&mut self) {
+        if let Err(error) = self.try_autosave() {
+            self.notify(format!("保存失败：{error}"));
+        }
+    }
+
+    fn try_autosave(&mut self) -> anyhow::Result<()> {
+        if self.book.linked && (self.view == View::Title || self.navigation.contains(&View::Title)) {
+            return Ok(());
+        }
         self.record_read();
         self.flush_read_progress();
         if !self.review_mode
             && self.director.state.message.is_some()
             && self.director.gate != clannad_remake::direction::Gate::Ready
-            && let Err(error) = self.write_progress(&self.resume_path())
         {
-            self.notify(format!("保存失败：{error}"));
+            self.write_progress(&self.resume_path())?;
         }
+        Ok(())
+    }
+
+    pub(crate) fn save_before_update(&mut self) -> anyhow::Result<()> {
+        self.try_autosave()?;
+        anyhow::ensure!(!self.read_dirty, "已读记录未能写入");
+        self.settings.save(&self.settings_path)
     }
 
     pub(super) fn select_review_group(&mut self, group: usize) {
-        if GROUPS.get(group).is_none_or(Vec::is_empty) {
+        if GROUPS.as_slice().get(group).is_none_or(Vec::is_empty) {
             return;
         }
         self.review_group = group;
@@ -555,7 +588,7 @@ impl Ui {
         ] {
             let rect = [x, 212., 36., 36.];
             let group = target
-                .and_then(|i| MONTHS.get(i))
+                .and_then(|i| MONTHS.as_slice().get(i))
                 .and_then(|m| m.groups.iter().flatten().next());
             if let Some(&group) = group {
                 if contains(rect, self.menu.local_point(false, self.cursor)) {
@@ -759,7 +792,7 @@ impl Ui {
         self.review_control(
             f,
             "review_chapters_prev",
-            "‹",
+            prev_mark(),
             [93., 540., 42., 30.],
             (page > 0).then_some(Action::ReviewChapterPage(-1)),
         );
@@ -774,7 +807,7 @@ impl Ui {
         self.review_control(
             f,
             "review_chapters_next",
-            "›",
+            next_mark(),
             [269., 540., 42., 30.],
             (page + 1 < pages).then_some(Action::ReviewChapterPage(1)),
         );
@@ -782,7 +815,7 @@ impl Ui {
         self.review_control(
             f,
             "review_school",
-            "‹ 学园篇日期",
+            &format!("{} 学园篇日期", prev_mark()),
             [93., 596., 218., 36.],
             Some(Action::ReviewGroup(0)),
         );
@@ -894,7 +927,7 @@ impl Ui {
         self.review_control(
             f,
             "back",
-            "‹ 返回",
+            &format!("{} 返回", prev_mark()),
             [78., 73., 78., 43.],
             Some(Action::Back),
         );
@@ -1030,14 +1063,14 @@ impl Ui {
             self.review_control(
                 f,
                 "review_previous_chapter",
-                "‹ 上一章",
+                &format!("{} 上一章", prev_mark()),
                 [666., 616., 102., 40.],
                 previous,
             );
             self.review_control(
                 f,
                 "review_next_chapter",
-                "下一章 ›",
+                &format!("下一章 {}", next_mark()),
                 [780., 616., 102., 40.],
                 next,
             );
@@ -1045,14 +1078,14 @@ impl Ui {
         self.review_control(
             f,
             "review_prev",
-            "‹ 上一页",
+            &format!("{} 上一页", prev_mark()),
             [978., 616., 102., 40.],
             (self.review_page > 0).then_some(Action::ReviewPage(-1)),
         );
         self.review_control(
             f,
             "review_next",
-            "下一页 ›",
+            &format!("下一页 {}", next_mark()),
             [1090., 616., 105., 40.],
             (self.review_page + 1 < pages).then_some(Action::ReviewPage(1)),
         );
@@ -1338,6 +1371,7 @@ mod tests {
         ui.autosave();
         assert_eq!(normal, std::fs::read(ui.resume_path()).unwrap());
         ui.perform(Action::Continue);
+        crate::ui::restore::wait_for_load(&mut ui);
         assert!(!ui.review_mode);
         std::fs::remove_dir_all(p).unwrap();
     }
@@ -1440,6 +1474,7 @@ mod tests {
         assert!(saved.history.len() > 350);
         ui.perform(Action::Start(false));
         ui.perform(Action::Continue);
+        crate::ui::restore::wait_for_load(&mut ui);
         assert_eq!(ui.view, View::Title);
         assert_eq!(ui.engine.node().id, saved.node_id);
         assert_eq!(ui.direction_history.len(), saved.history.len());
@@ -1506,6 +1541,7 @@ mod tests {
         assert_eq!(saved.direction.as_ref(), Some(&ui.director.snapshot()));
         ui.perform(Action::Start(false));
         ui.perform(Action::Continue);
+        crate::ui::restore::wait_for_load(&mut ui);
         assert_eq!(ui.view, View::Title);
         assert_eq!(ui.engine.node().id, saved.node_id);
         assert_eq!(ui.direction_history.len(), saved.history.len());
@@ -1552,19 +1588,22 @@ mod tests {
         ui.reveal_all = true;
         ui.perform(Action::Advance);
         assert_eq!(ui.director.gate, Gate::Choice);
-        let labels: Vec<_> = ui
-            .director
-            .choice_options()
-            .iter()
-            .map(|o| o.text.clone())
-            .collect();
-        assert_eq!(labels, ["来当顾客", "来帮忙的"]);
+        let options = |ui: &Ui| {
+            ui.director
+                .choice_options()
+                .iter()
+                .map(|o| o.text_id)
+                .collect::<Vec<_>>()
+        };
+        let ids = options(&ui);
+        assert_eq!(ids, [Some(18063730), Some(18063740)]);
         let saved = ui.director.snapshot();
         ui.save(1);
         ui.perform(Action::Choice(0));
         let first_branch = ui.director.snapshot();
         ui.load(1);
         assert_eq!(ui.director.snapshot(), saved);
+        assert_eq!(options(&ui), ids);
         assert!(ui.review_mode);
         ui.perform(Action::Choice(1));
         assert_ne!(ui.director.snapshot(), first_branch);

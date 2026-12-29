@@ -2,7 +2,7 @@
 //! overlay, HD Rumble on choices, applet events (HOME, sleep, docking) and save commits.
 use crate::{App, render::Frame};
 use clannad_remake::gamepad::{
-    Action as PadAction, Button, Config, Event, Mapper, Overlay, OverlayResult, Preset,
+    Action as PadAction, Config, Event, Mapper, Overlay, OverlayResult, Preset,
 };
 use clannad_remake::switch::{self, Pad};
 use std::path::PathBuf;
@@ -21,8 +21,6 @@ pub struct SwitchState {
     config_path: PathBuf,
     epoch: Instant,
     choices_seen: bool,
-    /// ZL / ZR bits last frame, for the archive tab-toggle edge below.
-    prev_triggers: u32,
     last_commit: Instant,
     /// Framebuffer size when it differs from winit's 1280x720 (docked 1080p).
     pub render_size: Option<(u32, u32)>,
@@ -38,16 +36,10 @@ impl SwitchState {
             config_path: switch::save_root().join("controller.json"),
             epoch: Instant::now(),
             choices_seen: false,
-            prev_triggers: 0,
             last_commit: Instant::now(),
             render_size: None,
             paused: false,
         }
-    }
-
-    /// The remap overlay is open. Pointer events must not reach the UI under it.
-    pub(super) fn overlay_open(&self) -> bool {
-        self.overlay.is_some()
     }
 
     /// Touch arrives in 1280x720 screen space; scale it to the framebuffer.
@@ -56,9 +48,7 @@ impl SwitchState {
     }
 
     fn config(&self) -> Config {
-        self.mapper
-            .as_ref()
-            .map_or_else(|| Config::load(&self.config_path).0, |m| m.cfg.clone())
+        self.mapper.as_ref().map_or_else(|| Config::load(&self.config_path).0, |m| m.cfg.clone())
     }
 
     /// Before the renderer exists: picks the docked 1080p framebuffer when asked for.
@@ -75,16 +65,13 @@ impl SwitchState {
         if let Err(error) = cfg.save(&self.config_path) {
             eprintln!("controller.json: {error}");
         }
-        switch::commit_saves();
+        if let Err(error) = switch::commit_saves() { eprintln!("{error}"); }
     }
 }
 
 impl App {
     pub(crate) fn poll_pad(&mut self, events: &ActiveEventLoop) {
         self.system_events(events);
-        // A navigation tap acts once its release flash has shown (src/ui/touch.rs).
-        let signal = self.ui.take_touch_signal();
-        self.signal(signal, events);
         let mut pad = self.switch.pad.take().unwrap_or_default();
         let mut mapper = match self.switch.mapper.take() {
             Some(mapper) => mapper,
@@ -97,56 +84,28 @@ impl App {
             }
         };
         pad.set_single_joycon(mapper.cfg.preset == Preset::SingleJoycon);
-        if self.ui.view == crate::ui::View::Settings {
-            self.ui.switch_bindings = Overlay::new().lines(&mapper.cfg);
-            self.ui.switch_masks = mapper.cfg.bindings;
-        }
         let raw = pad.read();
         let now_ms = self.switch.epoch.elapsed().as_millis() as u64;
-        // Physical ZL / ZR edges, tracked every frame (overlay and pause
-        // included) so a held trigger cannot fire stale on return.
-        let triggers = raw.buttons & (Button::ZL.bit() | Button::ZR.bit());
-        let trigger_edges = triggers & !self.switch.prev_triggers;
-        self.switch.prev_triggers = triggers;
-        let mut pad_events = if self.switch.paused {
+        let pad_events = if self.switch.paused {
             Vec::new()
         } else {
             mapper.update(&raw, now_ms)
         };
-        // On the Load page ZL / ZR toggle the normal / auto archive tab
-        // (Tab). The action layer cannot tell ZR from R (both are
-        // FastForward, which pages down), so this is physical, like the
-        // settings L / R stepping below — and only while the triggers
-        // still carry their reading actions (ZL rewind, ZR fast-forward);
-        // a trigger remapped to a menu action keeps only that. The
-        // swallowed FastForward also drops a same-frame R page-down.
-        let archive_tab = self.switch.overlay.is_none()
-            && !self.switch.paused
-            && trigger_edges != 0
-            && self.ui.archive_tab_available()
-            && ((trigger_edges & Button::ZL.bit() != 0
-                && mapper.cfg.binding(PadAction::Rewind) & Button::ZL.bit() != 0)
-                || (trigger_edges & Button::ZR.bit() != 0
-                    && mapper.cfg.binding(PadAction::FastForward) & Button::ZR.bit() != 0));
-        if archive_tab {
-            pad_events.retain(|event| {
-                !matches!(
-                    event,
-                    Event::Down(PadAction::Rewind | PadAction::FastForward)
-                )
-            });
-            self.ui.archive_tab_toggle();
+
+        if self.audio_setup.is_some() {
+            if pad_events.iter().any(|event| matches!(event, Event::Down(PadAction::Confirm | PadAction::Back | PadAction::Menu))) {
+                events.exit();
+            }
+            self.switch.pad = Some(pad);
+            self.switch.mapper = Some(mapper);
+            return;
         }
 
         if pad_events.contains(&Event::Emergency) {
             self.switch.save_config(&mapper.cfg);
-            self.ui
-                .show_notice("按键已恢复默认（+ 与 - 同时按住 3 秒）");
+            self.ui.show_notice("按键已恢复默认（+ 与 - 同时按住 3 秒）");
         }
         if let Some(mut overlay) = self.switch.overlay.take() {
-            // A guide request cannot be made under the overlay; drop any
-            // stale one so closing does not immediately reopen it.
-            self.ui.switch_remap_request = None;
             let mut cfg = mapper.cfg.clone();
             match overlay.handle(&mut cfg, mapper.pressed, now_ms) {
                 OverlayResult::Stay => {
@@ -177,43 +136,6 @@ impl App {
                     }
                 }
             }
-            // The settings guide's remap chip / unbound row asks for the
-            // overlay on a specific action. Reset the mapper so the press
-            // that asked (confirm, or a touch) cannot stick or be captured.
-            if let Some(request) = self.ui.switch_remap_request.take() {
-                self.ui.gamepad(Event::Up(PadAction::FastForward));
-                mapper.reset(raw.buttons);
-                self.switch.overlay = Some(match request {
-                    Some(action) => Overlay::at(action),
-                    None => Overlay::new(),
-                });
-            }
-            // The physical L / R shoulder buttons page through the settings tabs, whatever
-            // they are bound to: their reading actions (backlog, fast-forward) do nothing there.
-            // A shoulder remapped to a menu action (confirm, back, directions) keeps only
-            // that. Auto also steps the settings tabs itself (Y by default), so a shoulder
-            // bound to Auto must not step a second time here.
-            if self.switch.overlay.is_none() && !self.switch.paused {
-                let menu = [
-                    PadAction::Confirm,
-                    PadAction::Back,
-                    PadAction::Menu,
-                    PadAction::Auto,
-                    PadAction::Up,
-                    PadAction::Down,
-                    PadAction::Left,
-                    PadAction::Right,
-                ]
-                .into_iter()
-                .fold(0, |bits, action| bits | mapper.cfg.binding(action));
-                let shoulders = mapper.pressed & !menu;
-                if shoulders & Button::L.bit() != 0 {
-                    self.ui.settings_tab_step(-1);
-                }
-                if shoulders & Button::R.bit() != 0 {
-                    self.ui.settings_tab_step(1);
-                }
-            }
         }
 
         // A light pulse when a choice appears.
@@ -224,7 +146,7 @@ impl App {
         self.switch.choices_seen = choices;
         if self.switch.last_commit.elapsed() >= COMMIT_EVERY {
             self.switch.last_commit = Instant::now();
-            switch::commit_saves();
+            if let Err(error) = switch::commit_saves() { self.ui.notify(error.to_string()); }
         }
         self.switch.pad = Some(pad);
         self.switch.mapper = Some(mapper);
@@ -238,11 +160,10 @@ impl App {
             self.ui.audio.pause_output(true);
             self.ui.audio.set_focused(false);
             self.ui.clear_held_inputs();
-            self.ui.cancel_touch();
             if let Some(mapper) = &mut self.switch.mapper {
                 mapper.reset(0);
             }
-            switch::commit_saves();
+            if let Err(error) = switch::commit_saves() { self.ui.notify(error.to_string()); }
         }
         if sys.focus_gained || sys.resumed {
             self.switch.paused = false;
@@ -265,15 +186,13 @@ impl App {
             if self.ui.view != crate::ui::View::Title {
                 self.ui.autosave();
             }
-            switch::commit_saves();
+            if let Err(error) = switch::commit_saves() { self.ui.notify(error.to_string()); }
             events.exit();
         }
     }
 
     /// The remap overlay, above everything else.
     pub(crate) fn draw_switch_overlay(&self, frame: &mut Frame) {
-        // Touch press/release feedback sits above the UI but below the remap overlay.
-        self.ui.draw_touch_feedback(frame);
         let (Some(overlay), Some(mapper)) = (&self.switch.overlay, &self.switch.mapper) else {
             return;
         };
@@ -294,23 +213,10 @@ impl App {
         for (i, (label, value, selected)) in lines.iter().enumerate() {
             let y = top + i as f32 * row_h;
             if *selected {
-                frame.rect(
-                    [x - 12., y - 2., width + 24., row_h],
-                    [0.55, 0.75, 0.9, 0.28],
-                );
+                frame.rect([x - 12., y - 2., width + 24., row_h], [0.55, 0.75, 0.9, 0.28]);
             }
-            let color = if *selected {
-                [255, 255, 255, 255]
-            } else {
-                [200, 210, 220, 255]
-            };
-            frame.text(
-                format!("switch_remap_l{i}"),
-                label.clone(),
-                [x, y, 360., row_h],
-                19.,
-                color,
-            );
+            let color = if *selected { [255, 255, 255, 255] } else { [200, 210, 220, 255] };
+            frame.text(format!("switch_remap_l{i}"), label.clone(), [x, y, 360., row_h], 19., color);
             frame.text(
                 format!("switch_remap_v{i}"),
                 value.clone(),

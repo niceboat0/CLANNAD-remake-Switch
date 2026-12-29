@@ -474,14 +474,12 @@ impl Ui {
             Key::Character(text) if ctrl && text.eq_ignore_ascii_case("a") => {
                 s.explore.select_all = !s.explore.query.is_empty();
             }
+            #[cfg(not(target_os = "horizon"))]
             Key::Character(text) if ctrl && text.eq_ignore_ascii_case("v") => {
-                #[cfg(target_os = "linux")]
                 match arboard::Clipboard::new().and_then(|mut c| c.get_text()) {
                     Ok(text) => self.timeline_insert(&text),
                     Err(_) => self.notify("剪贴板中没有可用文字"),
                 }
-                #[cfg(not(target_os = "linux"))]
-                self.notify("当前平台不支持剪贴板粘贴");
             }
             Key::Character(text) if !ctrl => self.timeline_insert(text),
             Key::Named(NamedKey::Space) => self.timeline_insert(" "),

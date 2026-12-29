@@ -74,7 +74,7 @@ fn expand(data: &[u8], pixel: bool, expected: Option<usize>) -> Result<Vec<u8>> 
     Ok(out)
 }
 
-pub(super) fn decode(bytes: &[u8], cut: usize) -> Result<RgbaImage> {
+pub(crate) fn decode(bytes: &[u8], cut: usize) -> Result<RgbaImage> {
     let [w, h] = size(bytes)?;
     if bytes[0] == 0 {
         ensure!(cut == 0, "opaque G00 has no layers");

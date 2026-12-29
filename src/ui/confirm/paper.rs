@@ -7,7 +7,7 @@ use glyphon::Weight;
 
 type Rgb = [u8; 3];
 
-pub(super) struct Paper {
+pub(in crate::ui) struct Paper {
     pub dark: bool,
     pub ink: Rgb,
     pub muted: Rgb,
@@ -188,10 +188,6 @@ impl Paper {
             true,
         );
     }
-
-    pub fn rule(&self, f: &mut Frame, rect: Rect) {
-        f.rect(rect, color(self.line, 0.52));
-    }
 }
 
 // Source rectangles use the SVG viewBox, independent of the atlas resolution.
@@ -203,7 +199,7 @@ fn ornament(f: &mut Frame, dest: Rect, [x, y, w, h]: Rect, tint: Rgb) {
     quad.bottom_tint = quad.tint;
 }
 
-pub(super) fn label_at(
+pub(in crate::ui) fn label_at(
     f: &mut Frame,
     id: impl Into<String>,
     value: impl Into<String>,

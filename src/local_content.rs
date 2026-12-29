@@ -7,15 +7,30 @@ static TEXT: OnceLock<Catalogue> = OnceLock::new();
 
 pub fn load(root: &Path, cancelled: impl Fn() -> bool) -> Result<Catalogue> {
     let db = Catalogue::load(root, &cancelled)?;
-    // Check every binding before accepting a directory, including parallel dialogue.
-    for data in [
-        crate::story::EMBEDDED_STORY,
-        include_str!("../assets/direction/opening.json"),
-        include_str!("../assets/story/native-captions.json"),
-        include_str!("../assets/story/timeline.json"),
-        include_str!("../assets/story/checkpoints.json"),
-        include_str!("../assets/story/timeline-scenes.json"),
-    ] {
+    // Check every binding before accepting a directory, including parallel dialogue
+    // and any hot-updated text/story/caption overlays.
+    let work = clannad_update::WorkId::Main;
+    let captions = crate::bundled_text!("assets/story/native-captions.json")
+        .map(|c| c.into_owned())
+        .unwrap_or_default();
+    let timeline = crate::bundled_text!("assets/story/timeline.json")
+        .map(|c| c.into_owned())
+        .unwrap_or_default();
+    let checkpoints = crate::bundled_text!("assets/story/checkpoints.json")
+        .map(|c| c.into_owned())
+        .unwrap_or_default();
+    let scenes = crate::bundled_text!("assets/story/timeline-scenes.json")
+        .map(|c| c.into_owned())
+        .unwrap_or_default();
+    let sources = [
+        crate::overlay::main_story_json(),
+        crate::overlay::main_direction_json(),
+        crate::overlay::text_or(&work, "assets/story/native-captions.json", &captions),
+        crate::overlay::text_or(&work, "assets/story/timeline.json", &timeline),
+        crate::overlay::text_or(&work, "assets/story/checkpoints.json", &checkpoints),
+        crate::overlay::text_or(&work, "assets/story/timeline-scenes.json", &scenes),
+    ];
+    for data in &sources {
         ensure!(!cancelled(), "已取消原版检查");
         for tail in data.split("@db:").skip(1) {
             let ids = tail

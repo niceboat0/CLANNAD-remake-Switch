@@ -21,7 +21,13 @@ pub(super) fn draw(f: &mut Frame, effects: &StageEffects, now: u64) {
         );
     } else {
         let picture = TV_FILM.picture_at(now.saturating_sub(start));
+        #[cfg(not(target_os = "horizon"))]
         f.image(screen, TV_ENDING_TEXTURE + picture, 1.);
+        #[cfg(target_os = "horizon")]
+        match clannad_remake::movies::tv_shown(picture) {
+            Some(picture) => f.image(screen, TV_ENDING_TEXTURE + picture, 1.),
+            None => f.rect(screen, [0., 0., 0., 1.]),
+        }
     }
     let alpha = skip_fade(effects, now);
     if alpha > 0. {

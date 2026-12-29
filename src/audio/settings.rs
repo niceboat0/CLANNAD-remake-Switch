@@ -220,32 +220,28 @@ struct VoiceMetadata {
 }
 
 static METADATA: OnceLock<VoiceMetadata> = OnceLock::new();
+static AFTER_METADATA: OnceLock<VoiceMetadata> = OnceLock::new();
 
-fn build_voice_metadata(events: impl Iterator<Item = (String, u8)>) -> VoiceMetadata {
+fn build_voice_metadata_with(
+    events: impl Iterator<Item = (String, u8)>,
+    bound: impl Fn(&str) -> bool,
+) -> VoiceMetadata {
     let mut metadata = VoiceMetadata {
         actors: HashMap::new(),
         samples: std::array::from_fn(|_| None),
     };
     for (clip, actor) in events {
         let group = actor_group(actor);
-        // Sample must be playable here: present in the Switch banks, or bound to a
-        // local/original voice on desktop (`voice_preview_id` rechecks availability).
-        let playable = {
-            #[cfg(target_os = "horizon")]
-            {
-                super::has_voice(&clip)
-            }
-            #[cfg(not(target_os = "horizon"))]
-            {
-                super::voice_bound(&clip)
-            }
-        };
-        if metadata.samples[group].is_none() && playable {
+        if metadata.samples[group].is_none() && bound(&clip) {
             metadata.samples[group] = Some(clip.clone());
         }
         metadata.actors.insert(clip, actor);
     }
     metadata
+}
+
+fn build_voice_metadata(events: impl Iterator<Item = (String, u8)>) -> VoiceMetadata {
+    build_voice_metadata_with(events, super::voice_bound)
 }
 
 /// From the direction score already parsed at start-up, so the 83 MB file is not read and
@@ -254,17 +250,47 @@ pub fn seed_voice_metadata<'a>(events: impl Iterator<Item = (&'a str, u8)>) {
     let _ = METADATA.set(build_voice_metadata(events.map(|(clip, actor)| (clip.to_owned(), actor))));
 }
 
+pub fn cast() -> &'static [VoiceCharacter] {
+    const AFTER: [VoiceCharacter; 5] = [
+        VoiceCharacter { code: 0, name: "智代" },
+        VoiceCharacter { code: 1, name: "鹰文" },
+        VoiceCharacter { code: 2, name: "河南子" },
+        VoiceCharacter { code: 3, name: "小朋" },
+        VoiceCharacter { code: 4, name: "其他" },
+    ];
+    if clannad_remake::content::active().is_some() {
+        &AFTER
+    } else {
+        &VOICE_CHARACTERS
+    }
+}
+
 fn voice_metadata() -> &'static VoiceMetadata {
+    #[derive(Deserialize)]
+    struct Score {
+        steps: Vec<Event>,
+    }
+    #[derive(Deserialize)]
+    struct Event {
+        clip_id: Option<String>,
+        actor_code: Option<u8>,
+        character_index: Option<u8>,
+    }
+    if let Some(book) = clannad_remake::content::active() {
+        return AFTER_METADATA.get_or_init(|| {
+            let events = serde_json::from_str::<Score>(book.direction.as_str())
+                .map(|s| s.steps)
+                .unwrap_or_default();
+            let bound = |clip: &str| book.has_voice(clip);
+            build_voice_metadata_with(
+                events.into_iter().filter_map(|event| {
+                    Some((event.clip_id?, event.character_index.filter(|&i| i < 5)?))
+                }),
+                bound,
+            )
+        });
+    }
     METADATA.get_or_init(|| {
-        #[derive(Deserialize)]
-        struct Score {
-            steps: Vec<Event>,
-        }
-        #[derive(Deserialize)]
-        struct Event {
-            clip_id: Option<String>,
-            actor_code: Option<u8>,
-        }
         let events =
             serde_json::from_str::<Score>(&clannad_remake::bundled_text!("assets/direction/opening.json").expect("opening direction"))
                 .expect("validated embedded voice metadata")

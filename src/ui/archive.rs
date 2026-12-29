@@ -51,9 +51,7 @@ enum Slot {
     #[default]
     Empty,
     Loading,
-    /// The file itself cannot be used; the reason is shown and logged
-    /// instead of a bare "unavailable" that reads as corruption.
-    Unavailable(String),
+    Unavailable,
     Saved(Card),
 }
 
@@ -88,12 +86,20 @@ pub(super) struct Archive {
 
 impl Archive {
     pub(super) fn new(engine: &Engine) -> anyhow::Result<Self> {
+        if let Some(content) = clannad_remake::content::active() {
+            return Self::from_scenes(engine, &content.scene_index().raw);
+        }
+        let raw = clannad_remake::overlay::text_or(&clannad_update::WorkId::Main,
+            "assets/story/timeline-scenes.json", include_str!("../../assets/story/timeline-scenes.json"));
+        Self::from_scenes(engine, &raw)
+    }
+
+    pub(super) fn from_scenes(engine: &Engine, raw: &str) -> anyhow::Result<Self> {
         #[derive(Deserialize)]
         struct Catalog {
             scenes: Vec<Section>,
         }
-        let catalog: Catalog =
-            serde_json::from_str(include_str!("../../assets/story/timeline-scenes.json"))?;
+        let catalog: Catalog = serde_json::from_str(raw)?;
         let mut archive = Self::default();
         for mut section in catalog.scenes {
             section.title = clannad_remake::local_content::title(&section.title);
@@ -362,10 +368,10 @@ fn draw_list_row(
         }
     } else {
         let label = match (entry, saving) {
-            (Slot::Loading, _) => "读取中…".to_owned(),
-            (Slot::Unavailable(reason), _) => format!("存档不可用：{reason}"),
-            (_, true) => "＋  存到这里".to_owned(),
-            _ => "空位".to_owned(),
+            (Slot::Loading, _) => "读取中…",
+            (Slot::Unavailable, _) => "存档不可用",
+            (_, true) => "＋  存到这里",
+            _ => "空位",
         };
         f.text(
             format!("slot_{slot}_name"),
@@ -431,33 +437,6 @@ pub(super) fn scene_picture(
     } else {
         draw_stage(&mut frame, resource, portraits, 1.);
     }
-    // Thumbnails (archive cards, history cover, timeline) always use the
-    // bundled redrawn art, so grade portraits exactly like the main stage
-    // does for redrawn art; otherwise the same scene changed colour
-    // between the stage and its preview.
-    let (tone, filter) = if let Some(t) = transition {
-        (t.from_tone, t.from_filter.as_str())
-    } else {
-        (
-            *state.flags.get("@キャラ色").unwrap_or(&0),
-            state.filter_mode.as_str(),
-        )
-    };
-    // Sepia/negative cover the whole stage on the main screen, background
-    // included; the character tone only touches portraits (quads after
-    // the background).
-    let graded = if matches!(filter, "sepia" | "negative") {
-        0
-    } else {
-        1
-    };
-    for quad in frame.quads.iter_mut().skip(graded) {
-        quad.shape = match filter {
-            "sepia" => 10.,
-            "negative" => 11.,
-            _ => super::stage::tone_shape(tone, false),
-        };
-    }
     let calendar = transition.map_or_else(|| state.calendar.as_ref(), |t| t.from_calendar.as_ref());
     if let Some(art) = calendar.and_then(|c| clannad_remake::assets::art(&c.illustration)) {
         frame.rect([0., 0., 1280., 720.], [1.; 4]);
@@ -480,36 +459,25 @@ impl Ui {
         snapshot: persistence::SavePreview,
         slot: usize,
         modified: Option<std::time::SystemTime>,
-    ) -> Result<Card, String> {
-        let node = self
-            .engine
-            .node_by_id(&snapshot.node_id)
-            .ok_or_else(|| format!("找不到节点 {}", snapshot.node_id))?;
-        if snapshot.version != 1 {
-            return Err(format!("存档版本 {} 不受支持", snapshot.version));
-        }
-        if snapshot.story_id != self.engine.story.id {
-            return Err("属于另一作品".to_owned());
+    ) -> Option<Card> {
+        // Copy the recorded clock before `snapshot.direction` is moved below.
+        let saved_at = snapshot.saved_at;
+        let node = self.engine.node_by_id(&snapshot.node_id)?;
+        if snapshot.version != 1 || snapshot.story_id != self.engine.story.id {
+            return None;
         }
         let primary = self.settings.text_mode.primary();
         let section = self.archive.section(node);
         let direction = match snapshot.direction {
             Some(saved) => {
-                let saved = self
-                    .director
-                    .upgrade_snapshot(saved)
-                    .map_err(|e| format!("演出状态升级失败：{e:#}"))?;
-                self.director
-                    .validate_snapshot(&saved, &node.id)
-                    .map_err(|e| format!("演出状态校验失败：{e:#}"))?;
+                let saved = self.director.upgrade_snapshot(saved).ok()?;
+                self.director.validate_snapshot(&saved, &node.id).ok()?;
                 saved
             }
             None => {
                 // Node-only saves are restored by seeking. Use the same state for their cards.
                 let mut replay = self.director.clone();
-                replay
-                    .seek(&node.id)
-                    .map_err(|e| format!("节点定位失败：{e:#}"))?;
+                replay.seek(&node.id).ok()?;
                 replay.snapshot()
             }
         };
@@ -530,12 +498,10 @@ impl Ui {
         }
         let line = if branch {
             let mut replay = self.director.clone();
-            replay
-                .restore(direction.clone(), &node.id)
-                .map_err(|e| format!("分支恢复失败：{e:#}"))?;
+            replay.restore(direction.clone(), &node.id).ok()?;
             let options = replay.choice_options();
             if options.is_empty() || snapshot.review {
-                return Err("无可回选择".to_owned());
+                return None;
             }
             options
                 .iter()
@@ -562,7 +528,7 @@ impl Ui {
         } else {
             state.date.split('·').next().unwrap_or("").trim()
         };
-        Ok(Card {
+        Some(Card {
             picture,
             date: date.to_owned(),
             title: section.map_or_else(
@@ -570,21 +536,13 @@ impl Ui {
                 |s| caption(&s.title, title_width, 20.),
             ),
             line: caption(&line, line_width, 15.),
-            // Prefer the time stamped into the save; console save files
-            // have no usable mtime. Fall back to file time for old saves.
-            saved_at: snapshot
-                .saved_at
-                .and_then(|secs| {
-                    chrono::DateTime::from_timestamp(secs as i64, 0)
-                        .map(|t| t.with_timezone(&Local))
-                })
-                .map(|time| time.format("保存于  %Y.%m.%d   %H:%M").to_string())
-                .or_else(|| {
-                    modified.map(|time| {
-                        DateTime::<Local>::from(time)
-                            .format("保存于  %Y.%m.%d   %H:%M")
-                            .to_string()
-                    })
+            saved_at: saved_at
+                .map(|secs| std::time::UNIX_EPOCH + Duration::from_secs(secs))
+                .or(modified)
+                .map(|time| {
+                    DateTime::<Local>::from(time)
+                        .format("保存于  %Y.%m.%d   %H:%M")
+                        .to_string()
                 })
                 .unwrap_or_default(),
         })
@@ -646,10 +604,6 @@ impl Ui {
             self.archive.remember(self.slot(*id), card);
         }
         self.refresh_archive(latest.into_iter().collect());
-        // Pre-select so the gamepad has a focus from the first frame.
-        if self.archive.visible_slots().contains(&target) {
-            self.archive.selection = Some(target);
-        }
         if self.archive.requested_auto {
             self.archive_mode(true);
         }
@@ -660,7 +614,6 @@ impl Ui {
         self.poll_archive_prompt();
         // Limit legacy replay/validation per frame even with a warm file cache.
         let start = Instant::now();
-        let mut cards = 0;
         while let Some(pending) = &self.archive.pending {
             match pending.events.try_recv() {
                 Ok(ReadEvent::Index {
@@ -681,13 +634,11 @@ impl Ui {
                     }
                 }
                 Ok(ReadEvent::Latest(id, data)) => {
-                    cards += 1;
-                    if let Some(card) = data.card_strict(self, id) {
+                    if let Some(card) = data.card(self, id) {
                         self.show_archive_page(Some((id, Slot::Saved(card))));
                     }
                 }
                 Ok(ReadEvent::Row(id, data)) => {
-                    cards += 1;
                     if let Some(i) = self.archive.visible_slots().iter().position(|&s| s == id)
                         && matches!(self.archive.slots[i], Slot::Loading)
                     {
@@ -701,7 +652,7 @@ impl Ui {
                                 if self.archive.selection == Some(id) {
                                     self.archive.selection = None;
                                 }
-                                Slot::Unavailable("读取失败".to_owned())
+                                Slot::Unavailable
                             };
                     }
                 }
@@ -710,23 +661,20 @@ impl Ui {
                     self.archive.pending = None;
                     if self.archive.opening && self.archive.branch_paths.is_none() {
                         self.archive.opening = false;
-                        self.archive.slots = std::array::from_fn(|_| Slot::Unavailable("读取失败".to_owned()));
+                        self.archive.slots = std::array::from_fn(|_| Slot::Unavailable);
                         self.notify("存档目录读取失败，请重新打开");
                     } else if self.archive.opening {
                         self.show_archive_page(None);
                     } else {
                         for slot in &mut self.archive.slots {
                             if matches!(slot, Slot::Loading) {
-                                *slot = Slot::Unavailable("读取失败".to_owned());
+                                *slot = Slot::Unavailable;
                             }
                         }
                     }
                 }
             }
-            // Card validation (upgrade/seek/scene picture) runs here on the
-            // UI thread; one card per frame keeps opening the archive from
-            // hitching on a page of old saves.
-            if cards > 0 || start.elapsed() >= Duration::from_millis(2) {
+            if start.elapsed() >= Duration::from_millis(2) {
                 break;
             }
         }
@@ -752,23 +700,13 @@ impl Ui {
                 rows.push((id, path));
                 Slot::Loading
             } else {
-                Slot::Unavailable("读取失败".to_owned())
+                Slot::Unavailable
             }
         });
         self.archive.pending =
             (!rows.is_empty()).then(|| self.archive.reader.start(Request::Page(rows)));
         self.buttons.clear();
-        // Keep the focus across page turns and scrolling: same slot if still
-        // visible, else the same card index, else the first visible slot.
-        let visible = self.archive.visible_slots();
-        self.archive.selection = match self.archive.selection {
-            Some(slot) if visible.contains(&slot) => Some(slot),
-            Some(slot) => {
-                let index = (slot.saturating_sub(1)) % SLOTS_PER_PAGE;
-                visible.get(index).copied().filter(|&id| id != 0)
-            }
-            None => visible.iter().copied().find(|&id| id != 0),
-        };
+        self.archive.selection = None;
         self.archive.cancel_double_click();
     }
 
@@ -882,14 +820,13 @@ impl Ui {
         }
         if slot == 0 {
             self.request_archive(0);
-            return;
-        }
-        let visible = self.archive.visible_slots();
-        let Some(index) = visible.iter().position(|&id| id == slot) else {
-            return;
-        };
-        self.archive.selection = Some(slot);
-        if matches!(self.archive.slots[index], Slot::Saved(_))            && self
+        } else if self
+            .archive
+            .visible_slots()
+            .into_iter()
+            .zip(&self.archive.slots)
+            .any(|(id, entry)| id == slot && matches!(entry, Slot::Saved(_)))
+            && self
                 .archive
                 .activate_on_second_click(slot, Instant::now(), self.cursor)
             && let Some(path) = self.archive_path(slot)
@@ -962,15 +899,7 @@ impl Ui {
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
                 if let Some(slot) = self.archive.selection {
-                    let visible = self.archive.visible_slots();
-                    let loadable = self.view == View::Save
-                        || visible
-                            .iter()
-                            .position(|&id| id == slot)
-                            .is_some_and(|i| matches!(self.archive.slots[i], Slot::Saved(_)));
-                    if loadable {
-                        self.request_archive(slot);
-                    }
+                    self.request_archive(slot);
                 }
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft) if list => {
@@ -987,7 +916,9 @@ impl Ui {
                 | NamedKey::Tab),
             ) => {
                 let visible = self.archive.visible_slots();
-                let available = |index: usize| visible[index] != 0;
+                let available = |index: usize| {
+                    self.view == View::Save || matches!(self.archive.slots[index], Slot::Saved(_))
+                };
                 let current = self.archive.selection.filter(|slot| visible.contains(slot));
                 let offset: i32 = match k {
                     NamedKey::ArrowLeft => -1,
@@ -1092,11 +1023,10 @@ impl Ui {
             };
             let [x, y, w, h] = rect;
             let filled = matches!(entry, Slot::Saved(_));
-            // Empty slots stay tappable so gamepad/touch focus can land on
-            // them; picking one only selects it.
-            let enabled = !self.archive.opening && !matches!(entry, Slot::Loading);
+            let enabled =
+                !self.archive.opening && !matches!(entry, Slot::Loading) && (saving || filled);
             let selected = self.archive.selection == Some(slot);
-            let hover = contains(rect, pointer);
+            let hover = enabled && contains(rect, pointer);
             let paper = if p.dark {
                 [0.010, 0.027, 0.042, 0.96]
             } else {
@@ -1163,10 +1093,10 @@ impl Ui {
                 );
             } else {
                 let label = match (entry, saving) {
-                    (Slot::Loading, _) => "读取中…".to_owned(),
-                    (Slot::Unavailable(reason), _) => format!("存档不可用：{reason}"),
-                    (_, true) => "存到这里".to_owned(),
-                    _ => "空位".to_owned(),
+                    (Slot::Loading, _) => "读取中…",
+                    (Slot::Unavailable, _) => "存档不可用",
+                    (_, true) => "存到这里",
+                    _ => "空位",
                 };
                 for (key, value, dy, size) in [
                     (
@@ -1179,7 +1109,7 @@ impl Ui {
                         75.,
                         21.,
                     ),
-                    ("name", label.as_str(), 107., 16.),
+                    ("name", label, 107., 16.),
                 ] {
                     f.styled_text(
                         format!("slot_{slot}_{key}"),
@@ -1332,8 +1262,7 @@ mod tests {
 
     #[test]
     fn reopening_archive_locates_the_latest_manual_save_or_first_free_slot() {
-        use std::fs::{self, File};
-        use std::time::SystemTime;
+        use std::fs;
         let (mut ui, path) = super::super::tests::temporary_ui("archive-entry-pages");
         ui.settings.no_window_animation = true;
         ui.perform(Action::Jump("hill.question".into()));
@@ -1343,11 +1272,12 @@ mod tests {
 
         let snapshot = ui.engine.snapshot();
         for (slot, seconds) in [(0, 500), (9, 100), (74, 200)] {
-            persistence::write_snapshot(&ui.slot(slot), &snapshot).unwrap();
-            File::open(ui.slot(slot))
-                .unwrap()
-                .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
-                .unwrap();
+            // Stamp the save's own clock. Account saves report no file timestamps, so
+            // the ordering must not rely on set_modified(), which that filesystem
+            // does not implement.
+            let mut stamped = snapshot.clone();
+            stamped.saved_at = Some(seconds);
+            persistence::write_snapshot(&ui.slot(slot), &stamped).unwrap();
         }
         for slot in 1..=8 {
             fs::write(ui.slot(slot), "invalid").unwrap();
@@ -1401,7 +1331,6 @@ mod tests {
 
     #[test]
     fn last_tab_scrolls_without_new_tabs_or_stale_clicks_and_loads_sparse_ids() {
-        use clannad_remake::gamepad::{Direction, Event};
         use std::fs;
         use winit::event::MouseButton;
         let (mut ui, path) = super::super::tests::temporary_ui("archive-long-list");
@@ -1412,17 +1341,12 @@ mod tests {
             fs::copy(ui.slot(73), ui.slot(id)).unwrap();
         }
         ui.perform(Action::Jump("chapter1.01100".into()));
-        ui.save(10000);
-        // A newer unreadable slot must not hide the most recent readable one.
-        for (slot, seconds) in [(10000, 5), (10001, 10)] {
-            if slot == 10001 {
-                fs::write(ui.slot(slot), "corrupt").unwrap();
-            }
-            fs::File::open(ui.slot(slot))
-                .unwrap()
-                .set_modified(std::time::SystemTime::now() + Duration::from_secs(seconds))
-                .unwrap();
-        }
+        // Account saves have no usable mtime. Rank the snapshot timestamps instead.
+        let mut newest = ui.engine.snapshot();
+        newest.direction = Some(ui.director.snapshot());
+        newest.saved_at = Some(4_000_000_000);
+        persistence::write_snapshot(&ui.slot(10000), &newest).unwrap();
+        fs::write(ui.slot(10001), br#"{"saved_at":4000000001}"#).unwrap();
         ui.perform(Action::Open(View::Load));
         settle(&mut ui);
         assert_eq!(ui.archive.page, LIST_PAGE);
@@ -1453,22 +1377,15 @@ mod tests {
                 .iter()
                 .any(|t| t.id == "archive_count" && t.value == "本页存档   50 个")
         );
-        // Every visible slot is tappable so focus can land on it; picking
-        // an unavailable slot only selects it, never loads.
         assert!(
-            ui.buttons
+            !ui.buttons
                 .iter()
                 .any(|b| matches!(b.action, Action::PickArchive(10001)))
         );
-        ui.perform(Action::PickArchive(10001));
-        assert_eq!(ui.archive.selection, Some(10001));
-        assert_eq!(ui.view, View::Load);
-        assert!(!ui.archive.confirming());
         ui.perform(Action::PickArchive(10000));
         ui.wheel(1.);
         assert_eq!(ui.archive.scroll, 41);
-        // Scrolling keeps the focus on the same card index.
-        assert!(ui.archive.selection.is_some());
+        assert_eq!(ui.archive.selection, None);
         assert!(ui.buttons.is_empty());
         ui.perform(Action::PickArchive(10000));
         assert_eq!(ui.view, View::Load);
@@ -1476,10 +1393,10 @@ mod tests {
         settle(&mut ui);
         assert_eq!(ui.archive.visible_slots(), [73, 74, 75, 76, 77, 78, 79, 80]);
         ui.perform(Action::PickArchive(80));
-        ui.gamepad(Event::Navigate(Direction::Down));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowDown));
         assert_eq!(ui.archive.selection, Some(81));
         assert_eq!(ui.archive.scroll, 1);
-        ui.gamepad(Event::Scroll(0., -1.));
+        ui.wheel(-1.);
         assert_eq!(ui.archive.scroll, 2);
         ui.key_pressed(&Key::Named(NamedKey::PageDown));
         assert_eq!(ui.archive.scroll, 10);
@@ -1498,14 +1415,10 @@ mod tests {
         ui.frame();
         ui.pointer_moved((400., 550.));
         ui.mouse_released(MouseButton::Left, &[]);
-        // Drag-scrolling keeps a focus (same card index), it does not clear it.
-        assert!(ui.archive.selection.is_some());
+        assert_eq!(ui.archive.selection, None);
         ui.key_pressed(&Key::Named(NamedKey::End));
         settle(&mut ui);
         ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
-        // Focus was retained through the drag, so Up moves one row from it.
-        assert_eq!(ui.archive.selection, Some(118));
-        ui.perform(Action::PickArchive(10000));
         assert_eq!(ui.archive.selection, Some(10000));
         ui.key_pressed(&Key::Named(NamedKey::Enter));
         assert!(ui.archive.confirming());
@@ -1556,16 +1469,11 @@ mod tests {
             f.text.iter().find(|t| t.id == "slot_8_name").unwrap().value,
             "夜晚的小镇"
         );
-        // Empty slots are tappable for focus; picking one only selects it.
         assert!(
-            ui.buttons
+            !ui.buttons
                 .iter()
                 .any(|b| matches!(b.action, Action::PickArchive(7)))
         );
-        ui.perform(Action::PickArchive(7));
-        assert_eq!(ui.archive.selection, Some(7));
-        assert_eq!(ui.view, View::Load);
-        assert!(!ui.archive.confirming());
         ui.perform(Action::PickArchive(6));
         assert_eq!(ui.view, View::Load);
         assert_eq!(ui.engine.node().id, "chapter1.01100");
@@ -1586,18 +1494,6 @@ mod tests {
 
 #[cfg(test)]
 mod separation_tests {
-    use super::super::tests::temporary_ui;
-    use super::*;
-    use clannad_remake::direction::Gate;
-    use std::fs;
-
-    fn choose_at_school(ui: &mut Ui) {
-        ui.perform(Action::Jump("chapter1.02520".into()));
-        ui.review_mode = false;
-        ui.perform(Action::Advance);
-        assert_eq!(ui.director.gate, Gate::Choice);
-    }
-
     #[test]
     fn damaged_slot_recovers_previous_generation_without_losing_live_progress() {
         let (mut ui, root) = temporary_ui("recover-slot");
@@ -1627,6 +1523,19 @@ mod separation_tests {
         assert_eq!(ui.engine.node().id, "chapter1.01100");
         assert_eq!(ui.director.snapshot(), before);
         fs::remove_dir_all(root).unwrap();
+    }
+
+
+    use super::super::tests::temporary_ui;
+    use super::*;
+    use clannad_remake::direction::Gate;
+    use std::fs;
+
+    fn choose_at_school(ui: &mut Ui) {
+        ui.perform(Action::Jump("chapter1.02520".into()));
+        ui.review_mode = false;
+        ui.perform(Action::Advance);
+        assert_eq!(ui.director.gate, Gate::Choice);
     }
 
     #[test]
@@ -1798,8 +1707,7 @@ mod separation_tests {
         assert_eq!(ui.archive.scroll, 4);
         assert_eq!(ui.archive.visible_slots()[5], 10);
         ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
-        // Focus is pre-selected on entry, so Up moves one row from it.
-        assert_eq!(ui.archive.selection, Some(4));
+        assert_eq!(ui.archive.selection, Some(10));
         ui.frame();
         ui.perform(Action::Back);
         ui.perform(Action::Open(View::Save));

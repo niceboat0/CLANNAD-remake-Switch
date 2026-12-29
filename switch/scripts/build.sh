@@ -7,6 +7,7 @@
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 cd "$SWITCH_DIR/.."
+python3 tools/verify_audio_policy.py --source .
 
 "$SWITCH_DIR/scripts/prepare-std.sh"
 make -s -C "$SWITCH_DIR/nxshim" OUT="$SWITCH_BUILD/nxshim"
@@ -38,16 +39,10 @@ cp -r "$(dirname "$LIST")/tv-ending" "$SWITCH_BUILD/tv-ending"
 cp "$LIST" "$SWITCH_BUILD/assets.txt"
 cp "$(dirname "$LIST")/horizon-files.txt" "$SWITCH_BUILD/files.txt"
 
-# Home-menu icon (256x256 JPEG) and metadata. qlaunch wants a plain baseline
-# JFIF: APP0 first, limited-range yuv420p, and no COM/EXIF segments. The old
-# yuvj420p encode carried ffmpeg's Lavc COM comment and full-range colour,
-# which qlaunch can refuse (blank tile); bitexact drops the comment, and
-# normalize-icon inserts the JFIF APP0 ffmpeg's mjpeg encoder never writes.
+# Home-menu icon (256x256 JPEG) and metadata.
 VERSION=${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)}
 ffmpeg -loglevel error -y -i "$SWITCH_DIR/assets/home-icon.png" -map_metadata -1 \
-    -fflags +bitexact -flags:v +bitexact \
-    -vf "scale=256:256:out_range=tv,format=yuv420p" -q:v 2 -frames:v 1 "$SWITCH_BUILD/icon.jpg"
-python3 "$SWITCH_DIR/scripts/check_icon.py" normalize-icon "$SWITCH_BUILD/icon.jpg"
+    -vf "scale=256:256,format=yuvj420p" -q:v 2 "$SWITCH_BUILD/icon.jpg"
 nacptool --create "CLANNAD" "Murongxin (Switch port)" "$VERSION" "$SWITCH_BUILD/clannad-remake.nacp"
 elf2nro "$SWITCH_BUILD/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.nro" \
     --icon="$SWITCH_BUILD/icon.jpg" --nacp="$SWITCH_BUILD/clannad-remake.nacp"

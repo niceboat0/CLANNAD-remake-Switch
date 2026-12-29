@@ -121,7 +121,7 @@ impl Ui {
             .map(|(_, entry)| entry);
         let (preview, pending) = match cached {
             Some(Slot::Saved(card)) => (Some(card.clone()), None),
-            Some(Slot::Unavailable(_)) if saving => (None, None),
+            Some(Slot::Unavailable) if saving => (None, None),
             _ => (
                 None,
                 Some(
@@ -226,15 +226,7 @@ impl Ui {
             },
         );
         f.rect([divider, 82., 1., 22.], self.menu_accent(0.6));
-        let hint = if cfg!(target_os = "horizon") {
-            if saving {
-                "选择档位，保存当前画面。L / R 翻页。"
-            } else if auto {
-                "保留最近 10 次选择前的进度，读取后可重新选择。"
-            } else {
-                "方向键选择，A 读取。L / R 翻页。"
-            }
-        } else if saving {
+        let hint = if saving {
             "单击档位，保存当前画面。"
         } else if auto {
             "保留最近 10 次选择前的进度，读取后可重新选择。"
@@ -355,13 +347,12 @@ impl Ui {
             )
         };
         let key = if saving { "F5" } else { "F9" };
-        // F5 / F9 do not exist on the Switch; show the plain label there.
-        let shortcut = (!cfg!(target_os = "horizon")
-            && matches!(
-                (saving, self.mapped_action(key)),
-                (true, Some(Action::Save(0))) | (false, Some(Action::Load(0)))
-            ))
-        .then_some(key);        self.archive_button(
+        let shortcut = matches!(
+            (saving, self.mapped_action(key)),
+            (true, Some(Action::Save(0))) | (false, Some(Action::Load(0)))
+        )
+        .then_some(key);
+        self.archive_button(
             f,
             id,
             label,

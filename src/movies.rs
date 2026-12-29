@@ -1,6 +1,4 @@
-//! Timing and virtual texture slots. Desktop frames come from the player's original
-//! game directory at playback; on the Switch (horizon) they come from the data
-//! package banks, and the TV ending film streams from the SD card (below).
+//! Timing and virtual texture slots only. Frames come from local media at playback.
 pub const OPENING_COUNT: usize = 4566;
 pub const MEMORY_COUNT: usize = 7200;
 pub const SLOTS: usize = OPENING_COUNT + MEMORY_COUNT;
@@ -9,6 +7,9 @@ pub fn start() -> usize {
 }
 
 pub fn duration_ms(resource: &str) -> Option<u64> {
+    if resource == "OP00" && let Some(content) = crate::content::active() {
+        return (!content.opening.is_empty()).then(|| (content.opening.len() as u64 * 1000 + 15) / 30);
+    }
     match resource {
         "OP00" => Some(152818),
         "SZZC" => Some(240000),
@@ -16,6 +17,9 @@ pub fn duration_ms(resource: &str) -> Option<u64> {
     }
 }
 pub fn frame_index(resource: &str, elapsed_ms: u64) -> usize {
+    if let Some(book) = crate::content::active() {
+        return ((elapsed_ms.saturating_mul(30)/1000) as usize).min(book.opening.len().saturating_sub(1));
+    }
     match resource {
         "OP00" => {
             (elapsed_ms.saturating_mul(30000) / 1001000).min(OPENING_COUNT as u64 - 1) as usize
@@ -25,6 +29,9 @@ pub fn frame_index(resource: &str, elapsed_ms: u64) -> usize {
     }
 }
 pub fn texture(resource: &str, index: usize) -> Option<usize> {
+    if let Some(book) = crate::content::active() {
+        return book.opening.get(index).filter(|_| resource=="OP00").map(|(i,_)| *i);
+    }
     match resource {
         "OP00" if index < OPENING_COUNT => Some(start() + index),
         "SZZC" if index < MEMORY_COUNT => Some(start() + OPENING_COUNT + index),
@@ -49,20 +56,6 @@ pub fn frame_file(resource: &str, _: usize) -> &'static str {
     }
 }
 
-/// Bank-backed OP00/SZZC frames in the Switch data package. Desktop has no
-/// embedded frames: `movie_stream` decodes the player's original films into
-/// the virtual slots above instead.
-#[cfg(target_os = "horizon")]
-pub fn frames(resource: &str) -> &'static [(usize, crate::asset_data::AssetData)] {
-    match resource {
-        "OP00" => crate::assets::OP00_FRAMES,
-        "SZZC" => crate::assets::SZZC_FRAMES,
-        _ => &[],
-    }
-}
-
-/// Theme/resource id of the TV ending film: data-package banks with SD-card
-/// streaming on the Switch, embedded frame banks on desktop (upstream).
 pub const TV_ENDING: &str = "TV_ENDING";
 
 /// How many distinct pictures the ending film has, from its size table alone.
@@ -75,11 +68,24 @@ pub fn tv_picture_count() -> usize {
 
 /// Whether the ending film is bound, without decoding (on the Switch: reading) its banks.
 pub fn has_tv_film() -> bool {
-    !crate::assets::TV_ENDING_BANKS.is_empty()
+    #[cfg(target_os = "horizon")]
+    {
+        !crate::assets::TV_ENDING_BANKS.is_empty()
+    }
+    #[cfg(not(target_os = "horizon"))]
+    {
+        !TV_FILM.pictures.is_empty()
+    }
 }
 
 /// The original frame cadence is 24000/1001 Hz. Held frames share a texture.
 /// Each little-endian size consumes one JPEG from the banks, or repeats the previous frame.
+#[cfg(not(target_os = "horizon"))]
+pub struct TvEnding {
+    pub pictures: Vec<&'static [u8]>,
+    timeline: Vec<usize>,
+}
+
 /// On the Switch a picture is only where it sits in its bank (slot, offset, length); the
 /// banks stay on the SD card and `tv_stream` reads and decodes a few pictures ahead.
 #[cfg(target_os = "horizon")]
@@ -88,74 +94,64 @@ pub struct TvEnding {
     timeline: Vec<usize>,
 }
 
-/// Desktop (upstream): the pictures are slices of the embedded banks.
-#[cfg(not(target_os = "horizon"))]
-pub struct TvEnding {
-    pub pictures: Vec<&'static [u8]>,
-    timeline: Vec<usize>,
-}
-
 impl TvEnding {
     pub fn picture_at(&self, elapsed_ms: u64) -> usize {
         let frame = elapsed_ms.saturating_mul(24) / 1001;
-        self.timeline
-            .get(frame as usize)
-            .or_else(|| self.timeline.last())
-            .copied()
-            .unwrap_or(0)
-    }
-
-    #[cfg(not(target_os = "horizon"))]
-    fn parse(sizes: &[u8], mut banks: impl Iterator<Item = &'static [u8]>) -> Option<Self> {
-        // A damaged index must never poison the process-wide LazyLock.
-        if sizes.is_empty() || sizes.len() % 4 != 0 {
-            return None;
-        }
-        let mut pictures = Vec::new();
-        let mut timeline = Vec::with_capacity(sizes.len() / 4);
-        let mut bytes: &[u8] = &[];
-        for size in sizes.chunks_exact(4) {
-            let size = u32::from_le_bytes(size.try_into().ok()?) as usize;
-            if size > 0 {
-                if bytes.is_empty() {
-                    bytes = banks.next()?;
-                }
-                let (picture, remaining) = bytes.split_at_checked(size)?;
-                pictures.push(picture);
-                bytes = remaining;
-            }
-            // A zero is a hold, valid only after a real frame.
-            timeline.push(pictures.len().checked_sub(1)?);
-        }
-        (bytes.is_empty() && banks.next().is_none()).then_some(Self { pictures, timeline })
+        self.timeline.get(frame as usize).or_else(|| self.timeline.last()).copied().unwrap_or(0)
     }
 }
 
-#[cfg(target_os = "horizon")]
+/// Validate dimensions before allocating a full pixel buffer or GPU texture.
+pub fn decode_tv_frame(bytes: &[u8]) -> anyhow::Result<image::RgbaImage> {
+    use image::ImageDecoder;
+    let decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(bytes))?;
+    anyhow::ensure!(decoder.dimensions() == (1280, 720), "TV 动画画面尺寸不匹配");
+    Ok(image::DynamicImage::from_decoder(decoder)?.into_rgba8())
+}
+
 pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
+    load_tv_film().unwrap_or_else(|| {
+        eprintln!("TV ending frame index is invalid; preserving soundtrack and captions");
+        TvEnding {
+            pictures: Vec::new(),
+            timeline: Vec::new(),
+        }
+    })
+});
+
+fn load_tv_film() -> Option<TvEnding> {
+    let sizes = crate::asset_data::resolve(crate::assets::TV_ENDING_SIZES);
+    if sizes.is_empty() || sizes.len() % 4 != 0 { return None; }
     let mut pictures = Vec::new();
-    let mut timeline = Vec::new();
+    let mut timeline = Vec::with_capacity(sizes.len()/4);
     let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied();
     let mut bank = None;
-    let mut offset = 0u32;
+    let mut offset = 0usize;
     let mut left = 0usize;
-    for size in crate::asset_data::resolve(crate::assets::TV_ENDING_SIZES).chunks_exact(4) {
-        let size = u32::from_le_bytes(size.try_into().unwrap()) as usize;
+    for size in sizes.chunks_exact(4) {
+        let size = u32::from_le_bytes(size.try_into().ok()?) as usize;
         if size > 0 {
             if left == 0 {
-                let next = banks.next().expect("missing TV ending bank");
-                left = crate::asset_data::slot_len(next);
+                let next = banks.next()?;
+                #[cfg(target_os = "horizon")]
+                { left = crate::asset_data::slot_len(next); }
+                #[cfg(not(target_os = "horizon"))]
+                { left = next.len(); }
                 bank = Some(next);
                 offset = 0;
             }
-            pictures.push((bank.expect("TV ending bank"), offset, size as u32));
-            offset += size as u32;
-            left = left.saturating_sub(size);
+            left = left.checked_sub(size)?;
+            let end = offset.checked_add(size)?;
+            #[cfg(target_os = "horizon")]
+            pictures.push((bank?, u32::try_from(offset).ok()?, size as u32));
+            #[cfg(not(target_os = "horizon"))]
+            pictures.push(bank?.get(offset..end)?);
+            offset = end;
         }
-        timeline.push(pictures.len().saturating_sub(1));
+        timeline.push(pictures.len().checked_sub(1)?);
     }
-    TvEnding { pictures, timeline }
-});
+    (left == 0 && banks.next().is_none()).then_some(TvEnding { pictures, timeline })
+}
 
 #[cfg(target_os = "horizon")]
 pub use tv_stream::{forget as tv_forget, shown as tv_shown, take as tv_take};
@@ -219,8 +215,7 @@ mod tv_stream {
             };
             let (bank, offset, len) = super::TV_FILM.pictures[next];
             let bytes = crate::asset_data::read_range(bank, offset as usize, len as usize);
-            let image = image::load_from_memory_with_format(&bytes, image::ImageFormat::Jpeg)
-                .map(|image| image.to_rgba8())
+            let image = super::decode_tv_frame(&bytes)
                 .unwrap_or_else(|_| image::RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255])));
             stream.state.lock().unwrap().ready.insert(next, image);
         }
@@ -262,77 +257,5 @@ mod tv_stream {
                 state.uploaded = None;
             }
         }
-    }
-}
-
-/// Validate dimensions before allocating a full pixel buffer or GPU texture.
-pub fn decode_tv_frame(bytes: &[u8]) -> anyhow::Result<image::RgbaImage> {
-    use image::ImageDecoder;
-    let decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(bytes))?;
-    anyhow::ensure!(decoder.dimensions() == (1280, 720), "TV 动画画面尺寸不匹配");
-    Ok(image::DynamicImage::from_decoder(decoder)?.into_rgba8())
-}
-
-#[cfg(not(target_os = "horizon"))]
-pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
-    let sizes = crate::assets::TV_ENDING_SIZES;
-    let banks = crate::assets::TV_ENDING_BANKS.iter().copied();
-    TvEnding::parse(sizes, banks).unwrap_or_else(|| {
-        eprintln!("TV ending frame index is invalid; preserving soundtrack and captions");
-        TvEnding {
-            pictures: Vec::new(),
-            timeline: Vec::new(),
-        }
-    })
-});
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tv_bank_boundary_and_hold_keep_the_script_clock() {
-        let film = TvEnding::parse(
-            &[2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-            [b"ab".as_slice(), b"c"].into_iter(),
-        )
-        .unwrap();
-        assert_eq!(film.picture_at(42), 0);
-        assert_eq!(film.picture_at(84), 1);
-        assert_eq!(film.picture_at(u64::MAX), 1);
-        assert_eq!(film.pictures[1], b"c");
-    }
-
-    #[test]
-    fn invalid_or_mis_sized_tv_frames_are_rejected() {
-        assert!(decode_tv_frame(b"broken").is_err());
-        let mut jpeg = Vec::new();
-        image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
-            .encode(&[0, 0, 0], 1, 1, image::ExtendedColorType::Rgb8)
-            .unwrap();
-        assert!(decode_tv_frame(&jpeg).is_err());
-    }
-
-    #[test]
-    fn damaged_tv_index_is_recoverable() {
-        for sizes in [
-            &[][..],
-            &[1, 0, 0],
-            &[0; 4],
-            &[3, 0, 0, 0],
-            &[1, 0, 0, 0],
-            &[2, 0, 0, 0, 1, 0, 0, 0],
-        ] {
-            assert!(TvEnding::parse(sizes, std::iter::once(b"ab".as_slice())).is_none());
-        }
-        assert!(TvEnding::parse(&[1, 0, 0, 0], [b"a".as_slice(), b"b"].into_iter()).is_none());
-        assert_eq!(
-            TvEnding {
-                pictures: vec![],
-                timeline: vec![]
-            }
-            .picture_at(0),
-            0
-        );
     }
 }

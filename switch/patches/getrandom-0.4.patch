@@ -1,0 +1,39 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index f2ad6f9..980efb2 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -104,7 +104,7 @@ default-features = false
+ version = "6"
+ default-features = false
+ 
+-[target.'cfg(any(target_os = "dragonfly", target_os = "freebsd", target_os = "hurd", target_os = "illumos", target_os = "cygwin", all(target_os = "horizon", target_arch = "arm")))'.dependencies.libc]
++[target.'cfg(any(target_os = "dragonfly", target_os = "freebsd", target_os = "hurd", target_os = "illumos", target_os = "cygwin", target_os = "horizon"))'.dependencies.libc]
+ version = "0.2.154"
+ default-features = false
+ 
+diff --git a/src/backends.rs b/src/backends.rs
+index 86ffd75..3e76da1 100644
+--- a/src/backends.rs
++++ b/src/backends.rs
+@@ -115,7 +115,7 @@ cfg_if! {
+         target_os = "cygwin",
+         // Check for target_arch = "arm" to only include the 3DS. Does not
+         // include the Nintendo Switch (which is target_arch = "aarch64").
+-        all(target_os = "horizon", target_arch = "arm"),
++        target_os = "horizon",
+     ))] {
+         mod getrandom;
+         pub use getrandom::*;
+diff --git a/src/utils/get_errno.rs b/src/utils/get_errno.rs
+index 1895fc0..3f716b2 100644
+--- a/src/utils/get_errno.rs
++++ b/src/utils/get_errno.rs
+@@ -11,7 +11,7 @@ cfg_if! {
+         use libc::_errnop as errno_location;
+     } else if #[cfg(target_os = "nto")] {
+         use libc::__get_errno_ptr as errno_location;
+-    } else if #[cfg(any(all(target_os = "horizon", target_arch = "arm"), target_os = "vita"))] {
++    } else if #[cfg(any(target_os = "horizon", target_os = "vita"))] {
+         unsafe extern "C" {
+             // Not provided by libc: https://github.com/rust-lang/libc/issues/1995
+             fn __errno() -> *mut libc::c_int;

@@ -1,4 +1,3 @@
-use anyhow::Context;
 use rodio::{Decoder, Player, Source};
 #[cfg(not(target_os = "horizon"))]
 use rodio::{DeviceSinkBuilder, MixerDeviceSink};
@@ -7,49 +6,29 @@ use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 mod horizon;
 #[cfg(target_os = "horizon")]
 use horizon::HorizonOutput as MixerDeviceSink;
-use std::{
-    borrow::Cow,
-    io::Cursor,
-    sync::{Arc, mpsc},
-};
+use anyhow::Context;
+use std::{borrow::Cow, io::Cursor};
 pub(crate) mod original;
 mod decoder;
-mod music;
+pub(crate) mod music;
 mod score;
-use decoder::{decode_audio, decode_audio_unseekable};
+use decoder::decode_audio;
 mod settings;
 pub(crate) mod setup;
 pub(crate) mod sources;
 pub(crate) use sources::take_failure as take_source_failure;
 use music::MusicSource;
-// TV ending soundtrack theme: a Switch bank slot there, the bundled
-// soundtrack on desktop (see music_bytes).
 use clannad_remake::movies::TV_ENDING;
 pub use settings::{
-    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, seed_voice_metadata, voice_actor,
+    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, cast, seed_voice_metadata, voice_actor,
     voice_preview_id,
 };
 include!(concat!(env!("OUT_DIR"), "/voice_assets.rs"));
-/// Desktop counterpart of the horizon bank lookup generated in voice_assets.rs:
-/// a voice is "had" when the catalogue binds it (bytes come from the player's
-/// original game or a local import at run time).
-#[cfg(not(target_os = "horizon"))]
-pub fn has_voice(id: &str) -> bool {
-    voice_bound(id)
-}
 
 const PAUSE_MENU_MUSIC_GAIN: f32 = 0.60;
 const PAUSE_MENU_FADE_MS: f32 = 250.;
 const MUSIC_PREVIEW_FADE_MS: f32 = 200.;
 const MUSIC_SWITCH_MS: f32 = 100.;
-// While the next score is still decoding, the outgoing track sinks to this
-// level over MUSIC_DUCK_MS instead of playing at full volume until the
-// crossfade can start; the crossfade then runs from the ducked level.
-const MUSIC_DUCK_MS: f32 = 250.;
-const MUSIC_DUCK_GAIN: f32 = 0.12;
-// decoded_music keeps the two most recent tracks so bouncing between two
-// scenes does not re-decode, unless one track alone exceeds this size.
-const MUSIC_CACHE_MAX_TRACK_BYTES: u64 = 40 * 1024 * 1024;
 
 // Clamp to the target so interrupted fades reverse from their current level.
 fn approach_gain(current: f32, target: f32, step: f32) -> f32 {
@@ -67,37 +46,6 @@ struct AmbientTrack {
     started_ms: u64,
     gain: f32,
     player: Option<Player>,
-}
-
-/// A music-room track loading on a side thread: reading the NWA from
-/// the SD card and seeking the decoder used to block the UI thread on
-/// every track switch. The previous track keeps playing until this
-/// one is ready to install.
-struct AlbumPending {
-    theme: &'static str,
-    _live: Arc<()>,
-    result: mpsc::Receiver<anyhow::Result<Decoder<Cursor<Cow<'static, [u8]>>>>>,
-    paused: bool,
-    seek_ms: Option<u64>,
-}
-
-/// A settings preview (character voice and/or the audition music) loading
-/// on a side thread, like AlbumPending: reading the clip from the SD card
-/// and building its decoder used to block the UI on every tap. Dropping
-/// this cancels the cue; the thread checks the live token between loads
-/// and its results are discarded.
-struct PreviewPending {
-    _live: Arc<()>,
-    result: mpsc::Receiver<PreviewLoad>,
-    /// Loads still expected (voice and/or music) before this clears.
-    remaining: usize,
-    voice_pending: bool,
-}
-
-enum PreviewLoad {
-    /// `None` when the clip has no bytes anywhere.
-    Voice(Option<anyhow::Result<Decoder<Cursor<Cow<'static, [u8]>>>>>),
-    Music(anyhow::Result<Decoder<Cursor<Cow<'static, [u8]>>>>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,12 +70,8 @@ pub struct Audio {
     // Only ordinary music can overlap. Movie clocks and scripted stops stay exact.
     outgoing: Option<(Player, f32)>,
     switch_gain: f32,
-    /// Outgoing level while the next score decodes: 1 sinking to
-    /// MUSIC_DUCK_GAIN, then multiplied into the crossfade.
-    outgoing_duck: f32,
     score_loader: score::Loader,
-    /// Most recent decoded tracks, newest last (see cache_music).
-    decoded_music: Vec<(&'static str, MusicSource)>,
+    decoded_music: Option<(&'static str, MusicSource)>,
     voice: Option<Player>,
     nature: Option<Player>,
     nature_enabled: bool,
@@ -138,10 +82,7 @@ pub struct Audio {
     preview: Option<Player>,
     preview_id: Option<String>,
     preview_music: Option<Player>,
-    preview_pending: Option<PreviewPending>,
     album: Option<(&'static str, Player)>,
-    album_pending: Option<AlbumPending>,
-    album_error: Option<String>,
     album_gain: f32,
     preview_mix: Option<PreviewMix>,
     title_select: Option<Player>,
@@ -154,31 +95,23 @@ pub struct Audio {
     menu_music_gain: f32,
     settings_blend: f32,
     music_preview_blend: f32,
-    /// Scene audio was decoded and started for a save that is still transitioning in.
-    /// The later `sync_audio` must not restart it.
-    scene_primed: bool,
 }
 
 pub(crate) struct TrackDiagnostics<'a> {
     pub channel: &'static str,
     pub id: &'a str,
+    // The provenance index uses the logical asset even for an absolute path or OVK entry.
     pub asset: String,
+    location: Option<String>,
     pub state: &'static str,
     pub position_ms: u128,
     pub volume: f32,
 }
-/// Warm the original-audio index on a side thread while the story
-/// parses, so starting the title music does not pay the SD-card scan
-/// serially. Failure is left in the OnceLock for the normal path to
-/// report; nothing is shown early.
-#[cfg(target_os = "horizon")]
-pub fn prefetch_original_scan() {
-    std::thread::spawn(|| {
-        let _ = original_audio();
-        clannad_remake::startup_mark("原版音频扫描预热完");
-    });
+impl TrackDiagnostics<'_> {
+    pub fn source_path(&self) -> &str {
+        self.location.as_deref().unwrap_or(&self.asset)
+    }
 }
-
 impl Audio {
     pub fn inactive() -> Self {
         Self {
@@ -188,9 +121,8 @@ impl Audio {
             music: None,
             outgoing: None,
             switch_gain: 1.,
-            outgoing_duck: 1.,
             score_loader: score::Loader::default(),
-            decoded_music: Vec::new(),
+            decoded_music: None,
             voice: None,
             nature: None,
             nature_enabled: false,
@@ -201,10 +133,7 @@ impl Audio {
             preview: None,
             preview_id: None,
             preview_music: None,
-            preview_pending: None,
             album: None,
-            album_pending: None,
-            album_error: None,
             album_gain: 0.65,
             preview_mix: None,
             title_select: None,
@@ -217,7 +146,6 @@ impl Audio {
             menu_music_gain: 1.,
             settings_blend: 0.,
             music_preview_blend: 0.,
-            scene_primed: false,
         }
     }
     pub fn new() -> Self {
@@ -414,15 +342,31 @@ impl Audio {
         }
     }
     pub fn set_theme(&mut self, theme: &'static str) {
+        self.score_loader.cancel();
         if self.theme != theme {
             self.restore_music(theme, 0, true);
+        } else {
+            self.set_music_gain(1.);
         }
     }
     pub fn restore_music(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool) {
         self.start_score(theme, elapsed_ms, looping, 1.);
     }
-    pub fn start_score(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool, gain: f32) {
-        self.score_loader.cancel();
+    fn needs_score_decode(&self, theme: &'static str) -> bool {
+        self.device.is_some()
+            && !matches!(theme, "OP00" | TV_ENDING | "title")
+            && self.decoded_music.as_ref().is_none_or(|(id, _)| *id != theme)
+    }
+
+    pub fn prefetch_score(&mut self, theme: Option<&'static str>) {
+        if self.outgoing.is_some() {
+            return;
+        }
+        let next = theme.filter(|&name| self.needs_score_decode(name));
+        self.score_loader.prefetch(next);
+    }
+
+    fn begin_switch(&mut self, theme: &'static str, gain: f32) {
         let previous_gain = self.music_gain * self.switch_gain;
         self.finish_switch();
         if let Some(old) = self.music.take() {
@@ -432,7 +376,6 @@ impl Audio {
             {
                 self.outgoing = Some((old, previous_gain));
                 self.switch_gain = 0.;
-                self.outgoing_duck = 1.;
             } else {
                 old.stop();
             }
@@ -447,25 +390,46 @@ impl Audio {
                 nature.play();
             }
         }
+    }
+
+    pub fn start_score(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool, gain: f32) {
+        // Leave the audible player alone until a replacement is ready. Skipping
+        // over an in-flight request must not cut off the last audible score.
+        if self.needs_score_decode(theme) {
+            if matches!(self.theme, "OP00" | TV_ENDING) {
+                self.stop_score();
+            }
+            match self.score_loader.request(theme, elapsed_ms, looping, gain) {
+                Ok(()) => {
+                    self.poll_score();
+                    return;
+                }
+                Err(error) => eprintln!("Background music worker unavailable: {error}"),
+            }
+        }
+        self.score_loader.cancel();
+        self.begin_switch(theme, gain);
         let Some(device) = &self.device else { return };
-        // The TV film's soundtrack is one seekable stream on both paths:
-        // the Switch bank slot, or the bundled desktop soundtrack
-        // (music_bytes below picks the source).
+        if self
+            .decoded_music
+            .as_ref()
+            .is_some_and(|(cached, _)| *cached != theme)
+        {
+            self.decoded_music = None;
+        }
         if theme == TV_ENDING {
             // Movie sound is a single seekable stream, including dialogue and music.
             let bytes = music_bytes(theme);
             let byte_len = bytes.len() as u64;
-            let source = Decoder::builder()
-                .with_data(Cursor::new(bytes))
-                .with_byte_len(byte_len)
-                .with_seekable(true)
-                .build();
+            let source = Decoder::builder().with_data(Cursor::new(bytes))
+                .with_byte_len(byte_len).with_seekable(true).build();
             match source {
                 Ok(mut source) => {
                     let player = Player::connect_new(device.mixer());
                     player.set_volume(self.music_output_gain());
                     if elapsed_ms > 0
-                        && let Err(error) = source.try_seek(std::time::Duration::from_millis(elapsed_ms))                    {
+                        && let Err(error) = source.try_seek(std::time::Duration::from_millis(elapsed_ms))
+                    {
                         eprintln!("TV ending seek failed: {error}");
                     }
                     player.append(source);
@@ -476,77 +440,51 @@ impl Audio {
             return;
         }
         // Movie clocks, title playback and warm seeks retain their immediate path.
-        let cached = self.cached_music(theme);
-        if cached.is_none() && !matches!(theme, "OP00" | "title") {
-            match self.score_loader.request(theme, elapsed_ms, looping) {
-                Ok(()) => return,
-                Err(error) => eprintln!("Background music worker unavailable: {error}"),
-            }
-        }
-        let loaded = match cached {
-            Some(source) => Ok(source),
-            None => decode_score_now(theme),
+        let loaded = if let Some((_, source)) = &self.decoded_music {
+            Ok(source.clone())
+        } else {
+            MusicSource::decode(music_bytes(theme), music::specification(theme))
         };
         self.install_score(loaded, elapsed_ms, looping);
     }
     pub fn cancel_pending_score(&mut self) {
         if self.score_loader.busy() {
             self.score_loader.cancel();
-            self.finish_switch();
+        }
+    }
+    fn poll_score(&mut self) {
+        // Don't discard the louder half of a still-running handoff. Explicit
+        // script stops and movies bypass this path and take effect immediately.
+        if self.outgoing.is_some() {
+            return;
+        }
+        if let Some((decoded, play)) = self.score_loader.poll() {
+            self.begin_switch(play.theme, play.gain);
+            self.install_score(decoded, play.offset_ms, play.looping);
         }
     }
     fn install_score(&mut self, loaded: anyhow::Result<MusicSource>, elapsed_ms: u64, looping: bool) {
-        if self.device.is_none() {
-            return;
-        }
+        let Some(device) = &self.device else { return };
         let theme = self.theme;
         match loaded {
             Ok(mut source) => {
                 source.set_looping(looping);
-                self.cache_music(theme, source.clone());
+                self.decoded_music = Some((theme, source.clone()));
                 if let Err(error) = source.try_seek(std::time::Duration::from_millis(elapsed_ms)) {
                     eprintln!("Music restore seek failed: {error}");
                 }
-                let player = Player::connect_new(self.device.as_ref().unwrap().mixer());
+                let player = Player::connect_new(device.mixer());
                 player.set_volume(self.music_output_gain());
                 player.append(source);
                 self.music = Some(player);
             }
             Err(error) => {
-                if theme != "OP00" {
-                    eprintln!("Music decode failed: {error}");
-                }
+                eprintln!("Music decode failed: {error}");
                 sources::failed("music", theme, &error);
             }
         }
     }
-    fn cached_music(&self, theme: &str) -> Option<MusicSource> {
-        self.decoded_music
-            .iter()
-            .rev()
-            .find(|(cached, _)| *cached == theme)
-            .map(|(_, source)| source.clone())
-    }
-
-    /// Keep the two most recent decoded tracks so scene switches back and
-    /// forth skip the decode entirely. A track over the size cap is kept
-    /// alone: two long BGMs of PCM are not worth the memory.
-    fn cache_music(&mut self, theme: &'static str, source: MusicSource) {
-        self.decoded_music.retain(|(cached, _)| *cached != theme);
-        self.decoded_music.push((theme, source));
-        while self.decoded_music.len() > 2 {
-            self.decoded_music.remove(0);
-        }
-        if self.decoded_music.len() == 2
-            && self
-                .decoded_music
-                .iter()
-                .any(|(_, source)| source.pcm_bytes() > MUSIC_CACHE_MAX_TRACK_BYTES)
-        {
-            self.decoded_music.remove(0);
-        }
-    }
-    pub fn enter_album(&mut self) {
+    pub fn suspend_title(&mut self) {
         self.finish_switch();
         self.pause_scene_audio();
         if let Some(player) = &self.music {
@@ -554,8 +492,10 @@ impl Audio {
         }
     }
     pub fn leave_album(&mut self) {
-        self.album_pending = None;
         self.album = None;
+        self.resume_title();
+    }
+    pub fn resume_title(&mut self) {
         if self.theme == "title"
             && let Some(player) = &self.music
         {
@@ -563,84 +503,28 @@ impl Audio {
         }
     }
     pub fn album_start(&mut self, theme: &'static str, pos: u64) -> anyhow::Result<()> {
-        if self.device.is_none() {
-            anyhow::bail!("音频设备不可用");
+        self.album = None;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("音频设备不可用"))?;
+        let bytes = music_bytes(theme);
+        let byte_len = bytes.len() as u64;
+        let source = Decoder::builder()
+            .with_data(Cursor::new(bytes))
+            .with_byte_len(byte_len)
+            .with_seekable(true)
+            .build()?;
+        let player = Player::connect_new(device.mixer());
+        player.set_volume(self.album_output_gain());
+        player.append(source);
+        if pos > 0 {
+            player.try_seek(std::time::Duration::from_millis(pos))?;
         }
-        self.album_error = None;
-        let live = Arc::new(());
-        let weak = Arc::downgrade(&live);
-        let (tx, rx) = mpsc::channel();
-        std::thread::Builder::new()
-            .name("album-load".into())
-            .spawn(move || {
-                let cancelled = || weak.strong_count() == 0;
-                let loaded = (|| {
-                    anyhow::ensure!(!cancelled(), "曲目已切换");
-                    let bytes = music_bytes(theme);
-                    anyhow::ensure!(!bytes.is_empty(), "Missing audio: music/{theme}");
-                    let byte_len = bytes.len() as u64;
-                    let mut source = Decoder::builder()
-                        .with_data(Cursor::new(bytes))
-                        .with_byte_len(byte_len)
-                        .with_seekable(true)
-                        .build()?;
-                    anyhow::ensure!(!cancelled(), "曲目已切换");
-                    if pos > 0 {
-                        source.try_seek(std::time::Duration::from_millis(pos))?;
-                    }
-                    Ok(source)
-                })();
-                let _ = tx.send(loaded);
-            })?;
-        self.album_pending = Some(AlbumPending {
-            theme,
-            _live: live,
-            result: rx,
-            paused: false,
-            seek_ms: None,
-        });
+        self.album = Some((theme, player));
         Ok(())
     }
-    fn poll_album(&mut self) {
-        let Some(pending) = &self.album_pending else { return };
-        let loaded = match pending.result.try_recv() {
-            Ok(result) => result,
-            Err(mpsc::TryRecvError::Empty) => return,
-            Err(_) => Err(anyhow::anyhow!("曲目加载线程已停止")),
-        };
-        let pending = self.album_pending.take().unwrap();
-        match loaded {
-            Ok(mut source) => {
-                if let Some(ms) = pending.seek_ms
-                    && let Err(error) = source.try_seek(std::time::Duration::from_millis(ms))
-                {
-                    eprintln!("Album seek failed: {error}");
-                }
-                let Some(device) = &self.device else { return };
-                if let Some((_, old)) = self.album.take() {
-                    old.stop();
-                }
-                let player = Player::connect_new(device.mixer());
-                player.set_volume(self.album_output_gain());
-                player.append(source);
-                if pending.paused {
-                    player.pause();
-                }
-                self.album = Some((pending.theme, player));
-            }
-            Err(error) => {
-                eprintln!("Album track {} load failed: {error}", pending.theme);
-                self.album_error = Some(error.to_string());
-            }
-        }
-    }
-    pub fn take_album_error(&mut self) -> Option<String> {
-        self.album_error.take()
-    }
-    pub fn album_toggle(&mut self) {
-        if let Some(pending) = &mut self.album_pending {
-            pending.paused = !pending.paused;
-        }
+    pub fn album_toggle(&self) {
         if let Some((_, player)) = &self.album {
             if player.is_paused() {
                 player.play();
@@ -650,18 +534,11 @@ impl Audio {
         }
     }
     pub fn album_status(&self) -> Option<(u64, bool, bool)> {
-        if let Some(pending) = &self.album_pending {
-            return Some((pending.seek_ms.unwrap_or(0), !pending.paused, false));
-        }
         self.album
             .as_ref()
             .map(|(_, p)| (p.get_pos().as_millis() as u64, !p.is_paused(), p.empty()))
     }
-    pub fn album_seek(&mut self, ms: u64) -> anyhow::Result<()> {
-        if let Some(pending) = &mut self.album_pending {
-            pending.seek_ms = Some(ms);
-            return Ok(());
-        }
+    pub fn album_seek(&self, ms: u64) -> anyhow::Result<()> {
         if let Some((_, player)) = &self.album {
             player.try_seek(std::time::Duration::from_millis(ms))?;
         }
@@ -677,7 +554,7 @@ impl Audio {
         self.settings.bus_gain(AudioBus::Music, self.focused) * self.album_gain
     }
     pub fn play_voice(&mut self, id: Option<&str>) {
-        self.voice_offset_ms = 0;
+        self.voice_offset_ms=0;
         self.voice_id = None;
         if let Some(old) = self.voice.take() {
             old.stop()
@@ -715,7 +592,8 @@ impl Audio {
             if let Err(error)=audio.try_seek(std::time::Duration::from_millis(position_ms)) {eprintln!("Caption voice seek failed: clip={id} error={error}");return;}
             player.append(audio);
         }
-        self.voice=Some(player);    }
+        self.voice=Some(player);
+    }
 
     /// Settings samples have their own player, leaving the paused story clip intact.
     pub fn preview_voice(&mut self, group: usize) {
@@ -726,105 +604,20 @@ impl Audio {
     }
 
     pub fn preview_clip(&mut self, id: &str) {
+        let Some(bytes) = voice_data(id) else { return };
         self.stop_preview();
         self.preview_id = Some(id.into());
-        self.spawn_preview(Some(id.to_owned()), false);
-    }
-
-    /// Load preview voice/music on a side thread (see PreviewPending);
-    /// `poll_preview` installs each part as it arrives. Previews never
-    /// seek, so their decoders skip the seek-table scan.
-    fn spawn_preview(&mut self, voice_id: Option<String>, music: bool) {
-        let voice_pending = voice_id.is_some();
-        let remaining = usize::from(voice_pending) + usize::from(music);
-        if remaining == 0 {
-            return;
-        }
-        let live = Arc::new(());
-        let weak = Arc::downgrade(&live);
-        let (tx, rx) = mpsc::channel();
-        let spawned = std::thread::Builder::new()
-            .name("preview-load".into())
-            .spawn(move || {
-                let cancelled = || weak.strong_count() == 0;
-                if let Some(id) = &voice_id {
-                    if cancelled() {
-                        return;
-                    }
-                    let loaded = voice_data(id).map(decode_audio_unseekable);
-                    if tx.send(PreviewLoad::Voice(loaded)).is_err() || cancelled() {
-                        return;
-                    }
-                }
-                if music && !cancelled() {
-                    let bytes = music_bytes("nagisa");
-                    let loaded = if bytes.is_empty() {
-                        Err(anyhow::anyhow!("Missing audio: music/nagisa"))
-                    } else {
-                        decode_audio_unseekable(bytes)
-                    };
-                    let _ = tx.send(PreviewLoad::Music(loaded));
-                }
-            });
-        match spawned {
-            Ok(_) => {
-                self.preview_pending = Some(PreviewPending {
-                    _live: live,
-                    result: rx,
-                    remaining,
-                    voice_pending,
-                });
+        let Some(device) = &self.device else { return };
+        match decode_audio(bytes) {
+            Ok(source) => {
+                let player = Player::connect_new(device.mixer());
+                player.set_volume(self.preview_output_gain());
+                player.append(source);
+                self.preview = Some(player);
             }
-            Err(error) => eprintln!("Preview load thread unavailable: {error}"),
-        }
-    }
-
-    fn poll_preview(&mut self) {
-        loop {
-            let Some(pending) = &self.preview_pending else { return };
-            let loaded = match pending.result.try_recv() {
-                Ok(loaded) => loaded,
-                Err(mpsc::TryRecvError::Empty) => return,
-                Err(_) => {
-                    self.preview_pending = None;
-                    return;
-                }
-            };
-            let pending = self.preview_pending.as_mut().unwrap();
-            pending.remaining = pending.remaining.saturating_sub(1);
-            if matches!(loaded, PreviewLoad::Voice(_)) {
-                pending.voice_pending = false;
-            }
-            if pending.remaining == 0 {
-                self.preview_pending = None;
-            }
-            match loaded {
-                PreviewLoad::Voice(Some(Ok(source))) => {
-                    if let Some(device) = &self.device {
-                        let player = Player::connect_new(device.mixer());
-                        player.set_volume(self.preview_output_gain());
-                        player.append(source);
-                        self.preview = Some(player);
-                    }
-                }
-                PreviewLoad::Voice(Some(Err(error))) => {
-                    let id = self.preview_id.as_deref().unwrap_or("unknown");
-                    eprintln!("Voice preview decode failed: clip={id} error={error}");
-                    sources::failed("voice", id, &error);
-                }
-                // No bytes anywhere: stay silent, as the synchronous path did.
-                PreviewLoad::Voice(None) => {}
-                PreviewLoad::Music(Ok(source)) => {
-                    if let Some(device) = &self.device {
-                        let player = Player::connect_new(device.mixer());
-                        player.set_volume(self.preview_music_gain());
-                        player.append(source.take_duration(std::time::Duration::from_secs(20)));
-                        self.preview_music = Some(player);
-                    }
-                }
-                PreviewLoad::Music(Err(error)) => {
-                    eprintln!("Music preview decode failed: {error}");
-                }
+            Err(error) => {
+                eprintln!("Voice preview decode failed: clip={id} error={error}");
+                sources::failed("voice", id, &error);
             }
         }
     }
@@ -834,25 +627,18 @@ impl Audio {
     }
 
     pub fn previewing_clip(&self, id: &str) -> bool {
-        // A clip still loading counts as previewing, so tapping it again
-        // cancels instead of restarting the load.
         self.preview_id.as_deref() == Some(id)
-            && (self
+            && self
                 .preview
                 .as_ref()
                 .is_some_and(|p| !p.empty() && !p.is_paused())
-                || self
-                    .preview_pending
-                    .as_ref()
-                    .is_some_and(|pending| pending.voice_pending))
     }
     pub fn active_preview_mix(&self) -> Option<PreviewMix> {
         self.preview_mix.filter(|_| {
-            self.preview_pending.is_some()
-                || [&self.preview, &self.preview_music]
-                    .into_iter()
-                    .flatten()
-                    .any(|p| !p.empty() && !p.is_paused())
+            [&self.preview, &self.preview_music]
+                .into_iter()
+                .flatten()
+                .any(|p| !p.empty() && !p.is_paused())
         })
     }
     /// A bounded settings audition never advances or replaces the story players.
@@ -862,22 +648,22 @@ impl Audio {
         if was_playing {
             return;
         }
-        let voice_id = matches!(mode, PreviewMix::Voice | PreviewMix::Both)
-            .then(|| voice_preview_id(0))
-            .flatten()
-            .map(str::to_owned);
-        if let Some(id) = &voice_id {
-            self.preview_id = Some(id.clone());
+        if matches!(mode, PreviewMix::Voice | PreviewMix::Both) {
+            self.preview_voice(0);
         }
-        self.spawn_preview(
-            voice_id,
-            matches!(mode, PreviewMix::Music | PreviewMix::Both),
-        );
+        if matches!(mode, PreviewMix::Music | PreviewMix::Both) {
+            if let Some(device) = &self.device {
+                if let Ok(source) = decode_audio(music_bytes("nagisa")) {
+                    let player = Player::connect_new(device.mixer());
+                    player.set_volume(self.preview_music_gain());
+                    player.append(source.take_duration(std::time::Duration::from_secs(20)));
+                    self.preview_music = Some(player);
+                }
+            }
+        }
         self.preview_mix = Some(mode);
     }
     pub fn stop_preview(&mut self) {
-        // Dropping the pending cue cancels its load thread.
-        self.preview_pending = None;
         if let Some(player) = self.preview_music.take() {
             player.stop();
         }
@@ -894,6 +680,7 @@ impl Audio {
                 channel,
                 id,
                 asset,
+                location: None,
                 state: if !self.available() {
                     "unavailable"
                 } else if let Some(player) = player {
@@ -925,22 +712,9 @@ impl Audio {
         for ambient in &self.ambient {
             result.push(track(
                 [
-                    "ambient0",
-                    "ambient1",
-                    "ambient2",
-                    "ambient3",
-                    "ambient4",
-                    "ambient5",
-                    "ambient6",
-                    "ambient7",
-                    "ambient8",
-                    "ambient9",
-                    "ambient10",
-                    "ambient11",
-                    "ambient12",
-                    "ambient13",
-                    "ambient14",
-                    "ambient15",
+                    "ambient0", "ambient1", "ambient2", "ambient3", "ambient4", "ambient5",
+                    "ambient6", "ambient7", "ambient8", "ambient9", "ambient10", "ambient11",
+                    "ambient12", "ambient13", "ambient14", "ambient15",
                 ][ambient.channel],
                 &ambient.resource,
                 format!("assets/audio/effect-{}.wav", ambient.resource),
@@ -1039,9 +813,7 @@ impl Audio {
                 channel if channel.starts_with("pcm") || channel.starts_with("ambient") => Some("effect"),
                 _ => None,
             };
-            if let Some(location) = kind.and_then(|kind| sources::current().selected(kind, entry.id)) {
-                entry.asset = location;
-            }
+            entry.location = kind.and_then(|kind| sources::current().selected(kind, entry.id));
         }
         result
     }
@@ -1063,32 +835,32 @@ impl Audio {
             old.stop();
         }
         self.switch_gain = 1.;
-        self.outgoing_duck = 1.;
     }
     pub fn stop_music(&mut self) {
         self.score_loader.cancel();
+        self.stop_score();
+    }
+    // Scripted silence ends playback but can precede an already prepared cue.
+    pub fn stop_score(&mut self) {
+        self.cancel_pending_score();
+        if self.theme.is_empty() {
+            return;
+        }
         self.finish_switch();
         if let Some(player) = self.music.take() {
             player.stop();
         }
-        // The decoded tracks are only needed while music is playing. Leaving them here kept
-        // the last BGMs' PCM (tens of MiB) after the music had stopped.
-        self.decoded_music.clear();
         self.theme = "";
         if let Some(nature) = &self.nature {
             nature.pause();
         }
     }
-    /// PCM bytes of the cached BGMs, for the Switch memory log. Zero when nothing is decoded.
-    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
-    pub fn retained_pcm_bytes(&self) -> u64 {
-        self.decoded_music
-            .iter()
-            .map(|(_, source)| source.pcm_bytes())
-            .sum()
-    }
     pub fn set_music_gain(&mut self, gain: f32) {
-        self.music_gain = gain.clamp(0., 1.);
+        let gain = gain.clamp(0., 1.);
+        if self.score_loader.set_gain(gain) {
+            return;
+        }
+        self.music_gain = gain;
         if let Some(player) = &self.music {
             player.set_volume(self.music_output_gain());
         }
@@ -1115,18 +887,12 @@ impl Audio {
             player.stop();
         }
         self.stop_preview();
-        // title_select is a one-shot sting, not scene audio. Pausing it here cut the
-        // 2 s title chime about 320 ms into entering Settings.
-        for player in [&self.voice, &self.nature].into_iter().flatten() {
+        for player in [&self.voice, &self.nature, &self.title_select]
+            .into_iter()
+            .flatten()
+        {
             player.pause();
         }
-    }
-    pub fn mark_scene_primed(&mut self) {
-        self.scene_primed = true;
-    }
-    /// True once, when a load transition already started this scene's audio.
-    pub fn take_scene_prime(&mut self) -> bool {
-        std::mem::take(&mut self.scene_primed)
     }
     pub fn resume_scene_audio(&mut self) {
         if matches!(self.theme, "OP00" | TV_ENDING)
@@ -1178,32 +944,14 @@ impl Audio {
 
     /// Recompute as clips finish; fades are deterministic and do not alter playback time.
     pub fn update_mix(&mut self, delta_ms: u64, context: MusicContext) {
-        self.poll_album();
-        self.poll_preview();
-        if let Some((decoded, offset, looping)) = self.score_loader.poll() {
-            self.install_score(decoded, offset, looping);
-        }
         if self.outgoing.is_some() {
-            if self.score_loader.busy() {
-                // The new track is still decoding: sink the outgoing one
-                // to a low level right away instead of leaving it at full
-                // volume for the whole decode, so the switch is heard when
-                // it is requested, not when the PCM lands.
-                self.outgoing_duck = approach_gain(
-                    self.outgoing_duck,
-                    MUSIC_DUCK_GAIN,
-                    (1. - MUSIC_DUCK_GAIN) * delta_ms as f32 / MUSIC_DUCK_MS,
-                );
-            } else {
-                // New PCM installed (or the cue failed): crossfade from
-                // whatever level the duck reached.
-                self.switch_gain =
-                    approach_gain(self.switch_gain, 1., delta_ms as f32 / MUSIC_SWITCH_MS);
-                if self.switch_gain >= 1. {
-                    self.finish_switch();
-                }
+            self.switch_gain = approach_gain(self.switch_gain, 1., delta_ms as f32 / MUSIC_SWITCH_MS);
+            if self.switch_gain >= 1. {
+                self.finish_switch();
             }
         }
+        // Time spent waiting for the decoder is not part of a new crossfade.
+        self.poll_score();
         let duck_target = if self.settings.bgm_ducking {
             self.settings.bgm_duck_volume
         } else {
@@ -1316,9 +1064,7 @@ impl Audio {
             player.set_volume(self.music_output_gain());
         }
         if let Some((old, gain)) = &self.outgoing {
-            old.set_volume(
-                self.score_bus_gain() * gain * self.outgoing_duck * (1. - self.switch_gain),
-            );
+            old.set_volume(self.score_bus_gain() * gain * (1. - self.switch_gain));
         }
         if let Some(player) = &self.voice {
             player.set_volume(self.voice_output_gain());
@@ -1341,100 +1087,6 @@ impl Audio {
     }
 }
 
-/// Music bytes from the Switch data package, if bound.
-///
-/// Horizon only: BGM30 title theme and every BGM/OP00 track are plain files
-/// under the data folder's audio/ (gitignored original audio cannot be bank
-/// slots assigned at build time); the TV_ENDING soundtrack is a bank slot.
-/// Desktop follows upstream: BGM comes from local files or the player's
-/// original game directory (see `music_bytes`); only the TV ending
-/// soundtrack is bundled there.
-/// Owned (`load`), so the compressed file is dropped once `MusicSource`
-/// has decoded it.
-/// Steam/original-game audio copied to the SD card (`data/original/`, holding
-/// the original `bgm/`, `koe/` and `Wav/` folders), decoded with the same
-/// upstream NWA/OVK provider the desktop setup uses. Opened once, on demand.
-#[cfg(target_os = "horizon")]
-fn original_audio() -> Option<&'static original::OriginalAudio> {
-    static PROVIDER: std::sync::OnceLock<Option<original::OriginalAudio>> =
-        std::sync::OnceLock::new();
-    PROVIDER
-        .get_or_init(|| {
-            let root = format!("{}original", clannad_remake::asset_data::SD_DATA);
-            match original::OriginalAudio::open(std::path::Path::new(&root)) {
-                Ok(provider) => Some(provider),
-                Err(error) => {
-                    eprintln!("Original audio unavailable at {root}: {error}");
-                    None
-                }
-            }
-        })
-        .as_ref()
-}
-
-#[cfg(target_os = "horizon")]
-fn music_resource(theme: &str) -> &str {
-    match theme {
-        // BGM30 is the title theme (ui.rs music_theme). It used to be read whole
-        // from the data folder as title.ogg, but upstream removed that file when
-        // original-game audio became external; the bank slot is the same track.
-        "title" => "BGM30",
-        "fantasy" => "BGM26A",
-        "town" => "BGM01",
-        "nagisa" => "BGM02A",
-        id => id,
-    }
-}
-
-#[cfg(target_os = "horizon")]
-fn embedded_music_bytes(theme: &str) -> Option<Cow<'static, [u8]>> {
-    let resource = music_resource(theme);
-    // Converted files in data/audio/ first, then the Steam originals in
-    // data/original/ (bgm/*.nwa). OP00's soundtrack lives in the original
-    // movie (mov/OP00_HIGH.wmv), which needs FFmpeg, so it stays silent
-    // unless a converted OP00.ogg is present.
-    clannad_remake::assets::music_bytes(resource).or_else(|| {
-        original_audio()
-            .and_then(|provider| provider.music(resource).ok())
-            .map(Cow::Owned)
-    })
-}
-
-/// Decode one score theme on the Switch, honouring the same source
-/// priority as `embedded_music_bytes`: converted data/audio files first,
-/// then the Steam originals. Original NWA goes straight to i16 PCM for
-/// `MusicSource`, skipping the WAV materialisation and rodio re-decode
-/// the byte path paid on every scene switch.
-#[cfg(target_os = "horizon")]
-fn decode_score(theme: &'static str, cancelled: &dyn Fn() -> bool) -> anyhow::Result<MusicSource> {
-    let spec = music::specification(theme);
-    let resource = music_resource(theme);
-    if let Some(bytes) = clannad_remake::assets::music_bytes(resource) {
-        return MusicSource::decode_until(bytes, spec, cancelled);
-    }
-    if let Some(provider) = original_audio() {
-        let (channels, rate, pcm) = provider.music_pcm_until(resource, cancelled)?;
-        return MusicSource::from_pcm_i16(pcm, channels, rate, spec);
-    }
-    Err(anyhow::anyhow!("Missing audio: music/{theme}"))
-}
-
-/// Immediate-path score decode (title, OP00, loader unavailable).
-#[cfg(target_os = "horizon")]
-fn decode_score_now(theme: &'static str) -> anyhow::Result<MusicSource> {
-    decode_score(theme, &|| false)
-}
-
-#[cfg(not(target_os = "horizon"))]
-fn decode_score_now(theme: &'static str) -> anyhow::Result<MusicSource> {
-    let bytes = music_bytes(theme);
-    if theme == "OP00" && bytes.is_empty() {
-        // No converted OP00 and no original movie soundtrack: stay silent.
-        // install_score suppresses the report for OP00.
-        anyhow::bail!("Missing audio: music/OP00");
-    }
-    MusicSource::decode(bytes, music::specification(theme))
-}
 /// Headless verification uses the same source selection, decoding and seek code as gameplay.
 pub(crate) fn check_original_audio() -> anyhow::Result<()> {
     anyhow::ensure!(sources::current().original_only(), "原版检查需要强制原版读取模式");
@@ -1529,13 +1181,22 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
     audio.restore_music("title", 0, true);
     audio.play_effect("S00", 0);
     audio.play_voice(Some("041400260"));
-    std::thread::sleep(std::time::Duration::from_millis(500));
-    anyhow::ensure!(audio.music.as_ref().is_some_and(|p| p.get_pos().as_millis() > 0), "BGM player did not advance");
-    anyhow::ensure!(audio.voice.as_ref().is_some_and(|p| p.get_pos().as_millis() > 0), "Voice player did not advance");
-    anyhow::ensure!(audio.effects.iter().find(|track| track.channel == 0).and_then(|track| track.player.as_ref()).is_some_and(|p| p.get_pos().as_millis() > 0), "Effect player did not advance");
     anyhow::ensure!(audio.nature.is_some(), "Ambience source did not load");
+    let effect = audio.effects.iter().find(|track| track.channel == 0)
+        .and_then(|track| track.player.as_ref());
+    let players = [
+        ("BGM", audio.music.as_ref().context("BGM player missing")?),
+        ("Voice", audio.voice.as_ref().context("Voice player missing")?),
+        ("Effect", effect.context("Effect player missing")?),
+    ];
+    // The first mixer callback may be delayed by the output buffer, especially on cold start.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    while let Some((name, _)) = players.iter().find(|(_, p)| p.get_pos().as_millis() == 0) {
+        anyhow::ensure!(std::time::Instant::now() < deadline, "{name} player did not advance within 3 s");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     for track in audio.diagnostics().iter().filter(|t| matches!(t.channel, "bgm" | "voice" | "pcm0" | "ambience")) {
-        println!("audio_check channel={} id={} source={} state={} position_ms={}", track.channel, track.id, track.asset, track.state, track.position_ms);
+        println!("audio_check channel={} id={} source={} state={} position_ms={}", track.channel, track.id, track.source_path(), track.state, track.position_ms);
     }
     println!("audio_check result=passed");
     Ok(())
@@ -1544,29 +1205,10 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
 // Normal play prefers real local files; original archives are opened only on demand.
 // Verification can force original-only reads.
 fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
-    // The Switch: the asset banks are the distribution, so read them directly
-    // instead of probing desktop local/original roots on the start-up path.
-    #[cfg(target_os = "horizon")]
-    {
-        if let Some(bytes) = embedded_music_bytes(theme) {
-            return bytes;
-        }
-        if theme == TV_ENDING {
-            // No desktop fallback and no music-loops spec for the TV theme:
-            // a missing bank entry is a broken data package, report silence.
-            eprintln!("Music load failed: resource={theme} error=missing TV ending bank");
-            return Cow::Borrowed(&[]);
-        }
-    }
-    // Desktop (upstream): the TV soundtrack is bundled and never goes
-    // through the player's game directory; other themes come from local
-    // files or the original directory, and a missing OP00 is silent.
-    #[cfg(not(target_os = "horizon"))]
     if theme == TV_ENDING {
-        return Cow::Borrowed(
-            clannad_remake::assets::music_bytes(TV_ENDING)
-                .expect("bundled TV ending soundtrack"),
-        );
+        // This independent soundtrack never goes through the player's game directory.
+        return Cow::Borrowed(clannad_remake::assets::music_bytes(TV_ENDING)
+            .expect("bundled TV ending soundtrack"));
     }
     let (kind, id) = ("music", music::specification(theme).resource.as_str());
     load_music(&sources::current(), theme).unwrap_or_else(|error| {
@@ -1579,6 +1221,7 @@ fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
 }
 
 fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'static, [u8]>> {
+    if let Some(bytes)=clannad_remake::content::active().and_then(|c|c.music(theme)){return Ok(Cow::Borrowed(bytes));}
     let spec = music::specification(theme);
     source.load("music", &spec.resource, std::slice::from_ref(&spec.asset), None, |provider| {
         if theme == "OP00" { provider.opening_soundtrack() } else { provider.music(&spec.resource) }
@@ -1586,9 +1229,7 @@ fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'st
 }
 
 pub(crate) fn voice_available(id: &str) -> std::io::Result<bool> {
-    // The Switch: presence in the asset banks, without reading the payload.
-    #[cfg(target_os = "horizon")]
-    return Ok(has_voice(id));
+    if let Some(book)=clannad_remake::content::active() {return Ok(book.has_voice(id));}
     sources::current().contains(
         "voice",
         &[format!("assets/audio/voice-{id}.ogg")],
@@ -1597,29 +1238,15 @@ pub(crate) fn voice_available(id: &str) -> std::io::Result<bool> {
     )
 }
 
-#[cfg_attr(target_os = "horizon", allow(unreachable_code))]
 fn generated_sound_data() -> Option<Cow<'static, [u8]>> {
-    // The Switch embeds this small self-authored clip; no filesystem probe for it.
-    #[cfg(target_os = "horizon")]
-    return Some(Cow::Borrowed(include_bytes!(
-        "../assets/audio/menu-hover.wav"
-    )));
     sources::current().load("generated", "MENU_HOVER", &["assets/audio/menu-hover.wav".into()],
         Some(include_bytes!("../assets/audio/menu-hover.wav")),
         |_| Err(std::io::Error::other("Self-authored menu sound is not an original-game resource")))
         .map_err(|error| eprintln!("Menu hover load failed: {error}")).ok()
 }
 
-#[cfg_attr(target_os = "horizon", allow(unreachable_code))]
 fn voice_data(id: &str) -> Option<Cow<'static, [u8]>> {
-    // The Switch: owned bank bytes (`load`), freed when the line's decoder drops;
-    // desktop prefers local files, then the player's original game.
-    #[cfg(target_os = "horizon")]
-    return voice_bytes(id).or_else(|| {
-        original_audio()
-            .and_then(|provider| provider.voice(id).ok())
-            .map(Cow::Owned)
-    });
+    if let Some(book)=clannad_remake::content::active() {return book.voice(id).map(Cow::Owned);}
     sources::current()
         .load(
             "voice",
@@ -1648,15 +1275,8 @@ fn effect_paths(id: &str) -> Vec<String> {
     paths
 }
 
-#[cfg_attr(target_os = "horizon", allow(unreachable_code))]
 fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
-    // The Switch: owned bank bytes, as for voice above.
-    #[cfg(target_os = "horizon")]
-    return effect_bytes(id).or_else(|| {
-        original_audio()
-            .and_then(|provider| provider.effect(id).ok())
-            .map(Cow::Owned)
-    });
+    if let Some(data)=clannad_remake::content::active().and_then(|book|book.effect(id)){return Some(Cow::Borrowed(data));}
     sources::current()
         .load("effect", id, &effect_paths(id), None, |provider| provider.effect(id))
         .map_err(|error| {
@@ -1669,6 +1289,14 @@ fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires CLANNAD_TEST_ORIGINAL, an audio device and an isolated process"]
+    fn verify_installed_audio_and_playback() -> anyhow::Result<()> {
+        let root = std::env::var_os("CLANNAD_TEST_ORIGINAL").context("missing CLANNAD_TEST_ORIGINAL")?;
+        configure_sources(Some(root.into()), true)?;
+        check_original_audio()
+    }
 
     #[test]
     #[ignore = "requires local original-audio fixtures"]
@@ -1764,77 +1392,65 @@ mod tests {
     }
 
     #[test]
-    fn outgoing_score_ducks_while_the_next_track_decodes() {
+    fn title_switch_does_not_raise_a_fading_story_track() {
         let mut audio = Audio::inactive();
-        audio.start_score("town", 0, true, 0.8);
+        audio.start_score("town", 0, true, 0.2);
         let (player, _out) = Player::new();
         player.append(rodio::source::SineWave::new(440.));
         audio.music = Some(player);
-        audio.start_score("nagisa", 0, true, 0.5);
-        let bus = audio.score_bus_gain();
-        // The new track is still decoding: the old one sinks towards the
-        // duck level over 250 ms instead of staying at full volume.
-        audio.score_loader.hold_pending_for_test();
-        audio.update_mix(125, MusicContext::Scene);
-        let halfway = bus * 0.8 * (1. + MUSIC_DUCK_GAIN) / 2.;
-        assert!((audio.outgoing.as_ref().unwrap().0.volume() - halfway).abs() < 0.0001);
-        assert_eq!(audio.music_output_gain(), 0.);
-        audio.update_mix(250, MusicContext::Scene);
-        let ducked = bus * 0.8 * MUSIC_DUCK_GAIN;
-        assert!((audio.outgoing.as_ref().unwrap().0.volume() - ducked).abs() < 0.0001);
-        // Decode finished: the crossfade runs from the ducked level.
-        audio.score_loader.cancel();
+        audio.set_theme("title");
         audio.update_mix(50, MusicContext::Scene);
-        assert!((audio.outgoing.as_ref().unwrap().0.volume() - ducked / 2.).abs() < 0.0001);
-        audio.update_mix(50, MusicContext::Scene);
+        assert_eq!(audio.outgoing.as_ref().unwrap().0.volume(), audio.score_bus_gain() * 0.1);
+        assert_eq!(audio.music_output_gain(), audio.score_bus_gain() * 0.5);
+    }
+
+    #[test]
+    #[ignore = "requires local music fixtures and an audio output device"]
+    fn live_score_handoff_keeps_playing_until_the_requested_track_is_ready() {
+        use std::time::{Duration, Instant};
+        fn wait_for_progress(player: &Player) -> Duration {
+            let before = player.get_pos();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while player.get_pos() <= before {
+                assert!(Instant::now() < deadline, "music playback did not advance");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            player.get_pos()
+        }
+        let mut audio = Audio::new();
+        assert!(audio.available());
+        audio.restore_music("title", 0, true);
+        let first = wait_for_progress(audio.music.as_ref().unwrap());
+        audio.start_score("town", 0, true, 0.8);
+        audio.cancel_pending_score();
+        audio.start_score("nagisa", 3000, true, 0.7);
+        audio.set_music_gain(0.6);
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while audio.score_loader.busy() {
+            assert_eq!(audio.theme, "title");
+            assert_eq!(audio.music_gain, 1.);
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(10));
+            audio.update_mix(10, MusicContext::Scene);
+        }
+        assert_eq!(audio.theme, "nagisa");
+        assert_eq!(audio.music_gain, 0.6);
+        assert!(audio.outgoing.as_ref().unwrap().0.get_pos() >= first);
+        assert_eq!(audio.switch_gain, 0.);
+        for _ in 0..10 {
+            std::thread::sleep(Duration::from_millis(10));
+            audio.update_mix(10, MusicContext::Scene);
+        }
         assert!(audio.outgoing.is_none());
-        assert_eq!(audio.outgoing_duck, 1.);
-    }
-
-    #[test]
-    fn decoded_music_keeps_two_tracks_unless_one_is_large() {
-        let mut audio = Audio::inactive();
-        audio.cache_music("town", MusicSource::test_source(1000));
-        audio.cache_music("nagisa", MusicSource::test_source(1000));
-        assert!(audio.cached_music("town").is_some());
-        assert!(audio.cached_music("nagisa").is_some());
-        audio.cache_music("fantasy", MusicSource::test_source(1000));
-        assert!(audio.cached_music("town").is_none());
-        assert!(audio.cached_music("fantasy").is_some());
-        // Re-caching a retained track refreshes it instead of duplicating.
-        audio.cache_music("nagisa", MusicSource::test_source(1000));
-        assert_eq!(audio.decoded_music.len(), 2);
-        // One track over the cap is retained alone, in either position.
-        let big = (MUSIC_CACHE_MAX_TRACK_BYTES / 2 + 1) as usize;
-        audio.cache_music("title", MusicSource::test_source(big));
-        assert_eq!(audio.decoded_music.len(), 1);
-        assert!(audio.cached_music("title").is_some());
-        audio.cache_music("town", MusicSource::test_source(1000));
-        assert_eq!(audio.decoded_music.len(), 1);
-        assert!(audio.cached_music("town").is_some());
+        let player = audio.music.as_ref().unwrap();
+        assert!(!player.empty() && player.volume() > 0.);
+        audio.pause_scene_audio();
+        audio.update_mix(250, MusicContext::Pause);
+        wait_for_progress(audio.music.as_ref().unwrap());
+        audio.resume_scene_audio();
+        audio.update_mix(250, MusicContext::Scene);
         audio.stop_music();
-        assert!(audio.decoded_music.is_empty());
-        assert_eq!(audio.retained_pcm_bytes(), 0);
-    }
-
-    #[test]
-    fn preview_loads_are_cancellable_while_pending() {
-        let mut audio = Audio::inactive();
-        audio.toggle_preview_mix(PreviewMix::Voice);
-        // Still loading (poll only runs from update_mix): counts as active,
-        // so toggling the same mode cancels instead of restarting.
-        assert_eq!(audio.active_preview_mix(), Some(PreviewMix::Voice));
-        let id = audio.preview_id.clone().unwrap();
-        assert!(audio.previewing_clip(&id));
-        audio.toggle_preview_mix(PreviewMix::Voice);
-        assert_eq!(audio.active_preview_mix(), None);
-        assert_eq!(audio.preview_id, None);
-        assert!(!audio.previewing_clip(&id));
-        audio.preview_clip(&id);
-        assert!(audio.previewing_clip(&id));
-        audio.stop_preview();
-        assert!(!audio.previewing_clip(&id));
-        assert!(audio.preview_pending.is_none());
+        assert!(audio.music.is_none() && audio.outgoing.is_none());
     }
 
     #[test]
@@ -1848,7 +1464,8 @@ mod tests {
             audio.restore_music(theme, 0, !matches!(theme, "OP00" | TV_ENDING));
             let (player, _output) = Player::new();
             player.append(
-                rodio::source::SineWave::new(440.).take_duration(std::time::Duration::from_secs(1)),
+                rodio::source::SineWave::new(440.)
+                    .take_duration(std::time::Duration::from_secs(1)),
             );
             audio.music = Some(player);
 
@@ -1862,23 +1479,6 @@ mod tests {
             audio.resume_scene_audio();
             assert!(!audio.music.as_ref().unwrap().is_paused(), "{theme}");
         }
-    }
-
-    #[test]
-    fn pausing_scene_audio_lets_the_title_select_sting_finish() {
-        let mut audio = Audio::inactive();
-        let (player, _output) = Player::new();
-        player.append(
-            rodio::source::SineWave::new(440.).take_duration(std::time::Duration::from_secs(2)),
-        );
-        audio.title_select = Some(player);
-        audio.pause_scene_audio();
-        assert!(
-            !audio.title_select.as_ref().unwrap().is_paused(),
-            "entering a screen must not cut the title chime"
-        );
-        audio.resume_scene_audio();
-        assert!(!audio.title_select.as_ref().unwrap().is_paused());
     }
 
     #[test]

@@ -5,7 +5,7 @@
 use crate::gamepad::Raw;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// Logs, the optional data folder and (for the .nro) saves live here on the SD card.
@@ -26,8 +26,8 @@ unsafe extern "C" {
     fn nxshim_rumble(amplitude: f32);
     fn nxshim_is_docked() -> bool;
     fn nxshim_cpu_boost(on: bool) -> bool;
+    fn nxshim_pin_thread(core: i32) -> bool;
     fn nxshim_full_memory() -> bool;
-    fn nxshim_memory(used: *mut u64, total: *mut u64);
     fn nxshim_nintendo_ext_font(data: *mut *const u8, size: *mut usize) -> bool;
     fn nxshim_events_init();
     fn nxshim_take_events() -> u32;
@@ -44,8 +44,28 @@ unsafe extern "C" {
     fn nxshim_fb_present(pixels: *const u32, width: u32, height: u32);
     fn nxshim_fb_close();
     fn nxshim_main_loop() -> bool;
+    fn nxshim_timeline_keyboard(initial: *const std::ffi::c_char, output: *mut u8, capacity: usize) -> i32;
     fn nxshim_console_message(ascii: *const std::ffi::c_char);
     fn nxshim_pad_buttons() -> u64;
+}
+
+/// None means the player dismissed the applet. Keep any previous search intact.
+pub fn timeline_keyboard(initial: &str) -> Result<Option<String>, &'static str> {
+    let initial = std::ffi::CString::new(initial).map_err(|_| "搜索内容无效")?;
+    let mut output = [0u8; 80 * 4 + 1];
+    // Both buffers outlive the synchronous libnx call, which takes a byte count.
+    let status = unsafe {
+        nxshim_timeline_keyboard(initial.as_ptr(), output.as_mut_ptr(), output.len())
+    };
+    match status {
+        0 => Ok(None),
+        1 => std::ffi::CStr::from_bytes_until_nul(&output)
+            .ok()
+            .and_then(|s| s.to_str().ok())
+            .map(|s| Some(s.to_owned()))
+            .ok_or("无法读取键盘输入"),
+        _ => Err("无法打开系统键盘"),
+    }
 }
 
 static SAVE_ROOT: OnceLock<PathBuf> = OnceLock::new();
@@ -61,51 +81,79 @@ pub fn cpu_boost(on: bool) -> bool {
     unsafe { nxshim_cpu_boost(on) }
 }
 
+/// Moves the calling thread to CPU core 0-2 (new threads all start on core 0).
+pub fn pin_current_thread(core: i32) -> bool {
+    // SAFETY: changes the calling thread's own affinity.
+    unsafe { nxshim_pin_thread(core) }
+}
+
 /// Running as a full application (not the .nro in applet mode, which has little memory).
 pub fn full_memory() -> bool {
     // SAFETY: reads the applet type libnx recorded at start-up.
     unsafe { nxshim_full_memory() }
 }
 
+/// Diagnosis switch: the file `sdmc:/switch/clannad-remake/serial-parse` makes start-up parse
+/// everything on the main thread, one file after another, and time the allocator first.
+pub fn serial_parse() -> bool {
+    static FLAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *FLAG.get_or_init(|| std::path::Path::new(&format!("{SD_ROOT}/serial-parse")).exists())
+}
+
+/// One million small allocations kept alive, then freed: seconds taken.
+fn malloc_round() -> f64 {
+    let start = std::time::Instant::now();
+    let mut kept: Vec<Vec<u8>> = Vec::with_capacity(1_000_000);
+    for i in 0..1_000_000usize {
+        kept.push(vec![i as u8; 8 + (i % 7) * 8]);
+    }
+    std::hint::black_box(&kept);
+    drop(kept);
+    start.elapsed().as_secs_f64()
+}
+
+/// Allocator timing, alone and with three cores allocating at once (start-up parses on three).
+pub fn malloc_benchmark() {
+    let alone = malloc_round();
+    startup_mark(&format!("  分配测试：单核 100 万次 {alone:.2}s"));
+    let workers: Vec<_> = (1..=2)
+        .map(|core| {
+            std::thread::spawn(move || {
+                pin_current_thread(core);
+                malloc_round()
+            })
+        })
+        .collect();
+    let main = malloc_round();
+    let others: Vec<f64> = workers.into_iter().map(|w| w.join().unwrap_or(-1.0)).collect();
+    startup_mark(&format!(
+        "  分配测试：三核同时 各 100 万次 {main:.2}s / {:.2}s / {:.2}s",
+        others[0], others[1]
+    ));
+}
+
 static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
     std::sync::Mutex::new(None);
 
 /// Start-up timing: stderr and `sdmc:/switch/clannad-remake/startup-times.txt`. Marks only
-/// append in memory; [`startup_flush`] writes the file and drains stderr at a few checkpoints.
-/// Rewriting the file on every mark cost one SD write per stage, and `bundled_file` called a
-/// mark while holding the asset cache lock, so the log serialised the very reads it measured.
-///
-/// The `eprint!` that used to sit here was the same mistake in another form: it ran while
-/// holding STARTUP_LOG, and with the story's large reads on the same card it took 2.25 s on a
-/// console. That froze the main thread just after the title menu appeared, and the story
-/// thread then waited 1.56 s for the log lock. Both are gone now that a mark does no I/O.
+/// append in memory; [`startup_flush`] writes the file at a few checkpoints. Rewriting it on
+/// every mark cost one SD write per stage, and `bundled_file` called a mark while holding the
+/// asset cache lock, so the log serialised the very reads it was meant to measure.
 pub fn startup_mark(stage: &str) {
-    let enter = std::time::Instant::now();
     let mut log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
-    let lock_us = enter.elapsed().as_micros() as u64;
     let (start, text) = log.get_or_insert_with(|| {
         // The build on the first line: a log from an older install is told apart at a glance.
         let header = format!("版本 {}\n", crate::asset_data::BUILD_COMMIT);
         (std::time::Instant::now(), header)
     });
-    let mut line = format!("{:8.3}s  {stage}", start.elapsed().as_secs_f64());
-    // The timestamp above is taken after the lock is held, so a wait here is invisible in it.
-    // Surface it, otherwise a stalled mark looks like a gap in the programme instead of a gap
-    // in the logging.
-    if lock_us > 10_000 {
-        line.push_str(&format!("  [等锁{:.0}ms]", lock_us as f64 / 1000.0));
-    }
-    line.push('\n');
+    let line = format!("{:8.3}s  {stage}\n", start.elapsed().as_secs_f64());
+    eprint!("[startup] {line}");
     text.push_str(&line);
 }
 
 /// The log file's write order: a background write must never overwrite newer timings.
 static LOG_SEQ: AtomicU64 = AtomicU64::new(0);
 static LOG_WRITTEN: std::sync::Mutex<u64> = std::sync::Mutex::new(0);
-
-/// Bytes of the log already sent to stderr. The text only grows and is appended a whole line
-/// at a time, so this always sits on a line boundary and slicing there is valid UTF-8.
-static LOG_PRINTED: AtomicUsize = AtomicUsize::new(0);
 
 fn log_snapshot() -> Option<(String, u64)> {
     let log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
@@ -118,19 +166,6 @@ fn write_log(text: String, seq: u64) {
     if seq <= *written {
         return;
     }
-    // Drain stderr here, on the writer thread, and only the part not sent yet. Blocking on a
-    // busy card is harmless here; it used to freeze the main thread (see startup_mark).
-    let printed = LOG_PRINTED.load(Ordering::Relaxed);
-    if text.len() > printed {
-        let mut out = String::new();
-        for line in text[printed..].lines() {
-            out.push_str("[startup] ");
-            out.push_str(line);
-            out.push('\n');
-        }
-        eprint!("{out}");
-        LOG_PRINTED.store(text.len(), Ordering::Relaxed);
-    }
     let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
     *written = seq;
 }
@@ -140,9 +175,7 @@ fn write_log(text: String, seq: u64) {
 /// the main thread was starved by the story's large reads — 1.6 s on a console — which held
 /// up the window hand-over and everything after it.
 pub fn startup_flush() {
-    let Some((text, seq)) = log_snapshot() else {
-        return;
-    };
+    let Some((text, seq)) = log_snapshot() else { return };
     let spawned = std::thread::Builder::new()
         .name("startup-log".into())
         .stack_size(128 << 10)
@@ -176,7 +209,11 @@ pub fn init() -> anyhow::Result<()> {
     let root = if mounted == 1 {
         CONSOLE_SAVE.store(true, Ordering::SeqCst);
         let root = PathBuf::from("save:/");
-        import_sd_saves(&sd_saves, &root);
+        if sd_saves.is_dir() { crate::switch_saves::recover(&sd_saves)?; }
+        crate::switch_saves::recover(&root)?;
+        if let Err(error) = crate::switch_saves::import(&sd_saves, &root, commit_saves) {
+            notices.push(format!("SD 卡存档迁移未完成，下次启动会继续：{error}"));
+        }
         root
     } else {
         if mounted < 0 {
@@ -184,57 +221,25 @@ pub fn init() -> anyhow::Result<()> {
             eprintln!("{message}");
             notices.push(message);
         }
-        let _ = std::fs::create_dir_all(&sd_saves);
+        std::fs::create_dir_all(&sd_saves)?;
+        crate::switch_saves::recover(&sd_saves)?;
         sd_saves
     };
     let _ = SAVE_ROOT.set(root);
     match crate::asset_data::mount() {
-        Ok(None) => {}
-        Ok(Some(warning)) => {
-            // The index fits this program: continue, and say so in game and in fatal.txt.
-            eprintln!("{warning}");
-            write_fatal(&format!("警告（游戏继续运行）：\n{warning}\n"));
-            notices.push(format!(
-                "数据版本与程序不一致，继续运行（详见 {SD_ROOT}/fatal.txt）"
-            ));
-        }
+        Ok(()) => {}
         Err(message) => {
             // SAFETY: reads a flag set in userAppInit.
             let romfs = unsafe { nxshim_romfs_mounted() };
             let detail = format!(
                 "{message}\n\nRomFS：{}",
-                if romfs {
-                    "已挂载（完整 NSP）"
-                } else {
-                    "无（精简 NSP 或 .nro，从 SD 卡读取）"
-                }
+                if romfs { "已挂载（完整 NSP）" } else { "无（精简 NSP 或 .nro，从 SD 卡读取）" }
             );
             eprintln!("{detail}");
-            write_fatal(&detail);
             show_fatal_message("无法启动 CLANNAD", &detail);
             close_saves();
             anyhow::bail!("game data unavailable: {message}");
         }
-    }
-    // Original-game audio is external (upstream model): either converted
-    // files in data/audio/ or the Steam originals in data/original/. Missing
-    // audio used to surface as a silent exit at the title menu; say what is
-    // missing and where it goes, on screen, instead.
-    if !audio_present() {
-        let detail = format!(
-            "缺少原版音频文件，游戏暂时无法启动。\n\n\
-             请把 Steam 版 CLANNAD 安装目录里的 bgm、koe、Wav 三个文件夹\n\
-             复制到 SD 卡：\n{SD_ROOT}/data/original/\n\
-             （即 data/original/bgm/*.nwa、data/original/koe/*.ovk、\n\
-             data/original/Wav/*.nwa）\n\n\
-             或者把转换后的音频（BGM30.ogg、voice-*.ogg、effect-*.wav）\n\
-             放到：\n{SD_ROOT}/data/audio/"
-        );
-        eprintln!("{detail}");
-        write_fatal(&detail);
-        show_fatal_message("缺少原版音频文件", &detail);
-        close_saves();
-        anyhow::bail!("original audio missing");
     }
     if !notices.is_empty() {
         let _ = NOTICE.set(notices.join("\n"));
@@ -243,6 +248,10 @@ pub fn init() -> anyhow::Result<()> {
     // The timings are buffered in memory: put a fresh file on the card now, so a start that
     // never reaches the first checkpoint cannot leave the previous launch's timings behind.
     startup_flush();
+    if serial_parse() {
+        startup_mark("诊断模式：单线程依次解析");
+        malloc_benchmark();
+    }
     Ok(())
 }
 
@@ -257,36 +266,6 @@ pub fn exit_mark(stage: &str) {
     text.push('\n');
     eprintln!("[exit] {stage}");
     let _ = std::fs::write(format!("{SD_ROOT}/exit-log.txt"), text.as_bytes());
-}
-
-/// Is any original audio on the card: converted `data/audio/BGM30.ogg`, or
-/// Steam originals under `data/original/` (a `.nwa`/`.ovk` within two levels)?
-fn audio_present() -> bool {
-    let sd = crate::asset_data::SD_DATA;
-    if Path::new(&format!("{sd}audio/BGM30.ogg")).is_file() {
-        return true;
-    }
-    if let Some(root) = crate::asset_data::data_root() {
-        if root.join("audio/BGM30.ogg").is_file() {
-            return true;
-        }
-    }
-    fn has_original(dir: &Path, depth: u32) -> bool {
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return false;
-        };
-        entries.flatten().any(|entry| {
-            let path = entry.path();
-            if path.is_dir() {
-                depth > 0 && has_original(&path, depth - 1)
-            } else {
-                path.extension().is_some_and(|ext| {
-                    ext.eq_ignore_ascii_case("nwa") || ext.eq_ignore_ascii_case("ovk")
-                })
-            }
-        })
-    }
-    has_original(Path::new(&format!("{sd}original")), 2)
 }
 
 fn write_fatal(text: &str) {
@@ -309,9 +288,8 @@ fn shared_font(kind: i32) -> Option<&'static [u8]> {
 /// data is needed: the text uses the system's Chinese font). Returns once + is pressed or the
 /// system asks the program to close.
 pub fn show_fatal_message(title: &str, body: &str) {
-    use glyphon::{
-        Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap, fontdb,
-    };
+    use glyphon::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap, fontdb};
+    write_fatal(&format!("{title}\n{body}"));
     const W: u32 = 1280;
     const H: u32 = 720;
     const LEFT: i32 = 80;
@@ -320,9 +298,7 @@ pub fn show_fatal_message(title: &str, body: &str) {
     // SAFETY: the window is still free: winit and EGL start after this.
     if fonts.is_empty() || !unsafe { nxshim_fb_open(W, H) } {
         let text = std::ffi::CString::new(format!(
-            "CLANNAD: the game data is missing or does not match this program.\n\
-             Copy the data folder to {}\nDetails: {SD_ROOT}/fatal.txt",
-            crate::asset_data::SD_DATA
+            "CLANNAD: check data/ and original/ under {SD_ROOT}.\nDetails: {SD_ROOT}/fatal.txt"
         ))
         .unwrap_or_default();
         // SAFETY: NUL-terminated ASCII; the console owns the window until it returns.
@@ -333,11 +309,7 @@ pub fn show_fatal_message(title: &str, body: &str) {
     for bytes in &fonts {
         db.load_font_source(fontdb::Source::Binary(std::sync::Arc::new(*bytes)));
     }
-    let family = db
-        .faces()
-        .next()
-        .map(|face| face.families[0].0.clone())
-        .unwrap_or_default();
+    let family = db.faces().next().map(|face| face.families[0].0.clone()).unwrap_or_default();
     let mut font_system = FontSystem::new_with_locale_and_db("zh-CN".into(), db);
     let mut cache = SwashCache::new();
     // RGBA8 in memory (R first), so 0xAABBGGRR as a little-endian u32.
@@ -346,12 +318,7 @@ pub fn show_fatal_message(title: &str, body: &str) {
         let mut buffer = Buffer::new(&mut font_system, Metrics::new(size, size * 1.45));
         buffer.set_size(Some((W as i32 - 2 * LEFT) as f32), None);
         buffer.set_wrap(Wrap::WordOrGlyph);
-        buffer.set_text(
-            text,
-            &Attrs::new().family(Family::Name(&family)),
-            Shaping::Advanced,
-            None,
-        );
+        buffer.set_text(text, &Attrs::new().family(Family::Name(&family)), Shaping::Advanced, None);
         buffer.draw(&mut font_system, &mut cache, color, |x, y, w, h, c| {
             let alpha = u32::from(c.a());
             if alpha == 0 {
@@ -363,8 +330,7 @@ pub fn show_fatal_message(title: &str, body: &str) {
                         continue;
                     }
                     let pixel = &mut pixels[(py as u32 * W + px as u32) as usize];
-                    let mix =
-                        |dst: u32, src: u8| (u32::from(src) * alpha + dst * (255 - alpha)) / 255;
+                    let mix = |dst: u32, src: u8| (u32::from(src) * alpha + dst * (255 - alpha)) / 255;
                     let (r, g, b) = (*pixel & 0xff, (*pixel >> 8) & 0xff, (*pixel >> 16) & 0xff);
                     *pixel = 0xff00_0000 | mix(b, c.b()) << 16 | mix(g, c.g()) << 8 | mix(r, c.r());
                 }
@@ -376,28 +342,10 @@ pub fn show_fatal_message(title: &str, body: &str) {
             .fold(0f32, f32::max);
         top + height.ceil() as i32
     };
-    let mut top = draw(
-        &mut pixels[..],
-        title,
-        40.,
-        60,
-        Color::rgb(0xff, 0xd8, 0x80),
-    );
-    top = draw(
-        &mut pixels[..],
-        body,
-        22.,
-        top + 24,
-        Color::rgb(0xee, 0xee, 0xee),
-    );
+    let mut top = draw(&mut pixels[..], title, 40., 60, Color::rgb(0xff, 0xd8, 0x80));
+    top = draw(&mut pixels[..], body, 22., top + 24, Color::rgb(0xee, 0xee, 0xee));
     let footer = format!("按 + 键退出。此信息也写在 {SD_ROOT}/fatal.txt");
-    draw(
-        &mut pixels[..],
-        &footer,
-        22.,
-        (top + 32).max(H as i32 - 90),
-        Color::rgb(0x9a, 0xc8, 0xff),
-    );
+    draw(&mut pixels[..], &footer, 22., (top + 32).max(H as i32 - 90), Color::rgb(0x9a, 0xc8, 0xff));
     // SAFETY: libnx pad / applet / framebuffer calls on the main thread.
     unsafe {
         nxshim_pad_init();
@@ -452,79 +400,25 @@ pub fn splash_close() {
     }
 }
 
-/// Play-time memory watermark: `sdmc:/switch/clannad-remake/memory.txt`.
-///
-/// Rewritten when the process used-byte high-water mark grows by 8 MiB or more, and about every
-/// 15 s otherwise. The write and its stderr line run off the main thread: a mark that printed
-/// while the card was busy is what used to freeze the title.
-///
-/// `cache` is called only on the way to an actual write: it takes both asset locks, and doing
-/// that every frame contended with the story thread's reads.
-pub fn memory_tick(music_pcm: u64, cache: impl FnOnce() -> (u64, u64)) {
-    static PEAK: AtomicU64 = AtomicU64::new(0);
-    static LAST_MS: AtomicU64 = AtomicU64::new(0);
-    static SAMPLED_MS: AtomicU64 = AtomicU64::new(0);
-    static WRITING: AtomicBool = AtomicBool::new(false);
-    // Own clock: taking STARTUP_LOG every frame would contend with the story thread's marks.
-    static ORIGIN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-    let now_ms = ORIGIN.get_or_init(Instant::now).elapsed().as_millis() as u64;
-    // Leave the card to start-up. The menu is up by ~3 s; the first line is after that.
-    if now_ms < 8_000 {
-        return;
-    }
-    // Sample at 4 Hz rather than per frame: two svcGetInfo calls 60 times a second bought
-    // nothing, and the growth test only needs to notice a step within a quarter second.
-    let sampled = SAMPLED_MS.load(Ordering::Relaxed);
-    if sampled != 0 && now_ms.saturating_sub(sampled) < 250 {
-        return;
-    }
-    SAMPLED_MS.store(now_ms, Ordering::Relaxed);
-    let mut used = 0u64;
-    let mut total = 0u64;
-    // SAFETY: both pointers are live locals; nxshim only writes them.
-    unsafe { nxshim_memory(&mut used, &mut total) };
-    let previous = PEAK.fetch_max(used, Ordering::SeqCst);
-    let peak = previous.max(used);
-    let grew = used > previous.saturating_add(8 << 20);
-    let last = LAST_MS.load(Ordering::Relaxed);
-    let due = last == 0 || now_ms.saturating_sub(last) >= 15_000;
-    if !grew && !due {
-        return;
-    }
-    if WRITING.swap(true, Ordering::AcqRel) {
-        return;
-    }
-    let (resident_slots, file_cache) = cache();
-    let text = format!(
-        "峰值 {peak_mib:.1} MiB（启动后 {secs:.0} s）\n\
-         当前 {used_mib:.1} / {total_mib:.1} MiB\n\
-         常驻槽 {slots:.1} MiB\n\
-         文件缓存 {files:.1} MiB\n\
-         音乐 PCM {music:.1} MiB\n\
-         \n\
-         常驻槽应保持平稳：语音和背景音乐不再永久留在里面。\n\
-         音乐 PCM 是当前一首（16-bit），切歌后换成下一首，停止后应为 0。\n",
-        peak_mib = peak as f64 / 1048576.0,
-        secs = now_ms as f64 / 1000.0,
-        used_mib = used as f64 / 1048576.0,
-        total_mib = total as f64 / 1048576.0,
-        slots = resident_slots as f64 / 1048576.0,
-        files = file_cache as f64 / 1048576.0,
-        music = music_pcm as f64 / 1048576.0,
-    );
-    let spawned = std::thread::Builder::new()
-        .name("memory-log".into())
-        .stack_size(128 << 10)
-        .spawn(move || {
-            eprintln!("[memory]\n{text}");
-            let _ = std::fs::write(format!("{SD_ROOT}/memory.txt"), text.as_bytes());
-            WRITING.store(false, Ordering::Release);
-        });
-    if spawned.is_err() {
-        WRITING.store(false, Ordering::Release);
-    } else {
-        // Only count a line that was actually handed off, so a failed spawn retries sooner.
-        LAST_MS.store(now_ms, Ordering::Relaxed);
+static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
+
+/// Start-up's own reads are done (first frame and title audio): the story's large reads may start.
+pub fn release_background_io() {
+    BACKGROUND_IO_GATE.store(true, Ordering::SeqCst);
+}
+
+/// Holds the story's reads until start-up's own reads are done, so the card's bandwidth goes to
+/// what start-up needs. Measured: the card serializes, so the story's 117 MB made every
+/// main-thread read queue behind it -- 1.5 s at the window hand-over, 1.6 s at audio start-up.
+/// Bounded: a gate nobody opens must not hang start-up.
+pub fn wait_background_io() {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !BACKGROUND_IO_GATE.load(Ordering::SeqCst) {
+        if Instant::now() >= deadline {
+            startup_mark("  等待启动让路超时，剧本直接开始读取");
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(2));
     }
 }
 
@@ -566,24 +460,25 @@ pub fn startup_notice() -> Option<&'static str> {
 /// Makes everything written to the save data permanent. Nothing written to "save:" survives a
 /// crash or power loss until this runs, so every save writer calls it. Grows the save data
 /// when it is nearly full.
-pub fn commit_saves() {
+pub fn commit_saves() -> std::io::Result<()> {
     if !console_save() {
-        return;
+        return Ok(());
     }
     // SAFETY: plain fs calls on the mounted device.
     unsafe {
         let rc = nxshim_save_commit();
         if rc != 0 {
-            eprintln!("save commit failed: 0x{rc:x}");
+            return Err(std::io::Error::other(format!("主机存档提交失败：0x{rc:x}")));
         }
         let free = nxshim_save_free();
         if (0..SAVE_HEADROOM).contains(&free) {
             let rc = nxshim_save_extend(SAVE_GROW, SAVE_JOURNAL);
             if rc != 0 {
-                eprintln!("save data could not grow: 0x{rc:x}");
+                return Err(std::io::Error::other(format!("主机存档扩容失败：0x{rc:x}")));
             }
         }
     }
+    Ok(())
 }
 
 /// Commits and unmounts the save data; call on exit.
@@ -592,34 +487,6 @@ pub fn close_saves() {
         // SAFETY: the game has finished writing.
         unsafe { nxshim_save_unmount() };
     }
-}
-
-/// The first launch as an installed title takes over the .nro's saves from the SD card.
-fn import_sd_saves(from: &Path, to: &Path) {
-    let empty = std::fs::read_dir(to).map_or(true, |mut d| d.next().is_none());
-    if !empty || !from.is_dir() {
-        return;
-    }
-    fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
-        for entry in std::fs::read_dir(from)? {
-            let entry = entry?;
-            let dest = to.join(entry.file_name());
-            if entry.file_type()?.is_dir() {
-                std::fs::create_dir_all(&dest)?;
-                copy(&entry.path(), &dest)?;
-            } else {
-                std::fs::copy(entry.path(), &dest)?;
-                // Commit per file so a large import never overruns the journal.
-                // SAFETY: plain fs call on the mounted device.
-                unsafe { nxshim_save_commit() };
-            }
-        }
-        Ok(())
-    }
-    if let Err(error) = copy(from, to) {
-        eprintln!("importing SD saves failed: {error}");
-    }
-    commit_saves();
 }
 
 pub fn docked() -> bool {
@@ -696,12 +563,7 @@ impl Pad {
             // SAFETY: stops the vibration.
             unsafe { nxshim_rumble(0.) };
         }
-        Raw::from_hid(
-            buttons,
-            style,
-            (sticks[0], sticks[1]),
-            (sticks[2], sticks[3]),
-        )
+        Raw::from_hid(buttons, style, (sticks[0], sticks[1]), (sticks[2], sticks[3]))
     }
 
     /// A lone Joy-Con counts as a whole controller (the single Joy-Con preset).

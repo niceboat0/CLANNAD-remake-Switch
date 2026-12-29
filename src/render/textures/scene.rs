@@ -17,8 +17,15 @@ enum Source {
 impl Source {
     fn decode(&self, key: ArtKey) -> Result<RgbaImage> {
         match (self, key) {
-            (Self::Bundled(bytes), ArtKey::Bundled(_)) => {
-                Ok(image::load_from_memory(&clannad_remake::asset_data::load(*bytes))?.into_rgba8())
+            (Self::Bundled(bytes), ArtKey::Bundled(index)) => {
+                let image = match super::hd_art::patch::image(index) {
+                    Some(image) => image,
+                    None => {
+                        let data = clannad_remake::asset_data::load(*bytes);
+                        clannad_remake::content::decode_texture(index, data.as_ref())?
+                    }
+                };
+                Ok(image.into_rgba8())
             }
             (Self::Original(pack), ArtKey::Original(key)) => pack.decode(key),
             _ => anyhow::bail!("图片来源不匹配"),
@@ -32,6 +39,15 @@ struct Entry {
     used: u64,
 }
 
+fn visible_image(key: ArtKey, image: Result<RgbaImage>, visible: bool) -> Result<RgbaImage> {
+    // Keep prefetch failures retryable and route original-art errors back
+    // through the existing UI that switches the player to the remake.
+    match key {
+        ArtKey::Bundled(index) if visible => Ok(super::artwork_or_placeholder(index, image)),
+        _ => image,
+    }
+}
+
 struct Lane {
     request: mpsc::SyncSender<(ArtKey, Source)>,
     result: mpsc::Receiver<(ArtKey, Source, Result<RgbaImage>)>,
@@ -42,9 +58,11 @@ impl Lane {
     fn new() -> Result<Self> {
         let (request, work) = mpsc::sync_channel::<(ArtKey, Source)>(1);
         let (send, result) = mpsc::sync_channel(1);
+        let after = clannad_remake::content::active().is_some();
         std::thread::Builder::new()
             .name("scene-decode".into())
             .spawn(move || {
+                clannad_remake::content::select(after);
                 while let Ok((key, source)) = work.recv() {
                     let image = source.decode(key);
                     if send.send((key, source, image)).is_err() {
@@ -144,14 +162,10 @@ impl Cache {
                     };
                     if same_pack && (active.contains(&key) || hints.contains(&key)) {
                         let image = image.and_then(|image| {
-                            ensure!(
-                                image.width().max(image.height())
-                                    <= device.limits().max_texture_dimension_2d,
-                                "原图超过此设备的纹理尺寸上限"
-                            );
+                            ensure!(!image.is_empty(), "图片尺寸为空");
                             Ok(image)
                         });
-                        match image {
+                        match visible_image(key, image, active.contains(&key)) {
                             Ok(image) => {
                                 self.entries.insert(
                                     key,
@@ -247,6 +261,20 @@ impl Cache {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn broken_scene_layer_only_falls_back_when_visible() {
+        let key = ArtKey::Bundled(6);
+        let broken = || -> Result<RgbaImage> {
+            Ok(image::load_from_memory(b"truncated image")?.into_rgba8())
+        };
+        assert!(visible_image(key, broken(), false).is_err());
+        let placeholder = visible_image(key, broken(), true).unwrap();
+        assert_eq!(placeholder.dimensions(), (1, 1));
+        assert_eq!(placeholder.get_pixel(0, 0)[3], 0);
+        let good = RgbaImage::from_pixel(2, 3, image::Rgba([1, 2, 3, 255]));
+        assert_eq!(visible_image(key, Ok(good.clone()), true).unwrap(), good);
+    }
+
     #[test]
     fn visible_first_and_no_stale_prefetch_after_a_jump() {
         let [a, b, c] = [3, 4, 5].map(ArtKey::Bundled);

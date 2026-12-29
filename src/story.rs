@@ -43,9 +43,7 @@ impl Music {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Credit {
-    #[serde(default)]
     pub heading: String,
-    #[serde(default)]
     pub names: String,
     #[serde(default)]
     pub right: bool,
@@ -66,17 +64,12 @@ pub const OPENING_SHOTS: [(&str, &str, &str); 10] = [
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Story {
-    #[serde(default)]
     pub id: String,
-    #[serde(default)]
     pub title: String,
-    #[serde(default)]
     pub start: String,
-    #[serde(default)]
     pub preview: String,
     #[serde(default)]
     pub additional_starts: Vec<String>,
-    #[serde(default)]
     pub nodes: Vec<Node>,
     #[serde(default)]
     pub node_aliases: HashMap<String, String>,
@@ -84,13 +77,10 @@ pub struct Story {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Node {
-    #[serde(default)]
     pub id: String,
-    #[serde(default)]
     pub source: Option<ScriptPosition>,
     #[serde(default)]
     pub speaker: String,
-    #[serde(default)]
     pub text: String,
     #[serde(default)]
     pub japanese_text: String,
@@ -100,11 +90,8 @@ pub struct Node {
     pub scene: Scene,
     #[serde(default)]
     pub music: Music,
-    #[serde(default)]
     pub credit: Option<Credit>,
-    #[serde(default)]
     pub voice: Option<String>,
-    #[serde(default)]
     pub next: Option<String>,
     #[serde(default)]
     pub choices: Vec<Choice>,
@@ -144,25 +131,15 @@ impl Node {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Choice {
-    #[serde(default)]
     pub text: String,
-    #[serde(default)]
     pub target: String,
-}
-
-fn default_snapshot_version() -> u32 {
-    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Snapshot {
-    #[serde(default = "default_snapshot_version")]
     pub version: u32,
-    #[serde(default)]
     pub story_id: String,
-    #[serde(default)]
     pub node_id: String,
-    #[serde(default)]
     pub history: Vec<String>,
     #[serde(default)]
     pub review: bool,
@@ -190,57 +167,7 @@ pub struct Engine {
     japanese_choices: HashMap<u64, String>,
 }
 
-#[derive(Deserialize)]
-struct JapaneseMessage {
-    text: String,
-    speaker: String,
-}
-
-/// The Japanese text catalogue (`assets/story/japanese.json`), parsed but not yet attached.
-#[derive(Deserialize)]
-pub struct JapaneseCatalogue {
-    story_id: String,
-    messages: HashMap<String, JapaneseMessage>,
-    choices: HashMap<u64, String>,
-}
-
-impl JapaneseCatalogue {
-    pub fn parse(json: &str) -> Result<Self> {
-        serde_json::from_str(json).context("日文文本目录无效")
-    }
-}
-
 impl Engine {
-    pub fn attach_japanese(&mut self, json: &str) -> Result<()> {
-        self.attach_japanese_catalogue(JapaneseCatalogue::parse(json)?)
-    }
-    /// [`Self::attach_japanese`] with the catalogue parsed elsewhere (another thread at start-up).
-    pub fn attach_japanese_catalogue(&mut self, mut catalogue: JapaneseCatalogue) -> Result<()> {
-        if catalogue.story_id != self.story.id {
-            bail!("日文文本与当前剧情不匹配");
-        }
-        for node in &self.story.nodes {
-            if !catalogue
-                .messages
-                .get(&node.id)
-                .is_some_and(|m| !m.text.is_empty())
-            {
-                bail!("缺少日文文本：{}", node.id);
-            }
-        }
-        // Node ids are unique (checked by `parse`), so each message moves out once.
-        for node in &mut self.story.nodes {
-            let message = catalogue.messages.remove(&node.id).expect("checked above");
-            node.japanese_text = message.text;
-            node.japanese_speaker = message.speaker;
-        }
-        self.japanese_choices = catalogue.choices;
-        Ok(())
-    }
-    /// Desktop: resolve `@db:` text IDs from the player's original game directory.
-    /// On the Switch the data package carries the full text instead (see
-    /// `attach_japanese_catalogue`), so this is not called there; nodes whose text is
-    /// already literal are left untouched either way.
     pub fn bind_text(&mut self, db: &crate::legacy::local_text::Catalogue) -> Result<()> {
         for node in &mut self.story.nodes {
             if !node.text.starts_with("@db:") { continue; }
@@ -467,23 +394,17 @@ impl Engine {
     }
 }
 
-/// The story graph. In this fork `assets/story/opening.json` keeps the full Chinese
-/// text: the Switch data package ships it under `text/` (read via `bundled_text!`,
-/// with Japanese attached from the package's `japanese.json`), while desktop builds
-/// may instead resolve `@db:` IDs from the player's original directory (`bind_text`).
-pub const EMBEDDED_STORY: &str = include_str!("../assets/story/opening.json");
-
 impl Engine {
-    /// Parse the embedded story graph.
+    /// Parse the embedded story graph (or verified hot-updated overlay when present).
     pub fn embedded() -> Result<Self> {
-        Self::parse(EMBEDDED_STORY)
+        Self::parse(&crate::overlay::main_story_json())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    const DEMO: &str = super::EMBEDDED_STORY;
+    const DEMO: &str = include_str!("../assets/story/opening.json");
     #[test]
     fn every_authored_branch_is_reachable_and_default_route_finishes() {
         let mut e = Engine::parse(DEMO).unwrap();

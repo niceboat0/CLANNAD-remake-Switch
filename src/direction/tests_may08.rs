@@ -64,7 +64,7 @@ fn may08_all_1528_messages_and_the_choice_execute_and_restore() {
         assert_eq!(art.bytes.unwrap(), std::fs::read(crate::assets::standard_path(art)).unwrap());
     }
     let mut paths = BTreeMap::new();
-    for (id, r) in base.score.review_routes().unwrap() {
+    for (id, r) in &base.score.review_routes {
         if !needed.contains(id) {
             continue;
         }

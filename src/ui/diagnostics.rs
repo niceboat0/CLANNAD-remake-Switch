@@ -9,11 +9,11 @@ use winit::event::MouseButton;
 #[derive(Deserialize)]
 struct Location {
     file: String,
-    line: u64,
+    line: Option<u64>,
 }
 impl Location {
     fn label(&self) -> String {
-        format!("{}:{}", self.file, self.line)
+        self.line.map_or_else(|| self.file.clone(), |line| format!("{}:{line}", self.file))
     }
 }
 #[derive(Deserialize)]
@@ -42,6 +42,7 @@ struct Group {
 #[derive(Deserialize)]
 struct Score {
     steps: Vec<Event>,
+    #[serde(default)]
     psc_definitions: Vec<Group>,
 }
 #[derive(Deserialize)]
@@ -61,28 +62,32 @@ pub(super) struct Logger {
     audio_sources: HashMap<String, String>,
 }
 impl Logger {
-    pub(super) fn new() -> anyhow::Result<Self> {
-        // The Switch does not embed the direction score a second time for
-        // diagnostics; the logger stays empty there.
-        #[cfg(target_os = "horizon")]
-        {
-            return Ok(Self {
-                sequence: 0,
-                started: Instant::now(),
-                verbose_audio: false,
-                events: Vec::new(),
-                messages: HashMap::new(),
-                voices: HashMap::new(),
-                layers: HashMap::new(),
-                audio_sources: HashMap::new(),
-            });
+    pub(super) fn for_platform() -> anyhow::Result<Self> {
+        if cfg!(target_os = "horizon") {
+            Ok(Self {
+                sequence: 0, started: Instant::now(), verbose_audio: false,
+                events: Vec::new(), messages: HashMap::new(), voices: HashMap::new(),
+                layers: HashMap::new(), audio_sources: HashMap::new(),
+            })
+        } else {
+            Self::new()
         }
-        #[cfg(not(target_os = "horizon"))]
-        {
+    }
+
+    pub(super) fn new() -> anyhow::Result<Self> {
         let score: Score =
-            serde_json::from_str(include_str!("../../assets/direction/opening.json"))?;
-        let assets: Vec<AudioAsset> =
-            serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
+            if let Some(content) = clannad_remake::content::active() {
+                serde_json::from_str(content.direction.as_str())?
+            } else {
+                serde_json::from_str(&clannad_remake::bundled_text!("assets/direction/opening.json")?)?
+            };
+        let audio_sources = if let Some(c) = clannad_remake::content::active() {
+            c.audio_sources.clone()
+        } else {
+            let assets: Vec<AudioAsset> =
+                serde_json::from_str(&clannad_remake::bundled_text!("assets/audio/provenance.json")?)?;
+            assets.into_iter().map(|a| (a.output, a.source_audio)).collect()
+        };
         let mut messages = HashMap::new();
         let mut voices = HashMap::new();
         for (i, event) in score.steps.iter().enumerate() {
@@ -109,21 +114,35 @@ impl Logger {
                         .map(move |layer| ((g.index, layer.object_offset), layer))
                 })
                 .collect(),
-            audio_sources: assets
-                .into_iter()
-                .map(|a| (a.output, a.source_audio))
-                .collect(),
+            audio_sources,
         })
-        }
     }
 }
 
 impl Ui {
     pub fn enable_verbose_audio_diagnostics(&mut self) {
+        if cfg!(target_os = "horizon") && !self.diagnostics.verbose_audio {
+            match Logger::new() {
+                Ok(logger) => self.diagnostics = logger,
+                Err(err) => {
+                    eprintln!("[diagnostics] {err:#}");
+                    return;
+                }
+            }
+        }
         self.diagnostics.verbose_audio = true;
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
+        if self.bridge.is_some() { return; }
+        if let Some(editor) = &mut self.art_editor {
+            if button == MouseButton::Left { editor.press(self.cursor); }
+            return;
+        }
+        if button == MouseButton::Left && self.press_update_scroll() { return; }
+        if button == MouseButton::Left {
+            self.reading.consumed_press = false;
+        }
         if self.is_fast_forwarding() {
             self.stop_skipping();
             self.inputs.skip_clicks.insert(button);
@@ -131,8 +150,16 @@ impl Ui {
         }
         // A release can be lost when the window loses focus.
         self.inputs.skip_clicks.remove(&button);
+        if button == MouseButton::Left && self.reading_press() {
+            self.reading.consumed_press = true;
+            return;
+        }
         if button == MouseButton::Left && self.view == View::Timeline {
             self.timeline.press(self.cursor);
+            return;
+        }
+        if button == MouseButton::Left && self.view == View::BookTimeline {
+            self.book.map.press(self.cursor);
             return;
         }
         if button == MouseButton::Left && self.gallery_compare_press() {
@@ -172,16 +199,38 @@ impl Ui {
 
     /// One snapshot per release, including actions already handled on press.
     pub fn mouse_released(&mut self, button: MouseButton, artwork: &[PresentedArtwork]) -> Signal {
-        self.mouse_released_into(button, artwork, &mut std::io::stdout().lock())
+        if self.bridge.is_some() { return self.bridge_click(button); }
+        let report = !cfg!(target_os = "horizon") || self.diagnostics.verbose_audio;
+        self.handle_mouse_release(button, artwork, report, || std::io::stdout().lock())
     }
 
+    #[cfg(test)]
     fn mouse_released_into(
         &mut self,
         button: MouseButton,
         artwork: &[PresentedArtwork],
         output: &mut impl Write,
     ) -> Signal {
+        self.handle_mouse_release(button, artwork, true, || output)
+    }
+
+    fn handle_mouse_release<W: Write>(
+        &mut self,
+        button: MouseButton,
+        artwork: &[PresentedArtwork],
+        report: bool,
+        output: impl FnOnce() -> W,
+    ) -> Signal {
+        if button == MouseButton::Left && self.art_editor.as_mut().is_some_and(|editor| editor.end_drag()) {
+            return Signal::None;
+        }
+        if button == MouseButton::Left && self.updates.end_drag() {
+            return Signal::None;
+        }
         let skip_click = self.inputs.skip_clicks.remove(&button);
+        if button == MouseButton::Left && self.view == View::BookTimeline && self.book.map.release() {
+            return Signal::None;
+        }
         if !skip_click && button == MouseButton::Left && self.view == View::Timeline && self.timeline.release() {
             return Signal::None;
         }
@@ -218,6 +267,7 @@ impl Ui {
         let input = crate::bindings::mouse(button);
         let action = match button {
             _ if skip_click => None,
+            MouseButton::Left if std::mem::take(&mut self.reading.consumed_press) => Some(Action::Ignore),
             MouseButton::Left if archive_dragged || music_dragged || gallery_compared => None,
             MouseButton::Left if slider_released => slider_target.map(Action::Slider),
             MouseButton::Left if self.view == View::Title && !self.title.ready() => {
@@ -239,8 +289,15 @@ impl Ui {
                 }
             }
             _ if hit.is_some() => hit,
+            MouseButton::Right if self.updates.open() || self.art_editor.is_some() => Some(Action::Back),
             _ if self.view == View::Play => match input.and_then(|i| self.mapped_action(i)) {
                 Some(Action::ToggleDialogue) => None, // Already handled on press.
+                Some(Action::Advance)
+                    if button == MouseButton::Left && self.settings.clean_reading
+                        && self.automatic && !self.hidden && self.director.choice_options().is_empty() =>
+                {
+                    Some(Action::Auto)
+                }
                 Some(Action::Advance)
                     if button != MouseButton::Left
                         && !self.director.choice_options().is_empty() =>
@@ -262,6 +319,9 @@ impl Ui {
             self.archive.cancel_double_click();
         }
         let signal = action.clone().map_or(Signal::None, |a| self.perform(a));
+        if !report || matches!(signal, Signal::Quit) {
+            return signal;
+        }
         let result = if skip_click {
             "skip_click_consumed"
         } else if music_dragged {
@@ -301,6 +361,7 @@ impl Ui {
             artwork,
         );
         // Diagnostics must not terminate gameplay if a pipe/terminal is closed.
+        let mut output = output();
         let _ = output.write_all(report.as_bytes());
         let _ = output.flush();
         signal
@@ -460,7 +521,8 @@ impl Ui {
                 out,
                 "  chapter={} date_badge_visible={} flags={:?} choice_count={} review_mode={} shake={:?}",
                 director.state.date,
-                self.settings.show_date && director.state.date_visible(),
+                self.settings.show_date && director.state.date_visible() && !self.hidden
+                    && self.reading.toolbar_amount(self.settings.clean_reading) > 0.,
                 director.state.flags,
                 director.choice_options().len(),
                 self.review_mode,
@@ -643,7 +705,8 @@ impl Ui {
             } else {
                 "unavailable"
             },
-            director.state.music.resource.as_deref().unwrap_or("none"),
+            director.state.music.resource.as_deref()
+                .filter(|_| !director.state.music.stopped(now)).unwrap_or("none"),
             director.state.music.gain(now)
         );
         let tracks = self.audio.diagnostics();
@@ -672,7 +735,7 @@ impl Ui {
                     out,
                     "  audio {channel} id={} asset={} original={} state={} position_ms={} volume={:.3}",
                     track.id,
-                    track.asset,
+                    track.source_path(),
                     logger
                         .audio_sources
                         .get(&track.asset)

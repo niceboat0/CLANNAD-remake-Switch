@@ -1,7 +1,7 @@
 //! Read-only access to the player's local bilingual string tables.
 //! File layout follows SiglusSceneScriptUtility 0.5.8, dbs.py (Jirehlov, 0BSD).
 use crate::lzss;
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use std::{collections::HashMap, path::Path};
 
 pub const FILES: std::ops::RangeInclusive<u8> = 0..=20;

@@ -5,7 +5,7 @@
 //! build.rs turns every asset into a slot in banks written by `switch/scripts/pack_assets.py`,
 //! read on demand from the NSP's RomFS (`romfs:/`) or from the SD card
 //! (`sdmc:/switch/clannad-remake/data/`). A few files the program reads whole at start-up
-//! (fonts, the opening's artwork, large JSON) sit next to the banks under `text/`, named by
+//! (fonts, large JSON) sit next to the banks under `text/`, named by
 //! their repository path, so the program itself stays small.
 //!
 //! The approach follows the android_platform branch's packed APK banks; the Switch has no
@@ -153,21 +153,14 @@ mod horizon {
         PACK.get().map(|p| p.root.as_path())
     }
 
-    /// What this program needs, for messages. The commit is reference only:
-    /// data folders from another commit with the same slot list are fine.
+    /// What this program needs, for messages.
     pub fn expected_version() -> String {
-        format!("程序 {BUILD_COMMIT}（commit 仅供参考），{COUNT} 个资源，清单 {LIST_FINGERPRINT:016x}")
+        format!("程序 {BUILD_COMMIT}，{COUNT} 个资源，清单 {LIST_FINGERPRINT:016x}")
     }
 
     /// Opens `standard.idx` and its banks. Call once before the UI starts.
-    ///
-    /// `Ok(None)`: ready. `Ok(Some(warning))`: ready, but the data folder's ASSETS_VERSION is
-    /// missing or names another version while the index still fits this program (the player
-    /// may continue). `Err(message)`: no usable data folder; the game cannot start.
-    pub fn mount() -> std::result::Result<Option<String>, String> {
-        if PACK.get().is_some() {
-            return Ok(None);
-        }
+    pub fn mount() -> std::result::Result<(), String> {
+        if PACK.get().is_some() { return Ok(()); }
         let mut problems = Vec::new();
         for root in ROOTS {
             let root = Path::new(root);
@@ -177,11 +170,7 @@ mod horizon {
             let pack = match open(root) {
                 Ok(pack) => pack,
                 Err(error) => {
-                    problems.push(format!(
-                        "{}：{error:#}{}",
-                        root.display(),
-                        found_version(root)
-                    ));
+                    problems.push(format!("{}：{error:#}{}", root.display(), found_version(root)));
                     continue;
                 }
             };
@@ -200,9 +189,8 @@ mod horizon {
                 ));
                 continue;
             }
-            let warning = check_version(root);
             let _ = PACK.set(pack);
-            return Ok(warning);
+            return Ok(());
         }
         Err(if problems.is_empty() {
             format!(
@@ -241,38 +229,22 @@ mod horizon {
         }
     }
 
-    fn check_version(root: &Path) -> Option<String> {
-        let Ok(text) = std::fs::read_to_string(root.join("ASSETS_VERSION")) else {
-            // The slot count already fits; a missing manifest is log-only.
-            crate::startup_mark(&format!(
-                "{} 没有 ASSETS_VERSION，资源数量相符，继续运行",
-                root.display()
-            ));
-            return None;
+    fn check_version(root: &Path, index: &[u8]) -> Result<()> {
+        use sha2::{Digest, Sha256};
+        let text = std::fs::read_to_string(root.join("ASSETS_VERSION")).context("缺少资源版本记录")?;
+        let commit = manifest_field(&text, "commit").unwrap_or_default();
+        let (short, long) = if commit.len() < BUILD_COMMIT.len() {
+            (commit, BUILD_COMMIT)
+        } else {
+            (BUILD_COMMIT, commit)
         };
-        let list = manifest_field(&text, "list")
-            .and_then(|v| u64::from_str_radix(v.trim_start_matches("0x"), 16).ok());
-        if list == Some(LIST_FINGERPRINT) {
-            return None;
-        }
-        // The index already proved the slot count fits this program. A list
-        // fingerprint that differs only by path spelling (the @OUT fix) or by
-        // commit is not a player-facing problem: log it, do not warn. Only a
-        // manifest that also disagrees on the slot count still warns.
-        let slots = manifest_field(&text, "slots").and_then(|v| v.parse::<usize>().ok());
-        if slots.is_none_or(|slots| slots == COUNT) {
-            crate::startup_mark(&format!(
-                "数据清单指纹不同（槽数相符，继续运行）{}，需要：{}",
-                found_version(root),
-                expected_version()
-            ));
-            return None;
-        }
-        Some(format!(
-            "数据版本与程序不一致{}，需要：{}。如画面或声音错乱，请重新生成 data 文件夹。",
-            found_version(root),
-            expected_version()
-        ))
+        ensure!(short.len() >= 7 && long.starts_with(short) && long.bytes().all(|c| c.is_ascii_hexdigit()),
+            "资源构建版本与程序不符");
+        let list = manifest_field(&text, "list").and_then(|s| u64::from_str_radix(s, 16).ok());
+        ensure!(list == Some(LIST_FINGERPRINT), "资源排列与程序不符");
+        let checksum = format!("{:x}", Sha256::digest(index));
+        ensure!(manifest_field(&text, "standard_idx_sha256") == Some(checksum.as_str()), "资源索引校验失败");
+        Ok(())
     }
 
     fn open(root: &Path) -> Result<Pack> {
@@ -280,15 +252,13 @@ mod horizon {
         File::open(root.join("standard.idx"))
             .with_context(|| format!("{}standard.idx", root.display()))?
             .read_to_end(&mut index)?;
-        ensure!(
-            index.len() >= 8 && &index[..4] == b"CLN1",
-            "standard.idx 格式无效"
-        );
+        ensure!(index.len() >= 8 && &index[..4] == b"CLN1", "standard.idx 格式无效");
         ensure!(
             index.len() == 8 + COUNT * 12,
             "standard.idx 有 {} 个资源，本程序需要 {COUNT} 个",
             index.len().saturating_sub(8) / 12
         );
+        check_version(root, &index)?;
         let word = |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap());
         let count = word(&index[4..8]) as usize;
         ensure!((1..=64).contains(&count), "standard.idx 的 bank 数量无效");
@@ -319,20 +289,15 @@ mod horizon {
         })
     }
 
-    fn read_slot(index: usize) -> Vec<u8> {
-        let pack = PACK.get().expect("Switch asset banks mounted before use");
-        let (bank, start, length) = pack.ranges[index];
-        // 计时包在 bank 锁外面：持锁时打点会串行它要测的读取。因此这里的耗时
-        // **含等 bank 锁的时间**，看 io-trace.txt 时要记得这一点。
-        let bytes = {
-            let mut file = pack.banks[bank as usize].lock().unwrap();
-            let mut bytes = vec![0; length as usize];
-            file.seek(SeekFrom::Start(u64::from(start)))
-                .and_then(|_| file.read_exact(&mut bytes))
-                .unwrap_or_else(|error| panic!("read asset slot {index}: {error}"));
-            bytes
-        };
-        bytes
+    fn read_slot(index: usize) -> Result<Vec<u8>> {
+        let pack = PACK.get().context("游戏数据尚未加载")?;
+        let &(bank, start, length) = pack.ranges.get(index).context("资源编号越界")?;
+        let mut file = pack.banks[bank as usize].lock().unwrap_or_else(|e| e.into_inner());
+        let mut bytes = vec![0; length as usize];
+        file.seek(SeekFrom::Start(u64::from(start)))
+            .and_then(|_| file.read_exact(&mut bytes))
+            .with_context(|| format!("读取资源 {index}"))?;
+        Ok(bytes)
     }
 
     /// A slot's length, without reading it.
@@ -341,10 +306,7 @@ mod horizon {
             AssetData::Embedded(bytes) => bytes.len(),
             AssetData::File(path) => bundled_file(path).len(),
             AssetData::Packed(index) => {
-                PACK.get()
-                    .expect("Switch asset banks mounted before use")
-                    .ranges[index]
-                    .2 as usize
+                PACK.get().expect("Switch asset banks mounted before use").ranges[index].2 as usize
             }
         }
     }
@@ -357,10 +319,7 @@ mod horizon {
             AssetData::Packed(index) => {
                 let pack = PACK.get().expect("Switch asset banks mounted before use");
                 let (bank, start, length) = pack.ranges[index];
-                assert!(
-                    offset + len <= length as usize,
-                    "range outside asset slot {index}"
-                );
+                assert!(offset + len <= length as usize, "range outside asset slot {index}");
                 let mut file = pack.banks[bank as usize].lock().unwrap();
                 let mut bytes = vec![0; len];
                 file.seek(SeekFrom::Start(u64::from(start) + offset as u64))
@@ -371,10 +330,8 @@ mod horizon {
         }
     }
 
-    /// Bytes kept for the rest of the process. Audio must use [`load`] instead: a voice line
-    /// or a BGM file passed through here is `Vec::leak`ed into [`Pack::resident`] and never
-    /// returned, which is how a long session used to exhaust the console. Textures already
-    /// go through [`load`].
+    /// Bytes kept for the rest of the process. Used for audio and small lookups; textures go
+    /// through [`load`] so their compressed bytes are not kept.
     pub fn resolve(data: AssetData) -> &'static [u8] {
         match data {
             AssetData::Embedded(bytes) => bytes,
@@ -384,7 +341,7 @@ mod horizon {
                 if let Some(bytes) = pack.resident.lock().unwrap().get(&index) {
                     return bytes;
                 }
-                let bytes: &'static [u8] = Vec::leak(read_slot(index));
+                let bytes: &'static [u8] = Vec::leak(read_slot(index).expect("read resident asset"));
                 *pack.resident.lock().unwrap().entry(index).or_insert(bytes)
             }
         }
@@ -392,25 +349,26 @@ mod horizon {
 
     /// Bytes for one use: a texture upload reads its PNG/JPEG and drops it after decoding.
     pub fn load(data: AssetData) -> Cow<'static, [u8]> {
-        match data {
-            AssetData::Embedded(bytes) => Cow::Borrowed(bytes),
-            AssetData::File(path) => Cow::Borrowed(bundled_file(path)),
-            AssetData::Packed(index) => {
-                let pack = PACK.get().expect("Switch asset banks mounted before use");
-                if let Some(bytes) = pack.resident.lock().unwrap().get(&index) {
-                    return Cow::Borrowed(bytes);
-                }
-                Cow::Owned(read_slot(index))
-            }
-        }
+        // The card can become unreadable after mounting. An empty buffer
+        // follows the normal decoder error path and is never cached here.
+        try_load(data).unwrap_or_else(|error| {
+            eprintln!("无法读取图片：{error:#}");
+            Cow::Borrowed(&[])
+        })
     }
 
-    /// A plain file from the data folder by relative path (the original-game
-    /// audio under `audio/`, which is gitignored and so cannot be bank slots
-    /// assigned at build time). `None` when absent: silence, not an exit.
-    pub fn read_data_file(path: &str) -> Option<Cow<'static, [u8]>> {
-        let root = data_root()?;
-        std::fs::read(root.join(path)).ok().map(Cow::Owned)
+    fn try_load(data: AssetData) -> Result<Cow<'static, [u8]>> {
+        match data {
+            AssetData::Embedded(bytes) => Ok(Cow::Borrowed(bytes)),
+            AssetData::File(path) => Ok(Cow::Borrowed(try_bundled_file(path)?)),
+            AssetData::Packed(index) => {
+                let pack = PACK.get().context("游戏数据尚未加载")?;
+                if let Some(&bytes) = pack.resident.lock().unwrap_or_else(|e| e.into_inner()).get(&index) {
+                    return Ok(Cow::Borrowed(bytes));
+                }
+                Ok(Cow::Owned(read_slot(index)?))
+            }
+        }
     }
 
     fn mounted_root() -> Result<&'static Path> {
@@ -421,48 +379,11 @@ mod horizon {
     }
 
     /// Large JSON copied by pack_assets.py under `text/`, parsed then dropped by the caller.
-    ///
-    /// A zlib copy named `<path>.z` is preferred when present; the plain file remains the
-    /// fallback. fixed30 measured this decoder at 196.1 MiB/s on the console against about
-    /// 50 MiB/s from the card, while the four start-up JSON documents pack to about a tenth.
-    /// Read and decode times are separate so a future regression cannot hide behind a total.
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
-        let packed = file.with_file_name(format!(
-            "{}.z",
-            file.file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        ));
-        let packed_started = std::time::Instant::now();
-        match std::fs::read(&packed) {
-            Ok(bytes) => {
-                let packed_len = bytes.len();
-                let read_secs = packed_started.elapsed().as_secs_f64();
-                let decode_started = std::time::Instant::now();
-                let raw = miniz_oxide::inflate::decompress_to_vec_zlib(&bytes)
-                    .map_err(|error| anyhow::anyhow!("解压 {}: {error:?}", packed.display()))?;
-                let decode_secs = decode_started.elapsed().as_secs_f64();
-                drop(bytes);
-                let text = String::from_utf8(raw)
-                    .with_context(|| format!("{} 不是 UTF-8", packed.display()))?;
-                crate::startup_mark(&format!(
-                    "  读取 {path}.z {:.2} MB 用时 {read_secs:.3}s，解压到 {:.2} MB 用时 {decode_secs:.3}s，合计 {:.3}s",
-                    packed_len as f64 / 1048576.0,
-                    text.len() as f64 / 1048576.0,
-                    packed_started.elapsed().as_secs_f64()
-                ));
-                return Ok(Cow::Owned(text));
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            }
-            Err(error) => {
-                return Err(error).with_context(|| format!("读取 {}", packed.display()));
-            }
-        }
         let started = std::time::Instant::now();
-        let text =
-            std::fs::read_to_string(&file).with_context(|| format!("读取 {}", file.display()))?;
+        let text = std::fs::read_to_string(&file)
+            .with_context(|| format!("读取 {}", file.display()))?;
         crate::startup_mark(&format!(
             "  读取 {path} {:.1} MB 用时 {:.2}s",
             text.len() as f64 / 1048576.0,
@@ -477,14 +398,14 @@ mod horizon {
     /// second thread asking for the same file waits for the first instead of reading it again;
     /// different files are still read in parallel.
     pub fn bundled_file(path: &'static str) -> &'static [u8] {
+        try_bundled_file(path).unwrap_or_else(|error| panic!("{path}: {error:#}"))
+    }
+
+    fn try_bundled_file(path: &'static str) -> Result<&'static [u8]> {
+        let file = mounted_root()?.join("text").join(path);
         loop {
-            if let Some(&bytes) = FILE_CACHE
-                .lock()
-                .unwrap()
-                .as_ref()
-                .and_then(|cache| cache.get(path))
-            {
-                return bytes;
+            if let Some(&bytes) = FILE_CACHE.lock().unwrap().as_ref().and_then(|cache| cache.get(path)) {
+                return Ok(bytes);
             }
             {
                 let mut loading = FILE_LOADING.lock().unwrap();
@@ -495,13 +416,11 @@ mod horizon {
                 }
                 loading.push(path);
             }
-            let file = mounted_root()
-                .unwrap_or_else(|error| panic!("{path}: {error:#}"))
-                .join("text")
-                .join(path);
             let started = std::time::Instant::now();
-            let bytes = std::fs::read(&file)
-                .unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
+            let bytes = std::fs::read(&file).map_err(|error| {
+                FILE_LOADING.lock().unwrap().retain(|&claimed| claimed != path);
+                error
+            }).with_context(|| format!("读取 {}", file.display()))?;
             if bytes.len() > 1 << 20 {
                 crate::startup_mark(&format!(
                     "  读取 {path} {:.1} MB 用时 {:.2}s",
@@ -512,39 +431,10 @@ mod horizon {
             let bytes: &'static [u8] = Vec::leak(bytes);
             let kept = {
                 let mut cache = FILE_CACHE.lock().unwrap();
-                *cache
-                    .get_or_insert_with(HashMap::new)
-                    .entry(path)
-                    .or_insert(bytes)
+                *cache.get_or_insert_with(HashMap::new).entry(path).or_insert(bytes)
             };
-            FILE_LOADING
-                .lock()
-                .unwrap()
-                .retain(|&claimed| claimed != path);
-            return kept;
+            FILE_LOADING.lock().unwrap().retain(|&claimed| claimed != path);
+            return Ok(kept);
         }
-    }
-
-    /// `(resident slot bytes, file-cache bytes)` for the play-time memory log. Resident slots
-    /// are leaked for the process lifetime; the file cache holds fonts and the title track.
-    pub fn cache_bytes() -> (u64, u64) {
-        let resident = PACK
-            .get()
-            .map(|pack| {
-                pack.resident
-                    .lock()
-                    .unwrap()
-                    .values()
-                    .map(|bytes| bytes.len() as u64)
-                    .sum()
-            })
-            .unwrap_or(0);
-        let files = FILE_CACHE
-            .lock()
-            .unwrap()
-            .as_ref()
-            .map(|cache| cache.values().map(|bytes| bytes.len() as u64).sum())
-            .unwrap_or(0);
-        (resident, files)
     }
 }

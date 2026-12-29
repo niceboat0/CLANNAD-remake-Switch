@@ -32,14 +32,59 @@ PRIVATE = (
     "assets/cinematics/op00/*", "assets/cinematics/memories/*",
 )
 ALLOWED_AUDIO = {"assets/audio/menu-hover.wav"}
-MEDIA = {".g00", ".ogg", ".wav", ".mp3", ".flac", ".nwa", ".ovk", ".mp4", ".wmv", ".omv", ".dbs", ".mjpg", ".mjpeg", ".webm"}
+MEDIA = {".g00", ".clmf", ".ogg", ".wav", ".mp3", ".flac", ".nwa", ".ovk", ".nwk", ".mpg", ".mp4", ".wmv", ".omv", ".dbs", ".mjpg", ".mjpeg", ".webm"}
 
 
 def forbidden(name):
     name = name.lower()
+    if Path(name).name == "seen.txt":
+        return True
     return (Path(name).suffix in MEDIA and name not in ALLOWED_AUDIO) or any(
         fnmatch.fnmatchcase(name, pattern) for pattern in PRIVATE
     )
+
+
+def tomoyo_remake_files(root, *, folder=None):
+    """Only the remake's authored art, localization and playback instructions."""
+    folder = folder or Path(root) / "assets/tomoyo-after"
+    layout = json.loads((folder / "layout.json").read_bytes())
+    files = {name + ".json" for name in (
+        "layout", "scenes", "loops", "nodes", "stage", "clips",
+        "localization", "sources", "images", "presentation",
+    )}
+    files.add("ui/title.webp")
+    # PNG names in the layout are logical edit/HD keys, never packaged files.
+    files.add("art-q98/manifest.json")
+    pack = json.loads((folder / "art-q98/manifest.json").read_bytes())
+    if (pack.get("pack_id") != "tomoyo-after-art-q98-2x" or pack.get("scale") != 2
+            or pack.get("webp_quality") != 98 or pack.get("complete") is not True):
+        raise ValueError("Invalid Tomoyo After Q98 manifest")
+    results = pack["results"].copy()
+    for entry in layout["art"]:
+        name = entry["path"]
+        if name == f"images/{entry['resource']}.png":
+            continue  # Reconstructed only in the player's cache
+        if not re.fullmatch(r"art/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\.png", name):
+            raise ValueError(f"Unexpected Tomoyo After art path: {name}")
+        record = results.pop(entry["resource"], {})
+        path = Path(name).relative_to("art").with_suffix(".webp").as_posix()
+        if (record.get("path") != path or record.get("source") != f"assets/tomoyo-after/{name}"
+                or record.get("size") != [n * 2 for n in record["input_size"]]):
+            raise ValueError(f"Tomoyo After Q98 source mismatch: {name}")
+        files.add(f"art-q98/{path}")
+    if results:
+        raise ValueError("Unexpected Tomoyo After Q98 records")
+    for name in sorted(files):
+        origin = folder / name
+        if not origin.is_file() or origin.is_symlink() or not origin.resolve().is_relative_to(folder.resolve()):
+            raise ValueError(f"Missing or unsafe Tomoyo After asset: {name}")
+        if name.startswith("art-q98/") and name.endswith(".webp"):
+            record = pack["results"][origin.stem]
+            with origin.open("rb") as stream:
+                if (origin.stat().st_size != record["bytes"]
+                        or hashlib.file_digest(stream, "sha256").hexdigest() != record["sha256"]):
+                    raise ValueError(f"Tomoyo After Q98 checksum mismatch: {name}")
+    return {f"assets/tomoyo-after/{name}" for name in files}
 
 
 def check_source(source):
@@ -71,6 +116,8 @@ def check_source(source):
     # Include sparse paths in CI, but allow pending local removals to be verified.
     tracked = paths() - paths("--deleted")
     for name in sorted(tracked - TV_SOURCES.keys()):
+        if name.startswith(("assets/tomoyo-after/", "assets/hikari/")):
+            raise ValueError(f"Optional chapter data must stay outside Git: {name}")
         if forbidden(name):
             raise ValueError(f"Private game data still tracked: {name}")
     for filename in ("opening.json", "prologue.json"):
@@ -132,6 +179,8 @@ def check_package(folder):
     folder = Path(folder)
     for file in folder.rglob("*"):
         name = file.relative_to(folder).as_posix()
+        if name in ("assets/tomoyo-after", "assets/hikari") or name.startswith(("assets/tomoyo-after/", "assets/hikari/")):
+            raise ValueError(f"Unexpected optional chapter package file: {name}")
         if file.is_file() and forbidden(name):
             raise ValueError(f"Public package contains private game data: {name}")
 

@@ -1,4 +1,4 @@
-use super::{Action, Signal, Ui, View, settings::SettingChange};
+use super::{Action, Signal, Ui, View, art_editor, settings::SettingChange};
 use crate::settings;
 use clannad_remake::direction::Gate;
 use std::time::Instant;
@@ -23,8 +23,6 @@ impl Ui {
                 self.font_preferences.set_color(target, kind, color);
             }
             TextSpeed(delta) => self.settings.text_speed += delta,
-            GamepadDeadzone(delta) => self.settings.gamepad.deadzone += delta,
-            GamepadScroll(delta) => self.settings.gamepad.scroll_speed += delta,
             InstantText => self.settings.instant_text = !self.settings.instant_text,
             AutoSpeed(speed) => self.settings.auto_speed = speed.min(2),
             TransitionSpeed(speed) => {
@@ -33,6 +31,7 @@ impl Ui {
             }
             WindowOpacity(delta) => self.settings.window_opacity += delta,
             ShowDate => self.settings.show_date = !self.settings.show_date,
+            CleanReading => self.settings.clean_reading = !self.settings.clean_reading,
             MarkChoices => self.settings.mark_choices = !self.settings.mark_choices,
             SkipUnread => self.settings.skip_unread = !self.settings.skip_unread,
             WheelAdvance => self.settings.wheel_advance = !self.settings.wheel_advance,
@@ -40,22 +39,17 @@ impl Ui {
                 self.settings.click_skip_transitions = !self.settings.click_skip_transitions
             }
             ReduceCpu => self.settings.reduce_cpu = !self.settings.reduce_cpu,
-            OriginalArt(true) if self.hd_import.busy() => return Signal::None,
             OriginalArt(true) => {
                 self.select_original_art(true);
                 return Signal::None;
             }
             OriginalArt(false) => self.cancel_artwork_selection(),
             HdArt => {
-                // The Switch never draws the HD pack and has no import flow.
-                if cfg!(target_os = "horizon") {
-                    return Signal::None;
-                }
-                if self.settings.original_art || self.hd_import.busy() {
+                if self.settings.original_art {
                     return Signal::None;
                 }
                 if !crate::render::hd_art::available() {
-                    self.open_hd_import();
+                    self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
                     return Signal::None;
                 }
                 self.settings.hd_art = !self.settings.hd_art;
@@ -237,11 +231,27 @@ impl Ui {
     }
 
     pub fn wheel(&mut self, y: f32) -> Signal {
-        if self.hd_import.prompt.is_some() && y != 0. {
-            self.hd_control(super::hd_import::Control::Page(if y > 0. { -1 } else { 1 }));
+        if self.art_editor.is_some() {
+            if y != 0. {
+                self.art_control(art_editor::Control::Step(if y > 0. { -1 } else { 1 }));
+            }
+            return Signal::None;
+        }
+        if self.updates.open() {
+            if y != 0. {
+                self.updates.scroll(-y.signum() * 52.);
+            }
             return Signal::None;
         }
         if y == 0. {
+            return Signal::None;
+        }
+        if self.view == View::BookTimeline {
+            self.book.map.zoom(if y > 0. { 1 } else { -1 }, Some(self.cursor.0));
+            return Signal::None;
+        }
+        if self.view == View::BookGallery {
+            self.book.page(if y < 0. { 1 } else { -1 });
             return Signal::None;
         }
         if self.view == View::Timeline {
@@ -276,12 +286,12 @@ impl Ui {
             return self.perform(Action::Binding(super::BindingAction::Input(input.into())));
         }
         if matches!(self.view, View::Fonts | View::Settings) && self.font_dropdown.is_some() {
-            if self.pointer_in_font_list() || self.cursor_parked() {
+            if self.pointer_in_font_list() {
                 self.perform(Action::FontDropdownScroll(if y > 0. { -1 } else { 1 }));
             }
         } else if self.view == View::Settings
             && self.settings_tab == 3
-            && self.panel.reset.is_none()
+            && !self.panel.overlay_open()
             && self.menu.pointer_ready()
         {
             self.perform(Action::ScrollVoice(if y > 0. { -38. } else { 38. }));
@@ -319,39 +329,6 @@ mod tests {
         assert_eq!(ui.settings, crate::settings::Settings::default());
         assert_eq!(Ui::new(path.clone()).unwrap().settings, ui.settings);
         std::fs::remove_dir_all(path).unwrap();
-    }
-
-    #[test]
-    fn skipping_defers_read_voice_but_plays_it_when_stopping_on_that_line() {
-        let (mut ui, path) = temporary_ui("skip-voice");
-        ui.perform(Action::Jump("hill.question".into()));
-        let id = ui.director.state.effects.message_voice.clone().unwrap();
-        let has_voice = ui.audio.diagnostics().iter().any(|t| t.channel == "voice");
-        ui.audio.play_voice(None);
-        ui.read_progress.nodes.insert("hill.question".into());
-        ui.set_skip_held(true);
-        ui.apply_cues(vec![super::super::Cue::Voice(id.clone())]);
-        assert_eq!(ui.deferred_voice.as_ref(), Some(&id));
-        assert!(ui.audio.diagnostics().iter().all(|t| t.channel != "voice"));
-        ui.set_skip_held(false);
-        ui.apply_cues(vec![]);
-        assert!(ui.deferred_voice.is_none());
-        if has_voice {
-            assert!(ui.audio.diagnostics().iter().any(|t| t.channel == "voice" && t.id == id));
-        }
-        ui.read_progress.nodes.clear();
-        ui.audio.play_voice(None);
-        ui.set_skip_held(true);
-        ui.apply_cues(vec![super::super::Cue::Voice(id.clone())]);
-        assert!(ui.deferred_voice.is_none());
-        ui.update_skipping();
-        assert!(ui.skip_blocked);
-        if has_voice {
-            assert!(ui.audio.diagnostics().iter().any(|t| t.channel == "voice" && t.id == id));
-        }
-        if path.exists() {
-            std::fs::remove_dir_all(path).unwrap();
-        }
     }
 
     #[test]

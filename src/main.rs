@@ -3,27 +3,32 @@
     windows_subsystem = "windows"
 )]
 mod audio;
+#[cfg_attr(target_os="horizon", path="switch_movies.rs")]
 mod movie_stream;
 mod bindings;
 mod fonts;
 mod render;
 mod settings;
+mod updates;
+mod ui;
+mod title_lettering;
+mod tomoyo_after;
+mod expansion_ui;
+mod window_size;
 #[cfg(target_os = "horizon")]
 mod switch_input;
-mod title_lettering;
-mod ui;
-mod window_size;
 use anyhow::{Context, Result};
 use clannad_remake::story::{OPENING_SHOTS, Scene};
-use clannad_remake::gamepad;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
 use ui::{Action, Signal, Ui, View};
 
-// The custom Switch allocator was reverted with the other start-up
-// optimizations: the system allocator, as upstream.
+/// The Switch: small allocations off newlib's single malloc lock (see `switch_alloc`).
+#[cfg(target_os = "horizon")]
+#[global_allocator]
+static ALLOCATOR: clannad_remake::switch_alloc::NxAlloc = clannad_remake::switch_alloc::NxAlloc::new();
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalSize, PhysicalPosition},
@@ -90,9 +95,7 @@ impl WindowGrip {
 }
 
 struct App {
-    #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
-    gamepads: Option<gamepad::Desktop>,
-    focused: bool,
+    works: tomoyo_after::Works,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -107,8 +110,6 @@ struct App {
     resize_direction: Option<ResizeDirection>,
     native_aspect: bool,
     consumed_window_press: bool,
-    #[cfg(target_os = "horizon")]
-    switch: switch_input::SwitchState,
     audio_setup: Option<ui::audio_setup::State>,
     background_import: audio::setup::BackgroundImport,
     offer_legacy_import: bool,
@@ -119,31 +120,13 @@ struct App {
     setup_smoke: Option<std::path::PathBuf>,
     setup_smoke_stage: u8,
     smoke_started: Instant,
+    /// The Switch: real-time audio starts once the first frame is on screen, not before it.
+    #[cfg(target_os = "horizon")]
+    pending_audio: bool,
+    #[cfg(target_os = "horizon")]
+    switch: switch_input::SwitchState,
 }
 impl App {
-    fn poll_gamepads(&mut self, events: &ActiveEventLoop) {
-        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
-        if let Some(gamepads) = &mut self.gamepads {
-            let input = gamepads.poll(&self.ui.settings.gamepad, self.focused);
-            for event in input {
-                if let Some(setup) = &mut self.audio_setup {
-                    let key = match event {
-                        gamepad::Event::Navigate(direction) => Some(match direction {
-                            gamepad::Direction::Up => NamedKey::ArrowUp, gamepad::Direction::Down => NamedKey::ArrowDown,
-                            gamepad::Direction::Left => NamedKey::ArrowLeft, gamepad::Direction::Right => NamedKey::ArrowRight }),
-                        gamepad::Event::Button { button, pressed: true, .. } => match self.ui.settings.gamepad.owner(button) {
-                            Some(gamepad::Action::Confirm) => Some(NamedKey::Enter),
-                            Some(gamepad::Action::Cancel | gamepad::Action::Pause) => Some(NamedKey::Escape), _ => None },
-                        _ => None,
-                    };
-                    if !self.awaiting_startup_title && let Some(key) = key && setup.key(&Key::Named(key)) { events.exit(); }
-                } else {
-                    let signal = self.ui.gamepad(event);
-                    self.signal(signal, events);
-                }
-            }
-        }
-    }
     fn setup_event(&mut self, event: &WindowEvent, events: &ActiveEventLoop) -> bool {
         let Some(setup) = &mut self.audio_setup else {
             return false;
@@ -222,6 +205,16 @@ impl App {
                 #[cfg(target_os = "horizon")]
                 clannad_remake::switch::exit_mark("已确认退出游戏");
                 events.exit();
+            }
+            Signal::TomoyoAfter => {
+                self.works.begin(&mut self.ui,&self.audio_config,false);
+            }
+            Signal::ReturnToMain => {
+                self.works.leave(&mut self.ui);
+                if let Some(renderer)=&self.renderer {
+                    renderer.window.set_title("CLANNAD");
+                    renderer.window.request_redraw();
+                }
             }
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
@@ -375,25 +368,20 @@ impl ApplicationHandler for App {
                 // X11 reads the window icon; Wayland shells resolve the matching
                 // desktop entry by app ID instead.
                 const APP_ID: &str = "org.springhill.clannad-remake";
-                let image =
-                    image::load_from_memory(include_bytes!("../assets/branding/app-icon.png"))
-                        .context("decode Linux application icon")?
-                        .thumbnail(256, 256)
-                        .into_rgba8();
+                let image = image::load_from_memory(include_bytes!("../assets/branding/app-icon.png"))
+                    .context("decode Linux application icon")?
+                    .thumbnail(256, 256)
+                    .into_rgba8();
                 let (width, height) = image.dimensions();
                 let icon = winit::window::Icon::from_rgba(image.into_raw(), width, height)?;
                 let attributes = attributes.with_window_icon(Some(icon));
                 if winit::platform::x11::ActiveEventLoopExtX11::is_x11(events) {
                     winit::platform::x11::WindowAttributesExtX11::with_name(
-                        attributes,
-                        APP_ID,
-                        "clannad-remake",
+                        attributes, APP_ID, "clannad-remake",
                     )
                 } else {
                     winit::platform::wayland::WindowAttributesExtWayland::with_name(
-                        attributes,
-                        APP_ID,
-                        "clannad-remake",
+                        attributes, APP_ID, "clannad-remake",
                     )
                 }
             };
@@ -419,17 +407,17 @@ impl ApplicationHandler for App {
                 if let Some((width, height)) = self.switch.render_size {
                     renderer.resize(width, height);
                 }
-                #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
-                match gamepad::Desktop::new() {
-                    Ok(input) => self.gamepads = Some(input),
-                    Err(error) => eprintln!("Controller input unavailable: {error}"),
-                }
                 if let Some(setup) = &mut self.audio_setup {
                     setup.set_window(Arc::clone(&renderer.window));
                 }
                 self.ui.set_available_fonts(renderer.font_families());
-                // Audio starts synchronously with the renderer (serial
-                // start-up; the deferred-audio state machine was reverted).
+                // The Switch: reading title.ogg and opening the audio renderer delayed the
+                // picture by ~0.45 s; start them after the first frame is presented instead.
+                #[cfg(target_os = "horizon")]
+                {
+                    self.pending_audio = true;
+                }
+                #[cfg(not(target_os = "horizon"))]
                 if self.audio_setup.is_none() {
                     // Decode/upload the scene library before starting real-time audio.
                     self.ui.start_audio();
@@ -437,8 +425,8 @@ impl ApplicationHandler for App {
                 }
                 eprintln!("Renderer: {}", renderer.adapter_name);
                 // The title intro counts from the first frame, not from the start of the
-                // renderer build: reset the frame clock so the build span is not one delta.
-                self.ui.reset_frame_clock();
+                // renderer build (see Ui::restart_clock).
+                self.ui.restart_clock();
                 renderer.window.set_visible(true);
                 renderer.window.request_redraw();
                 self.renderer = Some(renderer);
@@ -450,6 +438,9 @@ impl ApplicationHandler for App {
         }
     }
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if self.works.loading() && !matches!(event,WindowEvent::CloseRequested|WindowEvent::Resized(_)|WindowEvent::RedrawRequested|WindowEvent::Focused(_)|WindowEvent::Occluded(_)) {
+            return;
+        }
         if self.setup_event(&event, events) {
             return;
         }
@@ -482,7 +473,6 @@ impl ApplicationHandler for App {
                 self.next_frame = Instant::now();
             }
             WindowEvent::Focused(focused) => {
-                self.focused = focused;
                 self.ui.audio.set_focused(focused);
                 if !focused {
                     self.ui.blur_text_search();
@@ -492,11 +482,6 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
-                // The remap overlay is modal: a touch must not move the UI underneath it.
-                #[cfg(target_os = "horizon")]
-                if self.switch.overlay_open() {
-                    return;
-                }
                 #[cfg(target_os = "horizon")]
                 let position = {
                     let scale = self.switch.touch_scale();
@@ -505,9 +490,7 @@ impl ApplicationHandler for App {
                 if let Some(r) = &self.renderer {
                     let pointer = r.logical_pointer(position.x as f32, position.y as f32);
                     let mut grip = WindowGrip::at(&r.window, position);
-                    if grip == WindowGrip::Move
-                        && (self.ui.gallery_hit(pointer) || self.ui.timeline_header_hit(pointer))
-                    {
+                    if grip == WindowGrip::Move && (self.ui.gallery_hit(pointer) || self.ui.timeline_header_hit(pointer)) {
                         grip = WindowGrip::Content;
                     }
                     if grip != self.window_grip {
@@ -531,11 +514,6 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
-                #[cfg(target_os = "horizon")]
-                if self.switch.overlay_open() {
-                    return;
-                }
-                self.ui.mouse_activity();
                 if button == MouseButton::Left
                     && let Some(r) = &self.renderer
                 {
@@ -567,10 +545,6 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
-                #[cfg(target_os = "horizon")]
-                if self.switch.overlay_open() {
-                    return;
-                }
                 if button == MouseButton::Left && std::mem::take(&mut self.consumed_window_press) {
                     self.resize_direction = None;
                     return;
@@ -582,17 +556,11 @@ impl ApplicationHandler for App {
                 let signal = self.ui.mouse_released(button, artwork);
                 self.signal(signal, events);
             }
+            WindowEvent::DroppedFile(path) => self.ui.art_drop(path),
             WindowEvent::MouseWheel { delta, .. } => {
-                #[cfg(target_os = "horizon")]
-                if self.switch.overlay_open() {
-                    return;
-                }
-                self.ui.mouse_activity();
                 let y = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(p) if self.ui.view == View::Timeline => {
-                        (p.y / 60.) as f32
-                    }
+                    MouseScrollDelta::PixelDelta(p) if self.ui.view == View::Timeline => (p.y / 60.) as f32,
                     MouseScrollDelta::PixelDelta(p) => p.y as f32,
                 };
                 let signal = self.ui.wheel(y);
@@ -610,8 +578,6 @@ impl ApplicationHandler for App {
                     self.ui.release_input(held);
                     return;
                 }
-                self.ui.keyboard_activity();
-                if self.ui.controller_key(&event.logical_key) { return; }
                 if event.repeat
                     && !self.ui.text_search_active()
                     && !(matches!(self.ui.view, View::Settings | View::Fonts)
@@ -639,14 +605,20 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::RedrawRequested => {
-                // The Switch reads audio from its data banks and has no original
-                // directory to re-pick, so source-failure recovery is desktop-only.
-                #[cfg(not(target_os = "horizon"))]
+                match self.ui.poll_story() {
+                    Ok(_) => {}
+                    Err(error) => {
+                        self.error = Some(format!("{error:#}"));
+                        events.exit();
+                        return;
+                    }
+                }
                 if self.audio_setup.is_none()
                     && let Some(error) = audio::take_source_failure()
                 {
-                    if let Some(root) = &audio::sources::current().original_path {
-                        audio::setup::invalidate(&self.audio_config, root);
+                    if self.works.in_after() {
+                        self.ui.notify(format!("智代 After 资源读取失败：{error}"));
+                        return;
                     }
                     self.background_import = Default::default();
                     self.ui.clear_held_inputs();
@@ -702,6 +674,10 @@ impl ApplicationHandler for App {
                         self.ui.perform(action);
                     }
                     self.ui.start_audio();
+                    #[cfg(debug_assertions)]
+                    if std::env::args().any(|a|a=="--tomoyo-after") {
+                        self.works.begin(&mut self.ui,&self.audio_config,true);
+                    }
                     if offer_legacy_import && has_original_root && self.ui.view == View::Title {
                         self.ui.offer_legacy_import();
                     }
@@ -710,22 +686,25 @@ impl ApplicationHandler for App {
                     }
                     self.stage_started = Instant::now();
                 }
-                #[cfg(target_os = "horizon")]
-                {
-                    let pcm = self.ui.audio.retained_pcm_bytes();
-                    // The cache totals are only needed when a line is actually written; taking
-                    // both asset locks every frame contended with the story thread's reads.
-                    clannad_remake::switch::memory_tick(pcm, || {
-                        clannad_remake::asset_data::cache_bytes()
-                    });
-                }
                 let showing_setup = self.audio_setup.is_some() && !self.awaiting_startup_title;
-                #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
-                let mut frame = if let Some(setup) = &mut self.audio_setup && showing_setup {
+                let frame_work = clannad_remake::content::active_work();
+                let presenting_work = !self.works.loading() && self.audio_setup.is_none();
+                if presenting_work && let Err(err) = clannad_remake::overlay::begin_work_frame(&frame_work) {
+                    eprintln!("准备内容更新自检失败：{err:#}");
+                }
+                #[allow(unused_mut)]
+                let mut frame = if self.works.loading() {
+                    self.ui.tomoyo_loading_frame(self.works.message())
+                } else if let Some(setup) = &mut self.audio_setup && showing_setup {
                     let title = (self.ui.view == View::Title).then(|| self.ui.frame());
                     setup.frame(self.ui.settings.hd_art, title)
                 } else {
                     self.ui.update();
+                    if self.works.in_after() && matches!(self.ui.view, View::Title | View::BookTimeline)
+                        && let Some(renderer) = &self.renderer
+                    {
+                        self.ui.book_viewport(renderer.geometry());
+                    }
                     self.ui.frame()
                 };
                 #[cfg(target_os = "horizon")]
@@ -759,8 +738,12 @@ impl ApplicationHandler for App {
                     renderer
                         .window
                         .set_cursor_visible(self.audio_setup.is_some() || self.ui.cursor_visible());
-                    match renderer.draw(&frame) {
-                        Ok(true) => {}
+                    match renderer.draw(frame) {
+                        Ok(true) => {
+                            if presenting_work && clannad_remake::content::active_work() == frame_work {
+                                clannad_remake::overlay::confirm_healthy(&frame_work);
+                            }
+                        }
                         Ok(false) => return,
                         Err(error) => {
                             self.error = Some(format!("{error:#}"));
@@ -774,14 +757,29 @@ impl ApplicationHandler for App {
                     {
                         self.ui.notify(message);
                     }
-                    if self.awaiting_startup_title && self.ui.title_menu_ready()
-                        && self.audio_setup.as_ref().is_none_or(|setup| !setup.silent())
-                    {
+                    if self.awaiting_startup_title && self.ui.title_menu_ready() {
                         self.awaiting_startup_title = false;
                         if self.setup_smoke.is_some() {
                             println!("SMOKE_TITLE_MENU_PRESENTED");
                         }
                     }
+                }
+                #[cfg(target_os = "horizon")]
+                if std::mem::take(&mut self.pending_audio) {
+                    // Decoding the title music is CPU work on this thread (0.40 s measured at
+                    // normal clocks). No frame is drawn while it runs, so FastLoad's GPU cost
+                    // does not apply here.
+                    clannad_remake::switch::cpu_boost(true);
+                    self.ui.start_audio();
+                    clannad_remake::switch::cpu_boost(false);
+                    clannad_remake::startup_mark("音频就绪");
+                    // Start-up's own storage reads are all done now, so the story may have the
+                    // card. Releasing at the first frame was measured to cost 1.6 s here:
+                    // Audio::new() reads effect-SIZEN.wav from an asset bank (asset_data::
+                    // read_slot), and that read queued behind the story's 117 MB. The music
+                    // record write in heard_music() queues the same way when saves live on the
+                    // card (.nro), so the gate waits for audio rather than for the first frame.
+                    clannad_remake::switch::release_background_io();
                 }
                 if showing_setup
                     && let (Some(root), Some(setup)) = (&self.setup_smoke, &mut self.audio_setup)
@@ -814,18 +812,22 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        #[cfg(target_os = "horizon")]
-        if self.renderer.is_some() {
-            self.poll_pad(events);
+        if self.works.tick(&mut self.ui,&self.audio_config)
+            && let Some(renderer)=&self.renderer {
+            renderer.window.set_title("智代 After");
+            renderer.window.request_redraw();
         }
-        self.poll_gamepads(events);
         if self.smoke && self.smoke_started.elapsed() > Duration::from_secs(60) {
             self.error = Some("游戏烟雾测试超时，已退出，避免测试进程持续运行。".into());
             events.exit();
             return;
         }
+        #[cfg(target_os = "horizon")]
+        if self.renderer.is_some() && !self.works.loading() {
+            self.poll_pad(events);
+        }
         if self.occluded {
-            events.set_control_flow(ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(100)));
+            events.set_control_flow(ControlFlow::Wait);
             return;
         }
         if Instant::now() >= self.next_frame {
@@ -853,11 +855,7 @@ fn main() -> Result<()> {
         return Ok(());
     }
     if std::env::args().any(|arg| arg == "--version" || arg == "-V") {
-        println!(
-            "CLANNAD {} — {}",
-            env!("CARGO_PKG_VERSION"),
-            env!("CARGO_PKG_AUTHORS")
-        );
+        println!("CLANNAD {} — {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_AUTHORS"));
         return Ok(());
     }
     // The Switch: open the asset banks (RomFS or SD card) before anything reads them.
@@ -865,11 +863,7 @@ fn main() -> Result<()> {
     {
         clannad_remake::startup_mark("main");
         let boosted = clannad_remake::switch::cpu_boost(true);
-        clannad_remake::startup_mark(if boosted {
-            "CPU 加速开启"
-        } else {
-            "CPU 加速不可用"
-        });
+        clannad_remake::startup_mark(if boosted { "CPU 加速开启" } else { "CPU 加速不可用" });
         clannad_remake::switch::init()?;
         // A black frame while the card is read. No picture is drawn (the white wordmark was
         // removed on request), but the framebuffer open/present/close hand-over is kept: winit/EGL
@@ -877,8 +871,34 @@ fn main() -> Result<()> {
         if clannad_remake::switch::splash_blank() {
             clannad_remake::startup_mark("启动过渡已就绪（黑帧）");
         }
+        // The fonts (~85 MB) load on core 2 while the story and direction parse.
+        fonts::prefetch();
     }
     let arguments: Vec<_> = std::env::args_os().collect();
+    if let Ok(rolled_back) = clannad_remake::overlay::init_work(clannad_update::WorkId::Main, None)
+        && rolled_back
+    {
+        eprintln!("上次内容更新首次加载异常，已自动回退至上一可用版本。");
+    }
+    for work in clannad_update::WorkId::EXPANSIONS {
+        if let Err(err) = clannad_remake::overlay::init_work(work, None) {
+            eprintln!("追加篇章更新读取失败：{err:#}");
+        }
+    }
+    #[cfg(target_os = "horizon")]
+    let original_directory = {
+        let root = std::path::Path::new(clannad_remake::switch::SD_ROOT).join("original");
+        if let Err(error) = audio::setup::verify_switch(&root) {
+            clannad_remake::switch::cpu_boost(false);
+            clannad_remake::switch::show_fatal_message("请准备原版游戏资源", &format!(
+                "请在电脑上用 prepare-original.py 准备自己的《CLANNAD》资源，再将 original 文件夹复制到 SD 卡的 switch/clannad-remake/。\n\n{error:#}"
+            ));
+            clannad_remake::switch::close_saves();
+            return Err(error);
+        }
+        Some(root)
+    };
+    #[cfg(not(target_os = "horizon"))]
     let original_directory = if let Some(position) = arguments.iter().position(|a| a == "--original-audio") {
         let path = arguments.get(position + 1).context("--original-audio 后需要原版游戏目录")?;
         anyhow::ensure!(!path.to_string_lossy().starts_with("--"), "--original-audio 后需要原版游戏目录");
@@ -908,36 +928,17 @@ fn main() -> Result<()> {
     } else {
         clannad_remake::persistence::save_directory()?
     };
-    // Warm the font cache and the original-audio index on side threads
-    // while the story parses. The title still appears only after
-    // everything is ready (no early title); this only shortens the wait.
-    #[cfg(target_os = "horizon")]
-    {
-        fonts::prefetch_bundled_fonts();
-        audio::prefetch_original_scan();
-    }
-    let mut ui = match Ui::new(save_dir.clone()) {
-        Ok(ui) => ui,
-        Err(error) => {
-            // Serial parsing means a broken data package fails here, while
-            // the black splash frame is still up: close it and show why
-            // instead of exiting on a black screen.
-            #[cfg(target_os = "horizon")]
-            {
-                clannad_remake::switch::splash_close();
-                let detail = format!("{error:#}");
-                clannad_remake::switch::show_fatal_message("无法启动 CLANNAD", &detail);
-                clannad_remake::switch::close_saves();
-            }
-            return Err(error);
-        }
-    };
-    clannad_remake::startup_mark("剧本与演出就绪");
+    let mut ui = Ui::new(save_dir.clone())?;
+    clannad_remake::startup_mark(if ui.story_loading() {
+        "界面就绪，剧本在后台解析"
+    } else {
+        "剧本与演出就绪"
+    });
     clannad_remake::startup_flush();
     clannad_remake::startup_mark("启动日志已交后台写");
     let audio_config = save_dir.join("audio-sources.json");
     let show_audio_setup = arguments.iter().any(|a| a == "--setup-original-audio");
-    let setup_smoke = if smoke && show_audio_setup && cfg!(not(target_os = "horizon")) {
+    let setup_smoke = if smoke && show_audio_setup {
         original_directory.clone()
     } else {
         None
@@ -948,27 +949,28 @@ fn main() -> Result<()> {
         .map(|s| s.original_directory);
     if let Some(root) = original_directory.as_deref().or(remembered_art_root.as_deref()) {
         ui.legacy_import_source(root);
+        #[cfg(target_os = "horizon")]
+        if ui.has_sd_import()
+            && std::fs::OpenOptions::new().write(true).create_new(true)
+                .open(save_dir.join(".legacy-import-offered")).is_ok()
+        {
+            ui.offer_legacy_import();
+        }
     }
     ui.artwork_directory(
         original_directory
             .as_deref()
             .or(remembered_art_root.as_deref()),
     );
-    // The Switch carries its audio in the SD-card data package and has no original
-    // directory to pick or verify, so it skips the setup flow entirely (audio_setup
-    // stays None, launch actions run immediately below, audio starts via pending_audio).
     #[cfg(target_os = "horizon")]
-    ui.resume_artwork();
-    let audio_setup = if cfg!(target_os = "horizon") {
-        None
-    } else {
-        Some(ui::audio_setup::State::new(
-            audio_config.clone(),
-            original_directory,
-            force_original,
-            show_audio_setup,
-        ))
-    };
+    let audio_setup = { ui.resume_artwork(); None };
+    #[cfg(not(target_os = "horizon"))]
+    let audio_setup = Some(ui::audio_setup::State::new(
+        audio_config.clone(),
+        original_directory,
+        force_original,
+        show_audio_setup,
+    ));
     let mut launch_actions = Vec::new();
     if std::env::args().any(|a| a == "--preview") {
         launch_actions.push(Action::Start(true));
@@ -1006,10 +1008,6 @@ fn main() -> Result<()> {
             .context("未知场景，可用开场场景名称或剧情节点编号")?;
         launch_actions.push(Action::Jump(node));
     }
-    #[cfg(target_os = "horizon")]
-    for action in std::mem::take(&mut launch_actions) {
-        ui.perform(action);
-    }
     let mut builder = EventLoop::builder();
     #[cfg(target_os = "linux")]
     if std::env::args().any(|a| a == "--x11") {
@@ -1026,9 +1024,7 @@ fn main() -> Result<()> {
     // still shows up before the picture is handed back, this says whether it sits here.
     clannad_remake::startup_mark("事件循环已创建");
     let mut app = App {
-        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
-        gamepads: None,
-        focused: true,
+        works: Default::default(),
         renderer: None,
         ui,
         next_frame: Instant::now(),
@@ -1045,10 +1041,8 @@ fn main() -> Result<()> {
         consumed_window_press: false,
         audio_setup,
         background_import: Default::default(),
-        offer_legacy_import: cfg!(not(target_os = "horizon"))
-            && !smoke
-            && remembered_art_root.is_none(),
-        awaiting_startup_title: cfg!(not(target_os = "horizon")),
+        offer_legacy_import: !smoke && remembered_art_root.is_none(),
+        awaiting_startup_title: !cfg!(target_os = "horizon"),
         audio_config,
         force_original: force_original || show_audio_setup,
         launch_actions,
@@ -1056,11 +1050,11 @@ fn main() -> Result<()> {
         setup_smoke_stage: 0,
         smoke_started: Instant::now(),
         #[cfg(target_os = "horizon")]
+        pending_audio: false,
+        #[cfg(target_os = "horizon")]
         switch: switch_input::SwitchState::new(),
     };
     let result = event_loop.run_app(&mut app);
-    drop(app.audio_setup.take());
-    app.background_import = Default::default();
     // The Switch: commit and close the console save data.
     #[cfg(target_os = "horizon")]
     {

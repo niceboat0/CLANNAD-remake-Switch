@@ -1,0 +1,438 @@
+[
+  {
+    "base": "character-previews-v2/CGKN10.png",
+    "size": [1140, 1380],
+    "rect": [318.1449045, -49.1082803, 635.3503185, 769.1082803],
+    "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [633, 483, 687], [671, 542, 625], [681, 564, 603]]],
+    "variants": [
+      {"image": "july-13-v1/CGKN11.png"},
+      {"image": "july-13-v1/CGKN12.png"},
+      {"image": "july-14-v1/CGKN14.png"},
+      {"image": "july-13-v1/CGKN15.png"},
+      {"image": "july-15-v1/CGKN16.png"},
+      {"image": "july-13-v1/CGKN17.png"},
+      {"image": "july-13-v1/CGKN18.png"},
+      {"image": "july-13-v1/CGKN20.png"},
+      {"image": "july-20-v1/CGKN21.png"},
+      {"image": "july-20-v1/CGKN22.png", "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [623, 466, 701], [674, 487, 677], [709, 503, 666]]]},
+      {"image": "august-10-v1/CGKN23.png"},
+      {"image": "july-15-v1/CGKN24.png"},
+      {"image": "july-13-v1/CGKN25.png"},
+      {"image": "july-14-v1/CGKN26.png"}
+    ]
+  },
+  {
+    "base": "july-13-v1/CGKN10A.png",
+    "size": [1140, 1380],
+    "rect": [318.1449045, -49.1082803, 635.3503185, 769.1082803],
+    "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [633, 483, 687], [671, 542, 625], [681, 564, 603]]],
+    "variants": [
+      {"image": "july-13-v1/CGKN11A.png"},
+      {"image": "july-13-v1/CGKN12A.png"},
+      {"image": "july-14-v1/CGKN13A.png"},
+      {"image": "july-13-v1/CGKN15A.png"},
+      {"image": "july-13-v1/CGKN17A.png"},
+      {"image": "july-14-v1/CGKN18A.png"},
+      {"image": "july-15-v1/CGKN19A.png"},
+      {"image": "july-16-v1/CGKN20A.png"},
+      {"image": "july-14-v1/CGKN26A.png"}
+    ]
+  },
+  {
+    "base": "july-13-v1/CGKN10B.png",
+    "size": [1140, 1380],
+    "rect": [318.1449045, -49.1082803, 635.3503185, 769.1082803],
+    "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [633, 483, 687], [671, 542, 625], [681, 564, 603]]],
+    "variants": [
+      {"image": "july-13-v1/CGKN11B.png"},
+      {"image": "july-13-v1/CGKN12B.png"},
+      {"image": "july-17-v1/CGKN15B.png"},
+      {"image": "july-14-v1/CGKN16B.png"},
+      {"image": "july-13-v1/CGKN17B.png"},
+      {"image": "july-13-v1/CGKN20B.png"},
+      {"image": "july-14-v1/CGKN21B.png"},
+      {"image": "july-14-v1/CGKN25B.png"}
+    ]
+  },
+  {
+    "base": "august-14-v1/CGKN10S.png",
+    "size": [1140, 1380],
+    "rect": [318.1449045, -49.1082803, 635.3503185, 769.1082803],
+    "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [633, 483, 687], [671, 542, 625], [681, 564, 603]]],
+    "variants": [
+      {"image": "august-11-v1/CGKN11S.png"},
+      {"image": "august-11-v1/CGKN12S.png"},
+      {"image": "august-11-v1/CGKN14S.png"},
+      {"image": "august-11-v1/CGKN15S.png"},
+      {"image": "august-16-v1/CGKN16S.png"},
+      {"image": "august-11-v1/CGKN17S.png"},
+      {"image": "august-11-v1/CGKN20S.png"},
+      {"image": "august-17-v1/CGKN21S.png"},
+      {"image": "august-21-v1/CGKN22S.png", "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [623, 466, 701], [674, 487, 677], [709, 503, 666]]]},
+      {"image": "august-11-v1/CGKN24S.png"},
+      {"image": "august-11-v1/CGKN25S.png"},
+      {"image": "august-11-v1/CGKN26S.png"}
+    ]
+  },
+  {
+    "base": "august-11-v1/CGKN10SA.png",
+    "size": [1140, 1380],
+    "rect": [318.1449045, -49.1082803, 635.3503185, 769.1082803],
+    "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [633, 483, 687], [671, 542, 625], [681, 564, 603]]],
+    "variants": [
+      {"image": "august-14-v1/CGKN12SA.png"},
+      {"image": "august-13-v1/CGKN13SA.png"},
+      {"image": "august-11-v1/CGKN15SA.png"},
+      {"image": "august-16-v1/CGKN16SA.png"},
+      {"image": "august-11-v1/CGKN17SA.png"},
+      {"image": "august-11-v1/CGKN20SA.png"},
+      {"image": "august-11-v1/CGKN26SA.png"}
+    ]
+  },
+  {
+    "base": "august-11-v1/CGKN10SB.png",
+    "size": [1140, 1380],
+    "rect": [318.1449045, -49.1082803, 635.3503185, 769.1082803],
+    "mask": [[[360, 396, 765], [440, 377, 783], [498, 389, 771], [546, 413, 748], [595, 448, 719], [633, 483, 687], [671, 542, 625], [681, 564, 603]]],
+    "variants": [
+      {"image": "august-11-v1/CGKN11SB.png"},
+      {"image": "august-11-v1/CGKN12SB.png"},
+      {"image": "august-13-v1/CGKN15SB.png"},
+      {"image": "august-20-v1/CGKN16SB.png"},
+      {"image": "august-13-v1/CGKN20SB.png"}
+    ]
+  },
+  {
+    "base": "july-13-v1/CGKN17C.png",
+    "size": [1312, 1199],
+    "rect": [252.4577703, 11.1317568, 775.6756757, 708.8682432],
+    "mask": [[[250, 485, 854], [330, 466, 872], [388, 478, 860], [436, 502, 837], [485, 537, 808], [523, 572, 776], [561, 631, 714], [571, 653, 692]]],
+    "variants": [
+      {"image": "july-16-v1/CGKN13C.png"},
+      {"image": "july-17-v1/CGKN15C.png"},
+      {"image": "august-10-v1/CGKN18C.png"}
+    ]
+  },
+  {
+    "base": "august-21-v1/CGKN13SC.png",
+    "size": [1312, 1199],
+    "rect": [243.4542314, -4.7841105, 793.0915371, 724.7841105],
+    "mask": [[[250, 485, 854], [330, 466, 872], [388, 478, 860], [436, 502, 837], [485, 537, 808], [523, 572, 776], [561, 631, 714], [571, 653, 692]]],
+    "variants": [
+      {"image": "august-21-v1/CGKN14SC.png"},
+      {"image": "august-21-v1/CGKN17SC.png"},
+      {"image": "august-21-v1/CGKN25SC.png"}
+    ]
+  },
+  {
+    "base": "character-previews-v3/CGNY10.png",
+    "size": [1448, 1086],
+    "rect": [143.0864198, -1.9373219, 962.5830959, 721.9373219],
+    "mask": [[[232, 540, 685], [284, 469, 705], [316, 478, 690], [333, 489, 623]], [[406, 541, 668], [445, 550, 676], [476, 579, 650]]],
+    "variants": [
+      {"image": "after-08-v1/CGNY12.png"}
+    ]
+  },
+  {
+    "base": "character-previews-v3/CGSU10.png",
+    "size": [1448, 1086],
+    "rect": [177.1282528, 13.4944238, 942.0074349, 706.5055762],
+    "mask": [[[218, 623, 885], [271, 587, 912], [325, 593, 907], [389, 614, 878], [451, 659, 849], [483, 698, 815], [496, 726, 796]]],
+    "variants": [
+      {"image": "august-13-v1/CGSU11.png"},
+      {"image": "august-11-v1/CGSU12.png"},
+      {"image": "august-11-v1/CGSU13.png"},
+      {"image": "august-12-v1/CGSU14.png"}
+    ]
+  },
+  {
+    "base": "august-11-v1/CGSU10H.png",
+    "size": [1448, 1086],
+    "rect": [177.1282528, 13.4944238, 942.0074349, 706.5055762],
+    "mask": [[[218, 623, 885], [271, 587, 912], [325, 593, 907], [389, 614, 878], [451, 659, 849], [483, 698, 815], [496, 726, 796]]],
+    "variants": [
+      {"image": "august-11-v1/CGSU12H.png"},
+      {"image": "august-11-v1/CGSU13H.png"}
+    ]
+  },
+  {
+    "base": "character-previews-v2/CGTK10.png",
+    "size": [1086, 1448],
+    "rect": [313.4262948, -87.6494024, 605.7370518, 807.6494024],
+    "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 405, 606], [723, 470, 572], [744, 509, 551]]],
+    "variants": [
+      {"image": "chapter-one-v1/CGTK11.png"},
+      {"image": "chapter-one-v1/CGTK12.png"},
+      {"image": "july-07-v1/CGTK13.png"},
+      {"image": "july-02-v1/CGTK14.png"},
+      {"image": "july-07-v1/CGTK15.png"},
+      {"image": "chapter-one-v1/CGTK16.png"},
+      {"image": "july-09-v1/CGTK17.png", "source": "august-14-v1/CGTK17S.png"},
+      {"image": "july-07-v1/CGTK18.png"},
+      {"image": "chapter-one-v1/CGTK19.png"},
+      {"image": "july-02-v1/CGTK20.png"},
+      {"image": "chapter-one-v1/CGTK21.png"},
+      {"image": "july-14-v1/CGTK22.png"},
+      {"image": "july-07-v1/CGTK23.png"},
+      {"image": "july-07-v1/CGTK24.png"},
+      {"image": "july-11-v1/CGTK25.png"},
+      {"image": "july-13-v1/CGTK26.png", "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 399, 624], [725, 433, 600], [771, 462, 562]]], "overhang": [466, 715, 531, 768]},
+      {"image": "july-11-v1/CGTK27.png"},
+      {"image": "july-14-v1/CGTK28.png"},
+      {"image": "july-11-v1/CGTK29.png", "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 399, 624], [725, 433, 600], [771, 462, 562]]], "overhang": [466, 715, 531, 768]},
+      {"image": "july-13-v1/CGTK30.png"}
+    ]
+  },
+  {
+    "base": "august-11-v1/CGTK10S.png",
+    "size": [1086, 1448],
+    "rect": [313.4262948, -87.6494024, 605.7370518, 807.6494024],
+    "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 405, 606], [723, 470, 572], [744, 509, 551]]],
+    "variants": [
+      {"image": "august-11-v1/CGTK11S.png"},
+      {"image": "august-11-v1/CGTK13S.png", "source": "july-07-v1/CGTK13.png"},
+      {"image": "august-13-v1/CGTK16S.png"},
+      {"image": "august-14-v1/CGTK17S.png"},
+      {"image": "august-13-v1/CGTK18S.png"},
+      {"image": "august-14-v1/CGTK19S.png"},
+      {"image": "august-11-v1/CGTK20S.png"},
+      {"image": "august-11-v1/CGTK21S.png"},
+      {"image": "august-13-v1/CGTK24S.png"},
+      {"image": "august-13-v1/CGTK25S.png"},
+      {"image": "august-23-v1/CGTK26S.png", "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 399, 624], [725, 433, 600], [771, 462, 562]]], "overhang": [466, 715, 531, 768]}
+    ]
+  },
+  {
+    "base": "july-29-v1/CGTK18J.png",
+    "size": [1086, 1448],
+    "rect": [313.4262948, -87.6494024, 605.7370518, 807.6494024],
+    "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 405, 606], [723, 470, 572], [744, 509, 551]]],
+    "variants": [
+      {"image": "july-29-v1/CGTK19J.png"},
+      {"image": "july-29-v1/CGTK20J.png"},
+      {"image": "july-28-v1/CGTK21J.png"},
+      {"image": "july-28-v1/CGTK25J.png"},
+      {"image": "august-01-v1/CGTK29J.png", "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 399, 624], [725, 433, 600], [771, 462, 562]]], "overhang": [466, 715, 531, 768]},
+      {"image": "august-01-v1/CGTK30J.png"}
+    ]
+  },
+  {
+    "base": "july-12-v1/CGTK18K.png",
+    "size": [1086, 1448],
+    "rect": [313.4262948, -87.6494024, 605.7370518, 807.6494024],
+    "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 405, 606], [723, 470, 572], [744, 509, 551]]],
+    "variants": [
+      {"image": "july-12-v1/CGTK22K.png"},
+      {"image": "july-12-v1/CGTK29K.png", "mask": [[[410, 425, 603], [467, 345, 637], [526, 294, 652], [578, 315, 644], [627, 355, 633], [686, 399, 624], [725, 433, 600], [771, 462, 562]]], "overhang": [466, 715, 531, 768]}
+    ]
+  },
+  {
+    "base": "character-previews-v5/CGTM10.png",
+    "size": [1448, 1086],
+    "rect": [115.5092144, -17.342386, 983.1231814, 737.342386],
+    "mask": [[[234, 566, 834], [307, 509, 866], [367, 522, 861], [429, 560, 838], [471, 602, 825], [499, 645, 805], [531, 681, 770], [543, 707, 750]]],
+    "variants": [
+      {"image": "tomoyo-uniform-v5/CGTM11.png"},
+      {"image": "july-07-v1/CGTM12.png"},
+      {"image": "july-02-v1/CGTM13.png"},
+      {"image": "tomoyo-uniform-v5/CGTM14.png"},
+      {"image": "july-07-v1/CGTM15.png"},
+      {"image": "tomoyo-uniform-v5/CGTM16.png"},
+      {"image": "tomoyo-uniform-v5/CGTM17.png"},
+      {"image": "tomoyo-uniform-v5/CGTM18.png"},
+      {"image": "tomoyo-uniform-v5/CGTM19.png"},
+      {"image": "july-07-v1/CGTM20.png"},
+      {"image": "tomoyo-uniform-v5/CGTM21.png"},
+      {"image": "july-07-v1/CGTM22.png"},
+      {"image": "august-16-v1/CGTM23.png"},
+      {"image": "tomoyo-uniform-v5/CGTM24.png"},
+      {"image": "july-07-v1/CGTM25.png"},
+      {"image": "july-02-v1/CGTM26.png", "mask": [[[234, 566, 834], [307, 509, 866], [367, 522, 861], [429, 560, 838], [471, 602, 825], [499, 631, 826], [548, 662, 816], [575, 676, 797]]]},
+      {"image": "tomoyo-uniform-v5/CGTM27.png"},
+      {"image": "july-15-v1/CGTM28.png", "mask": [[[234, 566, 834], [307, 509, 866], [367, 522, 861], [429, 560, 838], [471, 602, 825], [499, 631, 826], [548, 662, 816], [575, 676, 797]]]}
+    ]
+  },
+  {
+    "base": "july-10-v1/CGTM10A.png",
+    "size": [1448, 1086],
+    "rect": [139.9530957, 6.8667917, 950.8442777, 713.1332083],
+    "mask": [[[206, 566, 834], [279, 509, 866], [339, 522, 861], [401, 560, 838], [443, 602, 825], [471, 645, 805], [503, 681, 770], [515, 707, 750]]],
+    "variants": [
+      {"image": "july-10-v1/CGTM11A.png"},
+      {"image": "july-10-v1/CGTM12A.png"},
+      {"image": "july-10-v1/CGTM13A.png"},
+      {"image": "july-10-v1/CGTM14A.png"},
+      {"image": "july-10-v1/CGTM15A.png"},
+      {"image": "july-10-v1/CGTM16A.png"},
+      {"image": "july-11-v1/CGTM17A.png"},
+      {"image": "july-10-v1/CGTM18A.png"},
+      {"image": "july-10-v1/CGTM19A.png"},
+      {"image": "july-29-v1/CGTM20A.png"},
+      {"image": "july-10-v1/CGTM21A.png"},
+      {"image": "july-16-v1/CGTM22A.png"},
+      {"image": "july-13-v1/CGTM24A.png"},
+      {"image": "july-11-v1/CGTM25A.png"},
+      {"image": "july-10-v1/CGTM26A.png", "mask": [[[206, 566, 834], [279, 509, 866], [339, 522, 861], [401, 560, 838], [443, 602, 825], [471, 631, 826], [520, 662, 816], [547, 676, 797]]]},
+      {"image": "july-11-v1/CGTM27A.png"},
+      {"image": "july-14-v1/CGTM28A.png", "mask": [[[206, 566, 834], [279, 509, 866], [339, 522, 861], [401, 560, 838], [443, 602, 825], [471, 631, 826], [520, 662, 816], [547, 676, 797]]]}
+    ]
+  },
+  {
+    "base": "august-06-b-v1/CGTM10P.png",
+    "size": [1448, 1086],
+    "rect": [115.8470474, -15.9148112, 981.2197483, 735.9148112],
+    "mask": [[[226, 566, 834], [299, 509, 866], [359, 522, 861], [421, 560, 838], [463, 602, 825], [491, 645, 805], [523, 681, 770], [535, 707, 750]]],
+    "variants": [
+      {"image": "july-11-v1/CGTM11P.png"},
+      {"image": "after-08-v1/CGTM18P.png"},
+      {"image": "july-11-v1/CGTM19P.png"},
+      {"image": "after-08-v1/CGTM22P.png"},
+      {"image": "july-23-v1/CGTM27P.png"}
+    ]
+  },
+  {
+    "base": "after-02-v1/CGTM10S.png",
+    "size": [1448, 1086],
+    "rect": [117.1980676, -14.4927536, 979.3236715, 734.4927536],
+    "mask": [[[224, 566, 834], [297, 509, 866], [357, 522, 861], [419, 560, 838], [461, 602, 825], [489, 645, 805], [521, 681, 770], [533, 707, 750]]],
+    "variants": [
+      {"image": "after-02-v1/CGTM11S.png"},
+      {"image": "after-02-v1/CGTM12S.png"},
+      {"image": "after-02-v1/CGTM13S.png"},
+      {"image": "after-02-v1/CGTM15S.png"},
+      {"image": "after-02-v1/CGTM16S.png"},
+      {"image": "after-02-v1/CGTM19S.png"},
+      {"image": "after-02-v1/CGTM21S.png"},
+      {"image": "after-06-v1/CGTM22S.png"},
+      {"image": "after-06-v1/CGTM24S.png"},
+      {"image": "after-02-v1/CGTM27S.png"}
+    ]
+  },
+  {
+    "base": "july-07-v1/CGTM30.png",
+    "size": [1448, 1086],
+    "rect": [132.7966102, 4.180791, 954.4256121, 715.819209],
+    "mask": [[[218, 486, 700], [269, 479, 754], [327, 502, 782], [379, 518, 764], [409, 541, 756], [445, 551, 741], [475, 565, 713], [507, 597, 683], [523, 622, 661]]],
+    "variants": [
+      {"image": "july-09-v1/CGTM31.png"},
+      {"image": "tomoyo-uniform-v5/CGTM32.png"},
+      {"image": "july-17-v1/CGTM33.png"},
+      {"image": "july-08-v1/CGTM34.png"},
+      {"image": "july-07-v1/CGTM35.png", "transform": [0.914262, -0.077576, 6.802, 112.049], "mask": [[[216, 518, 590], [245, 475, 657], [262, 470, 699], [289, 473, 763], [345, 503, 782], [379, 522, 772], [405, 539, 760], [429, 560, 744], [446, 570, 722], [467, 586, 687], [496, 604, 656], [505, 610, 644]]]},
+      {"image": "tomoyo-uniform-v5/CGTM36.png"},
+      {"image": "tomoyo-uniform-v5/CGTM37.png"},
+      {"image": "july-09-v1/CGTM39.png"},
+      {"image": "july-07-v1/CGTM40.png", "source": "july-09-v1/CGTM39.png", "detail": [[[400, 655, 737], [409, 632, 752], [435, 634, 748], [449, 658, 723]], [[406, 547, 567], [420, 545, 575], [441, 552, 574]]]}
+    ]
+  },
+  {
+    "base": "july-20-v1/CGTM30A.png",
+    "size": [1448, 1086],
+    "rect": [136.1178672, 8.868101, 948.1758653, 711.131899],
+    "mask": [[[205, 484, 698], [256, 477, 752], [314, 500, 780], [366, 516, 762], [396, 539, 754], [432, 549, 739], [462, 563, 711], [494, 595, 681], [510, 620, 659]]],
+    "variants": [
+      {"image": "july-20-v1/CGTM31A.png"},
+      {"image": "july-10-v1/CGTM32A.png"},
+      {"image": "july-16-v1/CGTM33A.png"},
+      {"image": "august-04-v1/CGTM34A.png"},
+      {"image": "july-16-v1/CGTM35A.png"},
+      {"image": "july-11-v1/CGTM36A.png"},
+      {"image": "july-11-v1/CGTM39A.png"},
+      {"image": "july-13-v1/CGTM40A.png"}
+    ]
+  },
+  {
+    "base": "june-29-v1/CGTM30H.png",
+    "size": [1448, 1086],
+    "rect": [132.7966102, 4.180791, 954.4256121, 715.819209],
+    "mask": [[[218, 486, 700], [269, 479, 754], [327, 502, 782], [379, 518, 764], [409, 541, 756], [445, 551, 741], [475, 565, 713], [507, 597, 683], [523, 622, 661]]],
+    "variants": [
+      {"image": "july-14-v1/CGTM33H.png"},
+      {"image": "august-14-v1/CGTM34H.png"},
+      {"image": "july-07-v1/CGTM35H.png", "source": "july-07-v1/CGTM35.png", "transform": [0.914262, -0.077576, 6.802, 112.049], "mask": [[[216, 518, 590], [245, 475, 657], [262, 470, 699], [289, 473, 763], [345, 503, 782], [379, 522, 772], [405, 539, 760], [429, 560, 744], [446, 570, 722], [467, 586, 687], [496, 604, 656], [505, 610, 644]]]},
+      {"image": "july-07-v1/CGTM36H.png", "source": "tomoyo-uniform-v5/CGTM36.png", "mask": [[[216, 518, 590], [245, 475, 657], [262, 470, 699], [289, 473, 763], [345, 503, 782], [379, 522, 772], [405, 539, 760], [429, 560, 744], [446, 570, 722], [467, 586, 687], [496, 604, 656], [505, 610, 644]]]},
+      {"image": "tomoyo-uniform-v5/CGTM37H.png"},
+      {"image": "july-07-v1/CGTM40H.png", "source": "july-09-v1/CGTM39.png", "detail": [[[400, 655, 737], [409, 632, 752], [435, 634, 748], [449, 658, 723]], [[406, 547, 567], [420, 545, 575], [441, 552, 574]]]}
+    ]
+  },
+  {
+    "base": "july-20-v1/CGTM31AH.png",
+    "size": [1448, 1086],
+    "rect": [136.1178672, 8.868101, 948.1758653, 711.131899],
+    "mask": [[[205, 484, 698], [256, 477, 752], [314, 500, 780], [366, 516, 762], [396, 539, 754], [432, 549, 739], [462, 563, 711], [494, 595, 681], [510, 620, 659]]],
+    "variants": [
+      {"image": "july-20-v1/CGTM32AH.png"},
+      {"image": "july-14-v1/CGTM34AH.png"},
+      {"image": "july-14-v1/CGTM36AH.png"},
+      {"image": "july-16-v1/CGTM40AH.png"}
+    ]
+  },
+  {
+    "base": "after-02-v1/CGTM32S.png",
+    "size": [1448, 1086],
+    "rect": [157.3308619, 15.4587581, 939.3883225, 704.5412419],
+    "mask": [[[192, 476, 690], [243, 469, 744], [301, 492, 772], [353, 508, 754], [383, 531, 746], [419, 541, 731], [449, 555, 703], [481, 587, 673], [497, 612, 651]]],
+    "variants": [
+      {"image": "after-05-v1/CGTM33S.png"},
+      {"image": "after-06-v1/CGTM34S.png"},
+      {"image": "after-06-v1/CGTM36S.png"}
+    ]
+  },
+  {
+    "base": "july-11-v1/CGTM50.png",
+    "size": [1448, 1086],
+    "rect": [169.2321924, 16.7622572, 937.6503238, 703.2377428],
+    "mask": [[[257, 392, 877], [361, 393, 890], [443, 404, 892], [503, 477, 858], [586, 548, 812], [620, 595, 771]]],
+    "variants": [
+      {"image": "july-13-v1/CGTM51.png"}
+    ]
+  },
+  {
+    "base": "character-previews-v3/CGTO10.png",
+    "size": [1448, 1086],
+    "rect": [148.1188119, -17.3125884, 983.0834512, 737.3125884],
+    "mask": [[[586, 563, 879], [661, 553, 892], [727, 560, 891], [804, 590, 866], [851, 623, 838], [879, 683, 769]]],
+    "variants": [
+      {"image": "july-07-v1/CGTO11.png"},
+      {"image": "july-07-v1/CGTO12.png"},
+      {"image": "july-07-v1/CGTO13.png"},
+      {"image": "july-07-v1/CGTO14.png"},
+      {"image": "july-07-v1/CGTO15.png"},
+      {"image": "july-07-v1/CGTO16.png"},
+      {"image": "july-09-v1/CGTO17.png"},
+      {"image": "july-07-v1/CGTO18.png"},
+      {"image": "july-07-v1/CGTO19.png"},
+      {"image": "july-11-v1/CGTO21.png"},
+      {"image": "july-11-v1/CGTO24.png"}
+    ]
+  },
+  {
+    "base": "july-09-v1/CGTO10S.png",
+    "size": [1448, 1086],
+    "rect": [148.1188119, -17.3125884, 983.0834512, 737.3125884],
+    "mask": [[[586, 563, 879], [661, 553, 892], [727, 560, 891], [804, 590, 866], [851, 623, 838], [879, 683, 769]]],
+    "variants": [
+      {"image": "july-08-v1/CGTO11S.png"},
+      {"image": "july-09-v1/CGTO14S.png"},
+      {"image": "july-08-v1/CGTO15S.png"},
+      {"image": "july-08-v1/CGTO16S.png"},
+      {"image": "august-23-v1/CGTO17S.png"},
+      {"image": "august-23-v1/CGTO18S.png"},
+      {"image": "july-14-v1/CGTO19S.png"},
+      {"image": "july-11-v1/CGTO21S.png"},
+      {"image": "august-23-v1/CGTO22S.png"},
+      {"image": "july-09-v1/CGTO23S.png"}
+    ]
+  },
+  {
+    "base": "character-previews-v3/CGYU10.png",
+    "size": [1122, 1402],
+    "rect": [356.6186013, 12.4297044, 566.258111, 707.5702956],
+    "mask": [[[285, 445, 689], [346, 388, 749], [414, 393, 763], [462, 431, 738], [512, 464, 701], [566, 500, 665], [612, 557, 620]]],
+    "variants": [
+      {"image": "july-11-v1/CGYU11.png"},
+      {"image": "july-10-v1/CGYU12.png"},
+      {"image": "august-11-v1/CGYU14.png"}
+    ]
+  }
+]

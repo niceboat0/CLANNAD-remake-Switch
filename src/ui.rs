@@ -1,4 +1,7 @@
 mod progress;
+mod book;
+mod tomoyo_credits;
+mod tomoyo_bridge;
 pub(crate) mod audio_setup;
 use crate::{
     audio::{Audio, MusicContext},
@@ -13,12 +16,13 @@ use clannad_remake::{
 };
 use std::{path::PathBuf, time::Instant};
 mod archive;
+mod art_editor;
 mod restore;
 mod save_files;
 mod achievements;
 mod bindings;
-mod gamepad;
-mod hd_import;
+mod updates;
+pub(crate) use updates::validate_update_asset;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
 mod calendar;
@@ -31,25 +35,26 @@ mod cg_gallery;
 mod music_room;
 mod diagnostics;
 mod fonts;
+#[cfg(target_os = "horizon")]
+mod gamepad;
+mod hd_row;
 mod history;
 mod hill;
 mod menu;
 mod original_art;
 mod legacy_import;
 mod preferences;
+mod reading;
 mod settings;
 mod settings_design;
-mod hd_row;
 mod settings_input;
 mod stage;
-mod switch_guide;
 mod true_credits;
 mod after_captions;
 mod text;
 mod title;
 mod toast;
 mod timeline;
-mod touch;
 pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 
 const INK: [u8; 4] = [35, 51, 57, 255];
@@ -74,17 +79,20 @@ pub enum View {
     CgGallery,
     Achievements,
     Timeline,
+    BookTimeline,
+    BookGallery,
     QuitConfirm,
     Continue,
     LegacyImport,
 }
 #[derive(Clone, Debug)]
 pub enum Action {
-    Controller(gamepad::Control),
-    Hd(hd_import::Control),
+    Customize(art_editor::Control),
+    Update(updates::Control),
     LegacyImport(legacy_import::Control),
     Start(bool),
     StartAfterStory,
+    TomoyoAfter,
     Jump(String),
     Calendar(String),
     Continue,
@@ -117,17 +125,13 @@ pub enum Action {
     CloseFontColor,
     FontColorPreset([u8; 3]),
     Ignore,
+    OpenHd,
+    SetHd(bool),
     SettingsTab(usize),
     Setting(settings::SettingChange),
     SelectVoice(usize),
     ScrollVoice(f32),
     SettingsShortcut(usize),
-    /// Switch guide: select a physical key on the diagram.
-    SwitchButton(clannad_remake::gamepad::switch::Button),
-    /// Switch guide: open the remap overlay (on one action, or at the top).
-    SwitchRemap(Option<clannad_remake::gamepad::switch::Action>),
-    /// Switch guide: a binding-list row was picked.
-    SwitchRow(usize),
     Binding(BindingAction),
     ToggleDialogue,
     ReturnFromSettings,
@@ -155,6 +159,10 @@ pub enum Action {
     Gallery(cg_gallery::Control),
     Achievement(achievements::Control),
     Timeline(timeline::Control),
+    BookPage(i32),
+    BookMap(book::Control),
+    BookImage(Option<usize>),
+    ReturnToMain,
     SkipTitle,
     TitleSelect(usize),
     ReviewGroup(usize),
@@ -165,7 +173,9 @@ pub enum Action {
     ReviewClearSearch,
 }
 pub enum Signal {
+    ReturnToMain,
     None,
+    TomoyoAfter,
     Quit,
     Fullscreen,
     ApplyWindowSettings,
@@ -181,22 +191,11 @@ pub struct Ui {
     pub view: View,
     previous: View,
     pub buttons: Vec<Button>,
-    /// Switch pad bindings snapshot for the settings guide page,
-    /// refreshed by switch_input while Settings is open.
-    pub switch_bindings: Vec<(String, String, bool)>,
-    /// Live Switch binding masks per pad action, refreshed with the above;
-    /// the guide diagram derives each key's owner from these.
-    pub switch_masks: [u32; clannad_remake::gamepad::switch::Action::ALL.len()],
-    /// Set by the guide's remap chip / unbound row; consumed by
-    /// switch_input, which owns the overlay. Outer None: no request;
-    /// inner None: open at the top, Some(action): open on its row.
-    pub switch_remap_request: Option<Option<clannad_remake::gamepad::switch::Action>>,
-    /// The guide diagram's selected physical key.
-    switch_selected: clannad_remake::gamepad::switch::Button,
     pub cursor: (f32, f32),
     pub speed: f32,
     pub automatic: bool,
     pub hidden: bool,
+    reading: reading::State,
     line_started: Instant,
     reveal_all: bool,
     line_completed_ms: Option<u64>,
@@ -204,6 +203,8 @@ pub struct Ui {
     save_dir: PathBuf,
     archive: archive::Archive,
     timeline: timeline::Timeline,
+    book: book::State,
+    bridge: Option<tomoyo_bridge::Bridge>,
     toast: Option<(String, Instant)>,
     pub director: Director,
     animations: AnimationBank,
@@ -220,6 +221,7 @@ pub struct Ui {
     achievements: achievements::State,
     legacy_import: legacy_import::State,
     menu: menu::MenuState,
+    art_editor: Option<art_editor::Editor>,
     choices: choices::ChoiceState,
     confirmation: confirm::State,
     navigation: Vec<View>,
@@ -242,7 +244,7 @@ pub struct Ui {
     pub settings: Settings,
     settings_path: PathBuf,
     artwork: original_art::Selection,
-    hd_import: hd_import::State,
+    updates: updates::State,
     settings_tab: usize,
     settings_design: settings_design::State,
     settings_preview_started: Instant,
@@ -253,7 +255,6 @@ pub struct Ui {
     read_progress_path: PathBuf,
     pub skipping: bool,
     inputs: bindings::InputState,
-    controller: gamepad::State,
     skip_held: bool,
     skip_blocked: bool,
     deferred_music: bool,
@@ -262,102 +263,191 @@ pub struct Ui {
     loader: restore::Loader,
     lookahead: stage::Lookahead,
     pending_read_count: u8,
+    /// The save folder before the story id is appended (the story may still be parsing).
+    base_save_dir: PathBuf,
+    /// Start-up on the Switch: the story parses in the background while the title shows.
+    story_job: Option<std::thread::JoinHandle<anyhow::Result<StoryData>>>,
 }
-/// Story parse. Desktop: embedded skeleton. Switch: the four documents
-/// are independent, so they parse on parallel threads (director on its
-/// own, animations + Japanese together, engine on the caller) and join
-/// before the title shows — the title is never shown early, the wait is
-/// just shorter. Each thread drops its document text after parsing.
-fn parse_story_data() -> anyhow::Result<(Engine, Director, AnimationBank)> {
+
+/// The parsed story, direction score and animations, built on other threads at start-up.
+pub struct StoryData {
+    engine: Engine,
+    director: Director,
+    animations: AnimationBank,
+}
+
+/// Stand-ins while the real story parses: enough for the title screen, nothing to play.
+fn placeholder_story() -> anyhow::Result<StoryData> {
+    Ok(StoryData {
+        engine: Engine::parse(
+            r#"{"id":"loading","title":"","start":"loading","preview":"loading","nodes":[{"id":"loading","text":""}]}"#,
+        )?,
+        director: Director::parse(r#"{"steps":[{"kind":"message","node_id":"loading"}]}"#)?,
+        animations: serde_json::from_str(r#"{"animations":{}}"#)?,
+    })
+}
+
+/// Story, animations and direction score, on up to three cores.
+/// `background`: called off the main thread at start-up; the main core stays free for the
+/// renderer, so the animations follow the story on this thread.
+fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
+    // The Switch: the card serializes, so the story's 117 MB waits until start-up's own reads
+    // are done (fonts, first frame, title audio). Otherwise every main-thread read queues
+    // behind it and start-up stretches by the whole transfer.
+    #[cfg(target_os = "horizon")]
+    if background {
+        clannad_remake::switch::wait_background_io();
+    }
+    // The direction score (the largest file) parses on another core while the story
+    // parses here. An expansion's script already lives in memory.
+    let content = clannad_remake::content::active();
+    let director_job = if content.is_some() { None } else { spawn_director_parse() };
+    // The animations parse on a third core meanwhile.
+    let side_job = if background || content.is_some() { None } else { spawn_side_parse() };
+    #[allow(unused_mut)]
+    let mut engine = match content {
+        Some(c) => Engine::parse(&c.story)?,
+        None => Engine::embedded()?,
+    };
+    clannad_remake::startup_mark("剧本已解析");
+    let animations = match side_job {
+        Some(job) => job.join().map_err(|_| anyhow::anyhow!("动画解析线程异常退出"))??,
+        None => AnimationBank::embedded()?,
+    };
+    #[allow(unused_mut)]
+    let mut director = match content {
+        Some(c) => Director::parse(&c.direction)?,
+        None => match director_job {
+            Some(job) => job
+                .join()
+                .map_err(|_| anyhow::anyhow!("演出时间轴解析线程异常退出"))??,
+            None => Director::embedded()?,
+        },
+    };
+    clannad_remake::startup_mark("演出时间轴已解析");
+    #[cfg(target_os="horizon")]
+    if content.is_none() {
+        let db = clannad_remake::local_content::installed().ok_or_else(|| anyhow::anyhow!("缺少已校验的原版剧本"))?;
+        director.bind_text(db,&mut engine)?;
+        engine.bind_text(db)?;
+    }
+    director.validate_nodes(
+        &engine
+            .story
+            .nodes
+            .iter()
+            .map(|n| n.id.clone())
+            .collect::<Vec<_>>(),
+    )?;
+    if content.is_none() {
+        director.defer_tomoyo_credits()?;
+    }
+    Ok(StoryData { engine, director, animations })
+}
+
+/// The Switch application: parse the story on a background thread so the title shows first.
+/// `None` elsewhere, in the .nro (applet memory), and with the serial-parse diagnosis file.
+fn spawn_story_parse() -> Option<std::thread::JoinHandle<anyhow::Result<StoryData>>> {
+    if clannad_remake::content::active().is_some() {
+        return None;
+    }
     #[cfg(target_os = "horizon")]
     {
-        let (mut engine, director, animations, japanese) = std::thread::scope(|scope| {
-            let director = scope.spawn(|| -> anyhow::Result<Director> {
-                let direction_text: std::sync::Arc<str> =
-                    clannad_remake::bundled_text!("assets/direction/opening.json")?
-                        .into_owned()
-                        .into();
-                // The fingerprint is a byte-at-a-time FNV over ~83 MB
-                // (~0.45 s); run it beside the parse instead of after it.
-                let director = std::thread::scope(|scope| {
-                    let hash_text = std::sync::Arc::clone(&direction_text);
-                    let fingerprint = scope.spawn(move || {
-                        let fingerprint = Director::fingerprint_of(&hash_text);
-                        clannad_remake::startup_mark("  时间轴指纹哈希完（并行）");
-                        fingerprint
-                    });
-                    // Joined only at the end of the parse (see
-                    // parse_with_fingerprint), so the hash runs beside it.
-                    let director = Director::parse_with_fingerprint(&direction_text, || {
-                        fingerprint
-                            .join()
-                            .unwrap_or_else(|_| Director::fingerprint_of(&direction_text))
-                    })?;
-                    Ok::<_, anyhow::Error>(director)
-                })?;
-                drop(direction_text);
-                clannad_remake::startup_mark("演出时间轴已解析");
-                Ok(director)
-            });
-            let side = scope.spawn(
-                || -> anyhow::Result<(
-                    AnimationBank,
-                    clannad_remake::story::JapaneseCatalogue,
-                )> {
-                    let animation_text =
-                        clannad_remake::bundled_text!("assets/direction/animations.json")?;
-                    let animations: AnimationBank = serde_json::from_str(&animation_text)?;
-                    drop(animation_text);
-                    let japanese_text =
-                        clannad_remake::bundled_text!("assets/story/japanese.json")?;
-                    let japanese =
-                        clannad_remake::story::JapaneseCatalogue::parse(&japanese_text)?;
-                    drop(japanese_text);
-                    clannad_remake::startup_mark("日文文本与动画已解析");
-                    Ok((animations, japanese))
-                },
-            );
-            let story_text = clannad_remake::bundled_text!("assets/story/opening.json")?;
-            let engine = Engine::parse(&story_text)?;
-            drop(story_text);
-            clannad_remake::startup_mark("剧本已解析");
-            let director = director
-                .join()
-                .map_err(|_| anyhow::anyhow!("演出时间轴解析线程崩溃"))??;
-            let (animations, japanese) = side
-                .join()
-                .map_err(|_| anyhow::anyhow!("日文文本与动画解析线程崩溃"))??;
-            Ok::<_, anyhow::Error>((engine, director, animations, japanese))
-        })?;
-        engine.attach_japanese_catalogue(japanese)?;
-        director.validate_nodes(
-            &engine
-                .story
-                .nodes
-                .iter()
-                .map(|n| n.id.clone())
-                .collect::<Vec<_>>(),
-        )?;
-        Ok((engine, director, animations))
+        if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
+            return None;
+        }
+        std::thread::Builder::new()
+            .name("story-parse".into())
+            .stack_size(8 << 20)
+            .spawn(|| {
+                // Core 2 (core 1 takes the direction score): core 0 builds the renderer.
+                clannad_remake::switch::pin_current_thread(2);
+                parse_story_data(true)
+            })
+            .ok()
     }
     #[cfg(not(target_os = "horizon"))]
     {
-        let engine = Engine::embedded()?;
-        let animations = AnimationBank::embedded()?;
-        let director = Director::embedded()?;
-        director.validate_nodes(
-            &engine
-                .story
-                .nodes
-                .iter()
-                .map(|n| n.id.clone())
-                .collect::<Vec<_>>(),
-        )?;
-        Ok((engine, director, animations))
+        None
     }
+}
+type SideParse = anyhow::Result<AnimationBank>;
+
+fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
+    #[cfg(target_os = "horizon")]
+    if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
+        return None;
+    }
+    std::thread::Builder::new()
+        .name("side-parse".into())
+        .stack_size(8 << 20)
+        .spawn(|| {
+            #[cfg(target_os = "horizon")]
+            clannad_remake::switch::pin_current_thread(2);
+            let animations = AnimationBank::embedded();
+            clannad_remake::startup_mark("  [核心2] 动画解析完");
+            animations
+        })
+        .ok()
+}
+
+/// Parses the direction score on its own thread (core 1 on the Switch). `None`: parse it on
+/// the caller's thread (no thread available, or the Switch .nro's small applet memory).
+fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Director>>> {
+    #[cfg(target_os = "horizon")]
+    if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
+        return None;
+    }
+    std::thread::Builder::new()
+        .name("director-parse".into())
+        .stack_size(8 << 20)
+        .spawn(|| {
+            #[cfg(target_os = "horizon")]
+            clannad_remake::switch::pin_current_thread(1);
+            let director = Director::embedded();
+            clannad_remake::startup_mark("  [核心1] 演出时间轴解析完");
+            director
+        })
+        .ok()
 }
 
 impl Ui {
+    fn activate_pending_updates(&mut self) {
+        let work = clannad_remake::content::active_work();
+        if work != clannad_update::WorkId::Main || !clannad_remake::overlay::has_pending_title_switch(&work) {
+            return;
+        }
+        let result = clannad_remake::overlay::activate_pending_on_title(
+            &work, &self.save_dir, |story, direction, scenes| {
+                let mut engine = Engine::parse(story)?;
+                anyhow::ensure!(engine.story.id == self.engine.story.id, "剧情作品标识发生变化");
+                let mut director = Director::parse(direction)?;
+                director.set_visual_preferences(
+                    self.settings.transition_speed,
+                    self.settings.no_transition_animation,
+                    self.settings.no_window_animation,
+                );
+                director.defer_tomoyo_credits()?;
+                if let Some(db) = clannad_remake::local_content::installed() {
+                    director.bind_text(db, &mut engine)?;
+                    engine.bind_text(db)?;
+                }
+                let archive = archive::Archive::from_scenes(&engine, scenes)?;
+                Ok((engine, director, archive))
+            });
+        match result {
+            Ok(Some((engine, director, archive))) => {
+                self.engine = engine;
+                self.director = director;
+                self.archive = archive;
+                crate::render::hd_art::reload_after_overlay();
+                self.notify("已切换最新剧情与演出内容。");
+            }
+            Err(err) => self.notify(format!("剧情更新未启用，已保留原内容。{err:#}")),
+            Ok(None) => {}
+        }
+    }
+
     pub fn bind_original(&mut self, db: clannad_remake::legacy::local_text::Catalogue) -> anyhow::Result<()> {
         if clannad_remake::local_content::installed().is_none() {
             self.director.bind_text(&db, &mut self.engine)?;
@@ -368,16 +458,25 @@ impl Ui {
         }
         Ok(())
     }
+    pub(crate) fn tomoyo_unlocked(&self) -> bool {
+        !self.book.linked && self.story_progress.flags.get(crate::tomoyo_after::CLEARED)==Some(&1)
+    }
+    pub(crate) fn restore_shared_settings(&mut self, other:&Ui) {
+        self.settings = other.settings.clone();
+        self.settings.swap_work();
+        self.font_preferences=other.font_preferences.clone();
+        self.audio.apply_settings(&self.settings.audio);
+        self.speed=self.settings.text_speed;
+        self.director.set_visual_preferences(self.settings.transition_speed,self.settings.no_transition_animation,self.settings.no_window_animation);
+    }
     pub fn cursor_visible(&self) -> bool {
-        !self.controller.presentation.gamepad
-            && (self.view != View::Play || !self.director.state.effects.cursor_hidden)
+        self.view != View::Play || !self.director.state.effects.cursor_hidden
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
-        // Serial start-up (upstream baseline): settings first (small), then
-        // the story parses synchronously before the title shows. On the
-        // Switch the documents come from the data package, read and dropped
-        // one at a time; the desktop uses the embedded skeleton and binds
-        // the player's original text afterwards (`bind_original`).
+        // The Switch shows the title on stand-ins while the real story parses behind it.
+        let StoryData { engine, director, animations } = placeholder_story()?;
+        clannad_remake::startup_mark("占位剧本就绪");
+        let base_save_dir = save_dir.clone();
         let font_preferences_path = save_dir.join("font-settings.json");
         let (font_preferences, font_error) = match FontPreferences::load(&font_preferences_path) {
             Ok(preferences) => (preferences, None),
@@ -389,48 +488,45 @@ impl Ui {
             Err(error) => (Settings::default(), Some(error.to_string())),
         };
         clannad_remake::startup_mark("字体与游戏设置已读取");
-        let (engine, mut director, animations) = parse_story_data()?;
-        crate::audio::seed_voice_metadata(director.voice_actors());
+        // Started only now: the settings are small and must not queue behind the story's large
+        // reads. The background parse itself waits for the fonts (see parse_story_data).
+        let story_job = spawn_story_parse();
+        // Replaced by `install_story` once the real story id is known.
         let save_dir = save_dir.join(&engine.story.id);
         let read_progress_path = save_dir.join("read-progress.json");
-        let read_progress = crate::settings::read_json(&read_progress_path)
-            .unwrap_or_else(|error| {
-                eprintln!("无法读取已读记录：{error}");
-                None
-            })
-            .unwrap_or_default();
-        director.set_visual_preferences(
-            settings.transition_speed,
-            settings.no_transition_animation,
-            settings.no_window_animation,
-        );
-        let story_progress_path=save_dir.join("story-progress.json");
-        let story_progress=progress::load(&story_progress_path,&director);
+        let read_progress = ReadProgress::default();
+        let story_progress_path = save_dir.join("story-progress.json");
+        let story_progress = clannad_remake::profile::Progress::default();
         let mut audio = Audio::inactive();
         audio.apply_settings(&settings.audio);
-        let archive = archive::Archive::new(&engine)?;
+        let archive = archive::Archive::default();
         let music_room = music_room::State::load(&save_dir);
-        let ui = Self {
-            cg_gallery: cg_gallery::State::load(&save_dir),
-            achievements: achievements::State::load(&save_dir, &story_progress),
+        let cg_gallery = cg_gallery::State::load(&save_dir);
+        let achievements = achievements::State::load(&save_dir, &story_progress);
+        let timeline = timeline::Timeline::new(&save_dir);
+        clannad_remake::startup_mark("画廊/成就/音乐/时间线记录已读取");
+        let diagnostics = diagnostics::Logger::for_platform()?;
+        clannad_remake::startup_mark("诊断日志已打开");
+        let mut ui = Self {
+            cg_gallery,
+            achievements,
             legacy_import: Default::default(),
             extras: Default::default(),
             music_room,
-            timeline: timeline::Timeline::new(&save_dir),
+            timeline,
+            book: Default::default(),
+            bridge: None,
             archive,
             engine,
             audio,
             view: View::Title,
             previous: View::Play,
             buttons: Vec::new(),
-            switch_bindings: Vec::new(),
-            switch_masks: [0; clannad_remake::gamepad::switch::Action::ALL.len()],
-            switch_remap_request: None,
-            switch_selected: clannad_remake::gamepad::switch::Button::A,
             cursor: (-1., -1.),
             speed: settings.text_speed,
             automatic: false,
             hidden: false,
+            reading: Default::default(),
             line_started: Instant::now(),
             reveal_all: false,
             line_completed_ms: None,
@@ -445,10 +541,11 @@ impl Ui {
             direction_history: Vec::new(),
             departure: None,
             submillis_us: 0,
-            diagnostics: diagnostics::Logger::new()?,
+            diagnostics,
             title: title::TitleState::default(),
             credits: credits::State::default(),
             menu: menu::MenuState::default(),
+            art_editor: None,
             choices: choices::ChoiceState::default(),
             confirmation: confirm::State::default(),
             navigation: Vec::new(),
@@ -471,7 +568,7 @@ impl Ui {
             settings,
             settings_path,
             artwork: Default::default(),
-            hd_import: Default::default(),
+            updates: Default::default(),
             settings_tab: 0,
             settings_design: settings_design::State::default(),
             settings_preview_started: Instant::now(),
@@ -482,7 +579,6 @@ impl Ui {
             read_progress_path,
             skipping: false,
             inputs: Default::default(),
-            controller: Default::default(),
             skip_held: false,
             skip_blocked: false,
             deferred_music: false,
@@ -491,14 +587,79 @@ impl Ui {
             loader: Default::default(),
             lookahead: Default::default(),
             pending_read_count: 0,
+            base_save_dir,
+            story_job,
         };
-Ok(ui)
+        if ui.story_job.is_none() {
+            ui.install_story(parse_story_data(false)?)?;
+        }
+        Ok(ui)
+    }
+    /// True while the story still parses in the background (the title shows meanwhile).
+    pub fn story_loading(&self) -> bool {
+        self.story_job.is_some()
+    }
+    /// Called every frame: installs the story once its background parse finishes.
+    /// `Ok(true)` on the frame it was installed; `Err` when the data is broken.
+    pub fn poll_story(&mut self) -> anyhow::Result<bool> {
+        if !self.story_job.as_ref().is_some_and(|job| job.is_finished()) {
+            return Ok(false);
+        }
+        let job = self.story_job.take().expect("checked above");
+        let data = job
+            .join()
+            .map_err(|_| anyhow::anyhow!("剧本解析线程异常退出"))??;
+        self.install_story(data)?;
+        Ok(true)
+    }
+    /// Puts the parsed story in place, with everything saved under its id.
+    fn install_story(&mut self, data: StoryData) -> anyhow::Result<()> {
+        let StoryData { engine, mut director, animations } = data;
+        for node in &engine.story.nodes {
+            if let Some(id) = &node.voice {
+                anyhow::ensure!(
+                    crate::audio::voice_bound(id),
+                    "Missing retained audio: {id}"
+                );
+            }
+        }
+        crate::audio::seed_voice_metadata(director.voice_actors());
+        director.set_visual_preferences(
+            self.settings.transition_speed,
+            self.settings.no_transition_animation,
+            self.settings.no_window_animation,
+        );
+        let save_dir = self.base_save_dir.join(&engine.story.id);
+        let read_progress_path = save_dir.join("read-progress.json");
+        self.read_progress = crate::settings::read_json(&read_progress_path)
+            .unwrap_or_else(|error| {
+                eprintln!("无法读取已读记录：{error}");
+                None
+            })
+            .unwrap_or_default();
+        self.read_progress_path = read_progress_path;
+        let story_progress_path = save_dir.join("story-progress.json");
+        self.story_progress = progress::load(&story_progress_path, &director);
+        self.story_progress_path = story_progress_path;
+        self.archive = archive::Archive::new(&engine)?;
+        self.cg_gallery = cg_gallery::State::load(&save_dir);
+        self.achievements = achievements::State::load(&save_dir, &self.story_progress);
+        self.music_room = music_room::State::load(&save_dir);
+        self.timeline = timeline::Timeline::new(&save_dir);
+        self.save_dir = save_dir;
+        self.engine = engine;
+        self.director = director;
+        self.animations = animations;
+        clannad_remake::startup_mark("进度与校验完成，剧本与演出就绪");
+        clannad_remake::startup_flush();
+        Ok(())
     }
     pub(crate) fn notify(&mut self, text: impl Into<String>) {
         self.toast = Some((text.into(), Instant::now()));
     }
     pub fn start_audio(&mut self) {
         self.audio = Audio::new();
+        clannad_remake::startup_mark("  音频输出已打开");
         self.audio.apply_settings(&self.settings.audio);
         if self.view == View::Play {
             self.sync_audio(true);
@@ -507,6 +668,7 @@ Ok(ui)
         } else {
             self.audio.set_theme("title");
         }
+        clannad_remake::startup_mark("  标题音乐已就绪");
         self.reset_frame_clock();
     }
     pub fn reset_frame_clock(&mut self) {
@@ -541,14 +703,14 @@ Ok(ui)
         self.deferred_music = false;
         let music = &self.director.state.music;
         let now = self.director.now_ms;
-        if let Some(resource) = music.resource.as_deref() {
+        if let Some(resource) = music.resource.as_deref().filter(|_| !music.stopped(now)) {
             let theme = music_theme(resource);
             // A scripted fade (including one restored mid-transition) owns
             // the entire envelope. Only smooth otherwise abrupt switches.
             if now.saturating_sub(music.fade_started_ms) < music.fade_duration_ms
                 || now.saturating_sub(music.volume.started_ms) < music.volume.duration_ms
             {
-                self.audio.stop_music();
+                self.audio.stop_score();
             }
             self.audio.start_score(
                 theme,
@@ -588,6 +750,7 @@ Ok(ui)
         // gate, not the line we just left, before suppressing any audio.
         let passing = self.skipping_past_gate();
         let ended = matches!(cues.last(), Some(Cue::End));
+        let mut credits_ms = self.director.true_credits_elapsed();
         let mut day_changed = false;
         let mut message_changed = false;
         for cue in cues {
@@ -629,7 +792,9 @@ Ok(ui)
                     message_changed = true;
                 }
                 Cue::Music(resource) => {
-                    self.audio.cancel_pending_score();
+                    if passing {
+                        self.audio.cancel_pending_score();
+                    }
                     let theme = music_theme(&resource);
                     if theme == clannad_remake::movies::TV_ENDING {
                         self.audio.play_voice(None);
@@ -644,16 +809,20 @@ Ok(ui)
                 }
                 Cue::StopMusic => {
                     self.deferred_music = false;
-                    self.audio.stop_music();
+                    self.audio.stop_score();
                 }
                 Cue::Sound { .. } if passing => {}
                 Cue::Sound { resource, channel } => self.audio.play_effect(&resource, channel),
                 Cue::Achievement(id) if !self.review_mode => self.achievements.queue(id, true),
                 Cue::Achievement(_) => {}
+                Cue::TrueCreditsEnded { watched_ms } => credits_ms = Some(watched_ms),
                 Cue::End => {} // Finish after recording the final message and permanent flags.
             }
         }
         if !self.review_mode {
+            if let Some(elapsed) = credits_ms {
+                self.cg_gallery.observe_true_credits(elapsed);
+            }
             self.timeline.journal.choice(&self.director);
             if self.timeline.journal.cursor.is_some() {
                 self.timeline.journal.resume = self.timeline.journal.cursor.map(|c| c.0);
@@ -670,7 +839,10 @@ Ok(ui)
                 self.audio.play_voice(Some(&id));
             }
         }
-        if self.deferred_music {
+        if self.director.state.music.stopped(self.director.now_ms) {
+            self.deferred_music = false;
+            self.audio.stop_score();
+        } else if self.deferred_music {
             if !passing {
                 self.sync_music();
             }
@@ -687,8 +859,12 @@ Ok(ui)
         }
         if ended {
             self.show_story_end();
+            self.bridge_after_ending();
         } else if !passing {
             self.sync_ambience();
+            if self.audio.available() {
+                self.audio.prefetch_score(self.director.upcoming_music().map(music_theme));
+            }
         }
     }
     fn sync_ambience(&mut self) {
@@ -701,11 +877,7 @@ Ok(ui)
         }
     }
     fn slot(&self, slot: usize) -> PathBuf {
-        if slot == 0 {
-            self.save_dir.join("quick.json")
-        } else {
-            self.save_dir.join(format!("slot-{slot}.json"))
-        }
+        save_files::slot_path(&self.save_dir, slot)
     }
     fn write_slot(&self, slot: usize) -> anyhow::Result<()> {
         self.write_progress(&self.slot(slot))
@@ -743,12 +915,12 @@ Ok(ui)
         }
     }
     fn resume_story_view(&mut self) {
+        if !self.review_mode && let Some(elapsed) = self.director.true_credits_elapsed() {
+            self.cg_gallery.observe_true_credits(elapsed);
+        }
         if self.director.is_story_ending() {
             self.show_story_end();
         } else {
-            if self.director.gate == clannad_remake::direction::Gate::Finished {
-                self.title.end_focus = Some(1);
-            }
             self.view = if self.director.gate == clannad_remake::direction::Gate::Finished {
                 View::End
             } else {
@@ -759,6 +931,9 @@ Ok(ui)
         }
     }
     pub fn perform(&mut self, action: Action) -> Signal {
+        if self.bridge.is_some() && !matches!(action, Action::Quit | Action::Fullscreen) {
+            return Signal::None;
+        }
         if self.loader.busy() {
             match action {
                 Action::Back => {
@@ -769,6 +944,26 @@ Ok(ui)
                 Action::Quit => self.loader.cancel(),
                 _ => return Signal::None,
             }
+        }
+        // The story still parsing at start-up: nothing that plays or browses it yet.
+        if self.story_job.is_some()
+            && matches!(
+                action,
+                Action::Start(_)
+                    | Action::StartAfterStory
+                    | Action::Jump(_)
+                    | Action::Calendar(_)
+                    | Action::Continue
+                    | Action::Advance
+                    | Action::Choice(_)
+                    | Action::Load(_)
+                    | Action::Open(_)
+                    | Action::PickArchive(_)
+                    | Action::ArchivePage(_)
+            )
+        {
+            self.notify("剧本仍在加载，请稍候");
+            return Signal::None;
         }
         if !matches!(action, Action::FontSizeInput) { self.finish_font_size_edit(); }
         if self.menu.closing()
@@ -790,6 +985,10 @@ Ok(ui)
     }
     fn after_action(&mut self, before: View) {
         if before != self.view {
+            self.updates.leave_view();
+            if before == View::History && self.view == View::Play {
+                self.reading = Default::default();
+            }
             if before == View::Timeline {
                 self.timeline.close_entries();
             }
@@ -801,18 +1000,43 @@ Ok(ui)
         }
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
-        if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
+        if self.art_editor.is_some() {
             match action {
-                Action::Back => self.archive_decide(false),
-                Action::ArchiveDecide(yes) => self.archive_decide(yes),
+                Action::Customize(control) => self.art_control(control),
+                Action::Back | Action::ReturnFromSettings => self.art_control(art_editor::Control::Back),
+                Action::Fullscreen => return Signal::Fullscreen,
                 _ => {}
             }
             return Signal::None;
         }
-        if self.hd_import.prompt.is_some() {
+        if self.panel.hd_quality.is_some() {
+            let high = match action {
+                Action::SetHd(high) => high,
+                Action::Back | Action::ReturnFromSettings => self.settings.hd_art,
+                _ => return Signal::None,
+            };
+            self.panel.hd_quality = None;
+            self.panel.focus = None;
+            self.buttons.clear();
+            if high != self.settings.hd_art {
+                return self.change_setting(settings::SettingChange::HdArt);
+            }
+            return Signal::None;
+        }
+        if self.updates.open() {
             match action {
-                Action::Hd(control) => self.hd_control(control),
-                Action::Back | Action::ReturnFromSettings => self.hd_control(hd_import::Control::Cancel),
+                Action::Update(control) => self.update_control(control),
+                Action::Back | Action::ReturnFromSettings => {
+                    self.update_control(updates::Control::Close)
+                }
+                _ => {}
+            }
+            return Signal::None;
+        }
+        if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
+            match action {
+                Action::Back => self.archive_decide(false),
+                Action::ArchiveDecide(yes) => self.archive_decide(yes),
                 _ => {}
             }
             return Signal::None;
@@ -827,9 +1051,15 @@ Ok(ui)
             return Signal::None;
         }
         match action {
-            Action::Hd(control) => self.hd_control(control),
+            Action::Customize(control) => self.art_control(control),
+            Action::Update(control) => self.update_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
+            Action::TomoyoAfter => return Signal::TomoyoAfter,
+            Action::ReturnToMain => return Signal::ReturnToMain,
+            Action::BookPage(delta) => self.book.page(delta),
+            Action::BookMap(control) => self.book_map_control(control),
+            Action::BookImage(index) => self.book.image = index,
             Action::Start(preview) => {
                 self.stop_skipping();
                 self.review_mode = preview;
@@ -939,7 +1169,6 @@ Ok(ui)
                     self.reveal_all = true;
                 } else {
                     self.record_read();
-                    // Coalesce writes during continuous skip, with a final flush on release.
                     if !self.is_fast_forwarding() || self.pending_read_count >= 32 {
                         self.flush_read_progress();
                     }
@@ -977,6 +1206,14 @@ Ok(ui)
                 }
             }
             Action::Open(view) => {
+                let view = if self.book.linked {
+                    match view {
+                        View::Timeline => View::BookTimeline,
+                        View::CgGallery => View::BookGallery,
+                        View::Extras | View::Achievements | View::Credits | View::Scenes | View::Continue => return Signal::None,
+                        _ => view,
+                    }
+                } else {view};
                 let view = if view == View::Fonts {
                     self.show_selected_fonts();
                     if self.view == View::Settings {
@@ -1009,6 +1246,7 @@ Ok(ui)
                     self.audio.play_voice(None);
                     self.audio.resume_scene_audio();
                     self.title.finish();
+                    self.activate_pending_updates();
                 }
                 if matches!(self.view, View::Title | View::Play | View::End) {
                     self.previous = self.view;
@@ -1017,6 +1255,9 @@ Ok(ui)
                     self.navigation.push(self.view);
                 }
                 self.view = view;
+                if view == View::LegacyImport { self.legacy_import.reset_backup(); }
+                if view == View::BookTimeline { self.open_book_timeline(); }
+                if view == View::BookGallery { self.open_book_gallery(); }
                 if view == View::Timeline {
                     self.open_timeline();
                 }
@@ -1028,11 +1269,13 @@ Ok(ui)
                 }
             }
             Action::Back => {
-                if self.view == View::LegacyImport && self.legacy_import.running() {
+                if self.view == View::BookGallery && self.book.image.take().is_some() {return Signal::None;}
+                if self.view == View::LegacyImport && self.legacy_import_back() {
                     return Signal::None;
                 }
                 if self.view == View::LegacyImport {
                     self.reset_legacy_import();
+                    self.legacy_import.reset_motion();
                 }
                 if self.view == View::Timeline && self.timeline.back() {
                     return Signal::None;
@@ -1088,6 +1331,10 @@ Ok(ui)
             Action::Load(slot) => self.load_progress(self.slot(slot)),
             Action::Auto => {
                 self.automatic = !self.automatic;
+                if self.automatic && self.settings.clean_reading {
+                    self.stop_skipping();
+                    return Signal::None;
+                }
                 self.notify(if self.automatic {
                     "自动阅读已开启"
                 } else {
@@ -1173,13 +1420,14 @@ Ok(ui)
                     self.save_font_preferences();
                 }
             }
-            Action::Ignore => {}
+            Action::OpenHd => self.open_hd_quality(),
+            Action::Ignore | Action::SetHd(_) => {}
             Action::SettingsTab(tab) => {
                 self.inputs.edit = None;
                 let tab = tab.min(5);
                 self.finish_slider();
                 if self.panel.focus.is_some() {
-                    self.panel.focus = Some(Self::settings_tab_rect(tab));
+                    self.panel.focus = Some(Self::settings_tab_hit_rect(tab));
                 }
                 if self.settings_tab != tab {
                     self.settings_design.page.begin();
@@ -1194,7 +1442,7 @@ Ok(ui)
             Action::Setting(change) => return self.change_setting(change),
             Action::ScrollVoice(delta) => self.settings_design.scroll_voices(delta),
             Action::SelectVoice(character) => {
-                if character < crate::audio::VOICE_CHARACTERS.len()
+                if character < crate::audio::cast().len()
                     && character != self.settings_design.character
                 {
                     self.finish_slider();
@@ -1211,31 +1459,7 @@ Ok(ui)
                 self.inputs.edit = None;
                 self.settings_design.select_shortcut(index);
             }
-            Action::SwitchButton(button) => self.switch_selected = button,
-            Action::SwitchRemap(action) => self.switch_remap_request = Some(action),
-            Action::SwitchRow(row) => {
-                use clannad_remake::gamepad::switch::Action as PadAction;
-                // Action rows select the bound key on the diagram; an
-                // unbound action (or an option row) opens the overlay.
-                let picked = row
-                    .checked_sub(2)
-                    .and_then(|i| PadAction::ALL.get(i))
-                    .and_then(|action| {
-                        switch_guide::first_guide_button(self.switch_masks[*action as usize])
-                            .map(|button| (action, button))
-                    });
-                match picked {
-                    Some((_, button)) => self.switch_selected = button,
-                    None => {
-                        self.switch_remap_request = Some(
-                            row.checked_sub(2)
-                                .and_then(|i| PadAction::ALL.get(i).copied()),
-                        );
-                    }
-                }
-            }
             Action::Binding(action) => self.edit_binding(action),
-            Action::Controller(control) => self.controller_control(control),
             Action::ToggleDialogue => self.toggle_dialogue(),
             Action::ReturnFromSettings => {
                 self.font_dropdown = None;
@@ -1254,7 +1478,6 @@ Ok(ui)
                 }
             }
             Action::RequestReset(scope) => {
-                self.controller_control(gamepad::Control::Cancel);
                 self.inputs.edit = None;
                 self.font_dropdown = None;
                 self.finish_slider();
@@ -1280,7 +1503,12 @@ Ok(ui)
                 self.font_preview_target = None;
                 self.reveal_all |= self.complete();
                 self.cancel_artwork_selection();
-                self.settings = Settings::default();
+                self.settings = Settings {
+                    other_hd_art: self.settings.other_hd_art,
+                    other_original_art: self.settings.other_original_art,
+                    other_cast: self.settings.other_cast,
+                    ..Settings::default()
+                };
                 self.font_preferences = FontPreferences::default();
                 self.font_dropdown = None;
                 self.font_color_picker = None;
@@ -1354,23 +1582,47 @@ Ok(ui)
     pub(super) fn toggle_dialogue(&mut self) {
         if self.view == View::Play {
             self.hidden = !self.hidden;
+            if self.hidden && self.settings.clean_reading {
+                self.automatic = false;
+                self.stop_skipping();
+                self.buttons.clear();
+            }
         }
     }
     pub fn escape(&mut self) {
-        if self.view == View::Play {
+        if self.updates.open() {
+            self.perform(Action::Back);
+        } else if self.view == View::Play {
             self.perform(Action::Open(View::Pause));
         } else if self.view != View::Title {
             self.perform(Action::Back);
         }
     }
+    /// Starts the animation clock again, just before the first frame. `last_tick` is set when
+    /// `Ui::new` finishes, but the first `update()` only runs once the renderer is built — on the
+    /// Switch more than a second later. That whole span would arrive as one delta and jump the
+    /// title intro past its end, so the intro would never be seen.
+    pub fn restart_clock(&mut self) {
+        self.last_tick = Instant::now();
+        self.submillis_us = 0;
+    }
     pub fn update(&mut self) {
+        if self.bridge.is_some() {
+            self.tick_bridge();
+            return;
+        }
         if self.poll_load() {
             return;
         }
-        self.poll_artwork();
-        self.poll_hd_import();
+        if self.book.unlock_notice && self.title_menu_ready() {
+            self.book.unlock_notice = false;
+            self.notify("已解锁《智代 After》，可在「特别收录」中导入外传资源");
+        }
+        self.poll_updates();
+        self.poll_art_editor();
         self.poll_timeline_import();
         self.poll_timeline_entry();
+        self.poll_artwork();
         self.legacy_import_tick();
         let now = Instant::now();
         let micros = now
@@ -1392,6 +1644,8 @@ Ok(ui)
             .tick(delta, !self.settings.no_window_animation);
         if self.view == View::Timeline {
             self.timeline.tick_toolbar(delta, !self.settings.no_window_animation);
+        } else if self.view == View::BookTimeline {
+            self.book.map.tick(delta, !self.settings.no_window_animation);
         }
         self.tick_settings_hover(delta);
         if matches!(self.view, View::Save | View::Load) {
@@ -1434,6 +1688,8 @@ Ok(ui)
             self.tick_title_orbs(delta);
         }
         if self.view == View::Play && !closing {
+            self.reading.tick(delta, self.settings.clean_reading, self.hidden,
+                !self.settings.no_window_animation);
             let cues = self.director.tick(delta);
             self.apply_cues(cues);
         } else if self.view == View::Title {
@@ -1453,15 +1709,24 @@ Ok(ui)
         if !closing {
             self.update_skipping();
         }
+        let count = self.displayed_character_count();
+        // A rapid sound-effect sequence can still be revisited one beat at a time.
+        let timed = self.director.timed_message_delay();
+        // Some lines change expression and subtitle partway through one clip.
+        // Their delay runs from voice start, even when the clip is still playing.
+        let due = if let Some(ms) = timed.filter(|_| self.director.state.effects.preserve_scene_voice) {
+            self.director.now_ms.saturating_sub(self.director.state.message_started_ms) >= ms
+        } else {
+            !self.audio.speaking() && self.line_completed_ms.is_some_and(|completed| {
+                self.director.now_ms.saturating_sub(completed) >= timed.unwrap_or_else(|| self.settings.auto_wait_ms(count))
+            })
+        };
         if self.view == View::Play
             && !closing
-            && self.automatic
+            && (self.automatic || timed.is_some())
             && self.director.is_message()
             && self.complete()
-            && !self.audio.speaking()
-            && self.line_completed_ms.is_some_and(|completed| {
-                self.director.now_ms.saturating_sub(completed) >= self.settings.auto_wait_ms(self.displayed_character_count())
-            })
+            && due
         {
             self.perform(Action::Advance);
         }
@@ -1561,9 +1826,6 @@ Ok(ui)
             self.buttons.push(Button { rect, action });
         }
     }
-    // The Switch reading screen has no bottom button bar (see the labels
-    // below); its actions live on the controller instead.
-    #[cfg_attr(target_os = "horizon", allow(dead_code))]
     fn reading_button(&mut self, f: &mut Frame, id: &str, label: &str, rect: Rect, action: Action) {
         let hover = contains(rect, self.cursor);
         if hover {
@@ -1587,6 +1849,10 @@ Ok(ui)
                 ..Default::default()
             },
         );
+        // Touch: the bar is only 31 px tall, so on the Switch each button also takes the
+        // 40 px strip above it (between the dialogue and the bar's rule).
+        #[cfg(target_os = "horizon")]
+        let rect = [x, y - 40., width, height + 40.];
         self.buttons.push(Button { rect, action });
     }
 
@@ -1594,8 +1860,10 @@ Ok(ui)
         let mut layers = Vec::new();
         for active in &state.psc {
             if let Some(definition) = self.director.psc_definition(active.index) {
-                // Group the remake credits under the existing personal signature.
-                if definition.credit.as_ref().is_some_and(|credit| matches!(credit.heading.as_str(), "effect" | "program")) {
+                // Skip the entire card, including its line and glow, without changing cue timing.
+                if definition.credit.as_ref().is_some_and(|credit| {
+                    matches!(credit.heading.as_str(), "graphics" | "effect" | "program")
+                }) {
                     continue;
                 }
                 for layer in &definition.layers {
@@ -1672,11 +1940,10 @@ Ok(ui)
                 let key = format!("psc{}.{}", active.index, layer.object_offset);
                 if let Some(credit) = &definition.credit {
                     let heading = resource.starts_with("SPSCJOB");
-                    let text = match (heading, credit.heading.as_str()) {
-                        (true, "graphics") => "art remake & staging",
-                        (false, "graphics") => "Murongxin\n\ncode & UI\nMurongxin",
-                        (true, heading) => heading,
-                        (false, _) => credit.names.as_str(),
+                    let text = if heading {
+                        credit.heading.as_str()
+                    } else {
+                        credit.names.as_str()
                     };
                     if !light_background {
                         f.game_text(
@@ -1699,6 +1966,29 @@ Ok(ui)
         }
     }
 
+    fn tomoyo_ending(&mut self, f: &mut Frame) {
+        // Only the final, post-credits gate gets the sunset. Shorter packages
+        // and early routes should never show an image from a later chapter.
+        draw_stage(f, "CG19", &[], 1.);
+        f.rect([0., 564., 1280., 156.], [1., 0.975, 0.915, 0.98]);
+        f.rect([0., 564., 1280., 2.], [1., 0.84, 0.52, 1.]);
+        f.rect([86., 606., 3., 74.], [0.67, 0.36, 0.17, 1.]);
+        f.text("end_work", "智代 After", [112., 596., 380., 60.], 35., [72, 43, 36, 255]);
+        f.text("end_note", "本篇完", [114., 651., 240., 38.], 19., [139, 79, 46, 255]);
+        for (id, label, x, action) in [
+            ("again", "重新开始", 792., Action::Start(false)),
+            ("end_title", "返回标题", 995., Action::Open(View::Title)),
+        ] {
+            let rect = [x, 616., 176., 54.];
+            let hover = contains(rect, self.menu.local_point(false, self.cursor));
+            f.rect(rect, if hover { [0.43, 0.20, 0.12, 1.] } else { [0.63, 0.35, 0.16, 0.09] });
+            f.rect([x, 669., 176., 1.], [0.57, 0.31, 0.20, 0.45]);
+            let color = if hover { [255, 248, 234, 255] } else { [88, 47, 32, 255] };
+            f.styled_text(id, label, [x, 626., 176., 40.], 21., color,
+                          crate::render::TextStyle { centered: true, ..Default::default() });
+            self.buttons.push(Button { rect, action });
+        }
+    }
     fn draw_story_stage(
         &self,
         f: &mut Frame,
@@ -1707,6 +1997,10 @@ Ok(ui)
         hide_portraits: bool,
         in_play: bool,
     ) {
+        if self.book.linked && state.music.resource.as_deref() == Some("BGM14") && state.resource == "SIRO" {
+            tomoyo_credits::draw(f, now.saturating_sub(state.music.started_ms), &self.book.presentation.credits);
+            return;
+        }
         let start = (f.quads.len(), f.text.len());
         if state.effects.route_credits.is_some()
             && clannad_remake::credits::misae_prelude(&state.flags)
@@ -1852,12 +2146,16 @@ Ok(ui)
     }
 
     pub fn frame(&mut self) -> Frame {
-        self.controller_leave_page();
+        if self.bridge.is_some() {
+            return self.bridge_frame(None);
+        }
         if self.menu.needs_sync(self.view) {
             self.menu_view_changed();
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
+        f.collection_page = self.collection_page();
         f.hd_art = self.settings.hd_art;
+        f.in_transition = self.director.state.transition.is_some();
         if self.view == View::CgGallery {
             if self.cg_gallery.original() {
                 f.original_pack = self.artwork.pack.clone();
@@ -1866,7 +2164,7 @@ Ok(ui)
             f.original_pack = self.artwork.pack.clone();
         }
         f.fast_forward = self.is_fast_forwarding();
-        if self.view == View::Title && self.title.pending.is_none() {
+        if !self.book.linked && self.view == View::Title && self.title.pending.is_none() {
             self.confirmation.hint_quit(&mut f, self.last_tick);
         }
         if self.view == View::Play {
@@ -1877,12 +2175,20 @@ Ok(ui)
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
+        if self.book.linked && matches!(self.view, View::Title | View::BookTimeline | View::BookGallery) {
+            self.draw_book(&mut f);
+            if let Some((message, started)) = &self.toast {toast::draw(&mut f, message, started.elapsed());}
+            return f;
+        }
         if self.view == View::LegacyImport {
             self.draw_legacy_import(&mut f);
             return f;
         }
         if self.view == View::Extras || (self.view == View::Title && self.extras.progress > 0.) {
             self.draw_extras(&mut f);
+            if let Some((message, started)) = &self.toast {
+                toast::draw(&mut f, message, started.elapsed());
+            }
             return f;
         }
         if self.view == View::Timeline {
@@ -1923,7 +2229,7 @@ Ok(ui)
             self.draw_story_overlays(&mut f, &self.director.state, self.director.now_ms);
         }
         if self.view == View::Play && !self.review_mode && !self.menu.closing() {
-            self.cg_gallery.observe_stage(&f);
+            if self.book.linked {self.book_seen(&f);} else {self.cg_gallery.observe_stage(&f);}
         }
         if self.view == View::History && self.history.rewinding() {
             self.draw_history_rewind(&mut f);
@@ -1936,20 +2242,45 @@ Ok(ui)
                 [0.04, 0.08, 0.13, 0.18 * self.menu.amount],
             );
         }
+        if self.art_editor.is_some() && self.view == View::Settings {
+            self.menu_surface(&mut f, [70., 55., 1140., 610.]);
+            self.settings_header(&mut f);
+            self.draw_settings(&mut f);
+            f.frost = Some((f.quads.len(), f.text.len(), 1.));
+            f.rect([0., 0., 1280., 720.], [0.08, 0.14, 0.2, 0.28]);
+        }
+        if let Some(editor) = &mut self.art_editor {
+            if let Some((_, _, amount)) = &mut f.frost {
+                *amount *= 0.76;
+            }
+            editor.draw(
+                &mut f,
+                &mut self.buttons,
+                self.cursor,
+                !self.settings.no_window_animation,
+            );
+            if let Some((message, started)) = &self.toast {
+                toast::draw(&mut f, message, started.elapsed());
+            }
+            return f;
+        }
         let menu_start = (f.quads.len(), f.text.len());
         if self.view == View::Title {
+            self.reading = Default::default();
             self.draw_title(&mut f);
         } else {
+            let visibility = self.reading.visibility(self.hidden, self.settings.clean_reading,
+                !self.settings.no_window_animation);
             if self.view == View::Play
                 && !self.menu.closing()
-                && !self.hidden
+                && visibility > 0.
                 && self.director.state.window.opacity(self.director.now_ms) > 0.
             {
                 let quad_start = f.quads.len();
                 let text_start = f.text.len();
-                let blocks = self.dialogue_blocks();
-                let body_top = blocks[0].rect[1];
-                let band_top = body_top - 16.;
+                let mut blocks = self.dialogue_blocks();
+                let (band_top, marker) = self.reading.layout(&mut blocks, self.settings.clean_reading,
+                    !self.settings.no_window_animation && !f.fast_forward);
                 f.vertical_gradient(
                     [0., band_top - 36., 1280., 36.],
                     [0.025, 0.065, 0.14, 0.],
@@ -1998,75 +2329,32 @@ Ok(ui)
                 } else {
                     Some((self.message_seconds() * self.speed) as usize)
                 };
+                let line_start = f.text.len();
                 text::draw_blocks(&mut f, "dialogue", &blocks, visible, [242, 246, 254, 255]);
+                // While the band expands, keep the newly wrapped lines above the toolbar.
+                for (i, line) in f.text[line_start..].iter_mut().enumerate() {
+                    let bottom = blocks.get(i + 1).map_or(684., |next| next.rect[1]);
+                    if line.rect[1] + line.rect[3] > bottom {
+                        line.clip = Some([0., 0., 1280., bottom]);
+                    }
+                }
                 f.text(
                     "continue_marker",
                     "◇",
-                    [1183., 632., 30., 30.],
+                    [1183., marker, 30., 30.],
                     16.,
                     [191, 212, 244, 255],
                 );
-                // No bottom button bar on the Switch: the date and the
-                // continue marker stay, the actions are on the controller.
-                #[cfg(not(target_os = "horizon"))]
-                {
-                    let labels = [
-                        ("history", "历史", Action::Open(View::History)),
-                        ("timeline", "时间线", Action::Open(View::Timeline)),
-                        ("replay", "重听", Action::Replay),
-                        (
-                            "auto",
-                            if self.automatic {
-                                "停止自动"
-                            } else {
-                                "自动"
-                            },
-                            Action::Auto,
-                        ),
-                        (
-                            "skip",
-                            if self.is_fast_forwarding() {
-                                "停止快进"
-                            } else {
-                                "快进"
-                            },
-                            Action::Skip,
-                        ),
-                        ("save", "存档", Action::Open(View::Save)),
-                        ("load", "读取", Action::Open(View::Load)),
-                        ("preferences", "设置", Action::Open(View::Settings)),
-                        ("menu", "菜单", Action::Open(View::Pause)),
-                    ];
-                    f.rect([80., 688., 1120., 1.], [0.68, 0.79, 0.96, 0.15]);
-                    let button_width = 83.;
-                    let gap = 1.;
-                    let step = button_width + gap;
-                    let left = 1200. - (step * labels.len() as f32 - gap);
-                    for (i, (id, label, action)) in labels.into_iter().enumerate() {
-                        self.reading_button(
-                            &mut f,
-                            id,
-                            label,
-                            [left + i as f32 * step, 689., button_width, 31.],
-                            action,
-                        );
-                    }
-                }
-                if self.settings.show_date && self.director.state.date_visible() {
-                    f.game_text(
-                        "chapter",
-                        &self.director.state.date,
-                        [100., 691., 330., 28.],
-                        15.,
-                        [158, 184, 220, 255],
-                    );
-                }
-                let opacity = self.director.state.window.opacity(self.director.now_ms);
+                self.draw_reading_controls(&mut f, band_top);
+                let opacity = self.director.state.window.opacity(self.director.now_ms) * visibility;
+                let offset = (1. - visibility) * 14.;
                 for quad in &mut f.quads[quad_start..] {
+                    quad.rect[1] += offset;
                     quad.tint[3] *= opacity;
                     quad.bottom_tint[3] *= opacity;
                 }
                 for text in &mut f.text[text_start..] {
+                    text.rect[1] += offset;
                     text.color[3] = (text.color[3] as f32 * opacity) as u8;
                 }
             } else if self.view == View::Pause {
@@ -2081,6 +2369,8 @@ Ok(ui)
                 self.draw_title_credits(&mut f);
             } else if self.view == View::Continue {
                 self.draw_continuation(&mut f);
+            } else if self.book.linked && self.view == View::End && self.engine.node().id == "ta5007.e003822" {
+                self.tomoyo_ending(&mut f);
             } else if self.view != View::Play {
                 self.menu_surface(&mut f, [70., 55., 1140., 610.]);
                 let heading = match self.view {
@@ -2146,7 +2436,8 @@ Ok(ui)
                     View::End => {
                         f.text(
                             "end_note",
-                            if self.director.state.date.starts_with("After Story") {
+                            if self.book.linked { format!("《智代 After》  {}", self.director.state.date.split('·').next().unwrap_or("")) }
+                            else if self.director.state.date.starts_with("After Story") {
                                 format!("已读完{}。",self.director.state.date)
                             } else {
                                 format!(
@@ -2164,18 +2455,10 @@ Ok(ui)
                             30.,
                             INK,
                         );
-                        if let Some(focus) = self.title.end_focus {
-                            let rect = [300. + focus as f32 * 400., 405., 300., 65.];
-                            f.rect(rect, [0.50, 0.68, 0.82, 0.20]);
-                            f.rect(
-                                [rect[0], rect[1] + rect[3] - 2., rect[2], 2.],
-                                [0.48, 0.65, 0.78, 0.8],
-                            );
-                        }
                         self.button(
                             &mut f,
                             "again",
-                            "从第一章开始",
+                            if self.book.linked { "重新开始" } else { "从第一章开始" },
                             [300., 405., 300., 65.],
                             Action::Start(false),
                             true,
@@ -2195,7 +2478,7 @@ Ok(ui)
                 }
             }
         }
-        if !self.menu.closing() {
+        if !self.menu.closing() && !(self.hidden && self.settings.clean_reading) {
             self.draw_choices(&mut f);
         }
         if self.view == View::Play
@@ -2239,6 +2522,7 @@ Ok(ui)
             }
         }
         self.draw_settings_overlay(&mut f);
+        self.draw_update_overlay(&mut f);
         self.menu_finish_frame(&mut f, menu_start);
         if let Some((message, started)) = &self.toast {
             // System feedback stays above all UI text and outside scene shake.
@@ -2269,10 +2553,22 @@ fn draw_native_caption(frame: &mut Frame, resource: &str, alpha: f32, center_y: 
 }
 
 fn draw_stage(f: &mut Frame, resource: &str, portraits: &[String], alpha: f32) {
-    if resource == "AKA" {
+    if let Some((date, weekday)) = content_date_card(resource) {
+        f.rect([0., 0., 1280., 720.], [1., 1., 1., alpha]);
+        f.text("tomoyo-date", date, [460., 300., 400., 70.], 48., [40, 52, 60, (255. * alpha) as u8]);
+        f.text("tomoyo-weekday", weekday, [560., 382., 260., 45.], 23., [95, 110, 119, (255. * alpha) as u8]);
+        f.rect([462., 374., 355., 1.], [0.3, 0.42, 0.47, 0.45 * alpha]);
+    } else if resource == "AKA" {
         f.rect([0., 0., 1280., 720.], [1., 0., 0., alpha]);
+    } else if matches!(resource, "MOJI03" | "MOJI04" | "MOJI06" | "MOJI7" | "MOJI8" | "MOJI9") && clannad_remake::content::active()
+        .is_some_and(|bundle| bundle.captions.contains_key(resource))
+    {
+        // Match the original white card, with live type in the selected language.
+        f.rect([0., 0., 1280., 720.], [1., 1., 1., alpha]);
+        draw_native_caption(f, resource, alpha, 368.);
     } else if let Some(art) = clannad_remake::assets::art(resource) {
-        f.story_image(resource, art.texture, [0., 0., 1280., 720.], alpha, false);
+        let rect = if clannad_remake::content::active().is_some() {art.sprite_rect} else {[0., 0., 1280., 720.]};
+        f.story_image(resource, art.texture, rect, alpha, false);
     } else {
         let scene = resource_scene(resource);
         if matches!(scene, Scene::White | Scene::Black) {
@@ -2301,9 +2597,9 @@ fn draw_stage(f: &mut Frame, resource: &str, portraits: &[String], alpha: f32) {
         } else if clannad_remake::captions::get(portrait).is_some() {
             draw_native_caption(f, portrait, alpha, 368.);
         } else if let Some((chinese, japanese)) = match portrait.as_str() {
-            "FGMS32" => Some(("我们开始一起攀登。", "俺たちは登り始める。")),
-            "FGMS33" => Some(("这长长的，", "長い、")),
-            "FGMS34" => Some(("这长长的，长长的坡道。", "長い、長い坂道を。")),
+            "FGMS32" => Some(("我们开始一起攀登。", "我们开始一起攀登。")),
+            "FGMS33" => Some(("这长长的，", "这长长的，")),
+            "FGMS34" => Some(("这长长的，长长的坡道。", "这长长的，长长的坡道。")),
             _ => None,
         } {
             let x = if portrait == "FGMS32" { 481. } else { 449. };
@@ -2358,6 +2654,8 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
 }
 
 fn music_theme(resource: &str) -> &'static str {
+    if let Some(content) = clannad_remake::content::active()
+        && let Some(key) = content.music_key(resource) { return key; }
     match resource {
         // The TV soundtrack is bundled separately from the original BGM catalog.
         clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
@@ -2384,7 +2682,26 @@ fn music_theme(resource: &str) -> &'static str {
             .expect("unmapped music"),
     }
 }
+fn content_date_card(resource: &str) -> Option<(String, &'static str)> {
+    clannad_remake::content::active()?;
+    let id = resource.strip_prefix("TA_DATE")?;
+    if id.len() != 4 || !id.bytes().all(|c| c.is_ascii_digit()) { return None; }
+    let month: u32 = id[..2].parse().ok()?;
+    let day: u32 = id[2..].parse().ok()?;
+    let date = chrono::NaiveDate::from_ymd_opt(2004, month, day)?;
+    let weekday = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"]
+        [chrono::Datelike::weekday(&date).num_days_from_monday() as usize];
+    Some((format!("{month}月{day}日"), weekday))
+}
+
 fn resource_scene(resource: &str) -> Scene {
+    if clannad_remake::content::active().is_some() {
+        return match resource {
+            "SIRO" => Scene::White,
+            _ if clannad_remake::assets::art(resource).is_some() => Scene::Chapter,
+            _ => Scene::Black,
+        };
+    }
     opening_scene(resource).unwrap_or_else(|| {
         assert!(clannad_remake::assets::art(resource).is_some(), "unmapped scene {resource}");
         Scene::Chapter
@@ -2396,17 +2713,8 @@ fn opening_scene(resource: &str) -> Option<Scene> {
         "KURO" => Scene::Black,
         "AKA" => Scene::Black,
         "SIRO" => Scene::White,
-        "BG300" => Scene::Snow,
-        "BG031" => Scene::Road,
-        "BG033" => Scene::Gate,
-        "BG080" => Scene::Sky,
-        "BG011" => Scene::Uphill,
-        "FGNG01A" => Scene::NagisaA,
-        "FGNG01B" => Scene::NagisaB,
-        "FGNG01C" => Scene::NagisaC,
-        "FGNG01D" => Scene::NagisaD,
-        "FGNG01E" => Scene::NagisaE,
-        _ => return None,
+        _ => crate::render::OPENING_ART.iter()
+            .find(|(id, _)| resource.eq_ignore_ascii_case(id))?.1,
     })
 }
 
@@ -2418,6 +2726,61 @@ mod tests {
         let path =
             std::env::temp_dir().join(format!("clannad-direction-{label}-{}", std::process::id()));
         (Ui::new(path.clone()).unwrap(), path)
+    }
+    #[test]
+    fn story_music_skip_and_restore_respect_scripted_silence() {
+        fn bgm(ui: &Ui) -> Option<String> {
+            ui.audio.diagnostics().iter().find(|t| t.channel == "bgm").map(|t| t.id.to_owned())
+        }
+        let (mut ui, path) = temporary_ui("score-silence");
+        ui.view = View::Play;
+        ui.director = Director::parse(
+            r#"{"steps":[
+            {"kind":"music","resource":"BGM01"},
+            {"kind":"message","node_id":"chapter1.00700"},
+            {"kind":"music_fade","duration_ms":2500},
+            {"kind":"wait","duration_ms":2500},
+            {"kind":"message","node_id":"chapter1.00810"},
+            {"kind":"music","resource":"BGM02A"},
+            {"kind":"message","node_id":"chapter1.00860"},
+            {"kind":"music","resource":"BGM14"},
+            {"kind":"message","node_id":"chapter1.00920"}
+        ]}"#,
+        ).unwrap();
+        let cues = ui.director.tick(0);
+        ui.apply_cues(cues);
+        assert_eq!(bgm(&ui).as_deref(), Some("BGM01"));
+        let cues = ui.director.advance();
+        ui.apply_cues(cues);
+        let cues = ui.director.tick(1250);
+        ui.apply_cues(cues);
+        let mid = ui.director.snapshot();
+        let cues = ui.director.tick(1250);
+        ui.apply_cues(cues);
+        let silent = ui.director.snapshot();
+        assert_eq!(bgm(&ui), None);
+
+        ui.settings.skip_unread = true;
+        ui.set_skip_held(true);
+        for _ in 0..2 {
+            let cues = ui.director.advance();
+            ui.apply_cues(cues);
+            assert_eq!(bgm(&ui), None);
+        }
+        ui.set_skip_held(false);
+        ui.apply_cues(vec![]);
+        assert_eq!(bgm(&ui).as_deref(), Some("BGM14"));
+
+        ui.director.restore(mid, "chapter1.00700").unwrap();
+        ui.resume_story_view();
+        assert_eq!(bgm(&ui).as_deref(), Some("BGM01"));
+        assert_eq!(ui.director.state.music.gain(ui.director.now_ms), 0.5);
+        ui.director.restore(silent, "chapter1.00810").unwrap();
+        ui.resume_story_view();
+        assert_eq!(bgm(&ui), None);
+        if path.exists() {
+            std::fs::remove_dir_all(path).unwrap();
+        }
     }
     #[test]
     fn scripted_voice_continuation_overrides_advance_and_restores_the_user_setting() {
@@ -2503,6 +2866,27 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(path).unwrap();
+    }
+    #[test]
+    fn opening_credits_omit_the_remake_card_and_its_decoration() {
+        use clannad_remake::direction::ActivePsc;
+
+        let (mut ui, path) = temporary_ui("opening-credits");
+        for index in [2, 3, 4, 5] {
+            ui.director.state.psc = vec![ActivePsc { index, started_ms: 0 }];
+            let mut frame = Frame::default();
+            // Both the heading and the names are normally visible at this point.
+            ui.draw_direction_layers(&mut frame, &ui.director.state, 4500, 1.);
+            if index == 2 {
+                assert!(frame.text.iter().any(|text| text.value == "music"));
+                assert!(frame.text.iter().any(|text| text.value.contains("Sinji Orito")));
+            } else {
+                assert!(frame.text.is_empty() && frame.quads.is_empty(), "card {index}");
+            }
+        }
+        if path.exists() {
+            std::fs::remove_dir_all(path).unwrap();
+        }
     }
     #[test]
     fn key_credit_uses_logo_with_source_timing_and_undistorted_proportions() {

@@ -54,15 +54,15 @@ fn may16_all_1061_messages_and_default_story_paths_execute_and_restore() {
             _ => None,
         })
         .collect();
-    for key in base.score.dated_review_routes().unwrap().keys() {
+    for key in base.score.dated_review_routes.keys() {
         if let Some(id) = key.strip_prefix("46:") {
             needed.insert(id.to_string());
         }
     }
     assert_eq!(needed.len(), 1061);
     let mut paths = BTreeMap::new();
-    let mut routes = base.score.review_routes().unwrap().clone();
-    for (key, route) in base.score.dated_review_routes().unwrap() {
+    let mut routes = base.score.review_routes.clone();
+    for (key, route) in &base.score.dated_review_routes {
         if let Some(id) = key.strip_prefix("46:") {
             routes.insert(id.to_string(), route.clone());
         }

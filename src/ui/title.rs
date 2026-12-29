@@ -1,4 +1,6 @@
 //! Title menu adapted from _system_title.ss to 16:9.
+mod orbs;
+
 use super::settings_design::color;
 use super::*;
 use crate::title_lettering::{SIZE, Word};
@@ -15,12 +17,21 @@ struct TitleIntro {
     fade: u64,
     pause: u64,
     logo: u64,
+    menu_fade: u64,
     from_black: bool,
     warm: bool,
 }
 
 impl TitleIntro {
-    const STARTUP: Self = Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, from_black: false, warm: false };
+    const STARTUP: Self = if cfg!(target_os = "horizon") {
+        // The Switch: the wordmark on white is shown on the framebuffer before winit/EGL take
+        // the window, and the screen is black between that and the first frame. Fading in from
+        // black keeps the white to a single showing, so that gap reads as a transition rather
+        // than the start-up picture loading a second time.
+        Self { hold: 100, fade: 450, pause: 0, logo: 250, menu_fade: 450, from_black: true, warm: false }
+    } else {
+        Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
+    };
 
     fn from_ending(flags: &HashMap<String, i32>) -> Self {
         // Shared staff rolls return directly with the slow, warm preset (seen9999).
@@ -30,14 +41,14 @@ impl TitleIntro {
             _ => (1800, 2400, 0, 1500),
         };
         let fade_mode = flags.get("@タイトル＿フェード").copied().unwrap_or(2);
-        Self { hold, fade, pause,
+        Self { hold, fade, pause, menu_fade: 1500,
             logo: if flags.get("@タイトル＿順序") == Some(&0) { 0 } else { logo },
             from_black: fade_mode == 0, warm: fade_mode == 2,
         }
     }
 
     fn menu_start(self) -> u64 { self.hold + self.fade + self.pause + self.logo }
-    fn duration(self) -> u64 { self.menu_start() + 1500 }
+    fn duration(self) -> u64 { self.menu_start() + self.menu_fade }
 }
 const TITLE_AXIS: f32 = 1000.;
 const MENU_Y: f32 = 293.76;
@@ -49,23 +60,6 @@ const TRAVEL_MS_PER_EM: f32 = 56.;
 const LIFT_SCALE: f32 = 1.22;
 const LIFT_Y: f32 = -0.2 * SIZE;
 
-// Centers in the original 1280 × 960 grove, in collection order. Each atlas cell
-// contains only the light so the repainted grass remains visible through its halo.
-const ORB_CENTERS: [(u16, u16); 13] = [
-    (274, 759),
-    (367, 776),
-    (261, 836),
-    (227, 651),
-    (367, 847),
-    (448, 902),
-    (162, 740),
-    (411, 719),
-    (430, 785),
-    (311, 659),
-    (250, 899),
-    (165, 647),
-    (361, 687),
-];
 const SIGNAL_FADE_MS: u64 = 4000;
 static TITLE_SIGNAL: LazyLock<HashMap<usize, MusicState>> = LazyLock::new(|| {
     HashMap::from([(
@@ -78,16 +72,6 @@ static TITLE_SIGNAL: LazyLock<HashMap<usize, MusicState>> = LazyLock::new(|| {
         },
     )])
 });
-
-// STT_LUM00.gan holds the peak between its two ramps, then rests before repeating.
-fn full_orb_pulse(ms: u64) -> f32 {
-    match ms % 3780 {
-        t @ 200..1160 => (t - 200) as f32 / 960.,
-        1160..1320 => 1.,
-        t @ 1320..2280 => (2280 - t) as f32 / 960.,
-        _ => 0.,
-    }
-}
 
 #[derive(Default, Clone, Copy)]
 struct LetterMotion {
@@ -171,8 +155,6 @@ pub(super) struct TitleState {
     ending_intro: Option<TitleIntro>,
     orb_elapsed_ms: u64,
     pub selection: usize,
-    /// End page button focus: 0 从第一章开始, 1 返回标题.
-    pub end_focus: Option<usize>,
     pub pending: Option<(usize, u64)>,
     has_focus: bool,
     motion: [WordMotion; MENU_ITEMS.len()],
@@ -214,19 +196,6 @@ mod tests {
         ui.menu_key(&Key::Named(NamedKey::Space));
         assert_eq!(ui.view, View::Play);
         assert!(!ui.hidden);
-        std::fs::remove_dir_all(path).ok();
-    }
-    #[test]
-    fn end_page_arrows_move_focus_and_enter_activates() {
-        let (mut ui, path) = super::super::tests::temporary_ui("end-keys");
-        ui.view = View::End;
-        ui.title.end_focus = Some(1);
-        ui.menu_key(&Key::Named(NamedKey::ArrowLeft));
-        assert_eq!(ui.title.end_focus, Some(0));
-        ui.menu_key(&Key::Named(NamedKey::ArrowRight));
-        assert_eq!(ui.title.end_focus, Some(1));
-        ui.menu_key(&Key::Named(NamedKey::Enter));
-        assert_eq!(ui.view, View::Title);
         std::fs::remove_dir_all(path).ok();
     }
     #[test]
@@ -424,9 +393,7 @@ impl TitleState {
     fn intro(&self) -> TitleIntro { self.ending_intro.unwrap_or(TitleIntro::STARTUP) }
 
     pub fn ready(&self) -> bool {
-        // Interactive as soon as the menu starts fading in; the rest of
-        // the intro is decoration and must not swallow input.
-        self.elapsed_ms >= self.intro().menu_start() && self.pending.is_none()
+        self.elapsed_ms >= self.intro().duration() && self.pending.is_none()
     }
     pub fn finish(&mut self) {
         self.elapsed_ms = self.elapsed_ms.max(self.intro().duration());
@@ -465,10 +432,7 @@ impl Ui {
     pub(super) fn show_story_end(&mut self) {
         self.audio.play_voice(None);
         self.audio.stop_effects();
-        if !self.director.is_story_ending() {
-            // Preset focus on 返回标题 so A / Enter works at once and an
-            // accidental confirm does not restart the story.
-            self.title.end_focus = Some(1);
+        if self.book.linked || !self.director.is_story_ending() {
             self.view = View::End;
             return;
         }
@@ -487,9 +451,7 @@ impl Ui {
             ..TitleState::default()
         };
         self.menu.change(View::Title, false);
-        // The Switch skips the ending intro too; `tick_title(0)` still
-        // clears `ending_intro` and starts the title music.
-        if self.settings.no_window_animation {
+        if self.settings.no_window_animation && !self.at_tomoyo_ending() {
             self.title.finish();
             self.tick_title(0);
         }
@@ -511,17 +473,22 @@ impl Ui {
             .get("@光")
             .copied()
             .unwrap_or(0)
-            .clamp(0, ORB_CENTERS.len() as i32) as usize
+            .clamp(0, orbs::COUNT as i32) as usize
     }
     pub(super) fn start_title_audio(&mut self) {
+        if self.book.linked {
+            self.audio.stop_music();
+            self.audio.stop_ambient();
+            self.open_book();
+            return;
+        }
         self.title.orb_elapsed_ms = 0;
         self.audio.stop_ambient();
-        self.audio.set_music_gain(1.);
         self.audio.set_theme("title");
         if self.audio.available() {
             self.heard_music("title");
         }
-        if self.title_orb_count() == ORB_CENTERS.len() {
+        if self.title_orb_count() == orbs::COUNT {
             self.audio.sync_ambient(&TITLE_SIGNAL, 0);
         }
     }
@@ -529,7 +496,7 @@ impl Ui {
         if self.title.ending_intro.is_some() { return; }
         let previous = self.title.orb_elapsed_ms;
         self.title.orb_elapsed_ms = previous.saturating_add(delta);
-        if previous < SIGNAL_FADE_MS && self.title_orb_count() == ORB_CENTERS.len() {
+        if previous < SIGNAL_FADE_MS && self.title_orb_count() == orbs::COUNT {
             self.audio
                 .sync_ambient(&TITLE_SIGNAL, self.title.orb_elapsed_ms);
         }
@@ -551,8 +518,16 @@ impl Ui {
                 ))
     }
     pub fn pointer_moved(&mut self, pointer: (f32, f32)) {
-        if !self.controller.presentation.pointer(pointer) { return; }
+        if self.bridge.is_some() {
+            self.bridge_pointer(pointer);
+            return;
+        }
         if pointer == (-1., -1.) && self.panel.dragging.is_some() {
+            return;
+        }
+        if let Some(editor) = &mut self.art_editor {
+            if self.cursor != pointer { editor.pointer(pointer); }
+            self.cursor = pointer;
             return;
         }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
@@ -560,8 +535,10 @@ impl Ui {
             self.archive_drag(pointer);
         }
         if pointer != self.cursor {
+            self.move_update_scroll(pointer);
+            self.book_pointer(pointer);
             self.collection_pointer(pointer);
-            if self.view == View::Title && self.title.ready() && self.extras.progress == 0. {
+            if !self.book.linked && self.view == View::Title && self.title.ready() && self.extras.progress == 0. && !self.updates.open() {
                 let hovered = (0..MENU_ITEMS.len()).find(|i| contains(menu_rect(*i), pointer));
                 self.title.has_focus = hovered.is_some();
                 if let Some(index) = hovered {
@@ -572,7 +549,7 @@ impl Ui {
             self.pause_pointer_moved(pointer);
             self.choice_pointer_moved(pointer);
             self.hover_font_result(pointer);
-            if self.panel.reset.is_none() {
+            if !self.panel.overlay_open() {
                 self.panel.focus = None;
             }
         }
@@ -586,10 +563,9 @@ impl Ui {
         self.title.finish();
     }
     pub(super) fn activate_title(&mut self) -> Signal {
-        // First press during the intro both skips it and acts, instead of
-        // being swallowed.
         if !self.title.ready() {
             self.title.finish();
+            return Signal::None;
         }
         self.select_title(self.title.selection);
         Signal::None
@@ -603,15 +579,13 @@ impl Ui {
             if let Action::Open(view) = MENU_ITEMS[index].1 {
                 self.title.has_focus = true;
                 self.perform_inner(Action::Open(view));
-            } else if cfg!(target_os = "horizon") {
-                // No departure delay on the Switch: act at once.
-                self.title.has_focus = true;
-                self.perform(MENU_ITEMS[index].1.clone());            } else {
+            } else {
                 self.title.pending = Some((index, 0));
             }
         }
     }
     pub(super) fn tick_title(&mut self, delta: u64) {
+        if self.book.linked { self.tick_book_title(delta); return; }
         self.title.elapsed_ms = self.title.elapsed_ms.saturating_add(delta);
         if let Some(intro) = self.title.ending_intro
             && self.title.elapsed_ms >= intro.duration()
@@ -642,32 +616,18 @@ impl Ui {
             }
         }
     }
-    /// End page: left / right move between 从第一章开始 and 返回标题,
-    /// Enter / Space (A on the Switch) activates the focused button.
-    fn end_key(&mut self, key: &Key) -> Option<Signal> {
-        match key {
-            Key::Named(NamedKey::ArrowLeft) => {
-                self.title.end_focus = Some(0);
-                Some(Signal::None)
-            }
-            Key::Named(NamedKey::ArrowRight) => {
-                self.title.end_focus = Some(1);
-                Some(Signal::None)
-            }
-            Key::Named(NamedKey::Enter | NamedKey::Space) => Some(self.perform(
-                if self.title.end_focus == Some(0) {
-                    Action::Start(false)
-                } else {
-                    Action::Open(View::Title)
-                },
-            )),
-            _ => None,
-        }
-    }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.bridge.is_some() { return Some(self.bridge_key(key)); }
+        if self.book.linked && matches!(self.view,View::Title|View::BookTimeline|View::BookGallery) {
+            return self.book_key(key);
+        }
+        if self.art_editor.is_some() {
+            self.art_key(key);
+            return Some(Signal::None);
+        }
+        if self.update_key(key) { return Some(Signal::None); }
         if self.view == View::Timeline { return self.timeline_key(key); }
         if self.view == View::LegacyImport { return self.legacy_import_key(key); }
-        if self.view == View::End { return self.end_key(key); }
         if let Some(signal) = self.collection_key(key) {
             return Some(signal);
         }
@@ -730,11 +690,12 @@ impl Ui {
     }
     pub(super) fn title_art(&self) -> &'static clannad_remake::assets::Art {
         use clannad_remake::assets::{art, Art};
+        if self.book.linked && let Some(bg) = art(&self.book.presentation.title.background).or_else(|| art("BG005Y")) { return bg; }
         static GROVE: Art = Art {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            bytes: Some(clannad_remake::bundled_asset!("assets/art/title-v1/grove.png")),
+            bytes: Some(include!(concat!(env!("OUT_DIR"), "/assets/art/title-v1/grove.png.rs"))),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };
@@ -749,31 +710,16 @@ impl Ui {
         let art = self.title_art();
         let height = 1280. * art.size[1] / art.size[0];
         frame.image([0., (720. - height) * 0.5, 1280., height], art.texture, 1.);
-        let count = self.title_orb_count();
-        let ms = self.title.orb_elapsed_ms;
-        for (i, &(x, y)) in ORB_CENTERS.iter().take(count).enumerate() {
-            let alpha = if self.settings.no_window_animation {
-                0.78
-            } else if count == ORB_CENTERS.len() {
-                0.58 + 0.42 * full_orb_pulse(ms)
-            } else {
-                let period = 3900 + 137 * i as u64;
-                let phase = (ms % period) as f32 / period as f32 + i as f32 * 0.37;
-                0.73 + 0.08 * (TAU * phase).sin()
-            };
-            // Scale uniformly by height, then align the cluster with the new tree roots.
-            frame.image(
-                [
-                    65. + (f32::from(x) - 64.) * 0.75,
-                    -22. + (f32::from(y) - 64.) * 0.75,
-                    96.,
-                    96.,
-                ],
-                crate::render::TITLE_LIGHTS_TEXTURE,
-                alpha,
-            );
+        let lights = orbs::rects(
+            self.title_orb_count(),
+            self.title.orb_elapsed_ms,
+            !self.settings.no_window_animation,
+            [0., 0., 1280., 720.],
+        );
+        for rect in lights {
+            frame.image(rect, crate::render::TITLE_LIGHTS_TEXTURE, 0.78);
             let light = frame.quads.last_mut().unwrap();
-            light.uv = [(i % 4) as f32 * 0.25, (i / 4) as f32 * 0.25, 0.25, 0.25];
+            light.uv = orbs::SOFT_GLOW_UV;
             light.additive = true;
         }
     }
@@ -818,7 +764,7 @@ impl Ui {
             crate::render::TITLE_COPYRIGHT_TEXTURE,
             logo,
         );
-        let menu = self.title.phase(intro.menu_start(), 1500).powi(2) * (1. - leaving);
+        let menu = self.title.phase(intro.menu_start(), intro.menu_fade).powi(2) * (1. - leaving);
         for (index, (word, _)) in MENU_ITEMS.iter().enumerate() {
             let rect = menu_rect(index);
             if menu > 0. {
@@ -834,6 +780,20 @@ impl Ui {
                 );
             }
             if interactive && self.title.ready() {
+                #[cfg(target_os = "horizon")]
+                {
+                    static TITLE_READY: std::sync::Once = std::sync::Once::new();
+                    TITLE_READY.call_once(|| {
+                        // The intro is 1250 ms. If the wall-clock gap from "音频就绪" is much
+                        // larger than this count, deltas were consumed while the view was not
+                        // Title, i.e. the intro started late rather than running slowly.
+                        clannad_remake::startup_mark(&format!(
+                            "标题菜单可操作（入场计时 {}ms）",
+                            self.title.elapsed_ms
+                        ));
+                        clannad_remake::startup_flush();
+                    });
+                }
                 self.buttons.push(Button {
                     rect,
                     action: Action::TitleSelect(index),

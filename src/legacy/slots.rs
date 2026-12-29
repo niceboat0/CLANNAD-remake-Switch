@@ -31,6 +31,10 @@ pub fn slot_snapshot(
         director.state.flags.remove(&name);
     }
     slot.restore_local_flags(&mut director.state.flags);
+    if !slot.return_stack.is_empty() {
+        super::tables::return_sites(&slot.return_stack, &slot.scene)?;
+        director.state.return_stack.clone_from(&slot.return_stack);
+    }
     director.validate_snapshot(&director.snapshot(), node_id)?;
     let mut snapshot = engine.bookmark_snapshot(node_id)?;
     snapshot.direction = Some(director.snapshot());
@@ -40,11 +44,7 @@ pub fn slot_snapshot(
 /// Write a bookmark in the existing archive format into an empty manual slot.
 pub fn write_slot(save_dir: &Path, slot: usize, snapshot: &Snapshot) -> Result<bool> {
     ensure!(slot > 0, "无效的手动存档位");
-    let bytes = serde_json::to_vec_pretty(snapshot)?;
-    ensure!(
-        bytes.len() as u64 <= crate::persistence::MAX_SAVE_BYTES,
-        "存档内容超出容量上限"
-    );
+    let bytes = crate::persistence::snapshot_bytes(snapshot)?;
     fs::create_dir_all(save_dir)?;
     let path = save_dir.join(format!("slot-{slot}.json"));
     let mut file = match OpenOptions::new().write(true).create_new(true).open(&path) {
@@ -59,6 +59,8 @@ pub fn write_slot(save_dir: &Path, slot: usize, snapshot: &Snapshot) -> Result<b
             .with_context(|| format!("无法清理写入失败的档位 {slot}：{error}"))?;
         return Err(error).with_context(|| format!("无法写入档位 {slot}"));
     }
+    #[cfg(target_os = "horizon")]
+    crate::switch::commit_saves()?;
     Ok(true)
 }
 

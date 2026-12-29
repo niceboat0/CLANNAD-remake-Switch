@@ -685,7 +685,8 @@
       "references": [
         "reference/original/images/FGNG11/FGNG11.png",
         "artifacts/review-history/nagisa-cg-before-adoption/FGNG11.png",
-        "assets/art/chapter-two/CGNG10.png"
+        "assets/art/chapter-two/CGNG10.png",
+        "artifacts/review-history/fgng08-fgng11-before-no-hands-adjustment/FGNG11.png"
       ],
       "reference_inputs": [
         {
@@ -702,21 +703,26 @@
           "path": "assets/art/chapter-two/CGNG10.png",
           "role": "古河渚现用立绘形象对照",
           "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        },
+        {
+          "path": "artifacts/review-history/fgng08-fgng11-before-no-hands-adjustment/FGNG11.png",
+          "role": "调整前画面与姿态对照",
+          "sha256": "a329251841dea90eef60675ab30ee84017696124177e01bbd223c0c2cdbf9f20"
         }
       ],
       "alpha": false,
       "variant": "毕业时，朋也与渚在樱花树下相依。",
-      "prompt": "制作要求摘要：毕业时，朋也与渚在樱花树下相依。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保留两人相依的姿势、双手和制服。背景：保留樱花树、天空与毕业场景的光照。",
+      "prompt": "基于原现用 FGNG11 严格锁定朋也与渚的五官、笑容、发丝、领口、胸前两颗纽扣、校徽与春日樱花背景，彻底移除画面右下角畸形手部与巨型红白条纹袖口空洞，补全自然斜向垂落出画外的光坂米色校服衣摆、第三颗纽扣及两侧光滑米色衣袖，无损融合回原分辨率。",
       "generator": "built-in image_gen",
-      "generated_source": "output/imagegen/fgng11-nagisa-graduation-pair-v1.png",
+      "generated_source": "output/imagegen/fgng11-no-hands-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "a329251841dea90eef60675ab30ee84017696124177e01bbd223c0c2cdbf9f20",
-      "previous_sha256": "98bc0c0ca1b17eb1f0aa2c65d7275a8e42a0fbe037d12a118c7fd4f53d47a9f2",
-      "revision": "fgng11-nagisa-graduation-pair-v1",
+      "sha256": "0547726c5397e77a6345267c8e655d7779ad79e219ec2db17be2f997839c92da",
+      "previous_sha256": "a329251841dea90eef60675ab30ee84017696124177e01bbd223c0c2cdbf9f20",
+      "revision": "fgng11-no-hands-v1",
       "status": "adopted",
       "user_acceptance": "approved"
     }

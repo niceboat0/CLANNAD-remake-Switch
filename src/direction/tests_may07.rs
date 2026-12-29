@@ -62,7 +62,7 @@ fn may07_all_1017_messages_and_the_choice_execute_and_restore() {
         assert_eq!(art.bytes.unwrap(), std::fs::read(crate::assets::standard_path(art)).unwrap());
     }
     let mut paths = BTreeMap::new();
-    for (id, r) in base.score.review_routes().unwrap() {
+    for (id, r) in &base.score.review_routes {
         if !needed.contains(id) {
             continue;
         }
@@ -128,7 +128,7 @@ fn may07_six_previous_finished_saves_continue_and_two_skipped_days_stay_closed()
             // The first visit to this shared line belongs to the kiss path.
             // Recreate the authored no-kiss choice to obtain its actual
             // finished save, rather than changing a flag on a fake history.
-            let route = before.score.review_routes().unwrap()[id].clone();
+            let route = before.score.review_routes[id].clone();
             before.state.flags = route.initial_flags;
             let mut choices = route.choices.into_iter();
             before.pump();

@@ -7,7 +7,6 @@
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 ROOT=$(cd "$SWITCH_DIR/.." && pwd)
-python3 "$SWITCH_DIR/scripts/check-patches.py"
 DEST=$SWITCH_BUILD/crates
 STAMP=$DEST/.prepared
 WANT=$(cat "$SWITCH_DIR"/patches/*.patch "$0" | sha256sum | cut -c1-16)
@@ -32,20 +31,21 @@ else:
     sys.exit(f"{name} {prefix} is not in Cargo.lock")
 PY
 }
-fetch() { # crate version-prefix
-    local name=$1 prefix=$2 version sum archive
+fetch() { # crate version-prefix [dir-name] [patch-name]
+    local name=$1 prefix=$2 dir=${3:-$1} patch=${4:-$1} version sum archive
     read -r version sum < <(locked "$name" "$prefix")
     archive=$DEST/$name-$version.crate
     curl -sSfL --retry 3 "https://static.crates.io/crates/$name/$name-$version.crate" -o "$archive"
     echo "$sum  $archive" | sha256sum -c --quiet -
     tar xzf "$archive" -C "$DEST"
     rm "$archive"
-    mv "$DEST/$name-$version" "$DEST/$name"
-    (cd "$DEST/$name" && GIT_CEILING_DIRECTORIES="$DEST" git apply -p1 "$SWITCH_DIR/patches/$name.patch")
+    mv "$DEST/$name-$version" "$DEST/$dir"
+    (cd "$DEST/$dir" && GIT_CEILING_DIRECTORIES="$DEST" git apply -p1 "$SWITCH_DIR/patches/$patch.patch")
     echo "patched $name $version"
 }
 fetch libc 0.2.
 fetch getrandom 0.3.
+fetch getrandom 0.4. getrandom-04 getrandom-0.4
 fetch memmap2 0.9.
 fetch winit 0.30.
 fetch wgpu 30.

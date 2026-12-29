@@ -1,9 +1,9 @@
 //! Upload only artwork used by the current frame; keep a small GPU cache.
 use super::{
     PresentedArtwork, Quad, hd_art,
-    ArtKey, Frame, original_art::Pack,
+    ArtKey, original_art::Pack,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
 use std::{
     borrow::Cow,
@@ -11,24 +11,30 @@ use std::{
     sync::{Arc, mpsc},
 };
 use wgpu::util::DeviceExt;
-mod scene;
 mod thumbnails;
 
-// Keep one decode in flight per worker. A jump replaces all future requests.
-const HD_PENDING_LIMIT: usize = 1;
-
-fn low_memory() -> bool {
-    std::fs::read_to_string("/proc/meminfo").ok().and_then(|info| {
-        info.lines().find_map(|line| {
-            line.strip_prefix("MemTotal:")?.split_whitespace().next()?.parse::<u64>().ok()
-        })
-    }).is_some_and(|kib| kib < 6 * 1024 * 1024)
+// Preserve the other layers and input on this frame. Cache a transparent
+// pixel like any other image so a broken layer cannot stall every redraw.
+fn artwork_or_placeholder(index: usize, result: Result<RgbaImage>) -> RgbaImage {
+    result.unwrap_or_else(|error| {
+        eprintln!("无法显示图片 {index}，已跳过该图层：{error:#}");
+        RgbaImage::new(1, 1)
+    })
 }
+mod scene;
+
+const HD_CACHE_BYTES: u64 = 256 * 1024 * 1024;
+const HD_PENDING_LIMIT: usize = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct HdKey {
-    entry: usize,
+    entry: hd_art::Candidates,
     edge: u32,
+}
+
+struct HdRequest {
+    key: HdKey,
+    standard: clannad_remake::asset_data::AssetData,
 }
 
 struct HdTexture {
@@ -39,35 +45,29 @@ struct HdTexture {
 }
 
 struct HdCache {
-    pack: Arc<hd_art::Pack>,
-    entries: Vec<Option<usize>>,
-    requests: mpsc::Sender<HdKey>,
+    pack: &'static hd_art::Pack,
+    entries: Vec<Option<hd_art::Candidates>>,
+    requests: mpsc::Sender<HdRequest>,
     results: mpsc::Receiver<(HdKey, Result<(RgbaImage, u32)>)>,
     pending: HashSet<HdKey>,
-    unavailable: HashSet<usize>,
+    unavailable: HashSet<hd_art::Candidates>,
     textures: HashMap<HdKey, HdTexture>,
     edge: u32,
-    budget: u64,
 }
 
 impl HdCache {
-    fn new(pack: Arc<hd_art::Pack>, sources: &[Option<&str>]) -> Option<Self> {
-        // The Switch loads no HD pack: no worker thread, no entry table.
-        #[cfg(target_os = "horizon")]
-        {
-            let _ = (&pack, sources);
-            return None;
-        }
-        #[allow(unreachable_code)]
-        let worker = Arc::clone(&pack);
-        let (requests, work) = mpsc::channel::<HdKey>();
+    fn new(pack: &'static hd_art::Pack, sources: &[Option<&str>]) -> Option<Self> {
+        let (requests, work) = mpsc::channel::<HdRequest>();
         let (completed, results) = mpsc::channel();
+        let after = clannad_remake::content::active().is_some();
         std::thread::Builder::new()
             .name("hd-artwork".into())
             .spawn(move || {
-                while let Ok(key) = work.recv() {
+                clannad_remake::content::select(after);
+                while let Ok(HdRequest { key, standard }) = work.recv() {
+                    let bytes = clannad_remake::asset_data::load(standard);
                     if completed
-                        .send((key, worker.decode(key.entry, key.edge)))
+                        .send((key, pack.decode_best(key.entry, &bytes, key.edge)))
                         .is_err()
                     {
                         break;
@@ -76,39 +76,34 @@ impl HdCache {
             })
             .ok()?;
         Some(Self {
+            pack,
             entries: sources
                 .iter()
                 .map(|source| source.and_then(|path| pack.entry(path)))
                 .collect(),
-            pack,
             requests,
             results,
             pending: HashSet::new(),
             unavailable: HashSet::new(),
             textures: HashMap::new(),
             edge: 0,
-            budget: if low_memory() { 96 << 20 } else { 256 << 20 },
         })
     }
 
     fn key(&self, quad: &Quad) -> Option<HdKey> {
-        if self.edge == 0 || quad.original.is_some() || quad.standard_art || quad.thumbnail {
+        if self.edge == 0 || quad.original.is_some() || quad.standard_art || quad.thumbnail
+            || hd_art::patch::custom::changed(quad.texture) {
             return None;
         }
-        self.texture_key(quad.texture)
-    }
-
-    fn texture_key(&self, index: usize) -> Option<HdKey> {
-        if self.edge == 0 { return None; }
         Some(HdKey {
-            entry: self.entries.get(index).copied().flatten()?,
+            entry: self.entries.get(quad.texture).copied().flatten()?,
             edge: self.edge,
         })
     }
 
     fn trim(&mut self, active: &HashSet<HdKey>) {
         let mut resident: u64 = self.textures.values().map(|texture| texture.bytes).sum();
-        if resident <= self.budget {
+        if resident <= HD_CACHE_BYTES {
             return;
         }
         let mut candidates = self
@@ -119,7 +114,7 @@ impl HdCache {
         candidates.sort_unstable_by_key(|&(active, last_used, _)| (active, last_used));
         for (_, _, key) in candidates {
             resident -= self.textures.remove(&key).unwrap().bytes;
-            if resident <= self.budget {
+            if resident <= HD_CACHE_BYTES {
                 break;
             }
         }
@@ -127,20 +122,25 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    edit_preview: std::sync::Weak<RgbaImage>,
+    book_atlas: std::sync::Weak<RgbaImage>,
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
     movie: Option<crate::movie_stream::Playback>,
     movie_frame: Option<wgpu::BindGroup>,
-    scene: scene::Cache,
+    video_slots: Vec<usize>,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     bytes: Vec<Option<clannad_remake::asset_data::AssetData>>,
     artwork_paths: Vec<Option<&'static str>>,
-    // Only resident UI and video frames belong here. Do not scan all the
-    // possible frame indices on every draw.
-    groups: HashMap<usize, (wgpu::BindGroup, u64)>,
+    groups: Vec<Option<wgpu::BindGroup>>,
+    last_used: Vec<u64>,
     frame: u64,
     hd: Option<HdCache>,
+    patch: Option<Arc<hd_art::patch::Layer>>,
+    after: bool,
+    overlay_art_gen: u64,
     thumbnails: thumbnails::Cache,
+    scene: scene::Cache,
     /// The Switch: an ending-film texture uploaded black because its picture was not decoded
     /// yet; dropped next frame so the real picture replaces it.
     #[cfg(target_os = "horizon")]
@@ -148,49 +148,119 @@ pub(super) struct TextureCache {
 }
 
 impl TextureCache {
+    pub(super) fn bind_snapshot(&self, device: &wgpu::Device, texture: &wgpu::Texture) -> wgpu::BindGroup {
+        bind_texture(device, &self.layout, &self.sampler, texture)
+    }
+
     pub fn new(
         layout: wgpu::BindGroupLayout,
         sampler: wgpu::Sampler,
         bytes: Vec<Option<clannad_remake::asset_data::AssetData>>,
         sources: Vec<Option<&'static str>>,
     ) -> Result<Self> {
+        let count = bytes.len();
+        let work = clannad_remake::content::active_work();
         Ok(Self {
+            edit_preview: Default::default(),
+            book_atlas: Default::default(),
             picture_source: Default::default(),
             movie: None,
             movie_frame: None,
+            video_slots: Vec::new(),
             layout,
             sampler,
             bytes,
-            hd: HdCache::new(hd_art::installed(), &sources),
+            hd: hd_art::installed().and_then(|pack| HdCache::new(pack, &sources)),
             artwork_paths: sources,
-            scene: scene::Cache::new(if low_memory() { 48 << 20 } else { 128 << 20 })?,
-            groups: HashMap::new(),
+            groups: (0..count).map(|_| None).collect(),
+            last_used: vec![0; count],
             frame: 0,
+            patch: hd_art::patch::active(),
+            after: clannad_remake::content::active().is_some(),
+            overlay_art_gen: clannad_remake::overlay::art_generation(&work),
             thumbnails: thumbnails::Cache::new()?,
+            scene: scene::Cache::new(48 << 20)?,
             #[cfg(target_os = "horizon")]
             tv_placeholder: None,
         })
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn prepare(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        frame: &Frame,
+        edit_preview: &Option<Arc<RgbaImage>>,
+        book_atlas: &Option<Arc<RgbaImage>>,
+        quads: &[Quad],
+        dialog_portrait: Option<usize>,
+        upcoming: &[ArtKey],
+        fast_forward: bool,
+        refine_thumbnails: bool,
+        original_pack: &Option<Arc<Pack>>,
+        hd_enabled: bool,
+        in_transition: bool,
         scale: f32,
     ) -> Result<bool> {
+        if let Some(content) = clannad_remake::content::active()
+            && content.art.first().is_some_and(|art| art.texture == self.bytes.len())
+        {
+            // The external work uses its own range following all built-in textures.
+            self.artwork_paths.resize(self.bytes.len(), None);
+            for a in &content.art {
+                debug_assert_eq!(a.texture, self.bytes.len());
+                self.bytes.push(a.bytes);
+                self.artwork_paths.push(Some(a.path));
+            }
+            for &(i, bytes) in &content.opening {
+                debug_assert_eq!(i, self.bytes.len());
+                self.bytes.push(Some(clannad_remake::asset_data::embedded(bytes)));
+            }
+            let total = self.bytes.len();
+            self.groups.resize_with(total, || None);
+            self.last_used.resize(total, 0);
+        }
         self.frame += 1;
-        let quads = &frame.quads;
-        let hd_enabled = frame.hd_art;
-        // The Switch: drop last frame's black TV placeholder so the real
-        // picture replaces it.
+        let preview = edit_preview.as_ref().map(Arc::downgrade).unwrap_or_default();
+        if !self.edit_preview.ptr_eq(&preview) {
+            self.groups[super::EDIT_PREVIEW_TEXTURE] = None;
+            self.edit_preview = preview;
+        }
+        if let Some(atlas) = book_atlas.as_ref() {
+            let atlas = Arc::downgrade(atlas);
+            if !self.book_atlas.ptr_eq(&atlas) {
+                self.groups[super::BOOK_TITLE_TEXTURE] = None;
+                self.book_atlas = atlas;
+            }
+        }
         #[cfg(target_os = "horizon")]
         if let Some(index) = self.tv_placeholder.take() {
-            self.groups.remove(&index);
-        }        self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
-        let current = hd_art::installed();
-        if self.hd.as_ref().is_some_and(|hd| !Arc::ptr_eq(&hd.pack, &current)) {
-            self.hd = HdCache::new(current, &self.artwork_paths);
+            self.groups[index] = None;
         }
+        let patch = hd_art::patch::active();
+        let after = clannad_remake::content::active().is_some();
+        let work = clannad_remake::content::active_work();
+        let overlay_gen = clannad_remake::overlay::art_generation(&work);
+        let art_changed = self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr)
+            || self.overlay_art_gen != overlay_gen;
+        // Effective timing rule: defer hot-updated artwork swaps until a scene transition ends.
+        if self.after != after || (art_changed && !in_transition) {
+            self.after = after;
+            self.patch = patch;
+            self.overlay_art_gen = overlay_gen;
+            self.thumbnails = thumbnails::Cache::new()?;
+            self.scene = scene::Cache::new(48 << 20)?;
+            self.groups.fill(None);
+        }
+        let current_pack = hd_art::installed();
+        let pack_changed = match (&self.hd, current_pack) {
+            (Some(hd), Some(pack)) => !std::ptr::eq(hd.pack, pack),
+            (None, None) => false,
+            _ => true,
+        };
+        if pack_changed {
+            self.hd = current_pack.and_then(|pack| HdCache::new(pack, &self.artwork_paths));
+        }
+        self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         if let Some(hd) = &mut self.hd {
             // Choose a sampling size for the current viewport. Decode one source
             // at a time off the render thread while the bundled art remains visible.
@@ -210,14 +280,10 @@ impl TextureCache {
                 .iter()
                 .filter_map(|quad| hd.key(quad))
                 .collect::<HashSet<_>>();
-            let upcoming = frame.upcoming.iter().take(if frame.fast_forward { 0 } else { 2 }).filter_map(|key| match key {
-                ArtKey::Bundled(i) => hd.texture_key(*i),
-                ArtKey::Original(_) => None,
-            }).collect::<Vec<_>>();
             while let Ok((key, result)) = hd.results.try_recv() {
                 hd.pending.remove(&key);
                 match result {
-                    Ok((image, scale)) if active.contains(&key) || upcoming.contains(&key) => {
+                    Ok((image, scale)) if active.contains(&key) => {
                         #[cfg(debug_assertions)]
                         eprintln!(
                             "HD artwork: {} ({}x{})",
@@ -236,7 +302,6 @@ impl TextureCache {
                         );
                     }
                     Ok(_) => {}
-                    Err(_) if !active.contains(&key) && !upcoming.contains(&key) => {}
                     Err(error) => {
                         #[cfg(debug_assertions)]
                         eprintln!(
@@ -249,25 +314,16 @@ impl TextureCache {
                 }
             }
             hd.trim(&active);
-            // Reserve enough space for one more worst-case texture. If the
-            // visible set already fills the budget, keep standard art for the rest.
-            let visible_bytes: u64 = active.iter().filter_map(|k| hd.textures.get(k)).map(|t| t.bytes).sum();
-            let request_room = visible_bytes + u64::from(hd.edge).pow(2) * 4 <= hd.budget;
-            let mut keys: Vec<_> = quads.iter().filter_map(|q| hd.key(q)).collect();
-            if request_room && hd.textures.iter()
-                .filter(|(k, _)| active.contains(k) || upcoming.contains(k))
-                .map(|(_, t)| t.bytes).sum::<u64>() + u64::from(hd.edge).pow(2) * 4 <= hd.budget
-            {
-                keys.extend(upcoming);
-            }
-            for key in keys {
+            for quad in quads {
+                let Some(key) = hd.key(quad) else { continue };
                 if let Some(texture) = hd.textures.get_mut(&key) {
                     texture.last_used = self.frame;
-                } else if !frame.fast_forward && request_room && hd.pending.len() < HD_PENDING_LIMIT
+                } else if !fast_forward && hd.pending.len() < HD_PENDING_LIMIT
                     && !hd.unavailable.contains(&key.entry)
+                    && let Some(standard) = self.bytes[quad.texture]
                     && hd.pending.insert(key)
                 {
-                    if hd.requests.send(key).is_err() {
+                    if hd.requests.send(HdRequest { key, standard }).is_err() {
                         hd.pending.remove(&key);
                         hd.unavailable.insert(key.entry);
                     }
@@ -278,7 +334,11 @@ impl TextureCache {
         let picture_source = crate::audio::sources::current();
         let source_key = std::sync::Arc::downgrade(&picture_source);
         if !self.picture_source.ptr_eq(&source_key) {
-            self.groups.retain(|&i, _| super::original_art::required::picture(i).is_none());
+            for (index, group) in self.groups.iter_mut().enumerate() {
+                if super::original_art::required::picture(index).is_some() {
+                    *group = None;
+                }
+            }
             self.picture_source = source_key;
             self.movie = None;
             self.movie_frame = None;
@@ -288,52 +348,60 @@ impl TextureCache {
             self.movie_frame = None;
         }
         let mut active = Vec::new();
-        let mut hints = Cow::Borrowed(frame.upcoming.as_slice());
+        let mut hints = upcoming.to_vec();
+        if let Some(index) = dialog_portrait {
+            hints.push(ArtKey::Bundled(index));
+        }
         for q in quads {
             if q.thumbnail {
                 // Reuse the bounded scene cache for large cards. Selected
                 // artwork is already first in hints, ordinary cards never
                 // join the set of images required to present this frame.
-                if frame.refine_thumbnails && thumbnails::needs_detail(q, scale)
+                if refine_thumbnails && thumbnails::needs_detail(q, scale)
                     && let Some(key) = self.scene_key(q)
                     && !hints.contains(&key)
                 {
-                    hints.to_mut().push(key);
+                    hints.push(key);
                 }
                 continue;
             }
             if self.hd_texture(q).is_none()
                 && let Some(key) = self.scene_key(q)
             {
-                // A dialog is usable before its decorative portrait arrives.
-                // A real scene using the same sprite must still wait for it.
                 if q.fixed_in_menu {
-                    hints.to_mut().push(key);
+                    hints.push(key);
                 } else {
                     active.push(key);
                 }
             }
         }
         if !self.scene.prepare(
-            device, queue, &self.layout, &self.sampler, &frame.original_pack,
+            device, queue, &self.layout, &self.sampler, original_pack,
             &active, &hints, &self.bytes, self.frame,
         )? {
             return Ok(false);
         }
         let used: HashSet<_> = quads
             .iter()
-            .filter(|quad| {
-                !quad.thumbnail
-                    && self.hd_texture(quad).is_none()
-                    && self.scene_key(quad).is_none()
-            })
-            .map(|quad| quad.texture)
+            .filter(|q| !q.thumbnail && self.hd_texture(q).is_none() && self.scene_key(q).is_none())
+            .map(|q| q.texture)
             .collect();
+        // Video textures are sequential and should not crowd the still-image cache.
+        for index in self.video_slots.drain(..) {
+            if !used.contains(&index) {
+                self.groups[index] = None;
+                #[cfg(target_os = "horizon")]
+                if index >= super::TV_ENDING_TEXTURE {
+                    clannad_remake::movies::tv_forget(index - super::TV_ENDING_TEXTURE);
+                }
+            }
+        }
         for &index in &used {
             ensure!(
                 index < self.bytes.len(),
                 "Invalid artwork texture index {index}"
             );
+            self.last_used[index] = self.frame;
             if let Some((id, frame)) = clannad_remake::movies::frame(index) {
                 if self.movie.as_ref().is_none_or(|m| m.id != id) {
                     self.movie_frame = None;
@@ -361,27 +429,34 @@ impl TextureCache {
                 let view = self.movie_frame.get_or_insert_with(|| upload(
                     device, queue, &self.layout, &self.sampler, &RgbaImage::new(1, 1),
                 ));
-                self.groups.insert(index, (view.clone(), self.frame));
+                self.groups[index] = Some(view.clone());
+                self.video_slots.push(index);
                 continue;
             }
-            if let Some((_, last_used)) = self.groups.get_mut(&index) {
-                *last_used = self.frame;
+            let tv_range = super::TV_ENDING_TEXTURE
+                ..super::TV_ENDING_TEXTURE + clannad_remake::movies::tv_picture_count();
+            if tv_range.contains(&index) {
+                self.video_slots.push(index);
+            }
+            if self.groups[index].is_some() {
                 continue;
             }
             #[cfg(target_os = "horizon")]
-            if (super::TV_ENDING_TEXTURE
-                ..super::TV_ENDING_TEXTURE + clannad_remake::movies::TV_FILM.pictures.len())
-                .contains(&index)
+            if tv_range.contains(&index)
             {
                 let image = clannad_remake::movies::tv_take(index - super::TV_ENDING_TEXTURE)
                     .unwrap_or_else(|| {
                         self.tv_placeholder = Some(index);
                         RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
                     });
-                self.groups.insert(index, (upload(device, queue, &self.layout, &self.sampler, &image), self.frame));
+                self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
                 continue;
             }
-            let image = if index == super::TITLE_LETTERS_TEXTURE {
+            let image = if index == super::EDIT_PREVIEW_TEXTURE {
+                Cow::Borrowed(edit_preview.as_deref().context("缺少美术预览")?)
+            } else if index == super::BOOK_TITLE_TEXTURE {
+                Cow::Borrowed(book_atlas.as_deref().context("缺少篇章标题图集")?)
+            } else if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE+3).contains(&index) {
                 Cow::Owned(crate::ui::timeline_navigation_texture(index-super::TIMELINE_NAV_TEXTURE))
@@ -389,17 +464,10 @@ impl TextureCache {
                 ..clannad_remake::credits::texture_start() + clannad_remake::credits::PHOTO_COUNT)
                 .contains(&index)
             {
-                Cow::Owned(clannad_remake::credits::photo_image(
+                Cow::Owned(artwork_or_placeholder(index, clannad_remake::credits::photo_image_with(
                     index - clannad_remake::credits::texture_start(),
-                )?)
-            } else if cfg!(target_os = "horizon") && self.bytes[index].is_some() {
-                // The data package carries this picture (the title logo among
-                // them). The required-original branch below used to shadow it:
-                // with no original directory on the console it produced a 1x1
-                // transparent image, so the logo never showed. Prefer the
-                // packaged bytes whenever they exist.
-                let bytes = self.bytes[index].unwrap();
-                Cow::Owned(image::load_from_memory(&clannad_remake::asset_data::load(bytes))?.to_rgba8())
+                    hd_art::patch::image,
+                )))
             } else if let Some(picture) = super::original_art::required::picture(index) {
                 if picture_source.original_path.is_none() {
                     Cow::Owned(image::RgbaImage::new(1, 1))
@@ -407,71 +475,63 @@ impl TextureCache {
                     Cow::Owned(super::original_art::required::decode(&picture_source, picture)
                         .unwrap_or_else(|error| {
                             crate::audio::sources::failed("picture", picture.id, &error);
-                            // Fall back to the packaged bytes rather than a
-                            // transparent pixel when the original decode fails.
-                            self.bytes[index]
-                                .and_then(|bytes| {
-                                    image::load_from_memory(
-                                        &clannad_remake::asset_data::load(bytes),
-                                    )
-                                    .ok()
-                                })
-                                .map(|image| image.to_rgba8())
-                                .unwrap_or_else(|| image::RgbaImage::new(1, 1))
+                            image::RgbaImage::new(1, 1)
                         }))
                 }
+            } else if let Some(overlay_bytes) = hd_art::patch::overlay_ui_texture(index) {
+                Cow::Owned(artwork_or_placeholder(
+                    index,
+                    image::load_from_memory(&overlay_bytes)
+                        .map(image::DynamicImage::into_rgba8)
+                        .map_err(Into::into),
+                ))
             } else if let Some(bytes) = self.bytes[index] {
-                if index >= super::TV_ENDING_TEXTURE {
-                    // Horizon bytes are bank slots resolved on demand;
-                    // desktop bytes are the embedded JPEG frames.
-                    #[cfg(target_os = "horizon")]
-                    let frame_bytes = clannad_remake::asset_data::load(bytes);
-                    #[cfg(not(target_os = "horizon"))]
-                    let frame_bytes = bytes.to_vec();
-                    Cow::Owned(clannad_remake::movies::decode_tv_frame(&frame_bytes).unwrap_or_else(|error| {
+                let data = clannad_remake::asset_data::load(bytes);
+                if tv_range.contains(&index) {
+                    Cow::Owned(clannad_remake::movies::decode_tv_frame(&data).unwrap_or_else(|error| {
                         eprintln!("TV ending texture {index}: {error}");
                         RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
                     }))
                 } else {
-                    #[cfg(target_os = "horizon")]
-                    let loaded = clannad_remake::asset_data::load(bytes);
-                    #[cfg(not(target_os = "horizon"))]
-                    let loaded = bytes.to_vec();
-                    Cow::Owned(image::load_from_memory(&loaded)?.into_rgba8())
-                }            } else {
+                    Cow::Owned(artwork_or_placeholder(index, image::load_from_memory(&data)
+                        .map(image::DynamicImage::into_rgba8).map_err(Into::into)))
+                }
+            } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,
                     1,
                     image::Rgba([255, 255, 255, 255]),
                 ))
             };
-            let group = upload(device, queue, &self.layout, &self.sampler, &image);
-            self.groups.insert(index, (group, self.frame));
+            self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
         }
-        // Movies are sequential. Keeping 24 old 720p frames would pin another 84 MiB.
-        self.groups.retain(|&index, _| {
-            used.contains(&index) || (index < super::TV_ENDING_TEXTURE
-                && clannad_remake::movies::frame(index).is_none())
-        });
+        let mut resident = self.groups.iter().filter(|g| g.is_some()).count();
         let limit = 24.max(used.len());
-        if self.groups.len() > limit {
+        if resident > limit {
             let mut candidates: Vec<_> = self
                 .groups
                 .iter()
-                .filter(|(i, _)| !used.contains(i))
-                .map(|(&i, &(_, last_used))| (last_used, i))
+                .enumerate()
+                .filter(|(i, g)| g.is_some() && !used.contains(i))
+                .map(|(i, _)| (self.last_used[i], i))
                 .collect();
             candidates.sort_unstable();
-            for (_, index) in candidates.into_iter().take(self.groups.len() - limit) {
-                self.groups.remove(&index);
+            for (_, index) in candidates {
+                self.groups[index] = None;
                 #[cfg(target_os = "horizon")]
-                if index >= super::TV_ENDING_TEXTURE {
+                if index >= super::TV_ENDING_TEXTURE
+                    && index < super::TV_ENDING_TEXTURE + clannad_remake::movies::tv_picture_count()
+                {
                     clannad_remake::movies::tv_forget(index - super::TV_ENDING_TEXTURE);
-                }            }
+                }
+                resident -= 1;
+                if resident <= limit {
+                    break;
+                }
+            }
         }
         Ok(true)
     }
-
     fn scene_key(&self, quad: &Quad) -> Option<ArtKey> {
         if let Some(key) = quad.original {
             return Some(ArtKey::Original(key));
@@ -481,24 +541,18 @@ impl TextureCache {
             && self.artwork_paths.get(i)?.is_some()
             && self.bytes.get(i)?.is_some()).then_some(ArtKey::Bundled(i))
     }
+    pub fn dialog_ready(&self, quad: &Quad) -> bool {
+        !quad.fixed_in_menu || self.hd_texture(quad).is_some()
+            || self.scene_key(quad).is_none_or(|key| self.scene.get(key).is_some())
+    }
+
     fn hd_texture(&self, quad: &Quad) -> Option<&HdTexture> {
         let hd = self.hd.as_ref()?;
         hd.textures.get(&hd.key(quad)?)
     }
-    pub fn get(&self, quad: &Quad, presented: &mut Vec<PresentedArtwork>) -> Option<&wgpu::BindGroup> {
+    pub fn get(&self, quad: &Quad, presented: &mut Vec<PresentedArtwork>) -> &wgpu::BindGroup {
         let hd = self.hd_texture(quad);
         let detail = quad.thumbnail.then(|| self.scene.get(ArtKey::Bundled(quad.texture))).flatten();
-        let group = if quad.thumbnail {
-            detail.unwrap_or_else(|| self.thumbnails.get(quad.texture))
-        } else if let Some(texture) = hd {
-            &texture.group
-        } else if let Some(key) = self.scene_key(quad) {
-            let group = self.scene.get(key);
-            debug_assert!(group.is_some() || quad.fixed_in_menu);
-            group?
-        } else {
-            &self.groups[&quad.texture].0
-        };
         if (quad.tint[3] > 0. || quad.bottom_tint[3] > 0.)
             && (!quad.thumbnail || detail.is_some() || self.thumbnails.ready(quad.texture))
             && let Some(&Some(path)) = self.artwork_paths.get(quad.texture)
@@ -518,7 +572,17 @@ impl TextureCache {
                 presented.push(artwork);
             }
         }
-        Some(group)
+        if quad.thumbnail {
+            return detail.unwrap_or_else(|| self.thumbnails.get(quad.texture));
+        }
+        if hd.is_none() && let Some(key) = self.scene_key(quad) {
+            return self.scene.get(key).expect("visible scene prepared");
+        }
+        hd.map(|texture| &texture.group).unwrap_or_else(|| {
+            self.groups[quad.texture]
+                .as_ref()
+                .expect("current frame texture uploaded")
+        })
     }
 }
 
@@ -529,6 +593,20 @@ fn upload(
     sampler: &wgpu::Sampler,
     image: &RgbaImage,
 ) -> wgpu::BindGroup {
+    let (width, height) = super::fit_gpu(
+        image.width(), image.height(), device.limits().max_texture_dimension_2d,
+    );
+    let resized;
+    let image = if image.dimensions() == (width, height) {
+        image
+    } else {
+        resized = if image.is_empty() {
+            RgbaImage::new(1, 1)
+        } else {
+            image::imageops::thumbnail(image, width, height)
+        };
+        &resized
+    };
     let (width, height) = image.dimensions();
     let texture = device.create_texture_with_data(
         queue,
@@ -549,6 +627,15 @@ fn upload(
         wgpu::util::TextureDataOrder::LayerMajor,
         image.as_raw(),
     );
+    bind_texture(device, layout, sampler, &texture)
+}
+
+fn bind_texture(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    sampler: &wgpu::Sampler,
+    texture: &wgpu::Texture,
+) -> wgpu::BindGroup {
     let view = texture.create_view(&Default::default());
     device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("cached artwork"),

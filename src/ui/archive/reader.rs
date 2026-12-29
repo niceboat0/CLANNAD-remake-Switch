@@ -25,38 +25,7 @@ impl Preview {
     }
 
     pub(super) fn card(self, ui: &Ui, slot: usize) -> Option<Card> {
-        self.card_inner(ui, slot, true)
-    }
-
-    /// Latest-save probing must reject unusable previews, not placeholder them.
-    pub(super) fn card_strict(self, ui: &Ui, slot: usize) -> Option<Card> {
-        self.card_inner(ui, slot, false)
-    }
-
-    fn card_inner(self, ui: &Ui, slot: usize, placeholder: bool) -> Option<Card> {
-        let saved_at = self.data.saved_at;
-        let mut card = match ui.archive_card(self.data, slot, self.modified) {
-            Ok(card) => card,
-            Err(reason) if !placeholder => return None,
-            Err(reason) => {
-                // The snapshot parses, so the save is probably loadable;
-                // only its preview failed. Placeholder, not "corrupt".
-                eprintln!("存档槽 {slot} 预览不可用（{reason}），仍可尝试读取");
-                Card {
-                    picture: Vec::new(),
-                    date: "—".to_owned(),
-                    title: format!("存档 {slot:02}"),
-                    line: format!("预览不可用（{reason}），仍可尝试读取"),
-                    saved_at: saved_at
-                        .and_then(|secs| {
-                            chrono::DateTime::from_timestamp(secs as i64, 0)
-                                .map(|t| t.with_timezone(&chrono::Local))
-                        })
-                        .map(|time| time.format("保存于  %Y.%m.%d   %H:%M").to_string())
-                        .unwrap_or_default(),
-                }
-            }
-        };
+        let mut card = ui.archive_card(self.data, slot, self.modified)?;
         if self.backup {
             card.saved_at = card.saved_at.replacen("保存于", "备份于", 1);
         }
@@ -95,28 +64,22 @@ impl Request {
                         if cancelled() {
                             return;
                         }
-                        let path = dir.join(format!("slot-{id}.json"));
+                        let path = save_files::slot_path(&dir, id);
                         if let Ok(meta) = path.metadata()
                             && meta.is_file()
                         {
-                            // Console save files report no mtime; rank by
-                            // the time stamped into the save when present.
-                            let stamped = persistence::read_preview(&path)
-                                .ok()
-                                .and_then(|(preview, _)| preview.saved_at)
-                                .and_then(|secs| {
-                                    std::time::UNIX_EPOCH
-                                        .checked_add(std::time::Duration::from_secs(secs))
-                                });
-                            // saved_at first (console files have no mtime),
-                            // mtime as tiebreak for same-second saves.
-                            newest.push((
-                                std::cmp::Reverse((
-                                    stamped.or_else(|| meta.modified().ok()),
-                                    meta.modified().ok(),
-                                )),
-                                id,
-                            ));
+                            // Account saves may all have the same filesystem timestamp.
+                            #[derive(Deserialize)]
+                            struct Stamp {
+                                #[serde(default)]
+                                saved_at: Option<u64>,
+                            }
+                            let recorded = (meta.len() <= persistence::MAX_SAVE_BYTES)
+                                .then(|| std::fs::read(&path).ok())
+                                .flatten()
+                                .and_then(|raw| serde_json::from_slice::<Stamp>(&raw).ok())
+                                .and_then(|stamp| stamp.saved_at);
+                            newest.push((std::cmp::Reverse((recorded, meta.modified().ok())), id));
                         }
                     }
                     newest.sort_unstable();
@@ -129,8 +92,8 @@ impl Request {
                         } else {
                             Ok(Vec::new())
                         },
-                        quick: dir.join("quick.json").is_file(),
-                        resume: dir.join("resume.json").is_file(),
+                        quick: save_files::slot_path(&dir, 0).is_file(),
+                        resume: save_files::resume_path_in(&dir).is_file(),
                     })
                     .is_err()
                 {
@@ -141,7 +104,7 @@ impl Request {
                     if cancelled() {
                         return;
                     }
-                    if let Some(data) = Preview::read(&dir.join(format!("slot-{id}.json")))
+                    if let Some(data) = Preview::read(&save_files::slot_path(&dir, id))
                         && out.send(Event::Latest(id, Box::new(data))).is_err()
                     {
                         return;

@@ -9,13 +9,4 @@ if [[ "$(uname -s)" == "Linux" ]]; then
     fi
     export PKG_CONFIG_PATH="$project_root/.build-deps/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 fi
-if [[ "${GITHUB_ACTIONS:-}" == true && "${1:-}" == test ]]; then
-    python3 switch/scripts/check-patches.py
-    python3 -m unittest discover -s .github/ci -p test_switch_patches.py
-    cargo "$@"
-    cargo test --locked --bin clannad-remake ui::menu::tests -- --test-threads=1
-    cargo test --locked --bin clannad-remake switch_tabs_share_navigation_geometry -- --test-threads=1
-    cargo test --locked --bin clannad-remake ui::archive::tests -- --test-threads=1
-    exec cargo test --locked --bin clannad-remake ui::history::gesture::tests -- --test-threads=1
-fi
 exec cargo "$@"

@@ -12,17 +12,37 @@ use std::{
 };
 use winit::keyboard::{Key, NamedKey};
 
-const VISIBLE: usize = 8;
+const VISIBLE: usize = 7;
+type Cast = Vec<(&'static str, HashSet<&'static str>)>;
+static PEOPLE: clannad_remake::overlay::Reloadable<Cast> =
+    clannad_remake::overlay::Reloadable::new(|| {
+        let raw = clannad_remake::overlay::static_json_or(
+            &clannad_update::WorkId::Main,
+            "assets/cg-gallery/people.json",
+            include_str!("../../assets/cg-gallery/people.json"),
+        );
+        serde_json::from_str(raw).unwrap_or_else(|_| {
+            serde_json::from_str(include_str!("../../assets/cg-gallery/people.json"))
+                .expect("CG people")
+        })
+    });
 const INTERVAL: u64 = 4000;
 const DISSOLVE: u64 = 190;
 const COMPARE: Rect = [24., 649., 160., 51.];
 
 #[derive(Deserialize)]
-struct Group {
-    title: &'static str,
-    section: &'static str,
-    frames: Vec<&'static str>,
+struct GalleryGroup<'a> {
+    title: &'a str,
+    section: &'a str,
+    frames: Vec<&'a str>,
     dark: u16,
+}
+type Group = GalleryGroup<'static>;
+
+pub(super) fn validate_catalog(data: &[u8]) -> anyhow::Result<()> {
+    let groups: Vec<GalleryGroup<'_>> = serde_json::from_slice(data)?;
+    anyhow::ensure!(!groups.is_empty() && groups.iter().all(|g| !g.frames.is_empty()), "CG 列表或分组为空");
+    Ok(())
 }
 struct Picture {
     texture: usize,
@@ -34,10 +54,20 @@ struct Album {
     pictures: HashMap<&'static str, Picture>,
     by_texture: HashMap<usize, &'static str>,
 }
-static ALBUM: LazyLock<Album> = LazyLock::new(|| {
-    let groups: Vec<Group> =
-        serde_json::from_str(include_str!("../../assets/cg-gallery/catalog.json"))
-            .expect("CG catalog");
+pub(super) fn artwork_title(id: &str) -> Option<&'static str> {
+    ALBUM.groups.iter().find(|g| g.frames.contains(&id)).map(|g| g.title)
+}
+static ALBUM: clannad_remake::overlay::Reloadable<Album> =
+    clannad_remake::overlay::Reloadable::new(|| {
+        let raw = clannad_remake::overlay::static_json_or(
+            &clannad_update::WorkId::Main,
+            "assets/cg-gallery/catalog.json",
+            include_str!("../../assets/cg-gallery/catalog.json"),
+        );
+        let groups: Vec<Group> = serde_json::from_str(raw).unwrap_or_else(|_| {
+            serde_json::from_str(include_str!("../../assets/cg-gallery/catalog.json"))
+                .expect("CG catalog")
+        });
     let mut pictures = HashMap::new();
     let mut by_texture = HashMap::new();
     for (tile, &id) in groups.iter().flat_map(|g| &g.frames).enumerate() {
@@ -60,10 +90,11 @@ static ALBUM: LazyLock<Album> = LazyLock::new(|| {
         pictures,
         by_texture,
     }
-});
+    });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Picker {
+    Person,
     Scope,
     Version,
 }
@@ -78,6 +109,10 @@ pub enum Control {
     Clean,
     Open(Picker),
     Choose(Picker, bool),
+    Person(Option<usize>),
+    OnlyFavorites,
+    Favorite,
+    ResetFilters,
     Dismiss,
 }
 
@@ -102,7 +137,11 @@ pub(super) struct State {
     show_locked: bool,
     original: bool,
     // The keyboard highlight is provisional until the player confirms.
-    picker: Option<(Picker, bool)>,
+    picker: Option<(Picker, usize)>,
+    person: Option<usize>,
+    only_favorites: bool,
+    favorites: HashSet<&'static str>,
+    favorite_dir: PathBuf,
 }
 
 impl State {
@@ -128,6 +167,10 @@ impl State {
             show_locked: false,
             original: false,
             picker: None,
+            person: None,
+            only_favorites: false,
+            favorites: Self::read_seen(&dir.join("favorite-cg")),
+            favorite_dir: dir.join("favorite-cg"),
         }
     }
     fn read_seen(folder: &Path) -> HashSet<&'static str> {
@@ -155,13 +198,63 @@ impl State {
             }
         }
     }
+
+    fn eligible(&self, id: &str) -> bool {
+        (self.show_locked || self.seen.contains(id))
+            && (!self.only_favorites || self.favorites.contains(id))
+    }
+    fn matches(&self, id: &str) -> bool {
+        self.eligible(id) && self.person.is_none_or(|i| PEOPLE[i].1.contains(id))
+    }
+    fn people(&self) -> Vec<(Option<usize>, usize)> {
+        let mut options = vec![(
+            None,
+            ALBUM.pictures.keys().filter(|id| self.eligible(id)).count(),
+        )];
+        for (i, (_, ids)) in PEOPLE.iter().enumerate() {
+            let n = ids.iter().filter(|id| self.eligible(id)).count();
+            if n > 0 || self.person == Some(i) {
+                options.push((Some(i), n))
+            }
+        }
+        options
+    }
+    fn write_marker(folder: &Path, id: &str) -> std::io::Result<()> {
+        fs::create_dir_all(folder)?;
+        fs::File::create(folder.join(id))?;
+        // Close the handle before committing the console's save volume.
+        #[cfg(target_os = "horizon")]
+        clannad_remake::switch::commit_saves()?;
+        Ok(())
+    }
+    fn toggle_favorite(&mut self) -> std::io::Result<()> {
+        let Some(id) = self.visible_frame_id() else {
+            return Ok(());
+        };
+        let path = self.favorite_dir.join(id);
+        if self.favorites.contains(id) {
+            match fs::remove_file(path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+                _ => {
+                    #[cfg(target_os = "horizon")]
+                    clannad_remake::switch::commit_saves()?;
+                    self.favorites.remove(id);
+                }
+            }
+        } else {
+            Self::write_marker(&self.favorite_dir, id)?;
+            self.favorites.insert(id);
+        }
+        self.playing = false;
+        self.calibrate();
+        Ok(())
+    }
     fn frame_visible(&self, group: usize, frame: usize) -> bool {
-        self.show_locked
-            || ALBUM
-                .groups
-                .get(group)
-                .and_then(|g| g.frames.get(frame))
-                .is_some_and(|id| self.seen.contains(id))
+        ALBUM
+            .groups
+            .get(group)
+            .and_then(|g| g.frames.get(frame))
+            .is_some_and(|id| self.matches(id))
     }
     fn visible_frames_of(&self, group: usize) -> Vec<usize> {
         ALBUM
@@ -171,27 +264,25 @@ impl State {
                 g.frames
                     .iter()
                     .enumerate()
-                    .filter(|(_, id)| self.show_locked || self.seen.contains(*id))
-                    .map(|(frame, _)| frame)
+                    .filter_map(|(i, id)| self.matches(id).then_some(i))
                     .collect()
             })
             .unwrap_or_default()
     }
     fn visible_groups(&self) -> Vec<usize> {
-        (0..ALBUM.groups.len())
-            .filter(|&i| {
-                self.show_locked
-                    || ALBUM.groups[i]
-                        .frames
-                        .iter()
-                        .any(|id| self.seen.contains(id))
-            })
+        ALBUM
+            .groups
+            .iter()
+            .enumerate()
+            .filter_map(|(i, g)| g.frames.iter().any(|id| self.matches(id)).then_some(i))
             .collect()
     }
     fn has_content(&self) -> bool {
-        self.show_locked || !self.seen.is_empty()
+        self.frame_visible(self.group, self.frame)
     }
-    /// Raw catalog indices are preserved; this position only drives visible labels.
+    fn filtered(&self) -> bool {
+        self.only_favorites || self.person.is_some()
+    }
     fn visible_position(&self) -> Option<usize> {
         self.visible_frames_of(self.group)
             .iter()
@@ -227,10 +318,7 @@ impl State {
             self.fade = DISSOLVE;
             self.clear_compare();
         }
-        if self
-            .previous
-            .is_some_and(|id| !self.seen.contains(id) && !self.show_locked)
-        {
+        if self.previous.is_some_and(|id| !self.matches(id)) {
             self.previous = None;
         }
         if let Some(last) = self.last_frame
@@ -281,29 +369,43 @@ impl State {
     pub(super) fn disable_original(&mut self) {
         self.original = false;
     }
-    pub(super) fn observe_stage(&mut self, f: &Frame) {
-        if self
-            .retry
-            .is_some_and(|t| t.elapsed() < Duration::from_secs(5))
-        {
+    fn record_seen(&mut self, id: &'static str) {
+        if self.seen.contains(id) || self.retry.is_some_and(|t| t.elapsed() < Duration::from_secs(5)) {
             return;
         }
+        // One immutable marker per resource also merges sightings from other instances.
+        if let Err(e) = Self::write_marker(&self.folder, id) {
+            eprintln!("无法保存 CG 鉴赏记录 {id}：{e}");
+            self.retry = Some(Instant::now());
+            return;
+        }
+        self.seen.insert(id);
+    }
+
+    pub(super) fn observe_true_credits(&mut self, elapsed_ms: u64) {
+        // The TV film replaces the stills on screen. Only the original album
+        // entries count, even when a tick crosses several cues at once.
+        static STILLS: LazyLock<Vec<(u64, &str)>> = LazyLock::new(|| {
+            clannad_remake::credits::CUES.iter()
+                .filter(|(_, id, _)| ALBUM.pictures.contains_key(id))
+                .map(|&(time, id, _)| (time, id))
+                .collect()
+        });
+        for &(time, id) in STILLS.iter() {
+            if time > elapsed_ms {
+                break;
+            }
+            self.record_seen(id);
+        }
+    }
+
+    pub(super) fn observe_stage(&mut self, f: &Frame) {
         for q in f.quads.iter().rev() {
             if q.tint[3] <= 0.001 {
                 continue;
             }
             if let Some(&id) = ALBUM.by_texture.get(&q.texture) {
-                if !self.seen.contains(id) {
-                    // One immutable marker per resource also merges sightings from other instances.
-                    if let Err(e) = fs::create_dir_all(&self.folder)
-                        .and_then(|_| fs::File::create(self.folder.join(id)))
-                    {
-                        eprintln!("无法保存 CG 鉴赏记录 {id}：{e}");
-                        self.retry = Some(Instant::now());
-                        return;
-                    }
-                    self.seen.insert(id);
-                }
+                self.record_seen(id);
             }
             if q.texture == 0
                 && q.shape == 0.
@@ -349,6 +451,8 @@ impl State {
                 .ok();
         }
         self.picker = None;
+        self.person = None;
+        self.only_favorites = false;
         self.full = false;
         self.clean = false;
         self.clear_compare();
@@ -480,9 +584,6 @@ impl Ui {
     }
     fn toggle_gallery_original(&mut self) {
         if !self.cg_gallery.original && !self.gallery_artwork_available() {
-            #[cfg(target_os = "horizon")]
-            self.notify(super::original_art::ORIGINAL_ART_HINT.to_owned());
-            #[cfg(not(target_os = "horizon"))]
             self.notify("未选择原版目录，请先在 设置 → 显示与画面 → 游戏美术 中选择原版");
             return;
         }
@@ -531,8 +632,13 @@ impl Ui {
             Control::Open(picker) => {
                 s.clear_compare();
                 let choice = match picker {
-                    Picker::Scope => s.show_locked,
-                    Picker::Version => s.original,
+                    Picker::Scope => s.show_locked as usize,
+                    Picker::Person => s
+                        .people()
+                        .iter()
+                        .position(|(person, _)| *person == s.person)
+                        .unwrap_or(0),
+                    Picker::Version => s.original as usize,
                 };
                 s.picker = Some((picker, choice));
             }
@@ -546,7 +652,25 @@ impl Ui {
                     self.toggle_gallery_original();
                 }
             }
-            Control::Dismiss => {}
+            Control::OnlyFavorites => {
+                s.only_favorites = !s.only_favorites;
+                s.calibrate();
+            }
+            Control::Person(person) => {
+                s.person = person;
+                s.calibrate();
+            }
+            Control::Favorite => {
+                if let Err(e) = s.toggle_favorite() {
+                    self.notify(format!("无法保存 CG 收藏：{e}"));
+                }
+            }
+            Control::ResetFilters => {
+                s.only_favorites = false;
+                s.person = None;
+                s.calibrate();
+            }
+            Control::Choose(Picker::Person, _) | Control::Dismiss => {}
         }
     }
     pub(super) fn gallery_wheel(&mut self, y: f32) {
@@ -589,11 +713,32 @@ impl Ui {
         if let Some((picker, highlight)) = self.cg_gallery.picker {
             match k {
                 NamedKey::Escape => self.cg_gallery.picker = None,
-                NamedKey::ArrowUp | NamedKey::ArrowDown => {
-                    self.cg_gallery.picker = Some((picker, !highlight))
+                NamedKey::ArrowUp
+                | NamedKey::ArrowDown
+                | NamedKey::ArrowLeft
+                | NamedKey::ArrowRight => {
+                    let (n, step) = if picker == Picker::Person {
+                        (self.cg_gallery.people().len(), 2)
+                    } else {
+                        (2, 1)
+                    };
+                    let delta = match k {
+                        NamedKey::ArrowDown => step,
+                        NamedKey::ArrowUp => -step,
+                        NamedKey::ArrowLeft => -1,
+                        _ => 1,
+                    };
+                    let next = (highlight as isize + delta).rem_euclid(n as isize) as usize;
+                    self.cg_gallery.picker = Some((picker, next))
                 }
                 NamedKey::Enter | NamedKey::Space => {
-                    self.gallery_control(Control::Choose(picker, highlight))
+                    if picker == Picker::Person {
+                        if let Some(&(person, _)) = self.cg_gallery.people().get(highlight) {
+                            self.gallery_control(Control::Person(person))
+                        }
+                    } else {
+                        self.gallery_control(Control::Choose(picker, highlight != 0))
+                    }
                 }
                 _ => {}
             }
@@ -690,6 +835,85 @@ mod tests {
         }
     }
 
+    #[test]
+    fn true_credits_unlock_only_album_stills_at_their_original_times() {
+        let path = temporary_root("credits");
+        let mut gallery = State::load(&path);
+        let mut expected = HashSet::new();
+        for (time, id) in [
+            (119_000, "ED2_01"),
+            (138_000, "ED2_02"),
+            (237_000, "ED4_01"),
+            (259_000, "ED4_02"),
+        ] {
+            gallery.observe_true_credits(time - 1);
+            assert_eq!(gallery.seen, expected);
+            gallery.observe_true_credits(time);
+            expected.insert(id);
+            assert_eq!(gallery.seen, expected);
+        }
+        gallery.observe_true_credits(284_000);
+        assert_eq!(State::load(&path).seen, expected);
+        fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn true_credits_skip_and_restore_stop_at_the_start_of_the_fade() {
+        fn tick(ui: &mut Ui, delta: u64) {
+            let cues = ui.director.tick(delta);
+            ui.apply_cues(cues);
+        }
+        let (mut ui, root) = gallery_ui("tv-skip");
+        ui.perform(Action::Jump("after-story.19140430".into()));
+        ui.review_mode = false;
+        ui.director.state.flags.insert("@オーラススタッフロール見た".into(), 1);
+        let cues = ui.director.advance();
+        ui.apply_cues(cues);
+        tick(&mut ui, 137_999);
+        assert_eq!(ui.cg_gallery.seen, HashSet::from(["ED2_01"]));
+        let cues = ui.director.advance();
+        ui.apply_cues(cues);
+        tick(&mut ui, 1_000);
+        assert_eq!(ui.director.true_credits_elapsed(), Some(137_999));
+        ui.save(1);
+
+        // Simulate a save from before timed unlocks, restored during the fade.
+        fs::remove_file(ui.cg_gallery.folder.join("ED2_01")).unwrap();
+        ui.cg_gallery = State::load(&ui.save_dir);
+        ui.load(1);
+        crate::ui::restore::wait_for_load(&mut ui);
+        assert_eq!(ui.cg_gallery.seen, HashSet::from(["ED2_01"]));
+        tick(&mut ui, 6_500);
+        assert_eq!(ui.director.true_credits_elapsed(), None);
+        assert_eq!(State::load(&ui.save_dir).seen, HashSet::from(["ED2_01"]));
+        let records: serde_json::Value =
+            serde_json::from_slice(&fs::read(ui.save_dir.join("achievements.json")).unwrap()).unwrap();
+        assert!(records["unlocked"].get("16").is_some());
+        assert_eq!(ui.story_progress.flags.get("@光"), Some(&13));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn true_credits_in_one_tick_respect_review_mode() {
+        let (mut ui, root) = gallery_ui("tv-finish");
+        for review in [true, false] {
+            ui.perform(Action::Jump("after-story.19140430".into()));
+            ui.review_mode = review;
+            let cues = ui.director.advance();
+            ui.apply_cues(cues);
+            let cues = ui.director.tick(284_000);
+            ui.apply_cues(cues);
+            assert_eq!(ui.director.true_credits_elapsed(), None);
+            let seen = State::load(&ui.save_dir).seen;
+            if review {
+                assert!(seen.is_empty());
+            } else {
+                assert_eq!(seen, HashSet::from(["ED2_01", "ED2_02", "ED4_01", "ED4_02"]));
+            }
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
     fn wait_for_pack(ui: &mut Ui) {
         for _ in 0..500 {
             ui.poll_artwork();
@@ -745,7 +969,7 @@ mod tests {
         assert!(!s.full);
         s.select(67);
         s.scroll(500);
-        assert_eq!(s.offset, 60);
+        assert_eq!(s.offset + VISIBLE, ALBUM.groups.len());
         s.tick(INTERVAL, true);
         assert_eq!(s.frame, 0);
         assert!(s.seen.is_empty());
@@ -907,6 +1131,27 @@ mod tests {
     }
 
     #[test]
+    fn gallery_decode_failure_does_not_disable_story_artwork() {
+        let (mut ui, root) = gallery_ui("original-decode-failure");
+        let art = original_art_directory(&root, &["BG011", "FGNG01A"]);
+        let pack = Arc::new(Pack::open(&art).unwrap());
+        ui.artwork.pack = Some(pack.clone());
+        ui.settings.original_art = true;
+        ui.settings.original_art_directory = Some(art.clone());
+        mark_seen(&mut ui, &["FGNG01A"]);
+        ui.view = View::CgGallery;
+        ui.enter_cg_gallery();
+        assert!(ui.cg_gallery.original());
+        *pack.failure.lock().unwrap() = Some("decode error".into());
+        ui.poll_artwork();
+        assert!(!ui.cg_gallery.original());
+        assert!(ui.settings.original_art);
+        assert_eq!(ui.settings.original_art_directory.as_ref(), Some(&art));
+        assert!(Arc::ptr_eq(ui.artwork.pack.as_ref().unwrap(), &pack));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn gallery_missing_original_frame_falls_back_without_clearing_the_pack() {
         let (mut ui, root) = gallery_ui("missing-frame");
         let art = original_art_directory(&root, &["BG011", "FGNG01A"]);
@@ -1022,5 +1267,41 @@ mod tests {
                 .is_some_and(|(message, _)| message.contains("原版美术不可用"))
         );
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod collection_tests {
+    use super::*;
+    #[test]
+    fn shared_picture_is_saved_once_and_filters_respect_unlocks() {
+        let dir = std::env::temp_dir().join(format!("cg-filter-{}", std::process::id()));
+        let mut s = State::load(&dir);
+        for (_, ids) in PEOPLE.iter() {
+            assert!(ids.iter().all(|id| ALBUM.pictures.contains_key(id)));
+        }
+        s.seen.extend(["FGKY04C", "FGKY04I"]);
+        s.person = PEOPLE.iter().position(|p| p.0 == "藤林椋");
+        s.calibrate();
+        assert_eq!(s.visible_frame_id(), Some("FGKY04C"));
+        s.step(1);
+        assert_eq!(s.id(), "FGKY04C");
+        s.toggle_favorite().unwrap();
+        let mut s = State::load(&dir);
+        s.only_favorites = true;
+        s.calibrate();
+        assert!(!s.has_content());
+        s.toggle_locked();
+        for name in ["藤林椋", "藤林杏"] {
+            s.person = PEOPLE.iter().position(|p| p.0 == name);
+            s.calibrate();
+            assert_eq!(s.visible_frame_id(), Some("FGKY04C"));
+            assert_eq!(s.visible_frames_of(s.group).len(), 1);
+        }
+        s.full = true;
+        s.toggle_favorite().unwrap();
+        assert!(!s.full && !s.has_content());
+        assert!(State::load(&dir).favorites.is_empty());
+        fs::remove_dir_all(dir).unwrap();
     }
 }

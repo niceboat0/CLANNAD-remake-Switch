@@ -15,8 +15,6 @@ pub enum SliderTarget {
     Audio(AudioBus),
     Duck,
     Character(usize),
-    GamepadDeadzone,
-    GamepadScroll,
 }
 #[derive(Clone, Copy, Debug)]
 pub enum ResetScope {
@@ -36,9 +34,17 @@ pub(super) struct PanelState {
     pub sliders: Vec<SliderHit>,
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
-    shift: bool,
+    pub hd_quality: Option<super::hd_row::Tier>,
+    pub(super) shift: bool,
     ctrl: bool,
 }
+
+impl PanelState {
+    pub(super) fn overlay_open(&self) -> bool {
+        self.reset.is_some() || self.hd_quality.is_some()
+    }
+}
+
 fn same_rect(a: Rect, b: Rect) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
 }
@@ -64,8 +70,6 @@ impl Ui {
             SliderTarget::Audio(bus) => self.settings.audio.volumes[bus.index()],
             SliderTarget::Duck => self.settings.audio.bgm_duck_volume,
             SliderTarget::Character(i) => self.settings.audio.character_volumes[i],
-            SliderTarget::GamepadDeadzone => self.settings.gamepad.deadzone,
-            SliderTarget::GamepadScroll => self.settings.gamepad.scroll_speed,
         }
     }
     pub(super) fn slider_change(target: SliderTarget, delta: f32) -> SettingChange {
@@ -79,16 +83,10 @@ impl Ui {
             SliderTarget::Audio(bus) => SettingChange::AudioVolume(bus, delta),
             SliderTarget::Duck => SettingChange::DuckVolume(delta),
             SliderTarget::Character(i) => SettingChange::CharacterVolume(i, delta),
-            SliderTarget::GamepadDeadzone => SettingChange::GamepadDeadzone(delta),
-            SliderTarget::GamepadScroll => SettingChange::GamepadScroll(delta),
         }
     }
     pub(super) fn slider_range(target: SliderTarget) -> (f32, f32, f32) {
-        if target == SliderTarget::GamepadDeadzone {
-            (0.1, 0.6, 0.01)
-        } else if target == SliderTarget::GamepadScroll {
-            (2., 30., 1.)
-        } else if matches!(target, SliderTarget::FontSize(_)) {
+        if matches!(target, SliderTarget::FontSize(_)) {
             (crate::fonts::MIN_FONT_SIZE as f32, crate::fonts::MAX_FONT_SIZE as f32, 1.)
         } else if matches!(target, SliderTarget::FontColor(..)) {
             (0., 255., 1.)
@@ -103,7 +101,7 @@ impl Ui {
     pub fn slider_pressed(&mut self) {
         if !matches!(self.view, View::Settings | View::Fonts)
             || !self.menu.pointer_ready()
-            || self.panel.reset.is_some()
+            || self.panel.overlay_open()
         {
             return;
         }
@@ -111,7 +109,9 @@ impl Ui {
             .panel
             .sliders
             .iter()
-            .find(|s| contains(s.rect, self.cursor)
+            .find(|s| contains(if s.target == SliderTarget::Opacity {
+                super::settings::settings_hit_rect(s.rect, 0., 0.)
+            } else { s.rect }, self.cursor)
                 && (self.font_dropdown.is_none() || matches!(s.target, SliderTarget::FontSize(_)))
                 && (self.font_color_picker.is_none() || matches!(s.target, SliderTarget::FontColor(..))))
             .copied();
@@ -146,50 +146,9 @@ impl Ui {
         }
         true
     }
-    /// Focusable controls from a fresh frame, in panel coordinates,
-    /// sorted top-to-bottom for Tab order.
-    fn settings_controls(&mut self) -> Vec<Button> {
-        // A fresh frame makes focus/hit targets agree even with rapid key events.
-        self.frame();
-        let mut controls = self.buttons.clone();
-        // Focus is stored in panel coordinates; hit targets follow the moving panel.
-        for button in &mut controls {
-            button.rect = self.menu.local_rect(false, button.rect);
-        }
-        controls.retain(|button| !matches!(button.action, Action::Ignore));
-        controls.retain(|button| {
-            !(matches!(button.action, Action::CloseFontColor) && button.rect[2] > 1200.)
-        });
-        controls.sort_by(|a, b| {
-            a.rect[1]
-                .total_cmp(&b.rect[1])
-                .then(a.rect[0].total_cmp(&b.rect[0]))
-        });
-        controls.dedup_by(|a, b| a.rect == b.rect);
-        controls
-    }
-    /// Where focus starts: the first content control, not the return
-    /// button or a tab-rail entry (both sort above the page content).
-    fn first_content_focus(controls: &[Button]) -> Option<Rect> {
-        controls
-            .iter()
-            .find(|b| {
-                !matches!(
-                    b.action,
-                    Action::ReturnFromSettings | Action::SettingsTab(_)
-                )
-            })
-            .or_else(|| controls.first())
-            .map(|b| b.rect)
-    }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
-        if self.hd_import.prompt.is_some() || self.panel.reset.is_some() {
+        if self.panel.overlay_open() {
             self.menu.keyboard = true;
-        }
-        if self.hd_import.prompt.is_some() && matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
-            let delta = if matches!(key, Key::Named(NamedKey::PageUp)) { -1 } else { 1 };
-            self.hd_control(super::hd_import::Control::Page(delta));
-            return Some(Signal::None);
         }
         if let Some(signal) = self.font_size_key(key) { return Some(signal); }
         if self.capture_key(key) {
@@ -210,7 +169,7 @@ impl Ui {
                 return self.font_dropdown_key(key).or(Some(Signal::None));
             }
         }
-        if self.view == View::Settings && self.settings_tab == 3 && self.panel.reset.is_none() {
+        if self.view == View::Settings && self.settings_tab == 3 && !self.panel.overlay_open() {
             if matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
                 self.perform(Action::ScrollVoice(
                     if matches!(key, Key::Named(NamedKey::PageUp)) {
@@ -222,9 +181,25 @@ impl Ui {
                 return Some(Signal::None);
             }
         }
-        let controls = self.settings_controls();
+        // A fresh frame makes focus/hit targets agree even with rapid key events.
+        self.frame();
+        let mut controls = self.buttons.clone();
+        // Focus is stored in panel coordinates; hit targets follow the moving panel.
+        for button in &mut controls {
+            button.rect = self.menu.local_rect(false, button.rect);
+        }
+        controls.retain(|button| !matches!(button.action, Action::Ignore));
+        controls.retain(|button| {
+            !(matches!(button.action, Action::CloseFontColor) && button.rect[2] > 1200.)
+        });
+        controls.sort_by(|a, b| {
+            a.rect[1]
+                .total_cmp(&b.rect[1])
+                .then(a.rect[0].total_cmp(&b.rect[0]))
+        });
+        controls.dedup_by(|a, b| a.rect == b.rect);
         if matches!(key, Key::Named(NamedKey::Escape)) {
-            let action = if self.view == View::Settings && self.panel.reset.is_none() {
+            let action = if self.view == View::Settings && !self.panel.overlay_open() {
                 Action::ReturnFromSettings
             } else {
                 Action::Back
@@ -251,7 +226,7 @@ impl Ui {
                 if let Some(i) = current {
                     return Some(self.perform(controls[i].action.clone()));
                 }
-                self.panel.focus = Self::first_content_focus(&controls);
+                self.panel.focus = controls.first().map(|b| b.rect);
             }
             Key::Named(
                 NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::Home | NamedKey::End,
@@ -273,47 +248,16 @@ impl Ui {
                 self.move_settings_focus(&controls, key);
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => {
-                // The voice grid's last row starts below the viewport
-                // (and its first row once scrolled): stepping off the
-                // visible edge scrolls the grid a row and lands on the
-                // same column, instead of focus stopping at row three.
-                let voice = current.and_then(|i| match controls[i].action {
-                    Action::SelectVoice(character) => Some(character),
-                    _ => None,
-                });
-                let step = match (key, voice) {
-                    (Key::Named(NamedKey::ArrowDown), Some(i)) if (12..16).contains(&i) => {
-                        Some((38., i + 4))
-                    }
-                    (Key::Named(NamedKey::ArrowUp), Some(i)) if (4..8).contains(&i) => {
-                        Some((-38., i - 4))
-                    }
-                    _ => None,
-                };
-                if self.view == View::Settings
-                    && self.settings_tab == 3
-                    && let Some((delta, target)) = step
-                {
-                    self.settings_design.scroll_voices_now(delta);
-                    let controls = self.settings_controls();
-                    if let Some(button) = controls
-                        .iter()
-                        .find(|b| matches!(b.action, Action::SelectVoice(c) if c == target))
-                    {
-                        self.panel.focus = Some(button.rect);
-                    }
-                } else {
-                    self.move_settings_focus(&controls, key)
-                }
+                self.move_settings_focus(&controls, key)
             }
-            _ if self.panel.reset.is_some() || self.hd_import.prompt.is_some() => {}
+            _ if self.panel.overlay_open() => {}
             _ => return None,
         }
         Some(Signal::None)
     }
     fn move_settings_focus(&mut self, controls: &[Button], key: &Key) {
         let Some(rect) = self.panel.focus else {
-            self.panel.focus = Self::first_content_focus(controls);
+            self.panel.focus = controls.first().map(|b| b.rect);
             return;
         };
         let center = |r: Rect| (r[0] + r[2] / 2., r[1] + r[3] / 2.);
@@ -341,8 +285,8 @@ impl Ui {
         if !matches!(self.view, View::Settings | View::Fonts) {
             return;
         }
-        if self.hd_import.prompt.is_some() {
-            self.draw_hd_confirmation(f);
+        if let Some(tier) = self.panel.hd_quality {
+            self.draw_hd_confirmation(f, tier);
             return;
         }
         if let Some(scope) = self.panel.reset {
@@ -402,6 +346,7 @@ impl Ui {
                 self.settings.mark_choices = d.mark_choices;
                 self.settings.wheel_advance = d.wheel_advance;
                 self.settings.show_date = d.show_date;
+                self.settings.clean_reading = d.clean_reading;
                 self.settings.audio.continue_voice = d.audio.continue_voice;
             }
             ResetScope::Page(2) => {
@@ -415,7 +360,6 @@ impl Ui {
                 self.settings.audio.character_volumes = d.audio.character_volumes;
                 self.settings.audio.character_enabled = d.audio.character_enabled;
             }
-            ResetScope::Page(4) if self.controller.system_pad => self.settings.gamepad = d.gamepad,
             ResetScope::Page(_) => self.settings.bindings = d.bindings,
         }
         self.apply_settings();
@@ -517,42 +461,6 @@ mod tests {
         std::fs::remove_dir_all(path).unwrap();
     }
     #[test]
-    fn first_arrow_focuses_content_and_voice_grid_scrolls_to_last_row() {
-        let (mut ui, path) = temporary_ui("settings-first-focus");
-        ui.settings.no_window_animation = true;
-        ui.perform(Action::Open(View::Settings));
-        ui.frame();
-        let back = ui
-            .buttons
-            .iter()
-            .find(|b| matches!(b.action, Action::ReturnFromSettings))
-            .map(|b| ui.menu.local_rect(false, b.rect))
-            .unwrap();
-        ui.panel.focus = None;
-        ui.settings_key(&Key::Named(NamedKey::ArrowDown));
-        assert!(ui.panel.focus.is_some_and(|r| !same_rect(r, back)));
-        // Voice grid: down from the third visible row scrolls and lands
-        // on the last row, same column; up returns.
-        ui.perform(Action::SettingsTab(3));
-        ui.settings_design.tick(400, false);
-        ui.frame();
-        let rect_of = |ui: &Ui, character: usize| {
-            ui.buttons
-                .iter()
-                .find(|b| matches!(b.action, Action::SelectVoice(c) if c == character))
-                .map(|b| ui.menu.local_rect(false, b.rect))
-        };
-        assert!(rect_of(&ui, 17).is_none(), "last row starts below the viewport");
-        ui.panel.focus = rect_of(&ui, 13);
-        ui.settings_key(&Key::Named(NamedKey::ArrowDown));
-        ui.frame();
-        assert_eq!(ui.panel.focus, rect_of(&ui, 17));
-        ui.settings_key(&Key::Named(NamedKey::ArrowUp));
-        ui.frame();
-        assert_eq!(ui.panel.focus, rect_of(&ui, 13));
-        std::fs::remove_dir_all(path).ok();
-    }
-    #[test]
     fn keyboard_reaches_tabs_sliders_fonts_and_returns_by_layer() {
         let (mut ui, path) = temporary_ui("settings-keyboard");
         ui.perform(Action::Open(View::Settings));
@@ -563,7 +471,7 @@ mod tests {
             if ui
                 .panel
                 .focus
-                .is_some_and(|r| same_rect(r, Ui::settings_tab_rect(1)))
+                .is_some_and(|r| same_rect(r, Ui::settings_tab_hit_rect(1)))
             {
                 break;
             }

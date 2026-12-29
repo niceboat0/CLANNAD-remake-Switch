@@ -7,11 +7,15 @@ use winit::keyboard::{Key, NamedKey};
 mod metrics;
 
 pub(super) fn is_menu(view: View) -> bool {
-    !matches!(view, View::Play | View::Title | View::Extras | View::LegacyImport | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline)
+    !matches!(view, View::Play | View::Title | View::Extras | View::LegacyImport | View::MusicRoom | View::CgGallery | View::Achievements | View::BookTimeline | View::BookGallery | View::Timeline)
 }
 const PANEL: Rect = [26., 30., 330., 660.];
 const SHEET: Rect = [70., 55., 1140., 610.];
-const ROWS: [f32; 6] = [218., 286., 341., 396., 471., 526.];
+const ROWS: [f32; 7] = [218., 286., 341., 396., 471., 526., 581.];
+const AFTER_ROWS: [f32; 8] = [193., 258., 313., 368., 443., 498., 553., 608.];
+fn pause_rows() -> &'static [f32] {
+    if clannad_remake::content::active().is_some() { &AFTER_ROWS } else { &ROWS }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Palette {
@@ -187,7 +191,7 @@ pub(super) struct MenuState {
     pub selection: usize,
     pub keyboard: bool,
     selection_y: f32,
-    emphasis: [f32; 6],
+    emphasis: [f32; AFTER_ROWS.len()],
     stationary_start: Option<(usize, usize)>,
 }
 impl Default for MenuState {
@@ -206,8 +210,8 @@ impl Default for MenuState {
             palette: Palette::scene("", [235, 242, 248]),
             selection: 0,
             keyboard: false,
-            selection_y: ROWS[0],
-            emphasis: [1., 0., 0., 0., 0., 0.],
+            selection_y: pause_rows()[0],
+            emphasis: [1., 0., 0., 0., 0., 0., 0., 0.],
             stationary_start: None,
         }
     }
@@ -226,7 +230,7 @@ impl MenuState {
         self.drawer.change(view == View::Pause, animate, true);
         self.sheet
             .change(is_menu(view) && view != View::Pause, animate, false);
-        if matches!(view, View::Title | View::Extras | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline) {
+        if matches!(view, View::Title | View::Extras | View::MusicRoom | View::CgGallery | View::Achievements | View::BookTimeline | View::BookGallery | View::Timeline) {
             self.amount = 0.;
             self.target = 0.;
             self.drawer = SurfaceMotion::default();
@@ -247,8 +251,8 @@ impl MenuState {
         if fresh_pause {
             self.selection = 0;
             self.keyboard = false;
-            self.selection_y = ROWS[0];
-            self.emphasis = [1., 0., 0., 0., 0., 0.];
+            self.selection_y = pause_rows()[0];
+            self.emphasis = [1., 0., 0., 0., 0., 0., 0., 0.];
         }
     }
     fn select(&mut self, index: usize) -> bool {
@@ -287,7 +291,7 @@ impl MenuState {
         } else {
             1.
         };
-        let y = ROWS[self.selection];
+        let y = pause_rows()[self.selection];
         self.selection_y += (y - self.selection_y) * blend;
         if (y - self.selection_y).abs() < 0.05 {
             self.selection_y = y;
@@ -460,6 +464,17 @@ fn icon(f: &mut Frame, index: usize, x: f32, y: f32, color: [f32; 4]) {
             &[[5., 1.], [5., 7.]],
             &[[11., 10.], [11., 16.]],
         ],
+        5 => &[
+            &[[0., 1.], [16., 1.], [16., 15.], [0., 15.], [0., 1.]],
+            &[[0., 12.], [5., 7.], [10., 12.], [13., 9.], [16., 12.]],
+            &[[11., 5.], [12., 5.]],
+        ],
+        7 => &[
+            &[[2., 1.], [2., 16.]],
+            &[[6., 2.], [16., 2.]],
+            &[[6., 8.], [12., 8.]],
+            &[[6., 15.], [16., 15.]],
+        ],
         _ => &[
             &[[7., 0.], [1., 0.], [1., 17.], [7., 17.]],
             &[[7., 8.], [17., 8.]],
@@ -589,13 +604,17 @@ impl Ui {
         });
         self.menu_surface(f, PANEL);
         let p = self.menu.palette;
-        f.image(
-            [55., 63., 86., 20.],
-            crate::render::TITLE_WORDMARK_TEXTURE,
-            0.8,
-        );
-        if p.dark {
-            f.quads.last_mut().unwrap().shape = 11.;
+        if self.book.linked {
+            f.text("work_pause", "智代 After", [58., 56., 204., 34.], 18., p.ink);
+        } else {
+            f.image(
+                [55., 63., 86., 20.],
+                crate::render::TITLE_WORDMARK_TEXTURE,
+                0.8,
+            );
+            if p.dark {
+                f.quads.last_mut().unwrap().shape = 11.;
+            }
         }
         line(f, [310., 65.], [320., 75.], p.foreground(0.85));
         line(f, [320., 65.], [310., 75.], p.foreground(0.85));
@@ -614,52 +633,60 @@ impl Ui {
         f.rect([48., selected_y, 286., 53.], p.selected(1.));
         f.rect([48., selected_y, 3., 53.], p.foreground(0.95));
         f.rect([51., selected_y + 52., 283., 1.], p.foreground(0.28));
+        let rows = pause_rows();
         for (i, label) in [
             "继续阅读",
             "保存故事",
             "读取存档",
             "历史记录",
             "环境设置",
+            "美术自定义",
+            if self.book.linked { "时间线" } else { "返回标题" },
             "返回标题",
         ]
         .into_iter()
+        .take(rows.len())
         .enumerate()
         {
-            let rect = [48., ROWS[i], 286., 53.];
+            let rect = [48., rows[i], 286., 53.];
             let emphasis = self.menu.emphasis[i];
             let inset = 6. * emphasis;
             icon(
                 f,
-                i,
+                match (self.book.linked, i) {
+                    (true, 6) => 7, // Timeline
+                    (true, 7) => 6, // Return to title
+                    _ => i,
+                },
                 65. + inset,
-                ROWS[i] + 18.,
+                rows[i] + 18.,
                 p.foreground(0.88 + 0.12 * emphasis),
             );
             line(
                 f,
-                [312., ROWS[i] + 22.],
-                [317., ROWS[i] + 27.],
+                [312., rows[i] + 22.],
+                [317., rows[i] + 27.],
                 p.foreground(emphasis),
             );
             line(
                 f,
-                [317., ROWS[i] + 27.],
-                [312., ROWS[i] + 32.],
+                [317., rows[i] + 27.],
+                [312., rows[i] + 32.],
                 p.foreground(emphasis),
             );
             f.text(
                 format!("pause{i}"),
                 label,
-                [94. + inset, ROWS[i] + 9., 210., 40.],
+                [94. + inset, rows[i] + 9., 210., 40.],
                 if i < 4 { 24. } else { 23. },
                 p.ink,
             );
             self.buttons.push(Button {
                 rect,
-                action: pause_action(i),
+                action: pause_action(i, self.book.linked),
             });
         }
-        f.rect([48., 455., 286., 1.], p.line(0.22));
+        f.rect([48., rows[4] - 16., 286., 1.], p.line(0.22));
         self.menu.stationary_start = Some((f.quads.len(), f.text.len()));
         self.pause_scene_details(f);
     }
@@ -684,6 +711,11 @@ impl Ui {
             f.text(id, value, [810., y, 420., 92.], size, p.ink);
             f.text.last_mut().unwrap().style.right_aligned = true;
         }
+        if self.book.linked {
+            f.text("work_logo", "智代 After", [900., 598., 330., 80.], 43., p.ink);
+            f.text.last_mut().unwrap().style.right_aligned = true;
+            return;
+        }
         f.image(
             [986., 596., 244., 244. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,
@@ -700,7 +732,7 @@ impl Ui {
             return;
         }
         let local = self.menu.local_point(true, pointer);
-        if let Some(index) = ROWS
+        if let Some(index) = pause_rows()
             .iter()
             .position(|y| contains([48., *y, 286., 53.], local))
         {
@@ -718,18 +750,18 @@ impl Ui {
                 self.menu.keyboard = true;
                 let index = (self.menu.selection
                     + if matches!(key, Key::Named(NamedKey::ArrowUp)) {
-                        5
+                        pause_rows().len() - 1
                     } else {
                         1
                     })
-                    % 6;
+                    % pause_rows().len();
                 if self.menu.select(index) {
                     self.audio.play_menu_hover();
                 }
                 Some(Signal::None)
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
-                Some(self.perform(pause_action(self.menu.selection)))
+                Some(self.perform(pause_action(self.menu.selection, self.book.linked)))
             }
             _ => None,
         }
@@ -751,7 +783,7 @@ impl Ui {
                         | View::TitleConfirm
                         | View::QuitConfirm
                 ) || text.id.starts_with("confirm_")
-                    || (self.panel.reset.is_some() && start.1 + index >= overlay_text)
+                    || (self.panel.overlay_open() && start.1 + index >= overlay_text)
                 {
                     // The archive and confirmation panels supply their own colors.
                     continue;
@@ -910,13 +942,15 @@ impl Layer {
     }
 }
 
-fn pause_action(index: usize) -> Action {
+fn pause_action(index: usize, after: bool) -> Action {
     match index {
         0 => Action::Back,
         1 => Action::Open(View::Save),
         2 => Action::Open(View::Load),
         3 => Action::Open(View::History),
         4 => Action::Open(View::Settings),
+        6 if after => Action::Open(View::Timeline),
+        5 => Action::Customize(art_editor::Control::Open),
         _ => Action::Open(View::TitleConfirm),
     }
 }
@@ -1232,7 +1266,8 @@ mod tests {
                     // actual panel only, after the frosted scene boundary.
                     let drawer = frame.quads[menu_start..]
                         .iter()
-                        .find(|q| q.texture == original.texture && q.rect[2] <= PANEL[2] && q.overlay_tint[3] > 0.);                    if let Some(drawer) = drawer {
+                        .find(|q| q.texture == original.texture && q.rect[2] <= PANEL[2] && q.overlay_tint[3] > 0.);
+                    if let Some(drawer) = drawer {
                         assert!(!disappeared, "drawer reappeared in {view:?}");
                         assert!(
                             drawer.rect[0] + drawer.rect[2] <= previous_right + 0.01,

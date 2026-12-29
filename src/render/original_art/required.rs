@@ -51,6 +51,8 @@ pub(crate) fn paths() -> impl Iterator<Item = &'static str> {
 const MAX_FILE: u64 = 8 << 20;
 
 pub(crate) fn verify(root: &Path) -> Result<()> {
+    #[cfg(target_os = "horizon")]
+    let root = root.join("art");
     for path in paths() {
         let file = root.join(path);
         let meta = file.metadata().with_context(|| format!("缺少 {path}"))?;
@@ -77,6 +79,8 @@ pub(crate) fn decode(sources: &Sources, p: Picture) -> Result<image::RgbaImage> 
         .original_path
         .as_deref()
         .context("请选择原版游戏安装目录")?;
+    #[cfg(target_os = "horizon")]
+    let root = root.join("art");
     let file = std::fs::File::open(root.join(p.path)).with_context(|| p.path)?;
     read_image(file, p).with_context(|| format!("{} 图层 {}", p.path, p.layer))
 }

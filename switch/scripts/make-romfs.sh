@@ -7,7 +7,7 @@
 # Usage (from the repository root, after switch/scripts/build.sh): switch/scripts/make-romfs.sh [OUT]
 #   OUT  default switch/build/romfs. Copy its contents to sdmc:/switch/clannad-remake/data/
 #        (slim NSP, .nro), or use it as the RomFS of a full NSP (make-nsp.sh --full).
-# The folder holds the original CLANNAD assets: keep it for your own console, never share it.
+# Player-owned original resources are prepared separately with prepare-original.py.
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 cd "$SWITCH_DIR/.."

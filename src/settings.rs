@@ -2,7 +2,30 @@ use crate::audio::AudioSettings;
 use crate::fonts::TextMode;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeSet, fs, io::Write, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::Write,
+    path::Path,
+};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WorkPreferences {
+    pub hd_art: bool,
+    pub original_art: bool,
+    pub cast: ([bool; 20], [f32; 20]),
+}
+
+impl Default for WorkPreferences {
+    fn default() -> Self {
+        Self {
+            hd_art: true,
+            original_art: false,
+            cast: ([true; 20], [1.; 20]),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -18,20 +41,28 @@ pub struct Settings {
     pub no_window_animation: bool,
     pub window_opacity: f32,
     pub show_date: bool,
+    pub clean_reading: bool,
     pub skip_unread: bool,
     pub mark_choices: bool,
     pub hide_spoilers: bool,
     pub wheel_advance: bool,
     pub bindings: crate::bindings::Bindings,
-    pub gamepad: clannad_remake::gamepad::Config,
     pub click_skip_transitions: bool,
     pub reduce_cpu: bool,
     pub hd_art: bool,
+    // The inactive work's art choices travel with the shared settings.
+    pub(crate) other_hd_art: bool,
+    pub(crate) other_original_art: bool,
     pub original_art: bool,
     pub original_art_directory: Option<std::path::PathBuf>,
     pub fullscreen: bool,
     pub window_size: usize,
     pub audio: AudioSettings,
+    // On disk audio always holds CLANNAD's cast. While After is open
+    // the other cast is parked here so the shared sliders can stay live.
+    pub(crate) other_cast: ([bool; 20], [f32; 20]),
+    /// Per-work art/cast preferences for additional expansions (e.g. Hikari).
+    pub(crate) work_prefs: BTreeMap<String, WorkPreferences>,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -45,21 +76,24 @@ impl Default for Settings {
             no_window_animation: false,
             window_opacity: 0.86,
             show_date: true,
+            clean_reading: false,
             skip_unread: false,
             mark_choices: true,
             hide_spoilers: true,
             wheel_advance: true,
             bindings: Default::default(),
-            gamepad: Default::default(),
             click_skip_transitions: false,
             reduce_cpu: false,
-            // The Switch never draws the 4× pack. Desktop still defaults to on when a pack is installed.
-            hd_art: cfg!(not(target_os = "horizon")),
+            hd_art: true,
+            other_hd_art: true,
+            other_original_art: false,
             original_art: false,
             original_art_directory: None,
             fullscreen: false,
             window_size: 1,
             audio: AudioSettings::default(),
+            other_cast: ([true; 20], [1.; 20]),
+            work_prefs: BTreeMap::new(),
         }
     }
 }
@@ -79,27 +113,34 @@ impl Settings {
             self.no_window_animation = true;
         }
         self.window_size = self.window_size.min(WINDOW_SIZES.len() - 1);
-        #[cfg(target_os = "horizon")]
-        {
-            self.hd_art = false;
-            // No frame-rate limit option on the Switch (row hidden in the
-            // display settings); ignore a value carried over from desktop.
-            self.reduce_cpu = false;
-        }
         self.audio.normalize();
         self.bindings.normalize();
-        self.gamepad.normalize();
     }
     pub fn auto_wait_ms(&self, characters: usize) -> u64 {
         let (per_char, minimum) = [(140, 600), (70, 300), (0, 100)][self.auto_speed.min(2)];
         (characters as u64).saturating_mul(per_char).max(minimum)
     }
+    pub fn swap_work(&mut self) {
+        std::mem::swap(&mut self.hd_art, &mut self.other_hd_art);
+        std::mem::swap(&mut self.original_art, &mut self.other_original_art);
+        std::mem::swap(&mut self.audio.character_enabled, &mut self.other_cast.0);
+        std::mem::swap(&mut self.audio.character_volumes, &mut self.other_cast.1);
+    }
+
     pub fn load(path: &Path) -> Result<Self> {
         let mut settings: Self = read_json(path)?.unwrap_or_default();
+        if clannad_remake::content::active().is_some() {
+            settings.swap_work();
+        }
         settings.normalize();
         Ok(settings)
     }
     pub fn save(&self, path: &Path) -> Result<()> {
+        if clannad_remake::content::active().is_some() {
+            let mut saved = self.clone();
+            saved.swap_work();
+            return write_json(path, &saved);
+        }
         write_json(path, self)
     }
 }
@@ -127,11 +168,11 @@ pub fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
     file.write_all(&serde_json::to_vec_pretty(value)?)?;
     file.sync_all()?;
     drop(file);
-    let renamed = fs::rename(temporary, path).context("无法保存设置");
+    fs::rename(temporary, path).context("无法保存设置")?;
     // The Switch's save data keeps nothing until it is committed.
     #[cfg(target_os = "horizon")]
-    clannad_remake::switch::commit_saves();
-    renamed
+    clannad_remake::switch::commit_saves()?;
+    Ok(())
 }
 
 /// Separate from saves so loading/rolling back a game cannot erase the read log.

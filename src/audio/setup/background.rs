@@ -1,6 +1,6 @@
 //! Optional copying starts after the first playable frame. The verified source stays live meanwhile.
 use super::{
-    INDEX_FILE, OriginalAudio, import,
+    INDEX_FILE, OriginalAudio, check_movie_path, import,
     index::{Index, Stamp},
     remember, remembered, sources,
 };
@@ -19,7 +19,6 @@ pub(super) struct Plan {
     pub source: PathBuf,
     pub roots: Vec<PathBuf>,
     pub force: bool,
-    pub opening_audio: sources::OpeningAudio,
     pub files: Vec<import::Input>,
     pub index: Index,
 }
@@ -41,6 +40,7 @@ impl Plan {
         Ok(())
     }
 
+
     pub(super) fn copy(self, cancel: &AtomicBool, config: &Path) -> io::Result<sources::Sources> {
         let stage = import::Staging::new(&self.store)?;
         import::copy_files(&stage, &self.files, cancel)?;
@@ -54,10 +54,8 @@ impl Plan {
         for file in &self.files {
             import::interrupted(cancel)?;
             let target = staging.join(&file.name);
-            // copy_files already compared the hashes. Keep the video but never
-            // cache a successful audio check for a silent fallback.
-            if file.movie && self.opening_audio == sources::OpeningAudio::Silent {
-                continue;
+            if file.movie {
+                check_movie_path(&target, cancel)?;
             }
             imported.original.insert(
                 live.join(&file.name),
@@ -66,9 +64,6 @@ impl Plan {
                     self.index.original[&file.path].1.clone(),
                 ),
             );
-        }
-        if self.opening_audio == sources::OpeningAudio::LocalFirst {
-            imported.seal(super::startup::capture(&staging, &self.roots));
         }
         imported.save(&staging.join(INDEX_FILE))?;
         import::interrupted(cancel)?;
@@ -83,14 +78,12 @@ impl Plan {
         if let Err(error) = remember(config, &live, false) {
             eprintln!("后台资源导入完成，来源记录未能保存：{error}");
         }
-        let mut sources = sources::Sources::verified(
+        Ok(sources::Sources::verified(
             self.roots,
             Some(live),
             self.force,
             Some(provider),
-        );
-        sources.opening_audio = self.opening_audio;
-        Ok(sources)
+        ))
     }
 }
 

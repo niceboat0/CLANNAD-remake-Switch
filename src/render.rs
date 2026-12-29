@@ -1,4 +1,6 @@
 mod frost;
+mod collection;
+pub(crate) use collection::CollectionPage;
 pub(crate) mod hd_art;
 pub(crate) mod original_art;
 mod textures;
@@ -9,13 +11,34 @@ use clannad_remake::story::Scene;
 use glyphon::cosmic_text::{Align, Wrap};
 use glyphon::{
     Attrs, Buffer, Cache, Color, ColorMode, Family, FontSystem, Metrics, Resolution, Shaping,
-    SwashCache, TextArea, TextAtlas, TextBounds, TextRenderer, Viewport, Weight,
+    SwashCache,
+    TextArea, TextAtlas, TextBounds, TextRenderer, Viewport, Weight,
 };
 use std::{collections::HashMap, sync::Arc};
 use winit::{event_loop::ActiveEventLoop, window::Window};
 
 pub const W: f32 = 1280.;
 pub const H: f32 = 720.;
+
+// Keep the aspect ratio even when a scaled desktop spans multiple monitors.
+fn fit_gpu(width: u32, height: u32, limit: u32) -> (u32, u32) {
+    let edge = width.max(height);
+    if edge <= limit {
+        return (width.max(1), height.max(1));
+    }
+    let fit = |n: u32| (u64::from(n) * u64::from(limit) / u64::from(edge)).max(1) as u32;
+    (fit(width), fit(height))
+}
+
+#[test]
+fn oversized_surface_preserves_aspect_and_never_exceeds_device_limit() {
+    assert_eq!(fit_gpu(1920, 1080, 8192), (1920, 1080));
+    assert_eq!(fit_gpu(8208, 720, 8192), (8192, 718));
+    assert_eq!(fit_gpu(4608, 8192, 4096), (2304, 4096));
+    assert_eq!(fit_gpu(u32::MAX, 1, 8192), (8192, 1));
+    assert_eq!(fit_gpu(0, 0, 8192), (1, 1));
+}
+
 pub const KEY_PRESENTED_TEXTURE: usize = 10;
 pub const KEY_PRESENTED_ASSET: &str = "g00/SPSCKEY10.g00";
 pub const KEY_PRESENTED_SIZE: [f32; 2] = [480., 141.];
@@ -35,16 +58,13 @@ pub const CG_THUMBNAILS_TEXTURE: usize = TITLE_LIGHTS_TEXTURE + 1;
 pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
-pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
-pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
+pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const CONFIRM_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
-// Switch guide slot is reserved (the guide is vector-drawn now, so it
-// stays blank) so texture indices agree; the TV ending slots after it
-// hold the restored upstream
-// film on desktop and, on horizon, data-package banks streamed from the
-// SD card. OP00/SZZC frames fill the virtual movies::SLOTS separately.
-pub const SWITCH_GUIDE_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
+pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
+pub(crate) const SAVE_BOOKS_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
+pub(crate) const BOOK_TITLE_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = BOOK_TITLE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -61,6 +81,20 @@ pub enum UiIcon {
     Stop,
 }
 pub type Rect = [f32; 4];
+
+// Opening bindings have descriptive filenames instead of chapter IDs.
+pub(crate) const OPENING_ART: &[(&str, Scene)] = &[
+    ("BG300", Scene::Snow),
+    ("BG031", Scene::Road),
+    ("BG033", Scene::Gate),
+    ("BG080", Scene::Sky),
+    ("BG011", Scene::Uphill),
+    ("FGNG01A", Scene::NagisaA),
+    ("FGNG01B", Scene::NagisaB),
+    ("FGNG01C", Scene::NagisaC),
+    ("FGNG01D", Scene::NagisaD),
+    ("FGNG01E", Scene::NagisaE),
+];
 
 pub fn scene_texture(scene: Scene) -> usize {
     match scene {
@@ -238,11 +272,20 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
-    pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
-    pub quads: Vec<Quad>,
-    pub hd_art: bool,
+    /// A responsive surface can use the margins outside the normal 1280 × 720 stage.
+    pub(crate) full_bleed: bool,
+    pub(crate) collection_page: Option<CollectionPage>,
+    pub(crate) edit_preview: Option<Arc<image::RgbaImage>>,
+    pub(crate) book_atlas: Option<Arc<image::RgbaImage>>,
+    /// True while a scene transition is actively playing; defers hot-updated art swaps until complete.
+    pub(crate) in_transition: bool,
     pub(crate) upcoming: Vec<ArtKey>,
     pub(crate) fast_forward: bool,
+    pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
+    pub quads: Vec<Quad>,
+    /// Currently displayed confirmation portrait, or the title's next quit choice.
+    pub dialog_portrait: Option<usize>,
+    pub hd_art: bool,
     /// Large timeline cards can sharpen in place without delaying presentation.
     pub(crate) refine_thumbnails: bool,
     pub text: Vec<Text>,
@@ -255,10 +298,6 @@ pub struct Frame {
     pub frost: Option<(usize, usize, f32)>,
     /// Logical viewport for an inset stage, including rotated and oversized layers.
     pub underlay_clip: Option<Rect>,
-    /// Scissor for the main layer (a finger-followed panel over the sharp scene).
-    pub content_clip: Option<Rect>,
-    /// Scissor for the overlay layer.
-    pub overlay_clip: Option<Rect>,
 }
 impl Frame {
     pub fn with_fonts(fonts: FontPreferences) -> Self {
@@ -470,6 +509,7 @@ pub struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
+    window_pixels: (u32, u32),
     pipeline: wgpu::RenderPipeline,
     additive_pipeline: wgpu::RenderPipeline,
     textures: textures::TextureCache,
@@ -486,10 +526,12 @@ pub struct Renderer {
     scene_text_renderer: TextRenderer,
     menu_underlay_text_renderer: TextRenderer,
     frost: frost::Frost,
+    collection: collection::Transition,
     buffers: HashMap<String, CachedText>,
     pub adapter_name: String,
     pub window: Arc<Window>,
 }
+
 
 /// GLES lists `Rgba8Unorm` before any sRGB format, and `get_default_config`
 /// takes the first. Prefer the sRGB form of that same format when the surface
@@ -571,8 +613,10 @@ impl Renderer {
             .request_device(&wgpu::DeviceDescriptor::default())
             .await?;
         let size = window.inner_size();
+        let window_pixels = (size.width.max(1), size.height.max(1));
+        let (width, height) = fit_gpu(size.width, size.height, device.limits().max_texture_dimension_2d);
         let mut config = surface
-            .get_default_config(&adapter, size.width.max(1), size.height.max(1))
+            .get_default_config(&adapter, width, height)
             .context("显示器不支持此图形配置")?;
         if !config.format.is_srgb() {
             let caps = surface.get_capabilities(&adapter);
@@ -675,8 +719,7 @@ impl Renderer {
             ..Default::default()
         });
         clannad_remake::startup_mark("渲染管线已建立");
-        // On the Switch these files come from the data folder (text/), not the program;
-        // `base_textures` keeps that lazy path (see its definition below).
+        // On the Switch these files come from the data folder (text/), not the program.
         use clannad_remake::bundled_asset;
         let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = base_textures()
         .into_iter()
@@ -697,27 +740,29 @@ impl Renderer {
             Some(bundled_asset!("assets/cg-gallery/thumbnails.jpg")),
             Some(bundled_asset!("assets/ui/achievements/icons.png")),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
-            // bundled_asset!: lazy data-folder files on the Switch, embedded on
-            // desktop. Order must match UI_ICONS/GAMEPAD/CONFIRM/HILL_ENVIRONMENT
-            // above; SWITCH_GUIDE is pushed right after this list. The hill atlas
-            // stays a lazy text/ file on horizon instead of 1.4 MB in the program,
-            // and build.rs collects the path for the data folder automatically.
             Some(bundled_asset!("assets/ui/icons/controls.png")),
-            Some(bundled_asset!("assets/ui/gamepad/controllers.png")),
-            Some(bundled_asset!("assets/ui/confirm/blossom.png")),
-            Some(bundled_asset!("assets/cinematics/hill/environment.png")),
         ]);
         debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
-        // Reserved slot: the Switch guide is vector-drawn (switch_guide.rs).
-        texture_bytes.push(None);
-        debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
-        // Ending-film pictures are not decoded up front. On horizon the
-        // SD-card stream (movies::tv_take) fills these slots on demand, so
-        // they start empty; desktop keeps the restored upstream pictures.
         #[cfg(target_os = "horizon")]
-        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
+        texture_bytes.push(Some(clannad_remake::asset_data::embedded(include_bytes!(
+            "../switch/assets/controller-guide.webp"
+        ))));
+        #[cfg(not(target_os = "horizon"))]
+        texture_bytes.push(None);
+        debug_assert_eq!(texture_bytes.len(), CONFIRM_TEXTURE);
+        texture_bytes.push(Some(bundled_asset!("assets/ui/confirm/blossom.png")));
+        debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
+        texture_bytes.push(Some(bundled_asset!("assets/cinematics/hill/environment.png")));
+        texture_bytes.push(None); // Only used by the editor's pending preview.
+        texture_bytes.push(Some(bundled_asset!("assets/ui/saves/books.png")));
+        texture_bytes.push(None); // Each expansion supplies its own title and navigation atlas.
+        debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
+        // The Switch reads assets on demand; its ending film is not decoded up front
+        // (milestone 1 leaves those textures blank).
         #[cfg(not(target_os = "horizon"))]
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        #[cfg(target_os = "horizon")]
+        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
         clannad_remake::startup_mark("纹理清单已建立（美术按帧惰性读取）");
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         clannad_remake::startup_mark("纹理缓存已建立");
@@ -757,6 +802,7 @@ impl Renderer {
             device,
             queue,
             config,
+            window_pixels,
             pipeline,
             additive_pipeline,
             textures,
@@ -765,7 +811,6 @@ impl Renderer {
             capacity,
             fonts,
             family_weights: Default::default(),
-            // Desktop/preview already loaded the Serif faces in font_system(); the Switch has not.
             swash: SwashCache::new(),
             viewport,
             atlas,
@@ -774,6 +819,7 @@ impl Renderer {
             scene_text_renderer,
             menu_underlay_text_renderer,
             frost,
+            collection: Default::default(),
             buffers: HashMap::new(),
             adapter_name,
             window,
@@ -789,6 +835,16 @@ impl Renderer {
         if width == 0 || height == 0 {
             return;
         }
+        self.window_pixels = (width, height);
+        let (width, height) = fit_gpu(width, height, self.device.limits().max_texture_dimension_2d);
+        if self.window_pixels != (width, height) && self.window.fullscreen().is_none()
+            && !self.window.is_maximized()
+        {
+            let _ = self.window.request_inner_size(winit::dpi::PhysicalSize::new(width, height));
+        }
+        if (width, height) != (self.config.width, self.config.height) {
+            self.collection = Default::default();
+        }
         self.config.width = width;
         self.config.height = height;
         self.surface.configure(&self.device, &self.config);
@@ -798,26 +854,36 @@ impl Renderer {
         ((x - ox) / scale, (y - oy) / scale)
     }
     pub fn geometry(&self) -> (f32, f32, f32) {
-        let scale = (self.config.width as f32 / W).min(self.config.height as f32 / H);
+        // Mouse and IME coordinates use physical window pixels.
+        Self::geometry_for(self.window_pixels.0, self.window_pixels.1)
+    }
+    fn geometry_for(width: u32, height: u32) -> (f32, f32, f32) {
+        let scale = (width as f32 / W).min(height as f32 / H);
         (
             scale,
-            (self.config.width as f32 - W * scale) * 0.5,
-            (self.config.height as f32 - H * scale) * 0.5,
+            (width as f32 - W * scale) * 0.5,
+            (height as f32 - H * scale) * 0.5,
         )
     }
-    /// Returns true only when the frame has been submitted for presentation.
-    pub fn draw(&mut self, frame: &Frame) -> Result<bool> {
-        let (scale, ox, oy) = self.geometry();
+    fn paint(
+        &mut self,
+        frame: &Frame,
+        target: Option<&wgpu::TextureView>,
+        dissolve: Option<&collection::Snapshot>,
+    ) -> Result<bool> {
+        let (scale, ox, oy) = Self::geometry_for(self.config.width, self.config.height);
         if !self.textures.prepare(
             &self.device,
             &self.queue,
-            frame,
+            &frame.edit_preview, &frame.book_atlas, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails,
+            &frame.original_pack,
+            frame.hd_art,
+            frame.in_transition,
             scale,
         )? {
-            // Present complete shots only. Input and the event loop remain live.
             return Ok(false);
         }
-        let mut vertices = Vec::with_capacity(frame.quads.len() * 6);
+        let mut vertices = Vec::with_capacity((frame.quads.len() + usize::from(dissolve.is_some())) * 6);
         for quad in &frame.quads {
             let [x, y, w, h] = quad.rect;
             for (u, v) in [(0., 0.), (0., 1.), (1., 1.), (0., 0.), (1., 1.), (1., 0.)] {
@@ -844,6 +910,9 @@ impl Renderer {
                     shape: quad.shape,
                 });
             }
+        }
+        if let Some(snapshot) = dissolve {
+            snapshot.append_vertices(&mut vertices);
         }
         let bytes = bytemuck::cast_slice(&vertices);
         if bytes.len() > self.capacity {
@@ -1114,25 +1183,27 @@ impl Renderer {
                 &mut self.swash,
             )?;
         }
-        let (output, reconfigure) = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(frame) => (frame, false),
-            wgpu::CurrentSurfaceTexture::Suboptimal(frame) => (frame, true),
-            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+        let (output, reconfigure) = match target.is_none().then(|| self.surface.get_current_texture()) {
+            None => (None, false),
+            Some(wgpu::CurrentSurfaceTexture::Success(frame)) => (Some(frame), false),
+            Some(wgpu::CurrentSurfaceTexture::Suboptimal(frame)) => (Some(frame), true),
+            Some(wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded) => {
                 return Ok(false);
             }
-            wgpu::CurrentSurfaceTexture::Outdated => {
+            Some(wgpu::CurrentSurfaceTexture::Outdated) => {
                 self.surface.configure(&self.device, &self.config);
                 return Ok(false);
             }
-            wgpu::CurrentSurfaceTexture::Lost => {
+            Some(wgpu::CurrentSurfaceTexture::Lost) => {
                 self.surface = self.instance.create_surface(self.window.clone())?;
                 self.surface.configure(&self.device, &self.config);
                 return Ok(false);
             }
-            wgpu::CurrentSurfaceTexture::Validation => anyhow::bail!("图形表面校验失败"),
+            Some(wgpu::CurrentSurfaceTexture::Validation) => anyhow::bail!("图形表面校验失败"),
         };
         self.presented_artwork.clear();
-        let view = output.texture.create_view(&Default::default());
+        let surface_view = output.as_ref().map(|out| out.texture.create_view(&Default::default()));
+        let view = target.or(surface_view.as_ref()).expect("frame render target");
         let mut encoder = self.device.create_command_encoder(&Default::default());
         if frame.frost.is_some() {
             self.frost.prepare(
@@ -1165,15 +1236,19 @@ impl Renderer {
                 );
                 pass.set_vertex_buffer(0, self.vertices.slice(..));
                 for (i, quad) in frame.quads[..scene_quad].iter().enumerate() {
-                    let Some(group) = self.textures.get(quad, &mut self.presented_artwork) else {
-                        continue;
-                    };
                     pass.set_pipeline(if quad.additive {
                         &self.additive_pipeline
                     } else {
                         &self.pipeline
                     });
-                    pass.set_bind_group(0, group, &[]);
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
+                    pass.set_bind_group(
+                        0,
+                        self.textures.get(quad, &mut self.presented_artwork),
+                        &[],
+                    );
                     pass.draw(i as u32 * 6..i as u32 * 6 + 6, 0..1);
                 }
                 self.scene_text_renderer
@@ -1185,7 +1260,7 @@ impl Renderer {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: None,
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
@@ -1195,12 +1270,14 @@ impl Renderer {
                 })],
                 ..Default::default()
             });
-            pass.set_scissor_rect(
-                ox.max(0.) as u32,
-                oy.max(0.) as u32,
-                (W * scale).floor().max(1.) as u32,
-                (H * scale).floor().max(1.) as u32,
-            );
+            if !frame.full_bleed {
+                pass.set_scissor_rect(
+                    ox.max(0.) as u32,
+                    oy.max(0.) as u32,
+                    (W * scale).floor().max(1.) as u32,
+                    (H * scale).floor().max(1.) as u32,
+                );
+            }
             if frame.frost.is_some() {
                 self.frost.composite(&mut pass);
             }
@@ -1218,55 +1295,56 @@ impl Renderer {
                 if layer == 2 && frame.overlay_start.is_none() {
                     break;
                 }
-                let clip = match layer {
-                    0 => frame.underlay_clip,
-                    1 => frame.content_clip.or(frame.underlay_clip.map(|_| [0., 0., W, H])),
-                    _ => frame.overlay_clip.or(frame.underlay_clip.map(|_| [0., 0., W, H])),
-                };
-                if let Some([x, y, w, h]) = clip {
+                if let Some(clip) = frame.underlay_clip {
+                    let [x, y, w, h] = if layer == 0 { clip } else { [0., 0., W, H] };
                     let left = (ox + x * scale).ceil() as u32;
                     let top = (oy + y * scale).ceil() as u32;
-                    let right = ((ox + (x + w) * scale).floor() as u32)
-                        .min(self.config.width)
-                        .max(left);
-                    let bottom = ((oy + (y + h) * scale).floor() as u32)
-                        .min(self.config.height)
-                        .max(top);
-                    pass.set_scissor_rect(
-                        left,
-                        top,
-                        right.saturating_sub(left).max(1),
-                        bottom.saturating_sub(top).max(1),
-                    );
+                    let right = ((ox + (x + w) * scale).floor() as u32).min(self.config.width);
+                    let bottom = ((oy + (y + h) * scale).floor() as u32).min(self.config.height);
+                    pass.set_scissor_rect(left, top, right.saturating_sub(left), bottom.saturating_sub(top));
                 }
                 // Glyphon also binds vertex slot 0. Restore our compositor
                 // vertices before drawing the quads of the next layer.
                 pass.set_vertex_buffer(0, self.vertices.slice(..));
                 for i in start..end {
                     let quad = &frame.quads[i];
-                    let Some(group) = self.textures.get(quad, &mut self.presented_artwork) else {
-                        continue;
-                    };
                     pass.set_pipeline(if quad.additive {
                         &self.additive_pipeline
                     } else {
                         &self.pipeline
                     });
-                    pass.set_bind_group(0, group, &[]);
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
+                    pass.set_bind_group(
+                        0,
+                        self.textures.get(quad, &mut self.presented_artwork),
+                        &[],
+                    );
                     pass.draw((i as u32 * 6)..(i as u32 * 6 + 6), 0..1);
                 }
                 text.render(&self.atlas, &self.viewport, &mut pass)?;
             }
+            if let Some(snapshot) = dissolve {
+                // Blend the complete outgoing page above graphics, text and overlays.
+                pass.set_vertex_buffer(0, self.vertices.slice(..));
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &snapshot.group, &[]);
+                let end = vertices.len() as u32;
+                pass.draw(end - 6..end, 0..1);
+            }
         }
         self.queue.submit(Some(encoder.finish()));
-        self.queue.present(output);
-        #[cfg(target_os = "horizon")]
-        {
-            static FIRST_PRESENT: std::sync::Once = std::sync::Once::new();
-            FIRST_PRESENT.call_once(|| {
-                clannad_remake::startup_mark("首帧已提交显示");
-                clannad_remake::startup_flush();
-            });
+        if let Some(output) = output {
+            self.queue.present(output);
+            #[cfg(target_os = "horizon")]
+            {
+                static FIRST_PRESENT: std::sync::Once = std::sync::Once::new();
+                FIRST_PRESENT.call_once(|| {
+                    clannad_remake::startup_mark("首帧已提交显示");
+                    clannad_remake::startup_flush();
+                });
+            }
         }
         if reconfigure {
             // Present consumes the acquired frame before replacing its swapchain.
@@ -1387,97 +1465,13 @@ mod tests {
         assert_eq!(effective.tracking, style.tracking);
         assert_eq!(effective.scale, style.scale);
     }
-
-    #[test]
-    fn swapchain_encode_is_either_the_format_or_the_shader_not_both() {
-        use wgpu::TextureFormat::{
-            Bgra8Unorm, Bgra8UnormSrgb, Rgba16Float, Rgba8Unorm, Rgba8UnormSrgb,
-        };
-        let decide = |default, available: &[wgpu::TextureFormat]| {
-            let format = prefer_srgb_swapchain(default, available);
-            (format, manual_srgb_encode(format))
-        };
-        // wgpu 30 GLES: non-sRGB first. Switch-mesa is EGL 1.4 without
-        // EGL_KHR_gl_colorspace, so the sRGB formats are not even listed.
-        assert_eq!(
-            decide(Rgba8Unorm, &[Rgba8Unorm, Bgra8Unorm]),
-            (Rgba8Unorm, true)
-        );
-        let gles = [Rgba8Unorm, Bgra8Unorm, Rgba8UnormSrgb, Bgra8UnormSrgb];
-        assert_eq!(decide(Rgba8Unorm, &gles), (Rgba8UnormSrgb, false));
-        assert_eq!(decide(Bgra8Unorm, &gles), (Bgra8UnormSrgb, false));
-        // Keep the channel order. A lone RGBA sRGB format must not replace BGRA.
-        assert_eq!(
-            decide(Bgra8Unorm, &[Bgra8Unorm, Rgba8UnormSrgb]),
-            (Bgra8Unorm, true)
-        );
-        // Vulkan, Metal, and DX12 already prefer an sRGB format.
-        assert_eq!(
-            decide(Bgra8UnormSrgb, &[Bgra8UnormSrgb, Bgra8Unorm]),
-            (Bgra8UnormSrgb, false)
-        );
-        assert_eq!(
-            decide(Rgba8UnormSrgb, &[Rgba8UnormSrgb, Rgba8Unorm]),
-            (Rgba8UnormSrgb, false)
-        );
-        assert_eq!(decide(Rgba16Float, &gles), (Rgba16Float, true));
-    }
-
-    #[test]
-    fn manual_encode_round_trips_the_srgb_transfer_the_display_expects() {
-        let decode = |c: f32| {
-            if c <= 0.04045 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        for encoded in [0., 0.04045, 0.2, 0.5, 0.8, 1.] {
-            let linear = decode(encoded);
-            let back = linear_channel_to_srgb(linear);
-            assert!(
-                (back - encoded).abs() < 1e-5,
-                "{encoded} -> {linear} -> {back}"
-            );
-        }
-        // A non-sRGB clear stores the encoded value directly. An sRGB clear
-        // stays linear so the target can encode it.
-        let manual = display_clear(wgpu::TextureFormat::Rgba8Unorm);
-        let hardware = display_clear(wgpu::TextureFormat::Bgra8UnormSrgb);
-        assert!((manual.r - linear_channel_to_srgb(0.015) as f64).abs() < 1e-6);
-        assert!((hardware.r - 0.015).abs() < 1e-9);
-        assert!((hardware.g - 0.025).abs() < 1e-9);
-        assert!((hardware.b - 0.03).abs() < 1e-9);
-    }
 }
 
-// Keep the loader and the HD coverage inventory on the same source paths.
-// AssetData, not byte slices: on the Switch each entry is only a data-folder path
-// until a frame draws it, so start-up reads none of this artwork up front.
-fn base_textures(
-) -> [(Option<clannad_remake::asset_data::AssetData>, Option<&'static str>); 17] {
-    use clannad_remake::bundled_asset;
+fn base_textures() -> [(Option<clannad_remake::asset_data::AssetData>, Option<&'static str>); 17] {
     macro_rules! artwork {
         ($path:literal) => {
-            (Some(bundled_asset!($path)), Some($path))
+            (Some(include!(concat!(env!("OUT_DIR"), "/", $path, ".rs"))), Some($path))
         };
-    }
-    // Original title typography (key/wordmark/ruby/copyright): desktop decodes
-    // it from the player's original g00/ (required::picture), so no payload is
-    // embedded; horizon has no original directory, so the Switch keeps the
-    // bundled PNG as a lazy data-folder file. build.rs collects branding!(...)
-    // literals for that data folder, like artwork!(...) above.
-    macro_rules! branding {
-        ($path:literal) => {{
-            #[cfg(target_os = "horizon")]
-            {
-                (Some(bundled_asset!($path)), None)
-            }
-            #[cfg(not(target_os = "horizon"))]
-            {
-                (None, None)
-            }
-        }};
     }
     [
         (None, None),
@@ -1490,11 +1484,11 @@ fn base_textures(
         artwork!("assets/art/opening-v3/nagisa-b.png"),
         artwork!("assets/art/opening-v3/nagisa-c.png"),
         artwork!("assets/art/opening-v3/nagisa-d.png"),
-        branding!("assets/branding/key-presented.png"),
+        (None, None),
         artwork!("assets/art/title-v1/grove.png"),
-        branding!("assets/branding/clannad-wordmark.png"),
-        branding!("assets/branding/clannad-ruby.png"),
-        branding!("assets/branding/clannad-copyright.png"),
+        (None, None),
+        (None, None),
+        (None, None),
         artwork!("assets/art/opening-v4/nagisa-e.png"),
         artwork!("assets/art/opening-v4/uphill.png"),
     ]

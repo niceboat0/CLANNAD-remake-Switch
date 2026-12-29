@@ -18,6 +18,7 @@ pub enum SettingChange {
     TransitionSpeed(usize),
     WindowOpacity(f32),
     ShowDate,
+    CleanReading,
     SkipUnread,
     MarkChoices,
     WheelAdvance,
@@ -35,12 +36,30 @@ pub enum SettingChange {
     ContinueVoice,
     CharacterVolume(usize, f32),
     CharacterEnabled(usize),
-    GamepadDeadzone(f32),
-    GamepadScroll(f32),
 }
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
 pub(super) const TAB_RAIL: Rect = [110., 174., 1060., 46.];
+pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
+    if cfg!(target_os = "horizon") {
+        let [x, y, w, h] = rect;
+        [x - left, y - 14., w + left + right, h + 14.]
+    } else {
+        rect
+    }
+}
+
+fn display_row_y(row: u8, switch: bool) -> f32 {
+    236. + 48. * f32::from(if switch { row.saturating_sub(1) } else { row })
+}
+
+#[test]
+fn switch_display_starts_without_a_reserved_window_row() {
+    assert_eq!(display_row_y(1, true), 236.);
+    assert_eq!(display_row_y(6, true), 476.);
+    assert_eq!(display_row_y(1, false), 284.);
+    assert_eq!(display_row_y(6, false), 524.);
+}
 pub(super) const SETTINGS_TABS: [(usize, &str); 6] = [
     (0, "显示与画面"),
     (5, "文本与字体"),
@@ -54,14 +73,12 @@ impl Ui {
     pub(super) fn draw_settings(&mut self, f: &mut Frame) {
         self.draw_settings_tabs(f);
         self.settings_footer(f);
+        if self.settings_tab == 4 {
+            self.draw_update_entry(f);
+        }
         let start = self.settings_content_start(f);
         if self.paint_settings_outgoing(f) {
-            // Spend transition frames warming the voice page caches.
-            self.prewarm_voice_page(f);
             return;
-        }
-        if self.settings_tab != 3 {
-            self.prewarm_voice_page(f);
         }
         match self.settings_tab {
             0 => self.draw_display_settings(f),
@@ -81,6 +98,11 @@ impl Ui {
         let [x, y, width, height] = TAB_RAIL;
         let cell = width / SETTINGS_TABS.len() as f32;
         [x + position as f32 * cell, y + 2., cell, height - 4.]
+    }
+    pub(super) fn settings_tab_hit_rect(tab: usize) -> Rect {
+        settings_hit_rect(Self::settings_tab_rect(tab),
+            if tab == SETTINGS_TABS[0].0 { 20. } else { 0. },
+            if tab == SETTINGS_TABS[SETTINGS_TABS.len() - 1].0 { 20. } else { 0. })
     }
     pub(super) fn settings_toggle(
         &mut self,
@@ -123,7 +145,7 @@ impl Ui {
         use super::settings_design::color;
         let action = action.into();
 
-        let x = rect[0] + (rect[2] - 108.).max(0.);
+        let x = rect[0] + rect[2] - 108.;
         let y = rect[1];
         let (ink, scale, lift) = if action.is_some() {
             self.settings_hover_style(rect)
@@ -184,6 +206,7 @@ impl Ui {
         );
         f.text.last_mut().unwrap().style.scale = scale;
         if let Some(action) = action {
+            let rect = if self.settings_tab == 0 { settings_hit_rect(rect, 255., 52.) } else { rect };
             self.buttons.push(Button { rect, action });
         }
     }
@@ -204,76 +227,77 @@ impl Ui {
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
-        // The Switch is always full-screen, has no HD pack and no frame-rate
-        // limit option: those rows are desktop-only and the rest shift up.
-        // On desktop the HD row also disappears in original-art mode.
         let original = self.settings.original_art;
+        let after = self.book.linked;
+        let show_hd = !original && crate::render::hd_art::available();
         let row_y = |row: u8| {
-            let hidden = if cfg!(target_os = "horizon") {
-                [0u8, 2, 7].iter().filter(|&&h| h < row).count() as u8
-            } else if original && row > 2 {
-                1
-            } else {
-                0
-            };
-            236. + 48. * f32::from(row - hidden)
+            let index = if !show_hd && row > 2 { row - 1 } else { row };
+            display_row_y(index, cfg!(target_os = "horizon"))
         };
         let animated = !self.settings.no_window_animation;
+        // The Switch has no window / fullscreen distinction: drop the display-mode row
+        // and shift the remaining rows up so the page keeps its original spacing.
         if !cfg!(target_os = "horizon") {
-        Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
-        let selected = usize::from(self.settings.fullscreen);
-        let motion = self
-            .settings_design
-            .display_mode_selection
-            .selection_sample(selected, animated);
-        self.draw_segmented_choices(
-            f,
-            "display_mode",
-            [375., row_y(0), 216., 40.],
-            [
-                ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
-                ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
-            ],
-            selected,
-            motion,
-        );
-        }
-        Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
-        let selected = usize::from(original);
-        let motion = self
-            .settings_design
-            .art_selection
-            .selection_sample(selected, animated);
-        self.draw_segmented_choices(
-            f,
-            "art_style",
-            [375., row_y(1), 216., 40.],
-            [
-                ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
-                (
-                    "原版",
-                    if self.hd_import.busy() {
-                        Action::Ignore
-                    } else {
-                        Action::Setting(SettingChange::OriginalArt(true))
-                    },
-                ),
-            ],
-            selected,
-            motion,
-        );
-        if self.artwork.busy() {
-            f.text(
-                "original_art_status",
-                "正在读取原版目录…",
-                [605., row_y(1) + 9., 210., 30.],
-                16.,
-                MUTED,
+            Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
+            let selected = usize::from(self.settings.fullscreen);
+            let motion = self
+                .settings_design
+                .display_mode_selection
+                .selection_sample(selected, animated);
+            self.draw_segmented_choices(
+                f,
+                "display_mode",
+                [375., row_y(0), 216., 40.],
+                [
+                    ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
+                    ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
+                ],
+                selected,
+                motion,
             );
         }
-        if !cfg!(target_os = "horizon") && !original {
-            Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
-            self.draw_hd_controls(f, row_y(2));
+        Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
+        if after {
+            self.draw_segmented_choices(
+                f, "art_style", [375., row_y(1), 216., 40.],
+                [
+                    ("重绘", Action::Ignore),
+                    ("自定义", Action::Customize(super::art_editor::Control::Open)),
+                ], 0, (0., 0.),
+            );
+        } else {
+            let selected = usize::from(original);
+            let motion = self
+                .settings_design
+                .art_selection
+                .selection_sample(selected, animated);
+            self.draw_segmented_choices(
+                f,
+                "art_style",
+                [375., row_y(1), 320., 40.],
+                [
+                    ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
+                    ("原版", Action::Setting(SettingChange::OriginalArt(true))),
+                    ("自定义", Action::Customize(super::art_editor::Control::Open)),
+                ],
+                selected,
+                motion,
+            );
+            if self.artwork.busy() {
+                f.text(
+                    "original_art_status",
+                    "正在读取原版目录…",
+                    [704., row_y(1) + 9., 135., 30.],
+                    16.,
+                    MUTED,
+                );
+            }
+        }
+        if show_hd {
+            Self::settings_label(f, "hd_art_label", "素材清晰度", row_y(2));
+            if let Some(tier) = super::hd_row::Tier::current() {
+                self.draw_hd_entry(f, row_y(2), tier);
+            }
         }
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(3));
         let selected = if self.settings.no_transition_animation {
@@ -307,16 +331,7 @@ impl Ui {
             !self.settings.no_window_animation,
             SettingChange::NoWindowAnimation,
         );
-        Self::settings_label(
-            f,
-            "click_skip_label",
-            if cfg!(target_os = "horizon") {
-                "按键跳过转场"
-            } else {
-                "单击跳过转场"
-            },
-            row_y(5),
-        );
+        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(5));
         self.settings_toggle(
             f,
             "click_skip",
@@ -333,7 +348,6 @@ impl Ui {
             SliderTarget::Opacity,
             true,
         );
-        if !cfg!(target_os = "horizon") {
         Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(7));
         self.settings_toggle(
             f,
@@ -343,7 +357,6 @@ impl Ui {
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
-        }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
         if !self.settings.fullscreen && !cfg!(target_os = "horizon") {
@@ -357,7 +370,7 @@ impl Ui {
         }
     }
     fn draw_reading_settings(&mut self, f: &mut Frame) {
-        let row_y = |row: u8| 236. + 46. * f32::from(row);
+        let row_y = |row: u8| 233. + 41.5 * f32::from(row);
         Self::settings_label(f, "text_speed_label", "文字速度", row_y(0));
         self.settings_slider(
             f,
@@ -394,90 +407,98 @@ impl Ui {
             selected,
             motion,
         );
-        // The Switch has no mouse wheel: that row is desktop-only and the
-        // rows below it shift up on the console.
-        let toggles = [
+        let mut row = 0u8;
+        for (id, label, value, change) in [
             (
-                0,
                 "skip_unread",
                 "允许快进未读文字",
                 self.settings.skip_unread,
                 SettingChange::SkipUnread,
             ),
             (
-                1,
                 "wheel_advance",
                 "滚轮向下推进",
                 self.settings.wheel_advance,
                 SettingChange::WheelAdvance,
             ),
             (
-                2,
                 "continue_voice",
                 "换句时继续配音",
                 self.settings.audio.continue_voice,
                 SettingChange::ContinueVoice,
             ),
             (
-                3,
                 "show_date",
                 "剧情日期显示",
                 self.settings.show_date,
                 SettingChange::ShowDate,
             ),
             (
-                4,
+                "clean_reading",
+                "纯净阅读模式",
+                self.settings.clean_reading,
+                SettingChange::CleanReading,
+            ),
+            (
                 "mark_choices",
                 "标记已选过的选项",
                 self.settings.mark_choices,
                 SettingChange::MarkChoices,
             ),
-        ];
-        for (index, (_row, id, label, value, change)) in toggles
-            .into_iter()
-            .filter(|(_, id, ..)| !(cfg!(target_os = "horizon") && *id == "wheel_advance"))
-            .enumerate()
-        {
-            let y = row_y(index as u8 + 3);            Self::settings_label(f, &format!("{id}_label"), label, y);
+        ] {
+            // Switch ignores wheel scroll while reading, so this toggle does nothing.
+            if id == "wheel_advance" && cfg!(target_os = "horizon") {
+                continue;
+            }
+            let y = row_y(row + 3);
+            Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
+            row += 1;
         }
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
+        let skip_help: String = if cfg!(target_os = "horizon") {
+            // Fast-forward is a held controller action, not a keyboard key.
+            "按住快进键可连续快进".into()
+        } else if skip.is_empty() {
+            "快进尚未绑定键位".into()
+        } else {
+            format!(
+                "按住 {} 快进",
+                skip.iter()
+                    .map(|s| crate::bindings::label(s))
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            )
+        };
         f.text(
             "skip_help",
-            if cfg!(target_os = "horizon") {
-                // Keyboard bindings (Ctrl by default) do not exist here; the
-                // fast-forward button is remappable in the pad settings.
-                "按住快进键快进".into()
-            } else if skip.is_empty() {
-                "快进尚未绑定键位".into()
-            } else {
-                format!(
-                    "按住 {} 快进",
-                    skip.iter()
-                        .map(|s| crate::bindings::label(s))
-                        .collect::<Vec<_>>()
-                        .join(" / ")
-                )
-            },
+            skip_help,
             [510., row_y(3) + 8., 280., 30.],
             18.,
             MUTED,
         );
         if !cfg!(target_os = "horizon") {
+            f.text(
+                "wheel_help",
+                match self.settings.bindings.owner("WheelDown") {
+                    Some((crate::bindings::Shortcut::Advance, _)) => {
+                        "控制向下滚动是否推进对话。".into()
+                    }
+                    Some((group, _)) => format!("向下滚动可{}", group.title()),
+                    None => "滚轮向下未绑定".into(),
+                },
+                [510., row_y(4) + 8., 290., 30.],
+                18.,
+                MUTED,
+            );
+        }
         f.text(
-            "wheel_help",
-            match self.settings.bindings.owner("WheelDown") {
-                Some((crate::bindings::Shortcut::Advance, _)) => {
-                    "控制向下滚动是否推进对话。".into()
-                }
-                Some((group, _)) => format!("向下滚动可{}", group.title()),
-                None => "滚轮向下未绑定".into(),
-            },
-            [510., row_y(4) + 8., 290., 30.],
+            "clean_reading_help",
+            "轻点画面底部唤出工具栏",
+            [510., row_y(if cfg!(target_os = "horizon") { 6 } else { 7 }) + 8., 306., 30.],
             18.,
             MUTED,
         );
-        }
         self.settings_preview(f, "reading", [835., 236., 310., 250.], true);
         self.button(
             f,
@@ -504,6 +525,10 @@ impl Ui {
     }
     pub(super) fn settings_scene_image(&self, f: &mut Frame, rect: Rect, preview_art: bool) {
         let [x, y, w, h] = rect;
+        if self.book.linked && self.title_background() {
+            f.image(rect, self.title_art().texture, 1.);
+            return;
+        }
         let scene = if self.title_background() {
             clannad_remake::story::Scene::Hill
         } else {
@@ -541,9 +566,15 @@ impl Ui {
         // Preserve the scene's aspect ratio; the lower reading band uses the
         // same colors, opacity and soft edge as the actual story window.
         self.settings_scene_image(f, [x, y, w, h], id == "display");
+        let (speaker, chinese, japanese) = if self.book.linked {
+            let first = &self.engine.story.nodes[0];
+            (first.speaker.as_str(), first.text.as_str(), first.japanese_text.as_str())
+        } else {
+            ("渚", SAMPLE, "この長い坂道を、\n一緒に登っていこう。")
+        };
         let blocks = super::text::language_blocks(
-            SAMPLE,
-            "この長い坂道を、\n一緒に登っていこう。",
+            chinese,
+            japanese,
             self.settings.text_mode,
             [x + 16., y + 46., w - 32., h - 56.],
             22.,
@@ -561,7 +592,8 @@ impl Ui {
             [0.025, 0.065, 0.14, alpha],
         );
         f.rect([x, band_y, w, y + h - band_y], [0.025, 0.065, 0.14, alpha]);
-        f.rect([x + 10., name_y - 1., 48., 28.], [0.04, 0.10, 0.21, alpha]);
+        let badge = 48_f32.max(20. * speaker.chars().count() as f32 + 14.);
+        f.rect([x + 10., name_y - 1., badge, 28.], [0.04, 0.10, 0.21, alpha]);
         let border = self.menu_accent(0.3);
         for edge in [
             [x, y, w, 1.],
@@ -573,8 +605,8 @@ impl Ui {
         }
         f.game_text(
             format!("{id}_preview_name"),
-            "渚",
-            [x + 16., name_y, 36., 27.],
+            speaker,
+            [x + 16., name_y, badge - 12., 27.],
             18.,
             [223, 235, 255, 255],
         );

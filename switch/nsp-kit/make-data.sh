@@ -4,21 +4,10 @@
 # and Python 3.
 #
 #   ./make-data.sh [--out DIR] [--assets ASSETS_ROOT]
-#       Packs a complete data folder into DIR (default ./data, about 4.8 GB). Without
-#       ASSETS_ROOT only the needed asset files are fetched (sparse, depth 1) from
-#       romfs-src/REPO at romfs-src/COMMIT into work/src (about 5.5 GB).
-#
+#       Packs remake data using a checkout at romfs-src/COMMIT (fetched when omitted).
 #   ./make-data.sh --update DIR [--assets ASSETS_ROOT]
-#       DIR is an existing data folder, or the RomFS of an earlier full build
-#       (nsp-kit/work/romfs). If its standard.idx still has the slot count this kit's program
-#       needs, its banks (4.5 GB) are kept and only the files read whole at start-up (text/:
-#       fonts, opening artwork, JSON) and ASSETS_VERSION are written. Fetches only those files
-#       (about 300 MB) unless ASSETS_ROOT is given. Refuses an incompatible folder.
-#
-#   ASSETS_ROOT  an existing checkout of the game repository at romfs-src/COMMIT (the folder
-#                that contains assets/).
-# Environment: WORK=dir (default ./work).
-# The folder contains the original CLANNAD assets: for your own console only, never share it.
+#       Repairs text files for the same commit, slot list and index. Rebuild other versions.
+# Prepare the separate player-owned original/ folder with prepare-original.py.
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
 OUT=$KIT/data
@@ -84,4 +73,4 @@ else
 fi
 echo "==> $DONE ($(du -sh "$DONE" | cut -f1))"
 echo "    Copy everything inside it to sdmc:/switch/clannad-remake/data/ on your console"
-echo "    (standard.idx, standard-*.bin, text/, audio/, ASSETS_VERSION)."
+echo "    (standard.idx, standard-*.bin, text/, ASSETS_VERSION)."

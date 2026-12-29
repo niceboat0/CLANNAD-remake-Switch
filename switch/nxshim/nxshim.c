@@ -7,6 +7,7 @@
 #include <switch.h>
 #include <errno.h>
 #include <malloc.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -197,8 +198,21 @@ int __wrap_rename(const char *from, const char *to) {
     int rc = __real_rename(from, to);
     if (rc != 0 && (errno == EEXIST || errno == EACCES || errno == EPERM)) {
         struct stat st;
-        if (stat(to, &st) == 0 && !S_ISDIR(st.st_mode) && unlink(to) == 0)
-            rc = __real_rename(from, to);
+        if (stat(to, &st) != 0 || !S_ISREG(st.st_mode)) return rc;
+        char backup[PATH_MAX];
+        int length = snprintf(backup, sizeof(backup), "%s.cln-prev", to);
+        if (length < 0 || (size_t)length >= sizeof(backup)) { errno = ENAMETOOLONG; return -1; }
+        // A previous failed restore must survive until startup recovery.
+        if (stat(backup, &st) == 0) { errno = EEXIST; return -1; }
+        if (errno != ENOENT || __real_rename(to, backup) != 0) return -1;
+        rc = __real_rename(from, to);
+        if (rc == 0) {
+            unlink(backup);
+        } else {
+            int failure = errno;
+            __real_rename(backup, to);
+            errno = failure;
+        }
     }
     return rc;
 }
@@ -234,16 +248,6 @@ bool nxshim_pin_thread(int core) {
 bool nxshim_full_memory(void) {
     AppletType type = appletGetAppletType();
     return type == AppletType_Application || type == AppletType_SystemApplication;
-}
-
-// Process memory, for the play-time watermark. A refused query reports 0 rather than whatever
-// the SVC left in the output: on failure the kernel does not promise to write it at all.
-void nxshim_memory(u64 *used, u64 *total) {
-    u64 u = 0, t = 0;
-    if (R_FAILED(svcGetInfo(&u, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0))) u = 0;
-    if (R_FAILED(svcGetInfo(&t, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0))) t = 0;
-    if (used) *used = u;
-    if (total) *total = t;
 }
 
 bool nxshim_is_docked(void) {
@@ -383,6 +387,19 @@ void nxshim_fb_close(void) {
 
 // False once the system asks the program to close (HOME menu "close", power off).
 bool nxshim_main_loop(void) { return appletMainLoop(); }
+
+// The patched winit has no IME on Horizon. Run the keyboard from the UI thread.
+int nxshim_timeline_keyboard(const char *initial, char *output, size_t capacity) {
+    SwkbdConfig keyboard;
+    if (R_FAILED(swkbdCreate(&keyboard, 0))) return -1;
+    swkbdConfigMakePresetDefault(&keyboard);
+    swkbdConfigSetStringLenMax(&keyboard, 80);
+    swkbdConfigSetStringLenMin(&keyboard, 0);
+    swkbdConfigSetInitialText(&keyboard, initial);
+    Result result = swkbdShow(&keyboard, output, capacity);
+    swkbdClose(&keyboard);
+    return R_SUCCEEDED(result) ? 1 : 0;
+}
 
 // Fallback when no shared font is available: libnx's text console (ASCII only).
 void nxshim_console_message(const char *ascii) {
@@ -530,7 +547,7 @@ int nxshim_save_mount(s64 size, s64 journal, u32 *rc_out) {
 
 // Flushes "save:" to the console's storage; nothing is kept until this runs.
 u32 nxshim_save_commit(void) {
-    if (!g_save_mounted) return 0;
+    if (!g_save_mounted) return MAKERESULT(Module_Libnx, LibnxError_NotFound);
     return fsdevCommitDevice("save");
 }
 
@@ -549,7 +566,8 @@ u32 nxshim_save_extend(s64 grow, s64 journal) {
     FsFileSystem *fs = fsdevGetDeviceFileSystem("save");
     s64 total = 0;
     if (fs) fsFsGetTotalSpace(fs, "/", &total);
-    fsdevCommitDevice("save");
+    Result committed = fsdevCommitDevice("save");
+    if (R_FAILED(committed)) return committed;
     fsdevUnmountDevice("save");
     g_save_mounted = false;
     Result rc = MAKERESULT(Module_Libnx, LibnxError_NotFound);
@@ -568,7 +586,9 @@ u32 nxshim_save_extend(s64 grow, s64 journal) {
         }
         fsSaveDataInfoReaderClose(&reader);
     }
-    if (R_SUCCEEDED(fsdevMountSaveData("save", g_progid, g_uid))) g_save_mounted = true;
+    Result mount_rc = fsdevMountSaveData("save", g_progid, g_uid);
+    if (R_FAILED(mount_rc)) return mount_rc;
+    g_save_mounted = true;
     return rc;
 }
 
