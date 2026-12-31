@@ -87,6 +87,27 @@ pub(super) fn hint_artwork(frame: &mut Frame, bg: &str, portraits: &[String]) {
     }
 }
 
+/// Shader shape code for a character tone curve (@キャラ色). The redrawn
+/// portraits already carry scene lighting, so the original game's curve at
+/// full strength double-warms them (yellow skin at sunset); redrawn art
+/// gets the same curve at reduced strength, encoded as code + 100 and
+/// mixed at 0.45 in scene.wgsl. Original art keeps the full curve.
+pub(super) fn tone_shape(tone: i32, original: bool) -> f32 {
+    let code = match tone {
+        1 => 40.,
+        2 => 41.,
+        3 => 20.,
+        4 => 21.,
+        5 => 22.,
+        6 => 23.,
+        7 => 24.,
+        9 => 30.,
+        10 => 42.,
+        _ => return 0.,
+    };
+    if original { code } else { code + 100. }
+}
+
 pub(super) struct Effects<'a> {
     pub composition: Option<&'a clannad_remake::direction::Composition>,
     pub filter: &'a str,
@@ -207,18 +228,7 @@ pub(super) fn draw(
             };
         }
         if index >= portrait_start && effects.filter != "sepia" && effects.filter != "negative" {
-            quad.shape = match effects.tone {
-                1 => 40.,
-                2 => 41.,
-                3 => 20.,
-                4 => 21.,
-                5 => 22.,
-                6 => 23.,
-                7 => 24.,
-                9 => 30.,
-                10 => 42.,
-                _ => 0.,
-            };
+            quad.shape = tone_shape(effects.tone, quad.original.is_some());
         }
         let portrait = changed_start
             .filter(|(i, _)| *i == start + index)
