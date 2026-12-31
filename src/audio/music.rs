@@ -220,18 +220,6 @@ impl MusicSource {
         Self::from_buf(PcmBuf::I16(vec![0; scalars]), 1, 1000, 0, scalars, 0).unwrap()
     }
 
-    #[cfg_attr(not(test), allow(dead_code))]
-    fn from_buf(
-        samples: PcmBuf,
-        channels: u16,
-        rate: u32,
-        start: usize,
-        end: usize,
-        loop_start: usize,
-    ) -> Result<Self> {
-        Self::from_buf(PcmBuf::F32(samples), channels, rate, start, end, loop_start)
-    }
-
     fn from_buf(
         samples: PcmBuf,
         channels: u16,

@@ -512,12 +512,15 @@ impl Audio {
         }
     }
     fn install_score(&mut self, loaded: anyhow::Result<MusicSource>, elapsed_ms: u64, looping: bool) {
-        let Some(device) = &self.device else { return };
+        if self.device.is_none() {
+            return;
+        }
         let theme = self.theme;
         match loaded {
             Ok(mut source) => {
                 source.set_looping(looping);
                 self.cache_music(theme, source.clone());
+                let Some(device) = &self.device else { return };
                 if let Err(error) = source.try_seek(std::time::Duration::from_millis(elapsed_ms)) {
                     eprintln!("Music restore seek failed: {error}");
                 }
