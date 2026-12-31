@@ -130,6 +130,7 @@ impl Ui {
     pub(super) fn refresh_extras(&mut self) {
         self.extras = State::with_tomoyo(self.tomoyo_unlocked());
         self.extras.progress = 1.;
+        self.extras.focus = Some(0);
     }
 
     pub(super) fn collection_view_changed(&mut self, before: View) {
@@ -140,6 +141,9 @@ impl Ui {
             View::Extras => {
                 if before == View::Title {
                     self.extras = State::with_tomoyo(self.tomoyo_unlocked());
+                    // Preset focus so the first row is visibly selected
+                    // for controller/keyboard use; hover overrides it.
+                    self.extras.focus = Some(0);
                     if self.settings.no_window_animation {
                         self.extras.progress = 1.;
                     }

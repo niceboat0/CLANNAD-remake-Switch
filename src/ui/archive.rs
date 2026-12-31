@@ -439,33 +439,6 @@ pub(super) fn scene_picture(
     } else {
         draw_stage(&mut frame, resource, portraits, 1.);
     }
-    // Thumbnails (archive cards, history cover, timeline) always use the
-    // bundled redrawn art, so grade portraits exactly like the main stage
-    // does for redrawn art; otherwise the same scene changed colour
-    // between the stage and its preview.
-    let (tone, filter) = if let Some(t) = transition {
-        (t.from_tone, t.from_filter.as_str())
-    } else {
-        (
-            *state.flags.get("@キャラ色").unwrap_or(&0),
-            state.filter_mode.as_str(),
-        )
-    };
-    // Sepia/negative cover the whole stage on the main screen, background
-    // included; the character tone only touches portraits (quads after
-    // the background).
-    let graded = if matches!(filter, "sepia" | "negative") {
-        0
-    } else {
-        1
-    };
-    for quad in frame.quads.iter_mut().skip(graded) {
-        quad.shape = match filter {
-            "sepia" => 10.,
-            "negative" => 11.,
-            _ => super::stage::tone_shape(tone, false),
-        };
-    }
     let calendar = transition.map_or_else(|| state.calendar.as_ref(), |t| t.from_calendar.as_ref());
     if let Some(art) = calendar.and_then(|c| clannad_remake::assets::art(&c.illustration)) {
         frame.rect([0., 0., 1280., 720.], [1.; 4]);
@@ -648,6 +621,10 @@ impl Ui {
             self.archive.remember(self.slot(*id), card);
         }
         self.refresh_archive(latest.into_iter().collect());
+        // Pre-select so the gamepad has a focus from the first frame.
+        if self.archive.visible_slots().contains(&target) {
+            self.archive.selection = Some(target);
+        }
         if self.archive.requested_auto {
             self.archive_mode(true);
         }
@@ -658,6 +635,7 @@ impl Ui {
         self.poll_archive_prompt();
         // Limit legacy replay/validation per frame even with a warm file cache.
         let start = Instant::now();
+        let mut cards = 0;
         while let Some(pending) = &self.archive.pending {
             match pending.events.try_recv() {
                 Ok(ReadEvent::Index {
@@ -678,11 +656,13 @@ impl Ui {
                     }
                 }
                 Ok(ReadEvent::Latest(id, data)) => {
+                    cards += 1;
                     if let Some(card) = data.card_strict(self, id) {
                         self.show_archive_page(Some((id, Slot::Saved(card))));
                     }
                 }
                 Ok(ReadEvent::Row(id, data)) => {
+                    cards += 1;
                     if let Some(i) = self.archive.visible_slots().iter().position(|&s| s == id)
                         && matches!(self.archive.slots[i], Slot::Loading)
                     {
@@ -693,9 +673,8 @@ impl Ui {
                                 }
                                 Slot::Saved(card)
                             } else {
-                                if self.archive.selection == Some(id) {
-                                    self.archive.selection = None;
-                                }
+                                // Keep the focus on the unavailable card;
+                                // picking it only selects, never loads.
                                 Slot::Unavailable("读取失败".to_owned())
                             };
                     }
@@ -719,7 +698,10 @@ impl Ui {
                     }
                 }
             }
-            if start.elapsed() >= Duration::from_millis(2) {
+            // Card validation (upgrade/seek/scene picture) runs here on the
+            // UI thread; one card per frame keeps opening the archive from
+            // hitching on a page of old saves.
+            if cards > 0 || start.elapsed() >= Duration::from_millis(2) {
                 break;
             }
         }
@@ -751,7 +733,17 @@ impl Ui {
         self.archive.pending =
             (!rows.is_empty()).then(|| self.archive.reader.start(Request::Page(rows)));
         self.buttons.clear();
-        self.archive.selection = None;
+        // Keep the focus across page turns and scrolling: same slot if still
+        // visible, else the same card index, else the first visible slot.
+        let visible = self.archive.visible_slots();
+        self.archive.selection = match self.archive.selection {
+            Some(slot) if visible.contains(&slot) => Some(slot),
+            Some(slot) => {
+                let index = (slot.saturating_sub(1)) % SLOTS_PER_PAGE;
+                visible.get(index).copied().filter(|&id| id != 0)
+            }
+            None => visible.iter().copied().find(|&id| id != 0),
+        };
         self.archive.cancel_double_click();
     }
 
@@ -865,12 +857,14 @@ impl Ui {
         }
         if slot == 0 {
             self.request_archive(0);
-        } else if self
-            .archive
-            .visible_slots()
-            .into_iter()
-            .zip(&self.archive.slots)
-            .any(|(id, entry)| id == slot && matches!(entry, Slot::Saved(_)))
+            return;
+        }
+        let visible = self.archive.visible_slots();
+        let Some(index) = visible.iter().position(|&id| id == slot) else {
+            return;
+        };
+        self.archive.selection = Some(slot);
+        if matches!(self.archive.slots[index], Slot::Saved(_))
             && self
                 .archive
                 .activate_on_second_click(slot, Instant::now(), self.cursor)
@@ -944,7 +938,15 @@ impl Ui {
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
                 if let Some(slot) = self.archive.selection {
-                    self.request_archive(slot);
+                    let visible = self.archive.visible_slots();
+                    let loadable = self.view == View::Save
+                        || visible
+                            .iter()
+                            .position(|&id| id == slot)
+                            .is_some_and(|i| matches!(self.archive.slots[i], Slot::Saved(_)));
+                    if loadable {
+                        self.request_archive(slot);
+                    }
                 }
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft) if list => {
@@ -961,9 +963,7 @@ impl Ui {
                 | NamedKey::Tab),
             ) => {
                 let visible = self.archive.visible_slots();
-                let available = |index: usize| {
-                    self.view == View::Save || matches!(self.archive.slots[index], Slot::Saved(_))
-                };
+                let available = |index: usize| visible[index] != 0;
                 let current = self.archive.selection.filter(|slot| visible.contains(slot));
                 let offset: i32 = match k {
                     NamedKey::ArrowLeft => -1,
@@ -1068,10 +1068,11 @@ impl Ui {
             };
             let [x, y, w, h] = rect;
             let filled = matches!(entry, Slot::Saved(_));
-            let enabled =
-                !self.archive.opening && !matches!(entry, Slot::Loading) && (saving || filled);
+            // Empty slots stay tappable so gamepad/touch focus can land on
+            // them; picking one only selects it.
+            let enabled = !self.archive.opening && !matches!(entry, Slot::Loading);
             let selected = self.archive.selection == Some(slot);
-            let hover = enabled && contains(rect, pointer);
+            let hover = contains(rect, pointer);
             let paper = if p.dark {
                 [0.010, 0.027, 0.042, 0.96]
             } else {
@@ -1422,15 +1423,22 @@ mod tests {
                 .iter()
                 .any(|t| t.id == "archive_count" && t.value == "本页存档   50 个")
         );
+        // Every visible slot is tappable so focus can land on it; picking
+        // an unavailable slot only selects it, never loads.
         assert!(
-            !ui.buttons
+            ui.buttons
                 .iter()
                 .any(|b| matches!(b.action, Action::PickArchive(10001)))
         );
+        ui.perform(Action::PickArchive(10001));
+        assert_eq!(ui.archive.selection, Some(10001));
+        assert_eq!(ui.view, View::Load);
+        assert!(!ui.archive.confirming());
         ui.perform(Action::PickArchive(10000));
         ui.wheel(1.);
         assert_eq!(ui.archive.scroll, 41);
-        assert_eq!(ui.archive.selection, None);
+        // Scrolling keeps the focus on the same card index.
+        assert!(ui.archive.selection.is_some());
         assert!(ui.buttons.is_empty());
         ui.perform(Action::PickArchive(10000));
         assert_eq!(ui.view, View::Load);
@@ -1460,7 +1468,8 @@ mod tests {
         ui.frame();
         ui.pointer_moved((400., 550.));
         ui.mouse_released(MouseButton::Left, &[]);
-        assert_eq!(ui.archive.selection, None);
+        // Dragging keeps the focus (same card index), it does not clear it.
+        assert!(ui.archive.selection.is_some());
         ui.key_pressed(&Key::Named(NamedKey::End));
         settle(&mut ui);
         ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
@@ -1514,11 +1523,16 @@ mod tests {
             f.text.iter().find(|t| t.id == "slot_8_name").unwrap().value,
             "夜晚的小镇"
         );
+        // Empty slots are tappable so focus can land on them.
         assert!(
-            !ui.buttons
+            ui.buttons
                 .iter()
                 .any(|b| matches!(b.action, Action::PickArchive(7)))
         );
+        ui.perform(Action::PickArchive(7));
+        assert_eq!(ui.archive.selection, Some(7));
+        assert_eq!(ui.view, View::Load);
+        assert!(!ui.archive.confirming());
         ui.perform(Action::PickArchive(6));
         assert_eq!(ui.view, View::Load);
         assert_eq!(ui.engine.node().id, "chapter1.01100");

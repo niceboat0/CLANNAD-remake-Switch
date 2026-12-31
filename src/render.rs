@@ -743,11 +743,8 @@ impl Renderer {
             Some(bundled_asset!("assets/ui/icons/controls.png")),
         ]);
         debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
-        #[cfg(target_os = "horizon")]
-        texture_bytes.push(Some(clannad_remake::asset_data::embedded(include_bytes!(
-            "../switch/assets/controller-guide.webp"
-        ))));
-        #[cfg(not(target_os = "horizon"))]
+        // Reserved slot: the Switch guide is vector-drawn (switch_guide.rs).
+        // Kept so CONFIRM_TEXTURE and everything after it keep their indices.
         texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), CONFIRM_TEXTURE);
         texture_bytes.push(Some(bundled_asset!("assets/ui/confirm/blossom.png")));

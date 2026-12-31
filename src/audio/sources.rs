@@ -261,6 +261,29 @@ impl Sources {
             format!("Missing audio: {kind}/{id}; no original audio fallback available"),
         ))
     }
+
+    /// Original NWA music as i16 PCM when the original provider is the
+    /// source `load` would pick (no local file wins, or original-only
+    /// mode), so the score loader can skip the WAV materialisation and
+    /// the second decode. `None` leaves the byte path in charge, with
+    /// its local-first priority unchanged.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn original_music_pcm(
+        &self,
+        resource: &str,
+        asset: &str,
+        cancelled: &dyn Fn() -> bool,
+    ) -> io::Result<Option<(u16, u32, Vec<i16>)>> {
+        if !self.force_original && self.local_path(&[asset.to_owned()])?.is_some() {
+            return Ok(None);
+        }
+        let Some(provider) = self.original()? else {
+            return Ok(None);
+        };
+        let pcm = provider.music_pcm_until(resource, cancelled)?;
+        self.remember("music", resource, provider.location("music", resource))?;
+        Ok(Some(pcm))
+    }
 }
 
 #[cfg(test)]
@@ -422,6 +445,50 @@ mod tests {
                 .selected("music", "BGM30")
                 .unwrap()
                 .ends_with("bgm30.NWA")
+        );
+    }
+
+    #[test]
+    fn original_music_pcm_only_when_the_original_provider_would_win() {
+        let root = fixture("music-pcm");
+        let install = root.0.join("install/BGM");
+        fs::create_dir_all(&install).unwrap();
+        let mut nwa = vec![0u8; 44];
+        nwa[..2].copy_from_slice(&1u16.to_le_bytes());
+        nwa[2..4].copy_from_slice(&16u16.to_le_bytes());
+        nwa[4..8].copy_from_slice(&44100u32.to_le_bytes());
+        nwa[8..12].copy_from_slice(&(-1i32).to_le_bytes());
+        nwa[20..24].copy_from_slice(&4u32.to_le_bytes());
+        nwa[28..32].copy_from_slice(&2u32.to_le_bytes());
+        nwa.extend([0, 128, 255, 127]);
+        fs::write(install.join("bgm30.NWA"), &nwa).unwrap();
+        fs::write(root.0.join("install/z0414.ovk"), 0u32.to_le_bytes()).unwrap();
+        let sources = Sources::new(vec![root.0.clone()], Some(root.0.join("install")), false);
+        let pcm = sources
+            .original_music_pcm("BGM30", "assets/audio/title.ogg", &|| false)
+            .unwrap()
+            .unwrap();
+        assert_eq!(pcm, (1, 44100, vec![i16::MIN, i16::MAX]));
+        assert!(
+            sources
+                .selected("music", "BGM30")
+                .unwrap()
+                .ends_with("bgm30.NWA")
+        );
+        // A local file wins: the byte path stays in charge.
+        fs::write(root.0.join("assets/audio/title.ogg"), b"local").unwrap();
+        assert!(
+            sources
+                .original_music_pcm("BGM30", "assets/audio/title.ogg", &|| false)
+                .unwrap()
+                .is_none()
+        );
+        // No provider configured: also the byte path (and its error).
+        let bare = Sources::new(vec![root.0.clone()], None, false);
+        assert!(
+            bare.original_music_pcm("BGM30", "assets/audio/missing.ogg", &|| false)
+                .unwrap()
+                .is_none()
         );
     }
 

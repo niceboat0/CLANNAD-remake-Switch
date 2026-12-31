@@ -168,6 +168,20 @@ impl Ui {
         controls.dedup_by(|a, b| a.rect == b.rect);
         controls
     }
+    /// Where focus starts: the first content control, not the return
+    /// button or a tab-rail entry (both sort above the page content).
+    fn first_content_focus(controls: &[Button]) -> Option<Rect> {
+        controls
+            .iter()
+            .find(|b| {
+                !matches!(
+                    b.action,
+                    Action::ReturnFromSettings | Action::SettingsTab(_)
+                )
+            })
+            .or_else(|| controls.first())
+            .map(|b| b.rect)
+    }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
         if self.panel.overlay_open() {
             self.menu.keyboard = true;
@@ -232,7 +246,7 @@ impl Ui {
                 if let Some(i) = current {
                     return Some(self.perform(controls[i].action.clone()));
                 }
-                self.panel.focus = controls.first().map(|b| b.rect);
+                self.panel.focus = Self::first_content_focus(&controls);
             }
             Key::Named(
                 NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::Home | NamedKey::End,
@@ -298,7 +312,7 @@ impl Ui {
     }
     fn move_settings_focus(&mut self, controls: &[Button], key: &Key) {
         let Some(rect) = self.panel.focus else {
-            self.panel.focus = controls.first().map(|b| b.rect);
+            self.panel.focus = Self::first_content_focus(controls);
             return;
         };
         let center = |r: Rect| (r[0] + r[2] / 2., r[1] + r[3] / 2.);

@@ -9,4 +9,8 @@ if [[ "$(uname -s)" == "Linux" ]]; then
     fi
     export PKG_CONFIG_PATH="$project_root/.build-deps/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 fi
+if [[ "${GITHUB_ACTIONS:-}" == true && "${1:-}" == test ]]; then
+    python3 switch/scripts/check-patches.py
+    python3 -m unittest discover -s .github/ci -p test_switch_patches.py
+fi
 exec cargo "$@"

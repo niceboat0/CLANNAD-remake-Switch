@@ -771,6 +771,11 @@ pub struct Mapper {
     held: u32,
     /// Newly pressed this frame, for remap capture.
     pub pressed: u32,
+    /// Left-stick navigation (virtual directions + stick click). The
+    /// story screen turns this off (Parker: the left stick does nothing
+    /// while reading, so a resting thumb cannot open history / timeline
+    /// or replay); menus keep it.
+    pub nav_enabled: bool,
     active: [bool; Action::ALL.len()],
     since: [u64; Action::ALL.len()],
     next_repeat: [u64; Action::ALL.len()],
@@ -790,6 +795,7 @@ impl Mapper {
             cfg,
             held: 0,
             pressed: 0,
+            nav_enabled: true,
             active: [false; Action::ALL.len()],
             since: [0; Action::ALL.len()],
             next_repeat: [0; Action::ALL.len()],
@@ -847,7 +853,11 @@ impl Mapper {
             .min(0.1);
         self.last_ms = Some(now_ms);
 
-        let now = raw.buttons | self.nav_bits(raw.left);
+        let now = if self.nav_enabled {
+            raw.buttons | self.nav_bits(raw.left)
+        } else {
+            raw.buttons & !Button::LStick.bit()
+        };
         self.blocked &= now;
         // Emergency reset first, on physical buttons, before any mapping.
         if raw.buttons & !self.blocked & EMERGENCY_BUTTONS == EMERGENCY_BUTTONS {
@@ -1017,6 +1027,15 @@ impl Overlay {
                 Button::B.symbol()
             ),
             ..Self::default()
+        }
+    }
+    /// Opens on one action's row (the settings guide's remap chip).
+    /// Never starts capturing: the press that opened the overlay must
+    /// not become the new binding.
+    pub fn at(action: Action) -> Self {
+        Self {
+            row: 2 + action as usize,
+            ..Self::new()
         }
     }
     /// Handles one frame's newly pressed physical buttons (`Mapper::pressed`).
@@ -1300,6 +1319,17 @@ mod tests {
             }
         }
         assert!((9. ..=12.).contains(&lines), "{lines}");
+        // Story screen: left stick (directions and click) does nothing.
+        let mut m = Mapper::new(Config::default());
+        m.nav_enabled = false;
+        let tilt = Raw {
+            buttons: Button::LStick.bit(),
+            left: (0., 0.9),
+            ..Raw::default()
+        };
+        assert_eq!(m.update(&tilt, 0), Vec::<Event>::new());
+        m.nav_enabled = true;
+        assert_eq!(m.update(&tilt, 16), vec![Event::Down(Action::Up)]);
     }
 
     #[test]
@@ -1331,6 +1361,18 @@ mod tests {
         assert_eq!(cfg.binding(Action::Confirm), Button::B.bit());
         assert_eq!(o.handle(&mut cfg, Button::Plus.bit(), 400), OverlayResult::Close);
         assert_eq!(o.lines(&cfg).len(), rows.len());
+    }
+
+    #[test]
+    fn overlay_at_opens_on_the_action_row_without_capturing() {
+        for action in Action::ALL {
+            let o = Overlay::at(action);
+            assert_eq!(o.row, 2 + action as usize);
+            assert_eq!(Overlay::rows()[o.row], Row::Action(action));
+            assert!(o.capturing.is_none());
+            assert!(o.conflict.is_none());
+        }
+        assert_eq!(Overlay::new().row, 0);
     }
 
     #[test]

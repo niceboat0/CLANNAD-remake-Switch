@@ -482,6 +482,12 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
+                // Remap overlay up: touch arrives as mouse input; swallow it
+                // so taps cannot hover/act on the game underneath.
+                #[cfg(target_os = "horizon")]
+                if self.switch.overlay_open() {
+                    return;
+                }
                 #[cfg(target_os = "horizon")]
                 let position = {
                     let scale = self.switch.touch_scale();
@@ -514,6 +520,10 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
+                #[cfg(target_os = "horizon")]
+                if self.switch.overlay_open() {
+                    return;
+                }
                 if button == MouseButton::Left
                     && let Some(r) = &self.renderer
                 {
@@ -545,6 +555,10 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
+                #[cfg(target_os = "horizon")]
+                if self.switch.overlay_open() {
+                    return;
+                }
                 if button == MouseButton::Left && std::mem::take(&mut self.consumed_window_press) {
                     self.resize_direction = None;
                     return;
@@ -685,6 +699,15 @@ impl ApplicationHandler for App {
                         self.ui.notify(warning);
                     }
                     self.stage_started = Instant::now();
+                }
+                #[cfg(target_os = "horizon")]
+                {
+                    let pcm = self.ui.audio.retained_pcm_bytes();
+                    // The cache totals are only needed when a line is actually written; taking
+                    // both asset locks every frame contended with the story thread's reads.
+                    clannad_remake::switch::memory_tick(pcm, || {
+                        clannad_remake::asset_data::cache_bytes()
+                    });
                 }
                 let showing_setup = self.audio_setup.is_some() && !self.awaiting_startup_title;
                 let frame_work = clannad_remake::content::active_work();

@@ -77,7 +77,7 @@ fn finish_with_choices(d: &mut Director, choices: &mut impl Iterator<Item = usiz
 #[test]
 fn completed_april22_saves_resume_their_own_main_or_misae_route() {
     let mut current = Director::parse(&test_fixture("opening-april25-complete-v5.json")).unwrap();
-    let route = current.score.review_routes["chapter10.45060"].clone();
+    let route = current.score.review_routes().unwrap()["chapter10.45060"].clone();
     let mut old = Director::parse(&test_fixture("opening-april22-complete-v5.json")).unwrap();
     old.state.flags = route.initial_flags;
     let mut choices = route.choices.into_iter();
@@ -265,7 +265,7 @@ fn april24_cupboard_crash_keeps_all_fifteen_held_shake_frames() {
 #[test]
 fn shared_review_routes_restore_the_requested_day_and_complete_snapshot() {
     let mut d = Director::embedded().unwrap();
-    let routes: Vec<_> = d.score.dated_review_routes.keys().cloned().collect();
+    let routes: Vec<_> = d.score.dated_review_routes().unwrap().keys().cloned().collect();
     assert!(!routes.is_empty());
     for key in routes {
         let (day, id) = key.split_once(':').unwrap();
@@ -449,7 +449,7 @@ fn the_completed_april18_save_continues_into_april19() {
 #[test]
 fn the_completed_april21_save_continues_into_fantasy_four_and_april22() {
     let mut current = Director::embedded().unwrap();
-    let route = current.score.review_routes["chapter9.39910"].clone();
+    let route = current.score.review_routes().unwrap()["chapter9.39910"].clone();
     let mut old = Director::parse(&test_fixture("opening-april21-complete-v5.json")).unwrap();
     old.state.flags = route.initial_flags;
     let mut choices = route.choices.into_iter();
@@ -536,7 +536,7 @@ fn skill_levels_and_new_effects_survive_snapshot_restore() {
 #[test]
 fn waiting_with_nagisa_reaches_the_sunset_cafeteria_through_real_choices() {
     let mut d = Director::embedded().unwrap();
-    let route = d.score.review_routes["chapter9.nagisa.18040810"].clone();
+    let route = d.score.review_routes().unwrap()["chapter9.nagisa.18040810"].clone();
     d.state.flags = route.initial_flags;
     let mut choices = route.choices.into_iter();
     d.pump();
@@ -904,7 +904,7 @@ fn april27_witness_paths_cover_every_added_message_and_restore_new_choices() {
         .map(|(id, _)| id.clone())
         .collect();
     assert_eq!(needed.len(), 2125);
-    for (id, route) in &base.score.review_routes {
+    for (id, route) in &base.score.review_routes().unwrap() {
         if !needed.contains(id) {
             continue;
         }
@@ -1009,7 +1009,7 @@ fn april28_witness_paths_cover_every_added_message_and_restore_new_choices() {
     assert!(needed.len() > 4500);
     let mut paths = BTreeMap::new();
     for id in &needed {
-        let route = &base.score.review_routes[id];
+        let route = &base.score.review_routes().unwrap()[id];
         let mut flags: Vec<_> = route
             .initial_flags
             .iter()
@@ -1167,7 +1167,7 @@ fn april29_witness_paths_cover_every_added_message_and_restore_new_choices() {
     assert!(needed.len() > 4400);
     let mut paths = BTreeMap::new();
     for id in &needed {
-        let route = &base.score.review_routes[id];
+        let route = &base.score.review_routes().unwrap()[id];
         let mut flags: Vec<_> = route
             .initial_flags
             .iter()
@@ -1384,7 +1384,7 @@ fn april30_witness_paths_cover_every_added_message_and_restore_new_choices() {
     assert!(needed.len() > 4500);
     let mut paths = BTreeMap::new();
     for id in &needed {
-        let route = &base.score.review_routes[id];
+        let route = &base.score.review_routes().unwrap()[id];
         let mut flags: Vec<_> = route
             .initial_flags
             .iter()

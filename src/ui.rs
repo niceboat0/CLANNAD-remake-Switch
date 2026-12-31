@@ -49,11 +49,13 @@ mod settings;
 mod settings_design;
 mod settings_input;
 mod stage;
+mod switch_guide;
 mod true_credits;
 mod after_captions;
 mod text;
 mod title;
 mod toast;
+mod touch;
 mod timeline;
 pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 
@@ -132,6 +134,12 @@ pub enum Action {
     SelectVoice(usize),
     ScrollVoice(f32),
     SettingsShortcut(usize),
+    /// Switch guide: select a physical key on the diagram.
+    SwitchButton(clannad_remake::gamepad::Button),
+    /// Switch guide: open the remap overlay (on one action, or at the top).
+    SwitchRemap(Option<clannad_remake::gamepad::Action>),
+    /// Switch guide: a binding-list row was picked.
+    SwitchRow(usize),
     Binding(BindingAction),
     ToggleDialogue,
     ReturnFromSettings,
@@ -191,6 +199,18 @@ pub struct Ui {
     pub view: View,
     previous: View,
     pub buttons: Vec<Button>,
+    /// Switch pad bindings snapshot for the settings guide page,
+    /// refreshed by switch_input while Settings is open.
+    pub switch_bindings: Vec<(String, String, bool)>,
+    /// Live Switch binding masks per pad action, refreshed with the above;
+    /// the guide diagram derives each key's owner from these.
+    pub switch_masks: [u32; clannad_remake::gamepad::Action::ALL.len()],
+    /// Set by the guide's remap chip / unbound row; consumed by
+    /// switch_input, which owns the overlay. Outer None: no request;
+    /// inner None: open at the top, Some(action): open on its row.
+    pub switch_remap_request: Option<Option<clannad_remake::gamepad::Action>>,
+    /// The guide diagram's selected physical key.
+    switch_selected: clannad_remake::gamepad::Button,
     pub cursor: (f32, f32),
     pub speed: f32,
     pub automatic: bool,
@@ -404,7 +424,7 @@ fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Direc
         .spawn(|| {
             #[cfg(target_os = "horizon")]
             clannad_remake::switch::pin_current_thread(1);
-            let director = Director::embedded();
+            let director = Director::embedded_with_parallel_fingerprint();
             clannad_remake::startup_mark("  [核心1] 演出时间轴解析完");
             director
         })
@@ -522,6 +542,10 @@ impl Ui {
             view: View::Title,
             previous: View::Play,
             buttons: Vec::new(),
+            switch_bindings: Vec::new(),
+            switch_masks: [0; clannad_remake::gamepad::Action::ALL.len()],
+            switch_remap_request: None,
+            switch_selected: clannad_remake::gamepad::Button::A,
             cursor: (-1., -1.),
             speed: settings.text_speed,
             automatic: false,
@@ -1458,6 +1482,29 @@ impl Ui {
             Action::SettingsShortcut(index) => {
                 self.inputs.edit = None;
                 self.settings_design.select_shortcut(index);
+            }
+            Action::SwitchButton(button) => self.switch_selected = button,
+            Action::SwitchRemap(action) => self.switch_remap_request = Some(action),
+            Action::SwitchRow(row) => {
+                use clannad_remake::gamepad::Action as PadAction;
+                // Action rows select the bound key on the diagram; an
+                // unbound action (or an option row) opens the overlay.
+                let picked = row
+                    .checked_sub(2)
+                    .and_then(|i| PadAction::ALL.get(i))
+                    .and_then(|action| {
+                        switch_guide::first_guide_button(self.switch_masks[*action as usize])
+                            .map(|button| (action, button))
+                    });
+                match picked {
+                    Some((_, button)) => self.switch_selected = button,
+                    None => {
+                        self.switch_remap_request = Some(
+                            row.checked_sub(2)
+                                .and_then(|i| PadAction::ALL.get(i).copied()),
+                        );
+                    }
+                }
             }
             Action::Binding(action) => self.edit_binding(action),
             Action::ToggleDialogue => self.toggle_dialogue(),
@@ -2455,6 +2502,14 @@ impl Ui {
                             30.,
                             INK,
                         );
+                        if let Some(focus) = self.title.end_focus {
+                            let rect = [300. + focus as f32 * 400., 405., 300., 65.];
+                            f.rect(rect, [0.50, 0.68, 0.82, 0.20]);
+                            f.rect(
+                                [rect[0], rect[1] + rect[3] - 2., rect[2], 2.],
+                                [0.48, 0.65, 0.78, 0.8],
+                            );
+                        }
                         self.button(
                             &mut f,
                             "again",

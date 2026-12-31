@@ -437,4 +437,27 @@ mod horizon {
             return Ok(kept);
         }
     }
+
+    /// `(resident slot bytes, file-cache bytes)` for the play-time memory log. Resident slots
+    /// are leaked for the process lifetime; the file cache holds fonts and the title track.
+    pub fn cache_bytes() -> (u64, u64) {
+        let resident = PACK
+            .get()
+            .map(|pack| {
+                pack.resident
+                    .lock()
+                    .unwrap()
+                    .values()
+                    .map(|bytes| bytes.len() as u64)
+                    .sum()
+            })
+            .unwrap_or(0);
+        let files = FILE_CACHE
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|cache| cache.values().map(|bytes| bytes.len() as u64).sum())
+            .unwrap_or(0);
+        (resident, files)
+    }
 }

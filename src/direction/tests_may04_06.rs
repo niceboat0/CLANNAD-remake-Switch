@@ -76,7 +76,7 @@ fn may04_06_all_added_witnesses_and_twelve_reachable_menus_execute_and_restore()
     // new replay requirements; every newly defined message is required.
     let dated: HashSet<_> = base
         .score
-        .dated_review_routes
+        .dated_review_routes().unwrap()
         .keys()
         .filter_map(|key| {
             let (day, id) = key.split_once(':').unwrap();
@@ -92,13 +92,13 @@ fn may04_06_all_added_witnesses_and_twelve_reachable_menus_execute_and_restore()
     assert_eq!(needed.len(), 6861);
     let routes = base
         .score
-        .review_routes
+        .review_routes().unwrap()
         .iter()
         .filter(|(id, _)| needed.contains(id.as_str()) && !old_ids.contains(id.as_str()))
         .map(|(_, r)| r)
         .chain(
             base.score
-                .dated_review_routes
+                .dated_review_routes().unwrap()
                 .iter()
                 .filter(|(key, _)| {
                     let (day, id) = key.split_once(':').unwrap();

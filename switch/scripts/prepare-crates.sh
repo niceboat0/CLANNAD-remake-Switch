@@ -7,6 +7,7 @@
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 ROOT=$(cd "$SWITCH_DIR/.." && pwd)
+python3 "$SWITCH_DIR/scripts/check-patches.py"
 DEST=$SWITCH_BUILD/crates
 STAMP=$DEST/.prepared
 WANT=$(cat "$SWITCH_DIR"/patches/*.patch "$0" | sha256sum | cut -c1-16)

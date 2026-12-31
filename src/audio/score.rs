@@ -1,6 +1,6 @@
 //! One decoder per player. Replacing the receiver invalidates the old cue,
 //! including a completed decode which the UI hasn't consumed yet.
-use super::{MusicSource, load_music, music, sources};
+use super::{MusicSource, decode_score, sources};
 use anyhow::Result;
 use std::{
     sync::{Arc, Weak, mpsc},
@@ -90,15 +90,7 @@ impl Loader {
                         if cancelled() {
                             continue;
                         }
-                        let decoded = load_music(&job.source, job.theme)
-                            .map_err(anyhow::Error::from)
-                            .and_then(|bytes| {
-                                MusicSource::decode_until(
-                                    bytes,
-                                    music::specification(job.theme),
-                                    cancelled,
-                                )
-                            });
+                        let decoded = decode_score(&job.source, job.theme, &cancelled);
                         let _ = job.result.send(decoded);
                     }
                 })?;
@@ -131,6 +123,27 @@ impl Loader {
 
     pub fn busy(&self) -> bool {
         self.pending.as_ref().is_some_and(|p| p.play.is_some())
+    }
+
+    /// A cue that never completes, for mix tests without a decode thread.
+    #[cfg(test)]
+    pub(super) fn busy_for_test(&mut self, theme: &'static str) {
+        let (tx, result) = mpsc::channel();
+        // Keep the cue pending: a dropped sender would read as a dead worker.
+        std::mem::forget(tx);
+        self.pending = Some(Pending {
+            _live: Arc::new(()),
+            theme,
+            source: sources::current(),
+            result,
+            play: Some(Playback {
+                theme,
+                start: Instant::now(),
+                offset_ms: 0,
+                looping: true,
+                gain: 1.,
+            }),
+        });
     }
 
     pub fn set_gain(&mut self, gain: f32) -> bool {

@@ -250,6 +250,16 @@ bool nxshim_full_memory(void) {
     return type == AppletType_Application || type == AppletType_SystemApplication;
 }
 
+// Process memory, for the play-time watermark. A refused query reports 0 rather than whatever
+// the SVC left in the output: on failure the kernel does not promise to write it at all.
+void nxshim_memory(u64 *used, u64 *total) {
+    u64 u = 0, t = 0;
+    if (R_FAILED(svcGetInfo(&u, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0))) u = 0;
+    if (R_FAILED(svcGetInfo(&t, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0))) t = 0;
+    if (used) *used = u;
+    if (total) *total = t;
+}
+
 bool nxshim_is_docked(void) {
     return appletGetOperationMode() == AppletOperationMode_Console;
 }

@@ -25,6 +25,7 @@ unsafe extern "C" {
     fn nxshim_pad_single(single: bool);
     fn nxshim_rumble(amplitude: f32);
     fn nxshim_is_docked() -> bool;
+    fn nxshim_memory(used: *mut u64, total: *mut u64);
     fn nxshim_cpu_boost(on: bool) -> bool;
     fn nxshim_pin_thread(core: i32) -> bool;
     fn nxshim_full_memory() -> bool;
@@ -397,6 +398,82 @@ pub fn splash_close() {
     if SPLASH_OPEN.swap(false, Ordering::SeqCst) {
         // SAFETY: opened by splash_blank() on the main thread, closed before the window is created.
         unsafe { nxshim_fb_close() };
+    }
+}
+
+/// Play-time memory watermark: `sdmc:/switch/clannad-remake/memory.txt`.
+///
+/// Rewritten when the process used-byte high-water mark grows by 8 MiB or more, and about every
+/// 15 s otherwise. The write and its stderr line run off the main thread: a mark that printed
+/// while the card was busy is what used to freeze the title.
+///
+/// `cache` is called only on the way to an actual write: it takes both asset locks, and doing
+/// that every frame contended with the story thread's reads.
+pub fn memory_tick(music_pcm: u64, cache: impl FnOnce() -> (u64, u64)) {
+    static PEAK: AtomicU64 = AtomicU64::new(0);
+    static LAST_MS: AtomicU64 = AtomicU64::new(0);
+    static SAMPLED_MS: AtomicU64 = AtomicU64::new(0);
+    static WRITING: AtomicBool = AtomicBool::new(false);
+    // Own clock: taking STARTUP_LOG every frame would contend with the story thread's marks.
+    static ORIGIN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    let now_ms = ORIGIN.get_or_init(Instant::now).elapsed().as_millis() as u64;
+    // Leave the card to start-up. The menu is up by ~3 s; the first line is after that.
+    if now_ms < 8_000 {
+        return;
+    }
+    // Sample at 4 Hz rather than per frame: two svcGetInfo calls 60 times a second bought
+    // nothing, and the growth test only needs to notice a step within a quarter second.
+    let sampled = SAMPLED_MS.load(Ordering::Relaxed);
+    if sampled != 0 && now_ms.saturating_sub(sampled) < 250 {
+        return;
+    }
+    SAMPLED_MS.store(now_ms, Ordering::Relaxed);
+    let mut used = 0u64;
+    let mut total = 0u64;
+    // SAFETY: both pointers are live locals; nxshim only writes them.
+    unsafe { nxshim_memory(&mut used, &mut total) };
+    let previous = PEAK.fetch_max(used, Ordering::SeqCst);
+    let peak = previous.max(used);
+    let grew = used > previous.saturating_add(8 << 20);
+    let last = LAST_MS.load(Ordering::Relaxed);
+    let due = last == 0 || now_ms.saturating_sub(last) >= 15_000;
+    if !grew && !due {
+        return;
+    }
+    if WRITING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let (resident_slots, file_cache) = cache();
+    let text = format!(
+        "峰值 {peak_mib:.1} MiB（启动后 {secs:.0} s）\n\
+         当前 {used_mib:.1} / {total_mib:.1} MiB\n\
+         常驻槽 {slots:.1} MiB\n\
+         文件缓存 {files:.1} MiB\n\
+         音乐 PCM {music:.1} MiB\n\
+         \n\
+         常驻槽应保持平稳：语音和背景音乐不再永久留在里面。\n\
+         音乐 PCM 是当前保留的解码音频，切歌后换成下一首，停止后应为 0。\n",
+        peak_mib = peak as f64 / 1048576.0,
+        secs = now_ms as f64 / 1000.0,
+        used_mib = used as f64 / 1048576.0,
+        total_mib = total as f64 / 1048576.0,
+        slots = resident_slots as f64 / 1048576.0,
+        files = file_cache as f64 / 1048576.0,
+        music = music_pcm as f64 / 1048576.0,
+    );
+    let spawned = std::thread::Builder::new()
+        .name("memory-log".into())
+        .stack_size(128 << 10)
+        .spawn(move || {
+            eprintln!("[memory]\n{text}");
+            let _ = std::fs::write(format!("{SD_ROOT}/memory.txt"), text.as_bytes());
+            WRITING.store(false, Ordering::Release);
+        });
+    if spawned.is_err() {
+        WRITING.store(false, Ordering::Release);
+    } else {
+        // Only count a line that was actually handed off, so a failed spawn retries sooner.
+        LAST_MS.store(now_ms, Ordering::Relaxed);
     }
 }
 

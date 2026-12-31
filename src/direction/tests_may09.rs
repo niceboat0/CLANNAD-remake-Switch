@@ -56,7 +56,7 @@ fn may09_all_647_messages_and_the_choice_execute_and_restore() {
         .collect();
     assert_eq!(needed.len(), 647);
     let mut paths = BTreeMap::new();
-    for (id, r) in &base.score.review_routes {
+    for (id, r) in &base.score.review_routes().unwrap() {
         if !needed.contains(id) {
             continue;
         }

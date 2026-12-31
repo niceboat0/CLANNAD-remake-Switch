@@ -61,11 +61,30 @@ impl Ui {
             .original_art_directory
             .clone()
             .filter(|p| p.is_dir())
-            .or_else(|| self.artwork.candidate.clone());
+            .or_else(|| self.artwork.candidate.clone())
+            // Switch has no folder picker: the prepared original/ beside
+            // data/ is the fixed source (prepare-original.py output).
+            .or_else(|| {
+                cfg!(target_os = "horizon")
+                    .then(|| {
+                        Path::new(clannad_remake::switch::SD_ROOT).join("original")
+                    })
+                    .filter(|p| p.is_dir())
+            });
         if let Some(path) = path {
             self.scan_artwork(path, interactive, false);
+        } else if interactive && cfg!(target_os = "horizon") {
+            self.artwork_error(
+                "未找到原版美术：请在电脑上运行 prepare-original.py，并将生成的 original/ 放到 SD 卡 switch/clannad-remake/ 下（与 data/ 并排）"
+                    .into(),
+            );
         } else if interactive {
             self.artwork.picker = Some(setup::choose_directory(None, None));
+        } else if cfg!(target_os = "horizon") {
+            self.artwork_error(
+                "未找到原版美术：请将 prepare-original.py 生成的 original/ 放到 SD 卡 switch/clannad-remake/ 下（与 data/ 并排）"
+                    .into(),
+            );
         } else {
             self.artwork_error("请选择原版游戏目录以使用原版美术".into());
         }
@@ -152,7 +171,11 @@ impl Ui {
                         }
                     } else {
                         self.artwork_error(format!("原版美术不可用：{e}"));
-                        if self.artwork.choose_on_failure {
+                        if self.artwork.choose_on_failure && cfg!(target_os = "horizon") {
+                            self.notify(
+                                "请在电脑上重新运行 prepare-original.py，并确认 SD 卡 switch/clannad-remake/original/ 完整（与 data/ 并排）",
+                            );
+                        } else if self.artwork.choose_on_failure {
                             self.artwork.picker = Some(setup::choose_directory(Some(path), None));
                         }
                     }

@@ -7,14 +7,22 @@
 <p align="center"><strong>学园篇 · After Story</strong>　从樱花坡道上的相遇开始</p>
 
 <p align="center">
-  <a href="#开始游玩">开始游玩</a>　·　<a href="#首次启动">首次启动</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
+  <a href="#switch-版">Switch 版</a>　·　<a href="#开始游玩">开始游玩</a>　·　<a href="#首次启动">首次启动</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
 **CLANNAD Remake 不包含《CLANNAD》原作的任何游戏资源文件，必须配合原版游戏使用。** 目前支持官方中文版。
 
 这是玩家制作的非官方扩展，用 Rust 重写了剧情引擎和界面，提供重绘美术、中日双语、剧情时间线和本地成就。
 
-> 本分支为 Nintendo Switch 实验性移植。安装步骤见 [Switch 指南](switch/README.md)，原版资源需要在电脑上预先准备。
+## Switch 版
+
+本分支是 **Nintendo Switch 移植版**，采用 slim 架构：安装包（NSP / NRO）不含游戏素材，需另行准备数据包放到 SD 卡 `switch/clannad-remake/data/`，并在电脑上用 `prepare-original.py` 从自己的原版游戏生成并排的 `switch/clannad-remake/original/`（《智代 After》另需 `original-tomoyo/` 与 `tomoyo-opening/`）；NSP 与 NRO 共用同一份数据。安装步骤见 [Switch 指南](switch/README.md)。
+
+- **NSP**：用 DBI 安装，标题 ID `01004C414E4E0000`，建议 emuMMC + 90DNS；安装即覆盖旧版，存档保留。
+- **NRO**：免安装，放到 `sdmc:/switch/clannad-remake.nro`，按住 R 点任意正版游戏进 hbmenu 启动（勿从相册进，内存不够）。
+- 构建、打包与排障见 [switch/NSP-BUILD.md](switch/NSP-BUILD.md)。
+
+下文「开始游玩」等桌面 / 移动版说明来自上游 [MuRongxin/CLANNAD-remake](https://github.com/MuRongxin/CLANNAD-remake)，不适用于 Switch。
 
 ## 开始游玩
 

@@ -526,6 +526,8 @@ pub(super) struct State {
     time: f32,
     voice_scroll: f32,
     voice_scroll_target: f32,
+    /// Voice-page prewarm progress (see `prewarm_voice_page`).
+    voice_warm: usize,
 }
 impl Default for State {
     fn default() -> Self {
@@ -547,6 +549,7 @@ impl Default for State {
             time: 0.,
             voice_scroll: 0.,
             voice_scroll_target: 0.,
+            voice_warm: 0,
         }
     }
 }
@@ -1245,6 +1248,8 @@ impl Ui {
         }
         let note = if !self.settings.audio.enabled[0] || self.settings.audio.volumes[0] <= 0. {
             "总音量已静音，请先开启。"
+        } else if cfg!(target_os = "horizon") {
+            "最多试听 20 秒，再选当前项停止。"
         } else {
             "最多试听 20 秒，再点当前项停止。"
         };
@@ -1253,7 +1258,11 @@ impl Ui {
         label(
             f,
             "mute_unfocused_label",
-            "切换窗口时静音",
+            if cfg!(target_os = "horizon") {
+                "切到后台时静音"
+            } else {
+                "切换窗口时静音"
+            },
             [850., 473., 187., 30.],
             18.,
             false,
@@ -1430,6 +1439,91 @@ impl Ui {
             self.panel.sliders.truncate(start.3);
         }
         self.settings_design.page.finish(f, (start.0, start.1));
+    }
+    /// First entry into the character-voice page stuttered on
+    /// hardware: the portrait texture decodes from the data package
+    /// and every character name shapes for the first time in the
+    /// same frame. Spread that work over the frames spent on other
+    /// settings tabs (and the page transition): one invisible
+    /// portrait quad, then the names five at a time, all with the
+    /// exact ids/rects/sizes the real page uses so the shaped-buffer
+    /// and texture caches hit when the page actually opens. The cast
+    /// comes from `cast()`/`portraits()`, so the Tomoyo After roster
+    /// (5 names, 4 portraits) warms in fewer steps than the main
+    /// cast (20 names, 18 portraits); a fresh `Ui` per work resets
+    /// the progress.
+    pub(super) fn prewarm_voice_page(&mut self, f: &mut Frame) {
+        let cast = cast();
+        let name_steps = cast.len().div_ceil(5);
+        let step = self.settings_design.voice_warm;
+        if step > name_steps + 1 {
+            return;
+        }
+        self.settings_design.voice_warm += 1;
+        let clear = [0, 0, 0, 0];
+        if step == 0 {
+            let i = self.settings_design.character;
+            if let Some((resource, crop)) = portraits().get(i) {
+                if let Some(art) = clannad_remake::assets::art(resource) {
+                    f.image([125., 284., 260., 260.], art.texture, 0.);
+                    f.quads.last_mut().unwrap().uv = [
+                        crop[0] / art.size[0],
+                        crop[1] / art.size[1],
+                        crop[2] / art.size[0],
+                        crop[3] / art.size[1],
+                    ];
+                }
+            }
+            for (id, value, rect, size, bold) in [
+                ("voice_heading", "角色语音", [120., 235., 300., 34.], 24., true),
+                ("voice_note", "选择角色，单独调整配音。", [489., 240., 660., 30.], 16., false),
+                ("voice_enable_label", "角色配音", [489., 490., 170., 34.], 20., true),
+                ("voice_volume_label", "相对音量", [489., 538., 150., 34.], 20., true),
+            ] {
+                f.styled_text(id, value, rect, size, clear, TextStyle {
+                    weight: if bold { Weight::SEMIBOLD } else { Weight::NORMAL },
+                    ..Default::default()
+                });
+            }
+            if let Some(character) = cast.get(i) {
+                f.styled_text(
+                    "voice_selected_name",
+                    character.name,
+                    [120., 555., 280., 34.],
+                    25.,
+                    clear,
+                    TextStyle {
+                        weight: Weight::SEMIBOLD,
+                        ..Default::default()
+                    },
+                );
+            }
+        } else if step <= name_steps {
+            for character in cast.iter().skip((step - 1) * 5).take(5) {
+                let i = usize::from(character.code);
+                f.styled_text(
+                    format!("voice_select{i}"),
+                    character.name,
+                    [489. + (i % 4) as f32 * 167., 285. + (i / 4) as f32 * 38., 155., 29.],
+                    17.,
+                    clear,
+                    TextStyle {
+                        weight: Weight::MEDIUM,
+                        centered: true,
+                        ..Default::default()
+                    },
+                );
+            }
+        } else {
+            f.text("voice_status", "配音已开启", [120., 590., 270., 22.], 14., clear);
+            f.text(
+                "voice_volume_note",
+                "100% 为原始音量，可调整至 200%。更改只影响当前角色。",
+                [489., 582., 660., 30.],
+                15.,
+                clear,
+            );
+        }
     }
     pub(super) fn draw_character_designer(&mut self, f: &mut Frame) {
         label(
@@ -1722,34 +1816,27 @@ impl Ui {
         f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
-    /// Switch-only system page: controller reference artwork and default button mappings.
-    /// Read-only; rebinding lives in the controller overlay.
-    pub(super) fn draw_switch_guide(&mut self, f: &mut Frame) {
-        label(f, "system_heading", "Switch 按键说明", [120., 235., 885., 36.], 24., true);
-        f.text.last_mut().unwrap().append_caption(
-            "默认布局：A 确认 / B 返回。表中为默认按键，改键请打开手柄设置。",
-            13.,
-        );
-        // The supplied artwork has a 2:1 aspect ratio. Keep the whole reference visible.
-        f.image([120., 305., 512., 256.], crate::render::SWITCH_GUIDE_TEXTURE, 1.);
-        f.quads.last_mut().unwrap().rounding = [8., 0.];
-        // --- button-to-action table (right), default Nintendo mapping ---
-        // 14 rows must stay above the footer rule at y=613.
-        let cfg = clannad_remake::gamepad::Config::default();
-        for (i, action) in clannad_remake::gamepad::Action::ALL.iter().enumerate() {
-            let y = 286. + i as f32 * 22.;
-            f.text(format!("sw_act{i}"), action.title(), [660., y, 220., 20.], 14., INK);
-            f.text(
-                format!("sw_key{i}"),
-                clannad_remake::gamepad::glyphs(cfg.binding(*action)),
-                [890., y, 270., 20.],
-                14.,
-                MUTED,
-            );
-        }
-    }
     pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
+        // On the Switch this page is the interactive controller guide:
+        // the keyboard/mouse designer below does not exist there. The
+        // vector diagram and live binding list live in switch_guide;
+        // remapping itself stays in the long-press − overlay, which the
+        // guide's chips and unbound rows open on the right row. (The
+        // old tree's input selector was an empty stub on horizon and
+        // this baseline has none, so nothing is dropped or doubled.)
         if cfg!(target_os = "horizon") {
+            label(
+                f,
+                "system_heading",
+                "手柄操作说明",
+                [120., 235., 615., 36.],
+                24.,
+                true,
+            );
+            f.text.last_mut().unwrap().append_caption(
+                "点选按键查看功能，改绑打开按键设置；同时按住 + 和 − 3 秒恢复默认。",
+                13.,
+            );
             self.draw_switch_guide(f);
             return;
         }

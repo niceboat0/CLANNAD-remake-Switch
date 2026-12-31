@@ -145,7 +145,7 @@ diff -ruN a/src/platform_impl/mod.rs b/src/platform_impl/mod.rs
 diff -ruN a/src/platform_impl/nx/event_loop.rs b/src/platform_impl/nx/event_loop.rs
 --- a/src/platform_impl/nx/event_loop.rs
 +++ b/src/platform_impl/nx/event_loop.rs
-@@ -0,0 +1,344 @@
+@@ -0,0 +1,352 @@
 +use std::cell::Cell;
 +use std::collections::VecDeque;
 +use std::marker::PhantomData;
@@ -348,14 +348,22 @@ diff -ruN a/src/platform_impl/nx/event_loop.rs b/src/platform_impl/nx/event_loop
 +            out.push_back(event::WindowEvent::Touch(finger(device_id, t, TouchPhase::Moved)));
 +        },
 +        (Some(id), None, _) => {
-+            touch.finger = None;
-+            out.push_back(event::WindowEvent::MouseInput {
-+                device_id,
-+                state: ElementState::Released,
-+                button: MouseButton::Left,
-+            });
-+            let ended = ffi::HidTouchState { finger_id: id, ..Default::default() };
-+            out.push_back(event::WindowEvent::Touch(finger(device_id, &ended, TouchPhase::Ended)));
++            // The tracked finger left, but another is still down. Follow that one
++            // without a release/press pair, so the lift is not a new tap.
++            if let Some(other) = touches.iter().find(|t| t.finger_id != id) {
++                touch.finger = Some(other.finger_id);
++                out.push_back(cursor(device_id, other));
++                out.push_back(event::WindowEvent::Touch(finger(device_id, other, TouchPhase::Moved)));
++            } else {
++                touch.finger = None;
++                out.push_back(event::WindowEvent::MouseInput {
++                    device_id,
++                    state: ElementState::Released,
++                    button: MouseButton::Left,
++                });
++                let ended = ffi::HidTouchState { finger_id: id, ..Default::default() };
++                out.push_back(event::WindowEvent::Touch(finger(device_id, &ended, TouchPhase::Ended)));
++            }
 +        },
 +        (None, _, Some(t)) => {
 +            touch.finger = Some(t.finger_id);

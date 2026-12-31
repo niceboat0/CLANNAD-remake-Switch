@@ -50,7 +50,7 @@ fn may01_02_witnesses_execute_all_new_messages_and_restore_each_new_menu() {
     assert_eq!(needed.len(), 5970);
     let mut paths = BTreeMap::new();
     for id in &needed {
-        let r = &base.score.review_routes[id];
+        let r = &base.score.review_routes().unwrap()[id];
         let mut f: Vec<_> = r
             .initial_flags
             .iter()

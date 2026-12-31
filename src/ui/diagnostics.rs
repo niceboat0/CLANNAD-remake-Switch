@@ -134,7 +134,16 @@ impl Ui {
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
+        if button == MouseButton::Left && self.touch_swallows_press() {
+            self.inputs.skip_clicks.insert(button);
+            return;
+        }
         if self.bridge.is_some() { return; }
+        if button == MouseButton::Left {
+            // A press consumed by a drag surface below records nothing; never
+            // let an earlier press leak into this release's hit test.
+            self.inputs.press = None;
+        }
         if let Some(editor) = &mut self.art_editor {
             if button == MouseButton::Left { editor.press(self.cursor); }
             return;
@@ -179,6 +188,17 @@ impl Ui {
                 self.blur_text_search();
             }
             self.slider_pressed();
+            // Remember the control under the finger: the release hit test
+            // (touch_release_hit) lets it win over a neighbour, and a drag
+            // beyond the cancel distance activates nothing.
+            let pressed = self
+                .buttons
+                .iter()
+                .rev()
+                .find(|b| contains(b.rect, self.cursor))
+                .map(|b| b.action.clone());
+            self.inputs.press = Some((self.cursor, pressed));
+            self.touch_down();
         }
         if self.view != View::Play
             || (button == MouseButton::Left
@@ -222,16 +242,20 @@ impl Ui {
         output: impl FnOnce() -> W,
     ) -> Signal {
         if button == MouseButton::Left && self.art_editor.as_mut().is_some_and(|editor| editor.end_drag()) {
+            self.touch_lifted();
             return Signal::None;
         }
         if button == MouseButton::Left && self.updates.end_drag() {
+            self.touch_lifted();
             return Signal::None;
         }
         let skip_click = self.inputs.skip_clicks.remove(&button);
         if button == MouseButton::Left && self.view == View::BookTimeline && self.book.map.release() {
+            self.touch_lifted();
             return Signal::None;
         }
         if !skip_click && button == MouseButton::Left && self.view == View::Timeline && self.timeline.release() {
+            self.touch_lifted();
             return Signal::None;
         }
         let gallery_compared = button == MouseButton::Left && self.cg_gallery.release_mouse();
@@ -256,6 +280,9 @@ impl Ui {
                     && let Some(control) = self.timeline.pending_double_click(self.cursor)
                 {
                     return Some(Action::Timeline(control));
+                }
+                if super::touch::ENABLED {
+                    return self.touch_release_hit(self.inputs.press.clone());
                 }
                 self.buttons
                     .iter()
@@ -318,7 +345,19 @@ impl Ui {
         if self.view == View::Load && !matches!(action, Some(Action::PickArchive(_))) {
             self.archive.cancel_double_click();
         }
-        let signal = action.clone().map_or(Signal::None, |a| self.perform(a));
+        if button == MouseButton::Left {
+            self.inputs.press = None;
+        }
+        let action_now = if button == MouseButton::Left {
+            // On the Switch a navigation tap waits for its release flash (src/ui/touch.rs).
+            self.touch_release(action.clone())
+        } else {
+            action.clone()
+        };
+        let signal = action_now.map_or(Signal::None, |a| self.perform(a));
+        if button == MouseButton::Left {
+            self.touch_lifted();
+        }
         if !report || matches!(signal, Signal::Quit) {
             return signal;
         }

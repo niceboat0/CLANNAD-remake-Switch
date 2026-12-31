@@ -248,7 +248,7 @@ python3 prepare-original.py --tomoyo-opening "/你的/智代 After 原版目录"
 
 **S 怎么做**：需要一个**你自己的**正版游戏程序 NCA 里的 `main.npdm`（ACID 带任天堂签名），例如用 hactool：`hactool -k prod.keys -t pfs0 --outdir nsp_out 游戏.nsp`，再对最大的程序 NCA 运行 `hactool -k prod.keys --exefsdir exefs_out 程序.nca`（有 rights ID 的游戏要加 `--titlekey=...`，或用 nxdumptool 在主机上直接导出 ExeFS）。S 使用**那款游戏的标题 ID**，安装 S 会**替换该游戏的程序**，请选一款没装或可以重装的游戏，测完删除 S 再重装原游戏。脚本会拒绝没有签名的 npdm。
 
-**单独组合选项**（可叠加；需要 python3）：`--logo`（用 kit 里生成的 logo）、`--logo=目录`（目录里放 `NintendoLogo.png` 和 `StartupMovie.gif`，例如用 `hactool -k prod.keys --section2dir=logo 程序.nca` 从自己的游戏里取出的 logo 段——任天堂原版 logo 不能随 kit 分发，但系统并不要求它）、`--tid 05004C414E4E0000`（换标题 ID，同时改 npdm 的 ACI0 和 ACID 范围，以及 NACP）、`--npdm-template`、`--no-save`、`--canary`、`--out 文件名`。例：`./make-nsp.sh --logo --no-save /path/to/prod.keys`。
+**单独组合选项**（可叠加；需要 python3）：`--logo`（用 kit 里生成的 logo）、`--logo=目录`（目录里直接放 `NintendoLogo.png`（160×40 RGBA）和 `StartupMovie.gif`（256×80），例如用 `hactool -k prod.keys --section2dir=logo 程序.nca` 从自己的游戏里取出的 logo 段；若 logo 来自 zip，指向里面的 `logo/` 文件夹。文件按原样校验，规格不对直接报错、绝不拉伸缩放。任天堂原版 logo 不能随 kit 分发，但系统并不要求它）、`--tid 05004C414E4E0000`（换标题 ID，同时改 npdm 的 ACI0 和 ACID 范围，以及 NACP）、`--npdm-template`、`--no-save`、`--canary`、`--out 文件名`。例：`./make-nsp.sh --logo --no-save /path/to/prod.keys`。
 
 kit 里的 logo 是程序画的简单图形（`NintendoLogo.png` 160×40 RGBA PNG，`StartupMovie.gif` 256×80 动画 GIF），不是任天堂的文件。
 

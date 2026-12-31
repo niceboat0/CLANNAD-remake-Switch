@@ -2,9 +2,10 @@
 //! Rendering and audio consume this clock; waits never sleep the UI thread.
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use std::{
     collections::{HashMap, VecDeque},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 fn default_true() -> bool {
     true
@@ -507,16 +508,68 @@ struct Score {
     steps: Vec<Step>,
     #[serde(default)]
     psc_definitions: Vec<PscDefinition>,
-    #[serde(default)]
-    review_routes: HashMap<String, ReviewRoute>,
-    #[serde(default)]
-    dated_review_routes: HashMap<String, ReviewRoute>,
+    // The review routes are a third of the score (101,384 entries, each with its own
+    // flag map) and are only read when the player jumps to a chapter. Keep the raw JSON
+    // and build the maps on first use, so start-up does not pay for a million allocations
+    // it never looks at. Capturing the raw value still rejects malformed JSON here.
+    #[serde(default, rename = "review_routes")]
+    review_routes_raw: Option<Box<RawValue>>,
+    #[serde(default, rename = "dated_review_routes")]
+    dated_review_routes_raw: Option<Box<RawValue>>,
+    #[serde(skip)]
+    review_routes_cache: OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
+    #[serde(skip)]
+    dated_review_routes_cache: OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
     #[serde(default)]
     compatible_revisions: Vec<CompatibleRevision>,
     #[serde(default)]
     terminal_messages: Vec<String>,
     #[serde(default)]
     timed_messages: HashMap<String, u64>,
+}
+
+impl Score {
+    fn parse_routes(
+        raw: Option<&RawValue>,
+        steps: usize,
+    ) -> std::result::Result<HashMap<String, ReviewRoute>, String> {
+        let routes: HashMap<String, ReviewRoute> = match raw {
+            None => HashMap::new(),
+            Some(raw) => serde_json::from_str(raw.get())
+                .map_err(|error| format!("篇章路线格式无效：{error}"))?,
+        };
+        if routes.values().any(|route| route.start_cursor >= steps) {
+            return Err("篇章检查起点无效".to_string());
+        }
+        Ok(routes)
+    }
+
+    fn routes<'a>(
+        cache: &'a OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
+        raw: Option<&RawValue>,
+        steps: usize,
+    ) -> Result<&'a HashMap<String, ReviewRoute>> {
+        cache
+            .get_or_init(|| Self::parse_routes(raw, steps))
+            .as_ref()
+            .map_err(|error| anyhow::anyhow!("{error}"))
+    }
+
+    fn review_routes(&self) -> Result<&HashMap<String, ReviewRoute>> {
+        Self::routes(
+            &self.review_routes_cache,
+            self.review_routes_raw.as_deref(),
+            self.steps.len(),
+        )
+    }
+
+    fn dated_review_routes(&self) -> Result<&HashMap<String, ReviewRoute>> {
+        Self::routes(
+            &self.dated_review_routes_cache,
+            self.dated_review_routes_raw.as_deref(),
+            self.steps.len(),
+        )
+    }
 }
 #[derive(Clone, Debug, Deserialize)]
 struct EntryPoint {
@@ -1070,10 +1123,13 @@ pub struct Director {
 }
 
 impl Director {
-    /// FNV-1a fingerprint of the score JSON, trailing newline normalised:
+    /// FNV-1a fingerprint of the score JSON (trailing newline normalised:
     /// packaging minified the score and dropped its final newline, so the
     /// same score fingerprinted as a different revision; normalising keeps
-    /// saves matching upstream revisions.
+    /// saves matching upstream revisions). Byte-at-a-time over ~83 MB this
+    /// costs ~0.45 s on the console, so start-up computes it on a side
+    /// thread while the score parses and hands it to
+    /// [`Director::parse_with_fingerprint`].
     pub fn fingerprint_of(json: &str) -> String {
         let mut hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
             (h ^ b as u64).wrapping_mul(0x100000001b3)
@@ -1085,13 +1141,42 @@ impl Director {
     }
 
     pub fn parse(json: &str) -> Result<Self> {
-        Self::parse_with_bindings(json, Bindings::default())
+        Self::parse_with_fingerprint(json, || Self::fingerprint_of(json))
+    }
+
+    /// `fingerprint` is only called once the score has parsed, so a caller
+    /// computing it on another thread can join there instead of blocking
+    /// the parse up front.
+    pub fn parse_with_fingerprint(
+        json: &str,
+        fingerprint: impl FnOnce() -> String,
+    ) -> Result<Self> {
+        Self::parse_inner(json, Bindings::default(), fingerprint)
     }
 
     pub(crate) fn parse_with_bindings(json: &str, bindings: Bindings) -> Result<Self> {
+        Self::parse_inner(json, bindings, || Self::fingerprint_of(json))
+    }
+
+    fn parse_inner(
+        json: &str,
+        bindings: Bindings,
+        fingerprint: impl FnOnce() -> String,
+    ) -> Result<Self> {
         let mut score: Score = serde_json::from_str(json).context("演出时间轴格式无效")?;
+        // Desktop, as upstream: review routes parse at start-up, not on
+        // first jump, so format errors and the memory peak stay in
+        // start-up. On the Switch they are a third of the score (101k
+        // entries) and nothing before the first chapter jump reads them,
+        // so they stay as raw JSON and parse on first use (the OnceLock
+        // caches in Score); the title does not wait for them. The
+        // start_cursor check rides along in parse_routes either way.
+        #[cfg(not(target_os = "horizon"))]
+        {
+            score.review_routes()?;
+            score.dated_review_routes()?;
+        }
         ensure!(!score.steps.is_empty(), "演出时间轴为空");
-        ensure!(score.review_routes.values().chain(score.dated_review_routes.values()).all(|r|r.start_cursor<score.steps.len()),"篇章检查起点无效");
         ensure!(score.entry_points.values().all(|e|e.cursor<score.steps.len() && score.steps.iter().any(|s|matches!(s,Step::Message{node_id,..} if node_id==&e.first_message))),"篇章入口无效");
         // Published scores retain the paired wipe switches as metadata. Their
         // straight-line sequences can be bound to the affected scenes without
@@ -1246,7 +1331,7 @@ impl Director {
             seek_target: None,
             message_snapshots: VecDeque::new(),
             score: Arc::new(score),
-            fingerprint: Self::fingerprint_of(json),
+            fingerprint: fingerprint(),
             cursor: 0,
             now_ms: 0,
             state: State::default(),
@@ -1259,6 +1344,32 @@ impl Director {
 
     pub fn embedded() -> Result<Self> {
         Self::parse(&crate::overlay::main_direction_json())
+    }
+
+    /// Embedded score with the fingerprint hashed on a side thread beside
+    /// the parse (start-up path; see [`Director::fingerprint_of`]). The
+    /// score text is shared, not copied, between the two threads.
+    pub fn embedded_with_parallel_fingerprint() -> Result<Self> {
+        let text = Arc::new(crate::overlay::main_direction_json());
+        let hash_text = text.clone();
+        let job = std::thread::Builder::new()
+            .name("director-fingerprint".into())
+            .stack_size(1 << 20)
+            .spawn(move || {
+                let fingerprint = Self::fingerprint_of(&hash_text);
+                crate::startup_mark("  时间轴指纹哈希完（并行）");
+                fingerprint
+            });
+        match job {
+            Ok(job) => {
+                let fallback = text.clone();
+                Self::parse_with_fingerprint(&text, move || {
+                    job.join()
+                        .unwrap_or_else(|_| Self::fingerprint_of(&fallback))
+                })
+            }
+            Err(_) => Self::parse(&text),
+        }
     }
 
     pub const TOMOYO_END: &str = "chapter31.tomoyo.05090490";
@@ -2329,7 +2440,9 @@ impl Director {
 
     pub(crate) fn seek_with_preferred_day(&mut self, id: &str, day: Option<i32>) -> Result<()> {
         let authored_day = day.filter(|day| {
-            self.score.dated_review_routes.contains_key(&format!("{day}:{id}"))
+            self.score
+                .dated_review_routes()
+                .is_ok_and(|routes| routes.contains_key(&format!("{day}:{id}")))
         });
         self.seek_entry(id, None, authored_day)
     }
@@ -2377,10 +2490,18 @@ impl Director {
             }).is_ok(),
             "演出时间轴中没有该台词：{id}"
         );
-        let route = day
-            .and_then(|day| self.score.dated_review_routes.get(&format!("{day}:{id}")))
-            .or_else(|| self.score.review_routes.get(id))
-            .cloned();
+        let dated = match day {
+            Some(day) => self
+                .score
+                .dated_review_routes()?
+                .get(&format!("{day}:{id}"))
+                .cloned(),
+            None => None,
+        };
+        let route = match dated {
+            Some(route) => Some(route),
+            None => self.score.review_routes()?.get(id).cloned(),
+        };
         self.message_snapshots.clear();
         self.seek_target = Some(id.to_string());
         self.cursor = route.as_ref().map_or(0, |r|r.start_cursor);
@@ -3620,7 +3741,7 @@ mod tests {
     fn pre_calendar_revision_saves_preserve_all_positions_flags_and_live_choices() {
         let mut old = Director::parse(&test_fixture("opening-v5.json")).unwrap();
         let mut new = Director::embedded().unwrap();
-        let ids: Vec<_> = old.score.review_routes.keys().cloned().collect();
+        let ids: Vec<_> = old.score.review_routes().unwrap().keys().cloned().collect();
         for id in ids {
             old.seek(&id).unwrap();
             let before = old.snapshot();
@@ -3663,7 +3784,7 @@ mod tests {
     fn calendar_revision_saves_preserve_positions_and_date_flag() {
         let mut old = Director::parse(&test_fixture("opening-calendar-v5.json")).unwrap();
         let mut new = Director::embedded().unwrap();
-        for id in old.score.review_routes.keys().cloned().collect::<Vec<_>>() {
+        for id in old.score.review_routes().unwrap().keys().cloned().collect::<Vec<_>>() {
             old.seek(&id).unwrap();
             let before = old.snapshot();
             new.restore(before.clone(), &id).unwrap();

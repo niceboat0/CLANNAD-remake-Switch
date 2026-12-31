@@ -56,7 +56,7 @@ fn school_routes_new_messages_and_art_execute_and_restore() {
         .collect();
     assert_eq!(needed.len(), 4077);
     let mut paths = BTreeMap::new();
-    let routes = base.score.review_routes.clone();
+    let routes = base.score.review_routes().unwrap().clone();
     for (id, r) in &routes {
         if !needed.contains(id) {
             continue;
