@@ -65,11 +65,14 @@ impl Ui {
             // Switch has no folder picker: the prepared original/ beside
             // data/ is the fixed source (prepare-original.py output).
             .or_else(|| {
-                cfg!(target_os = "horizon")
-                    .then(|| {
-                        Path::new(clannad_remake::switch::SD_ROOT).join("original")
-                    })
-                    .filter(|p| p.is_dir())
+                #[cfg(target_os = "horizon")]
+                {
+                    let path = Path::new(clannad_remake::switch::SD_ROOT).join("original");
+                    if path.is_dir() {
+                        return Some(path);
+                    }
+                }
+                None
             });
         if let Some(path) = path {
             self.scan_artwork(path, interactive, false);

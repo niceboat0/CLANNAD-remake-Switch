@@ -31,13 +31,6 @@ impl Ui {
             || self.updates.open()
     }
 
-    /// On the Switch the stick scroll has no pointer: a parked cursor (-1, -1)
-    /// counts as inside the scrollable region instead of gating the wheel off.
-    /// Desktop keeps its pointer gating.
-    pub(super) fn cursor_parked(&self) -> bool {
-        cfg!(target_os = "horizon") && self.cursor == (-1., -1.)
-    }
-
     /// L / R on the Switch: move along the settings tab rail (left / right).
     /// Physical L / R (switch_input) and Y (Auto, below) both come through here,
     /// so the modal guard covers every tab-switch input.

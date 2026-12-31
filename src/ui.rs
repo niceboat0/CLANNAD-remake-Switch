@@ -432,6 +432,13 @@ fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Direc
 }
 
 impl Ui {
+    /// On the Switch the stick scroll has no pointer: a parked cursor (-1, -1)
+    /// counts as inside the scrollable region instead of gating the wheel off.
+    /// Desktop keeps its pointer gating. (Defined here, not ui/gamepad.rs,
+    /// because that module is horizon-only and callers are not.)
+    pub(super) fn cursor_parked(&self) -> bool {
+        cfg!(target_os = "horizon") && self.cursor == (-1., -1.)
+    }
     fn activate_pending_updates(&mut self) {
         let work = clannad_remake::content::active_work();
         if work != clannad_update::WorkId::Main || !clannad_remake::overlay::has_pending_title_switch(&work) {
