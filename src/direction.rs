@@ -547,6 +547,21 @@ struct CompatibleRevision {
 #[derive(Debug, Deserialize)]
 struct ConditionalFinished { cursor: usize, variable: String, equals: i32 }
 
+/// Fingerprints saves carry for scores whose steps are identical to the
+/// current one (verified: same 199885-step kind/node sequence; only
+/// choice/skill text externalised to @db). Packaging minified the
+/// direction JSON and dropped its final newline, so each score also
+/// hashed differently; the pre-sync Switch build's current score
+/// (778d…) is absent from compatible_revisions entirely. They map
+/// identically; see `Director::upgrade_snapshot`.
+const IDENTITY_FINGERPRINT_ALIASES: [&str; 5] = [
+    "0ae4a12d39a77bce", // current score, minified (pre-normalisation 2.2.2 saves)
+    "778d139d5a4acc16", // pre-sync Switch build current score
+    "4f37230511dcdc98", //   …minified
+    "84eabc9b4f7e8b68", // 5969dde81406d786 minified
+    "80045c80880b516c", // 92ba94672b3b5052 minified
+];
+
 impl CompatibleRevision {
     fn map_cursor(&self, cursor: usize) -> Option<usize> {
         if self.identity_through.is_some_and(|end| cursor <= end) {
@@ -1055,6 +1070,20 @@ pub struct Director {
 }
 
 impl Director {
+    /// FNV-1a fingerprint of the score JSON, trailing newline normalised:
+    /// packaging minified the score and dropped its final newline, so the
+    /// same score fingerprinted as a different revision; normalising keeps
+    /// saves matching upstream revisions.
+    pub fn fingerprint_of(json: &str) -> String {
+        let mut hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
+            (h ^ b as u64).wrapping_mul(0x100000001b3)
+        });
+        if !json.ends_with('\n') {
+            hash = (hash ^ b'\n' as u64).wrapping_mul(0x100000001b3);
+        }
+        format!("{hash:016x}")
+    }
+
     pub fn parse(json: &str) -> Result<Self> {
         Self::parse_with_bindings(json, Bindings::default())
     }
@@ -1212,15 +1241,12 @@ impl Director {
             Step::Message { node_id, .. } => node_id.as_str(),
             _ => unreachable!(),
         });
-        let hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
-            (h ^ b as u64).wrapping_mul(0x100000001b3)
-        });
         Ok(Self {
             bindings,
             seek_target: None,
             message_snapshots: VecDeque::new(),
             score: Arc::new(score),
-            fingerprint: format!("{hash:016x}"),
+            fingerprint: Self::fingerprint_of(json),
             cursor: 0,
             now_ms: 0,
             state: State::default(),
@@ -2415,12 +2441,31 @@ impl Director {
     /// remapping cursors through their original source events.
     pub fn upgrade_snapshot(&self, mut saved: PlaybackSnapshot) -> Result<PlaybackSnapshot> {
         if saved.fingerprint != self.fingerprint {
+            // Saves fingerprinted before the trailing-newline normalisation
+            // (IDENTITY_FINGERPRINT_ALIASES) hold this same score, so give
+            // them a synthetic identity revision and let the flow below run
+            // unchanged. A revision listed in the score still wins.
+            let alias = IDENTITY_FINGERPRINT_ALIASES
+                .contains(&saved.fingerprint.as_str())
+                .then(|| CompatibleRevision {
+                    fingerprint: saved.fingerprint.clone(),
+                    cursors: Vec::new(),
+                    identity_through: Some(self.score.steps.len()),
+                    finished_cursor: None,
+                    finished_cursors: HashMap::new(),
+                    conditional_finished_cursors: HashMap::new(),
+                    message_restarts: HashMap::new(),
+                    tail_cursors: Vec::new(),
+                });
             let revision = self
                 .score
                 .compatible_revisions
                 .iter()
                 .find(|r| r.fingerprint == saved.fingerprint)
-                .context("存档的演出时间轴版本不同")?;
+                .or(alias.as_ref())
+                .with_context(|| {
+                    format!("存档的演出时间轴版本不同（{}）", saved.fingerprint)
+                })?;
             let restart = saved
                 .state
                 .message
@@ -2933,6 +2978,47 @@ mod tests {
               {"kind":"message","node_id":"c"}]}"#,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn fingerprint_ignores_a_missing_trailing_newline() {
+        // The repo score ends with a newline; packaging minifies it and used
+        // to drop that newline, fingerprinting the same score differently.
+        let minified = r#"{"steps":[{"kind":"message","node_id":"a"}]}"#;
+        let original = format!("{minified}\n");
+        assert_eq!(
+            Director::parse(&original).unwrap().fingerprint,
+            Director::parse(minified).unwrap().fingerprint
+        );
+    }
+
+    #[test]
+    fn pre_normalisation_switch_fingerprints_upgrade_identically() {
+        let mut director =
+            Director::parse(r#"{"steps":[{"kind":"message","node_id":"a"}]}"#).unwrap();
+        director.reset();
+        let saved = director.snapshot();
+        for alias in IDENTITY_FINGERPRINT_ALIASES {
+            for gate in [Gate::Message, Gate::Finished] {
+                let mut old = saved.clone();
+                old.fingerprint = alias.to_string();
+                old.gate = gate.clone();
+                let upgraded = director.upgrade_snapshot(old).unwrap();
+                assert_eq!(upgraded.fingerprint, director.fingerprint);
+                assert_eq!(upgraded.cursor, saved.cursor);
+                assert_eq!(upgraded.gate, gate);
+                director.validate_snapshot(&upgraded, "a").unwrap();
+            }
+        }
+        // The alias table is exact: unknown revisions still refuse, and the
+        // error names the fingerprint so a new one can be added to the table.
+        let mut unknown = saved;
+        unknown.fingerprint = "0000000000000000".to_string();
+        let error = director.upgrade_snapshot(unknown).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("0000000000000000"),
+            "{error:#}"
+        );
     }
 
     #[test]

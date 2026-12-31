@@ -348,15 +348,18 @@ impl Ui {
             SliderTarget::Opacity,
             true,
         );
-        Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(7));
-        self.settings_toggle(
-            f,
-            "reduce_cpu",
-            375.,
-            row_y(7),
-            self.settings.reduce_cpu,
-            SettingChange::ReduceCpu,
-        );
+        // Switch always runs at the full frame rate; the row is desktop-only.
+        if !cfg!(target_os = "horizon") {
+            Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(7));
+            self.settings_toggle(
+                f,
+                "reduce_cpu",
+                375.,
+                row_y(7),
+                self.settings.reduce_cpu,
+                SettingChange::ReduceCpu,
+            );
+        }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
         if !self.settings.fullscreen && !cfg!(target_os = "horizon") {

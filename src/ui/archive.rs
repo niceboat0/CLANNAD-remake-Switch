@@ -51,7 +51,9 @@ enum Slot {
     #[default]
     Empty,
     Loading,
-    Unavailable,
+    /// The file itself cannot be used; the reason is shown and logged
+    /// instead of a bare "unavailable" that reads as corruption.
+    Unavailable(String),
     Saved(Card),
 }
 
@@ -368,10 +370,10 @@ fn draw_list_row(
         }
     } else {
         let label = match (entry, saving) {
-            (Slot::Loading, _) => "读取中…",
-            (Slot::Unavailable, _) => "存档不可用",
-            (_, true) => "＋  存到这里",
-            _ => "空位",
+            (Slot::Loading, _) => "读取中…".to_owned(),
+            (Slot::Unavailable(reason), _) => format!("存档不可用：{reason}"),
+            (_, true) => "＋  存到这里".to_owned(),
+            _ => "空位".to_owned(),
         };
         f.text(
             format!("slot_{slot}_name"),
@@ -459,25 +461,38 @@ impl Ui {
         snapshot: persistence::SavePreview,
         slot: usize,
         modified: Option<std::time::SystemTime>,
-    ) -> Option<Card> {
+    ) -> Result<Card, String> {
         // Copy the recorded clock before `snapshot.direction` is moved below.
         let saved_at = snapshot.saved_at;
-        let node = self.engine.node_by_id(&snapshot.node_id)?;
-        if snapshot.version != 1 || snapshot.story_id != self.engine.story.id {
-            return None;
+        let node = self
+            .engine
+            .node_by_id(&snapshot.node_id)
+            .ok_or_else(|| format!("找不到节点 {}", snapshot.node_id))?;
+        if snapshot.version != 1 {
+            return Err(format!("存档版本 {} 不受支持", snapshot.version));
+        }
+        if snapshot.story_id != self.engine.story.id {
+            return Err("属于另一作品".to_owned());
         }
         let primary = self.settings.text_mode.primary();
         let section = self.archive.section(node);
         let direction = match snapshot.direction {
             Some(saved) => {
-                let saved = self.director.upgrade_snapshot(saved).ok()?;
-                self.director.validate_snapshot(&saved, &node.id).ok()?;
+                let saved = self
+                    .director
+                    .upgrade_snapshot(saved)
+                    .map_err(|e| format!("演出状态升级失败：{e:#}"))?;
+                self.director
+                    .validate_snapshot(&saved, &node.id)
+                    .map_err(|e| format!("演出状态校验失败：{e:#}"))?;
                 saved
             }
             None => {
                 // Node-only saves are restored by seeking. Use the same state for their cards.
                 let mut replay = self.director.clone();
-                replay.seek(&node.id).ok()?;
+                replay
+                    .seek(&node.id)
+                    .map_err(|e| format!("节点定位失败：{e:#}"))?;
                 replay.snapshot()
             }
         };
@@ -498,10 +513,12 @@ impl Ui {
         }
         let line = if branch {
             let mut replay = self.director.clone();
-            replay.restore(direction.clone(), &node.id).ok()?;
+            replay
+                .restore(direction.clone(), &node.id)
+                .map_err(|e| format!("分支恢复失败：{e:#}"))?;
             let options = replay.choice_options();
             if options.is_empty() || snapshot.review {
-                return None;
+                return Err("无可回选择".to_owned());
             }
             options
                 .iter()
@@ -528,7 +545,7 @@ impl Ui {
         } else {
             state.date.split('·').next().unwrap_or("").trim()
         };
-        Some(Card {
+        Ok(Card {
             picture,
             date: date.to_owned(),
             title: section.map_or_else(
@@ -634,7 +651,7 @@ impl Ui {
                     }
                 }
                 Ok(ReadEvent::Latest(id, data)) => {
-                    if let Some(card) = data.card(self, id) {
+                    if let Some(card) = data.card_strict(self, id) {
                         self.show_archive_page(Some((id, Slot::Saved(card))));
                     }
                 }
@@ -652,7 +669,7 @@ impl Ui {
                                 if self.archive.selection == Some(id) {
                                     self.archive.selection = None;
                                 }
-                                Slot::Unavailable
+                                Slot::Unavailable("读取失败".to_owned())
                             };
                     }
                 }
@@ -661,14 +678,15 @@ impl Ui {
                     self.archive.pending = None;
                     if self.archive.opening && self.archive.branch_paths.is_none() {
                         self.archive.opening = false;
-                        self.archive.slots = std::array::from_fn(|_| Slot::Unavailable);
+                        self.archive.slots =
+                            std::array::from_fn(|_| Slot::Unavailable("读取失败".to_owned()));
                         self.notify("存档目录读取失败，请重新打开");
                     } else if self.archive.opening {
                         self.show_archive_page(None);
                     } else {
                         for slot in &mut self.archive.slots {
                             if matches!(slot, Slot::Loading) {
-                                *slot = Slot::Unavailable;
+                                *slot = Slot::Unavailable("读取失败".to_owned());
                             }
                         }
                     }
@@ -700,7 +718,7 @@ impl Ui {
                 rows.push((id, path));
                 Slot::Loading
             } else {
-                Slot::Unavailable
+                Slot::Unavailable("读取失败".to_owned())
             }
         });
         self.archive.pending =
@@ -1093,10 +1111,10 @@ impl Ui {
                 );
             } else {
                 let label = match (entry, saving) {
-                    (Slot::Loading, _) => "读取中…",
-                    (Slot::Unavailable, _) => "存档不可用",
-                    (_, true) => "存到这里",
-                    _ => "空位",
+                    (Slot::Loading, _) => "读取中…".to_owned(),
+                    (Slot::Unavailable(reason), _) => format!("存档不可用：{reason}"),
+                    (_, true) => "存到这里".to_owned(),
+                    _ => "空位".to_owned(),
                 };
                 for (key, value, dy, size) in [
                     (
@@ -1109,7 +1127,7 @@ impl Ui {
                         75.,
                         21.,
                     ),
-                    ("name", label, 107., 16.),
+                    ("name", label.as_str(), 107., 16.),
                 ] {
                     f.styled_text(
                         format!("slot_{slot}_{key}"),

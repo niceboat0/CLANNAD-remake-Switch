@@ -146,6 +146,28 @@ impl Ui {
         }
         true
     }
+    /// Focusable controls from a fresh frame, in panel coordinates,
+    /// sorted top-to-bottom for Tab order.
+    fn settings_controls(&mut self) -> Vec<Button> {
+        // A fresh frame makes focus/hit targets agree even with rapid key events.
+        self.frame();
+        let mut controls = self.buttons.clone();
+        // Focus is stored in panel coordinates; hit targets follow the moving panel.
+        for button in &mut controls {
+            button.rect = self.menu.local_rect(false, button.rect);
+        }
+        controls.retain(|button| !matches!(button.action, Action::Ignore));
+        controls.retain(|button| {
+            !(matches!(button.action, Action::CloseFontColor) && button.rect[2] > 1200.)
+        });
+        controls.sort_by(|a, b| {
+            a.rect[1]
+                .total_cmp(&b.rect[1])
+                .then(a.rect[0].total_cmp(&b.rect[0]))
+        });
+        controls.dedup_by(|a, b| a.rect == b.rect);
+        controls
+    }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
         if self.panel.overlay_open() {
             self.menu.keyboard = true;
@@ -181,23 +203,7 @@ impl Ui {
                 return Some(Signal::None);
             }
         }
-        // A fresh frame makes focus/hit targets agree even with rapid key events.
-        self.frame();
-        let mut controls = self.buttons.clone();
-        // Focus is stored in panel coordinates; hit targets follow the moving panel.
-        for button in &mut controls {
-            button.rect = self.menu.local_rect(false, button.rect);
-        }
-        controls.retain(|button| !matches!(button.action, Action::Ignore));
-        controls.retain(|button| {
-            !(matches!(button.action, Action::CloseFontColor) && button.rect[2] > 1200.)
-        });
-        controls.sort_by(|a, b| {
-            a.rect[1]
-                .total_cmp(&b.rect[1])
-                .then(a.rect[0].total_cmp(&b.rect[0]))
-        });
-        controls.dedup_by(|a, b| a.rect == b.rect);
+        let controls = self.settings_controls();
         if matches!(key, Key::Named(NamedKey::Escape)) {
             let action = if self.view == View::Settings && !self.panel.overlay_open() {
                 Action::ReturnFromSettings
@@ -248,7 +254,42 @@ impl Ui {
                 self.move_settings_focus(&controls, key);
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => {
-                self.move_settings_focus(&controls, key)
+                // The voice grid's last row starts below the viewport
+                // (and its first row once scrolled): stepping off the
+                // visible edge scrolls the grid a row and lands on the
+                // same column, instead of focus stopping at row three.
+                // Grid is 4 columns; cast() may exceed 16 (Tomoyo), so
+                // the target must exist.
+                let voice = current.and_then(|i| match controls[i].action {
+                    Action::SelectVoice(character) => Some(character),
+                    _ => None,
+                });
+                let step = match (key, voice) {
+                    (Key::Named(NamedKey::ArrowDown), Some(i))
+                        if (12..16).contains(&i) && i + 4 < crate::audio::cast().len() =>
+                    {
+                        Some((38., i + 4))
+                    }
+                    (Key::Named(NamedKey::ArrowUp), Some(i)) if (4..8).contains(&i) => {
+                        Some((-38., i - 4))
+                    }
+                    _ => None,
+                };
+                if self.view == View::Settings
+                    && self.settings_tab == 3
+                    && let Some((delta, target)) = step
+                {
+                    self.settings_design.scroll_voices_now(delta);
+                    let controls = self.settings_controls();
+                    if let Some(button) = controls
+                        .iter()
+                        .find(|b| matches!(b.action, Action::SelectVoice(c) if c == target))
+                    {
+                        self.panel.focus = Some(button.rect);
+                    }
+                } else {
+                    self.move_settings_focus(&controls, key)
+                }
             }
             _ if self.panel.overlay_open() => {}
             _ => return None,

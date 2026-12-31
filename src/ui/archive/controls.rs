@@ -121,7 +121,7 @@ impl Ui {
             .map(|(_, entry)| entry);
         let (preview, pending) = match cached {
             Some(Slot::Saved(card)) => (Some(card.clone()), None),
-            Some(Slot::Unavailable) if saving => (None, None),
+            Some(Slot::Unavailable(_)) if saving => (None, None),
             _ => (
                 None,
                 Some(
@@ -157,7 +157,7 @@ impl Ui {
         };
         if preview.is_none() && self.view == View::Load {
             self.archive_decide(false);
-            self.notify("存档不可用");
+            self.notify("存档文件读取失败");
         } else if let Some(prompt) = &mut self.archive.prompt {
             prompt.pending = None;
             prompt.preview = preview;

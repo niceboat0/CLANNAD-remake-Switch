@@ -841,7 +841,16 @@ impl ApplicationHandler for App {
 }
 impl App {
     fn frame_interval(&self) -> Duration {
-        Duration::from_millis(if self.ui.settings.reduce_cpu { 33 } else { 16 })
+        // The frame-rate limit row is hidden on Switch, so a stale
+        // reduce_cpu:true in an old settings.json must not lock it to
+        // ~30 FPS with no way to turn it off.
+        Duration::from_millis(
+            if !cfg!(target_os = "horizon") && self.ui.settings.reduce_cpu {
+                33
+            } else {
+                16
+            },
+        )
     }
 }
 fn main() -> Result<()> {

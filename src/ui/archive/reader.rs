@@ -25,7 +25,38 @@ impl Preview {
     }
 
     pub(super) fn card(self, ui: &Ui, slot: usize) -> Option<Card> {
-        let mut card = ui.archive_card(self.data, slot, self.modified)?;
+        self.card_inner(ui, slot, true)
+    }
+
+    /// Latest-save probing must reject unusable previews, not placeholder them.
+    pub(super) fn card_strict(self, ui: &Ui, slot: usize) -> Option<Card> {
+        self.card_inner(ui, slot, false)
+    }
+
+    fn card_inner(self, ui: &Ui, slot: usize, placeholder: bool) -> Option<Card> {
+        let saved_at = self.data.saved_at;
+        let mut card = match ui.archive_card(self.data, slot, self.modified) {
+            Ok(card) => card,
+            Err(reason) if !placeholder => return None,
+            Err(reason) => {
+                // The snapshot parses, so the save is probably loadable;
+                // only its preview failed. Placeholder, not "corrupt".
+                eprintln!("存档槽 {slot} 预览不可用（{reason}），仍可尝试读取");
+                Card {
+                    picture: Vec::new(),
+                    date: "—".to_owned(),
+                    title: format!("存档 {slot:02}"),
+                    line: format!("预览不可用（{reason}），仍可尝试读取"),
+                    saved_at: saved_at
+                        .and_then(|secs| {
+                            chrono::DateTime::from_timestamp(secs as i64, 0)
+                                .map(|t| t.with_timezone(&chrono::Local))
+                        })
+                        .map(|time| time.format("保存于  %Y.%m.%d   %H:%M").to_string())
+                        .unwrap_or_default(),
+                }
+            }
+        };
         if self.backup {
             card.saved_at = card.saved_at.replacen("保存于", "备份于", 1);
         }
