@@ -62,7 +62,7 @@ fn may11_all_2566_messages_and_seven_choices_execute_and_restore() {
     assert_eq!(needed.len(), 2566);
     let mut paths = BTreeMap::new();
     let mut routes = base.score.review_routes().unwrap().clone();
-    for (key, route) in &base.score.dated_review_routes().unwrap() {
+    for (key, route) in base.score.dated_review_routes().unwrap() {
         if let Some(id) = key.strip_prefix("41:") {
             routes.insert(id.to_string(), route.clone());
         }

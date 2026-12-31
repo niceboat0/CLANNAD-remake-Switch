@@ -62,7 +62,7 @@ fn may16_all_1061_messages_and_default_story_paths_execute_and_restore() {
     assert_eq!(needed.len(), 1061);
     let mut paths = BTreeMap::new();
     let mut routes = base.score.review_routes().unwrap().clone();
-    for (key, route) in &base.score.dated_review_routes().unwrap() {
+    for (key, route) in base.score.dated_review_routes().unwrap() {
         if let Some(id) = key.strip_prefix("46:") {
             routes.insert(id.to_string(), route.clone());
         }

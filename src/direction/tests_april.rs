@@ -904,7 +904,7 @@ fn april27_witness_paths_cover_every_added_message_and_restore_new_choices() {
         .map(|(id, _)| id.clone())
         .collect();
     assert_eq!(needed.len(), 2125);
-    for (id, route) in &base.score.review_routes().unwrap() {
+    for (id, route) in base.score.review_routes().unwrap() {
         if !needed.contains(id) {
             continue;
         }
