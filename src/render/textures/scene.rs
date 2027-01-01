@@ -190,6 +190,7 @@ impl Cache {
         hints: &[Request],
         precache: &[Request],
         reserve: usize,
+        precache_parallel: bool,
         bytes: &[Option<clannad_remake::asset_data::AssetData>],
         now: u64,
     ) -> Result<bool> {
@@ -352,6 +353,32 @@ impl Cache {
                     ArtKey::Original(_) => self.pack.is_some(),
                 }
         };
+        // Budget dead zone: eviction above only runs past `limit`,
+        // so with resident between cap and limit precache was
+        // permanently blocked by stale art from earlier pages and
+        // nothing ever made room. Reclaim oldest unprotected
+        // entries (not active/visible/hints/precache) down to where
+        // the first missing precache candidate fits under the cap.
+        if let Some(first) = precache.iter().find(|r| missing(r)) {
+            let cap = self.limit.saturating_sub(reserve);
+            let target = cap.saturating_sub(est_bytes(first.1));
+            while resident > target {
+                let Some((&key, _)) = self
+                    .entries
+                    .iter()
+                    .filter(|(k, _)| {
+                        !wanted(k, active)
+                            && !wanted(k, visible)
+                            && !wanted(k, hints)
+                            && !wanted(k, precache)
+                    })
+                    .min_by_key(|(_, e)| e.used)
+                else {
+                    break;
+                };
+                resident -= self.entries.remove(&key).unwrap().bytes;
+            }
+        }
         let ready = !active.iter().any(missing);
         while let Some(index) = self.lanes.iter().position(|lane| lane.busy.is_none()) {
             let in_flight = |request: &Request| {
@@ -359,11 +386,13 @@ impl Cache {
                     .iter()
                     .any(|l| l.busy.is_some_and(|r| r.0 == request.0))
             };
-            let speculating = self
+            let speculative = self
                 .lanes
                 .iter()
                 .filter_map(|l| l.busy)
-                .any(|r| !wanted(&r.0, active) && !wanted(&r.0, visible));
+                .filter(|r| !wanted(&r.0, active) && !wanted(&r.0, visible))
+                .count();
+            let speculating = speculative >= if precache_parallel { 2 } else { 1 };
             // (precache in flight also counts: it is neither active
             // nor visible, so the check above already covers it.)
             let mut next = next_request(

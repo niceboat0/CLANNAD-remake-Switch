@@ -363,6 +363,28 @@ impl State {
     fn last_visible_group(&self) -> Option<usize> {
         self.visible_groups().into_iter().last()
     }
+    /// Current group's frames plus neighbouring groups' first
+    /// frames, for title-screen idle precache.
+    pub(super) fn precache_from_title(&self, f: &mut Frame) {
+        let mut push = |f: &mut Frame, id: &'static str| {
+            if let Some(pic) = ALBUM.pictures.get(id) {
+                let key = crate::render::ArtKey::Bundled(pic.texture);
+                if !f.precache.iter().any(|entry| entry.0 == key) {
+                    f.precache.push((key, 1280));
+                }
+            }
+        };
+        for &frame in &self.visible_frames_of(self.group) {
+            push(f, self.current().frames[frame]);
+        }
+        for delta in [1isize, -1, 2, -2] {
+            if let Some(group) = self.neighbor_group(delta)
+                && let Some(first) = self.first_visible_frame(group)
+            {
+                push(f, ALBUM.groups[group].frames[first]);
+            }
+        }
+    }
     pub(super) fn original(&self) -> bool {
         self.original
     }

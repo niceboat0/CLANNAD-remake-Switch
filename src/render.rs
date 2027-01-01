@@ -303,6 +303,10 @@ pub struct Frame {
     /// priority: one speculative lane, budget-gated in the scene
     /// cache so it can never evict what is on screen.
     pub(crate) precache: Vec<(ArtKey, u32)>,
+    /// Idle menu pages (title/settings/music/CG/extras) may spend
+    /// both decode lanes on speculation; story keeps one lane free
+    /// for the next click's active art.
+    pub(crate) precache_parallel: bool,
     /// Save-card thumbnail textures to decode while idle (title /
     /// archive page), below visible thumbnails in priority.
     pub(crate) upcoming_thumbs: Vec<usize>,
@@ -942,6 +946,7 @@ impl Renderer {
             &frame.upcoming,
             &frame.upcoming_small,
             &frame.precache,
+            frame.precache_parallel,
             &frame.upcoming_thumbs,
             frame.fast_forward,
             frame.refine_thumbnails,

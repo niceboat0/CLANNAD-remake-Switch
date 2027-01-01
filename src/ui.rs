@@ -2244,6 +2244,28 @@ impl Ui {
         if matches!(self.view, View::Title | View::Save | View::Load) {
             self.precache_archive_thumbs(&mut f);
         }
+        // Idle menu pages may spend both decode lanes on precache;
+        // story keeps one lane free for the next click.
+        f.precache_parallel = matches!(
+            self.view,
+            View::Title
+                | View::Settings
+                | View::Fonts
+                | View::Extras
+                | View::MusicRoom
+                | View::CgGallery
+        );
+        // Precache must start before the page opens, not at page
+        // open: while idling on the title (intro done), queue the
+        // settings portraits, music covers, Extras scenery and CG
+        // frames the player is most likely to open next. The scene
+        // budget gate bounds how much actually becomes resident.
+        if self.view == View::Title && !self.book.linked && self.title.ready() {
+            settings_design::precache_all_portraits(&mut f);
+            music_room::precache_covers(&mut f);
+            extras::precache_scenery(&mut f);
+            self.cg_gallery.precache_from_title(&mut f);
+        }
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();

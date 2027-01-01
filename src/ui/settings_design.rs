@@ -1507,6 +1507,8 @@ impl Ui {
     /// scene cache at the 1024 tier, so after a few idle seconds on
     /// any settings tab, stepping through characters never blanks.
     fn precache_portraits(&self, f: &mut Frame) {
+        // (distance-ordered remainder; see precache_all_portraits
+        // for the title-screen variant)
         let i = self.settings_design.character as isize;
         let total = portraits().len() as isize;
         for distance in 3..total {
@@ -2611,6 +2613,20 @@ pub(super) const PORTRAITS: [(&str, [f32; 4]); 18] = [
     ("CGNY10", [328.0, 0.0, 850.0, 850.0]),
     ("CGBT10", [425.0, 192.0, 590.0, 590.0]),
 ];
+
+/// Every voice portrait, for title-screen idle precache: entering
+/// Settings then stepping to the voice tab hits resident art
+/// instead of starting the decode queue at page open.
+pub(super) fn precache_all_portraits(f: &mut Frame) {
+    for (resource, _) in portraits() {
+        if let Some(art) = clannad_remake::assets::art(resource) {
+            let key = ArtKey::Bundled(art.texture);
+            if !f.precache.iter().any(|entry| entry.0 == key) {
+                f.precache.push((key, 1024));
+            }
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {

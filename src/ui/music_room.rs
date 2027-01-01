@@ -48,6 +48,20 @@ fn tracks() -> &'static [Track] {
     if clannad_remake::content::active().is_some(){ &AFTER } else { TRACKS.get() }
 }
 const VISIBLE: usize = 9;
+
+/// First covers in catalog order, for title-screen idle precache.
+/// The sleeve displays at 293px, so the 512 tier is the real
+/// request tier; precaching at 1024 quadrupled resident bytes.
+pub(super) fn precache_covers(f: &mut Frame) {
+    for track in tracks().iter().take(16) {
+        if let Some(art) = clannad_remake::assets::art(track.cover) {
+            let key = crate::render::ArtKey::Bundled(art.texture);
+            if !f.precache.iter().any(|entry| entry.0 == key) {
+                f.precache.push((key, 512));
+            }
+        }
+    }
+}
 const SEEK: Rect = [150., 543., 418., 24.];
 const VOLUME: Rect = [532., 598., 76., 24.];
 const SCROLL: Rect = [1178., 211., 20., 423.];
@@ -462,7 +476,7 @@ impl Ui {
                     if let Some(art) = clannad_remake::assets::art(sleeve_art(&tracks()[next])) {
                         let key = crate::render::ArtKey::Bundled(art.texture);
                         if !f.upcoming_small.iter().any(|entry| entry.0 == key) {
-                            f.upcoming_small.push((key, 1024));
+                            f.upcoming_small.push((key, 512));
                         }
                     }
                 }
@@ -474,7 +488,7 @@ impl Ui {
                     if let Some(art) = clannad_remake::assets::art(sleeve_art(&tracks()[next])) {
                         let key = crate::render::ArtKey::Bundled(art.texture);
                         if !f.precache.iter().any(|entry| entry.0 == key) {
-                            f.precache.push((key, 1024));
+                            f.precache.push((key, 512));
                         }
                     }
                 }

@@ -24,6 +24,21 @@ const ENTRIES: [Entry; 7] = [
     (Action::Open(View::LegacyImport), Some("存档管理"), "Save Data", "uphill"),
 ];
 
+/// Every Extras scenery picture, for title-screen idle precache.
+pub(super) fn precache_scenery(f: &mut Frame) {
+    for &(_, _, _, resource) in &ENTRIES {
+        if matches!(resource, "grove" | "uphill") {
+            continue;
+        }
+        if let Some(art) = clannad_remake::assets::art(resource) {
+            let key = crate::render::ArtKey::Bundled(art.texture);
+            if !f.precache.iter().any(|entry| entry.0 == key) {
+                f.precache.push((key, 1600));
+            }
+        }
+    }
+}
+
 pub(super) struct State {
     pub progress: f32,
     focus: Option<usize>,

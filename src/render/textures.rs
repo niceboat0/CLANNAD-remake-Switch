@@ -201,6 +201,7 @@ impl TextureCache {
         upcoming: &[ArtKey],
         upcoming_small: &[(ArtKey, u32)],
         precache: &[(ArtKey, u32)],
+        precache_parallel: bool,
         upcoming_thumbs: &[usize],
         fast_forward: bool,
         refine_thumbnails: bool,
@@ -502,6 +503,7 @@ impl TextureCache {
             &hints,
             &precache_list,
             reserve,
+            precache_parallel,
             &self.bytes,
             self.frame,
         )? {
