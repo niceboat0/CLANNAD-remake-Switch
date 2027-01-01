@@ -157,12 +157,10 @@ impl Ui {
                     }
                     Pad::Up if !play || self.has_choices() => key(self, NamedKey::ArrowUp),
                     Pad::Down if !play || self.has_choices() => key(self, NamedKey::ArrowDown),
-                    Pad::Left if matches!(self.view, View::Save | View::Load) => {
-                        key(self, NamedKey::PageUp)
-                    }
-                    Pad::Right if matches!(self.view, View::Save | View::Load) => {
-                        key(self, NamedKey::PageDown)
-                    }
+                    // Save / Load left / right move the slot focus (stick
+                    // and d-pad share Pad::Left / Right); the archive only
+                    // turns the page once the focus is at the page end.
+                    // Shoulder L / R still page directly.
                     // Left / right adjust in menus; while reading they would
                     // roll back (the fresh-press arms above take them instead).
                     Pad::Left if !play => key(self, NamedKey::ArrowLeft),

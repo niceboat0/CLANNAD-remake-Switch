@@ -907,6 +907,62 @@ impl Ui {
         }
     }
 
+    /// Left / right on the archive: step the slot focus one slot at a
+    /// time and turn the page only when the focus is already at the
+    /// page end (last slot going right, first slot going left), landing
+    /// on the first / last slot of the neighbouring page. The list
+    /// page steps row by row (scrolling at the visible edge) and
+    /// crosses back to the last grid page from its first row.
+    fn move_archive_horizontal(&mut self, backwards: bool) {
+        if self.archive.branches.is_some() {
+            self.move_archive_list(backwards);
+            return;
+        }
+        if self.archive.is_list() {
+            if backwards
+                && self.archive.selection == self.archive.list.first().copied()
+            {
+                self.set_archive_page(LIST_PAGE - 1);
+                self.archive.selection = self.archive.visible_slots().last().copied();
+                return;
+            }
+            self.move_archive_list(backwards);
+            return;
+        }
+        let visible = self.archive.visible_slots();
+        let current = self
+            .archive
+            .selection
+            .and_then(|slot| visible.iter().position(|&id| id == slot));
+        let Some(index) = current else {
+            self.archive.selection = if backwards {
+                visible.last().copied()
+            } else {
+                visible.first().copied()
+            };
+            return;
+        };
+        if backwards {
+            if index > 0 {
+                self.archive.selection = Some(visible[index - 1]);
+            } else if self.archive.page > 0 {
+                let page = self.archive.page - 1;
+                self.set_archive_page(page);
+                self.archive.selection = self.archive.visible_slots().last().copied();
+            }
+        } else if index + 1 < SLOTS_PER_PAGE {
+            self.archive.selection = Some(visible[index + 1]);
+        } else if self.archive.page < LIST_PAGE {
+            let page = self.archive.page + 1;
+            self.set_archive_page(page);
+            self.archive.selection = self
+                .archive
+                .visible_slots()
+                .into_iter()
+                .find(|&id| id != 0);
+        }
+    }
+
     pub(super) fn archive_key(&mut self, key: &Key) -> Option<Signal> {
         if self.archive.confirming() {
             return self.archive_prompt_key(key);
@@ -949,19 +1005,13 @@ impl Ui {
                     }
                 }
             }
-            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft) if list => {
-                self.move_archive_list(true)
-            }
-            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowRight | NamedKey::Tab) if list => {
+            Key::Named(NamedKey::ArrowLeft) => self.move_archive_horizontal(true),
+            Key::Named(NamedKey::ArrowRight) => self.move_archive_horizontal(false),
+            Key::Named(NamedKey::ArrowUp) if list => self.move_archive_list(true),
+            Key::Named(NamedKey::ArrowDown | NamedKey::Tab) if list => {
                 self.move_archive_list(false)
             }
-            Key::Named(
-                k @ (NamedKey::ArrowRight
-                | NamedKey::ArrowLeft
-                | NamedKey::ArrowDown
-                | NamedKey::ArrowUp
-                | NamedKey::Tab),
-            ) => {
+            Key::Named(k @ (NamedKey::ArrowDown | NamedKey::ArrowUp | NamedKey::Tab)) => {
                 let visible = self.archive.visible_slots();
                 let available = |index: usize| visible[index] != 0;
                 let current = self.archive.selection.filter(|slot| visible.contains(slot));
@@ -1373,6 +1423,44 @@ mod tests {
         assert!(ui.slot(82).is_file());
         assert_eq!(ui.archive.list.last(), Some(&83));
         fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn left_right_step_the_focus_and_page_only_at_the_page_end() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-horizontal");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Save));
+        settle(&mut ui);
+        ui.set_archive_page(0);
+        ui.archive.selection = Some(1);
+        // Left at the very first slot stays put (no previous page).
+        ui.key_pressed(&Key::Named(NamedKey::ArrowLeft));
+        assert_eq!((ui.archive.page, ui.archive.selection), (0, Some(1)));
+        // Right steps slot by slot across both rows, no page turn yet.
+        for slot in 2..=8 {
+            ui.key_pressed(&Key::Named(NamedKey::ArrowRight));
+            assert_eq!((ui.archive.page, ui.archive.selection), (0, Some(slot)));
+        }
+        // Only at the page end does right turn the page, landing first.
+        ui.key_pressed(&Key::Named(NamedKey::ArrowRight));
+        assert_eq!((ui.archive.page, ui.archive.selection), (1, Some(9)));
+        // Left at the page start turns back, landing on the last slot.
+        ui.key_pressed(&Key::Named(NamedKey::ArrowLeft));
+        assert_eq!((ui.archive.page, ui.archive.selection), (0, Some(8)));
+        // The last grid page crosses into the list page and back.
+        ui.set_archive_page(LIST_PAGE - 1);
+        ui.archive.selection = Some(72);
+        ui.key_pressed(&Key::Named(NamedKey::ArrowRight));
+        assert_eq!(
+            (ui.archive.page, ui.archive.selection),
+            (LIST_PAGE, Some(73))
+        );
+        ui.key_pressed(&Key::Named(NamedKey::ArrowLeft));
+        assert_eq!(
+            (ui.archive.page, ui.archive.selection),
+            (LIST_PAGE - 1, Some(72))
+        );
+        std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]
