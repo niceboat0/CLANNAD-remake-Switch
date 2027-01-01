@@ -1460,6 +1460,30 @@ mod tests {
             (ui.archive.page, ui.archive.selection),
             (LIST_PAGE - 1, Some(72))
         );
+        // Confirm prompt: cancel sits left, accept right; stick/d-pad
+        // directions must select the button on that side.
+        ui.set_archive_page(0);
+        ui.perform(Action::Save(1));
+        ui.perform(Action::Save(1));
+        assert!(ui.archive.confirming());
+        let accept = |ui: &Ui| ui.archive.prompt.as_ref().unwrap().accept;
+        assert!(!accept(&ui));
+        ui.gamepad(clannad_remake::gamepad::Event::Down(
+            clannad_remake::gamepad::Action::Right,
+        ));
+        assert!(accept(&ui));
+        ui.gamepad(clannad_remake::gamepad::Event::Down(
+            clannad_remake::gamepad::Action::Left,
+        ));
+        assert!(!accept(&ui));
+        ui.gamepad(clannad_remake::gamepad::Event::Down(
+            clannad_remake::gamepad::Action::Down,
+        ));
+        assert!(accept(&ui));
+        ui.gamepad(clannad_remake::gamepad::Event::Down(
+            clannad_remake::gamepad::Action::Up,
+        ));
+        assert!(!accept(&ui));
         std::fs::remove_dir_all(path).unwrap();
     }
 

@@ -5,13 +5,28 @@ use super::{Action, FontTarget, Frame, Ui, View, contains, text::LanguageBlock};
 const EDGE: [f32; 4] = [0., 680., 1280., 40.];
 const LAYOUT_MS: u64 = 240;
 
-#[derive(Default)]
 pub(super) struct State {
     layout: Option<Slide>,
     toolbar: Option<f32>,
     linger_ms: u64,
     hidden_amount: f32,
     pub(super) consumed_press: bool,
+    /// Bottom button bar auto-hides (Switch: d-pad shortcuts replace it;
+    /// a tap on the bottom edge reveals it for a few seconds).
+    auto_hide: bool,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            layout: None,
+            toolbar: None,
+            linger_ms: 3000,
+            hidden_amount: 0.,
+            consumed_press: false,
+            auto_hide: cfg!(target_os = "horizon"),
+        }
+    }
 }
 
 struct Slide {
@@ -49,8 +64,17 @@ fn approach(value: f32, show: bool, step: f32) -> f32 {
 }
 
 impl State {
+    fn toolbar_auto_hide(&self, clean: bool) -> bool {
+        clean || self.auto_hide
+    }
+
     pub(super) fn toolbar_amount(&self, clean: bool) -> f32 {
-        self.toolbar.unwrap_or(if clean { 0. } else { 1. })
+        self.toolbar
+            .unwrap_or(if self.toolbar_auto_hide(clean) && self.linger_ms == 0 {
+                0.
+            } else {
+                1.
+            })
     }
 
     pub(super) fn tick(&mut self, delta: u64, clean: bool, hidden: bool, animate: bool) {
@@ -58,13 +82,19 @@ impl State {
             layout.elapsed = layout.elapsed.saturating_add(delta).min(LAYOUT_MS);
         }
         self.linger_ms = self.linger_ms.saturating_sub(delta);
-        if !clean || hidden {
+        if !self.toolbar_auto_hide(clean) || hidden {
             self.linger_ms = 0;
         }
-        let bar = self.toolbar.get_or_insert(if clean { 0. } else { 1. });
+        let bar = self
+            .toolbar
+            .get_or_insert(if self.toolbar_auto_hide(clean) && self.linger_ms == 0 {
+                0.
+            } else {
+                1.
+            });
         *bar = approach(
             *bar,
-            !clean || self.linger_ms > 0,
+            !self.toolbar_auto_hide(clean) || self.linger_ms > 0,
             if animate { delta as f32 / 200. } else { 1. },
         );
         self.hidden_amount = approach(
@@ -124,7 +154,7 @@ impl Ui {
         if self.view != View::Play
             || self.menu.closing()
             || self.hidden
-            || !self.settings.clean_reading
+            || !self.reading.toolbar_auto_hide(self.settings.clean_reading)
             || !contains(EDGE, self.cursor)
             || self.director.state.window.opacity(self.director.now_ms) <= 0.
         {
@@ -138,8 +168,9 @@ impl Ui {
 
     pub(super) fn draw_reading_controls(&mut self, f: &mut Frame, band_top: f32) {
         let clean = self.settings.clean_reading;
+        let auto_hide = self.reading.toolbar_auto_hide(clean);
         let t = self.reading.toolbar_amount(clean);
-        if clean && !self.hidden && (self.automatic || self.is_fast_forwarding()) {
+        if auto_hide && !self.hidden && (self.automatic || self.is_fast_forwarding()) {
             let (label, action) = if self.automatic {
                 ("自动阅读", Action::Auto)
             } else {
@@ -219,7 +250,7 @@ impl Ui {
                 text.color[3] = (text.color[3] as f32 * alpha).round() as u8;
             }
         }
-        if clean && (self.reading.linger_ms == 0 || t < 0.5) {
+        if auto_hide && (self.reading.linger_ms == 0 || t < 0.5) {
             self.buttons.truncate(start.2);
         }
     }
@@ -342,6 +373,24 @@ mod tests {
         tick(&mut ui, 2600);
         assert!(!ui.frame().text.iter().any(|t| t.id == "history"));
         assert_eq!(ui.director.snapshot(), before);
+        std::fs::remove_dir_all(path).ok();
+    }
+
+    #[test]
+    fn bottom_bar_auto_hides_and_edge_tap_reveals_it() {
+        let (mut ui, path) = temporary_ui("reading-auto-hide");
+        ui.reading.auto_hide = true;
+        assert!(!ui.settings.clean_reading);
+        ui.perform(Action::Jump("chapter1.00700".into()));
+        ui.director.tick(500);
+        tick(&mut ui, 1);
+        assert!(ui.frame().text.iter().any(|t| t.id == "history"));
+        tick(&mut ui, 3200);
+        assert!(!ui.frame().text.iter().any(|t| t.id == "history"));
+        ui.pointer_moved((900., 702.));
+        ui.mouse_pressed(MouseButton::Left);
+        tick(&mut ui, 250);
+        assert!(ui.frame().text.iter().any(|t| t.id == "history"));
         std::fs::remove_dir_all(path).ok();
     }
 
