@@ -359,9 +359,10 @@ impl Cache {
         // nothing ever made room. Reclaim oldest unprotected
         // entries (not active/visible/hints/precache) down to where
         // the first missing precache candidate fits under the cap.
-        if let Some(first) = precache.iter().find(|r| missing(r)) {
+        let first_edge = precache.iter().find(|r| missing(r)).map(|r| r.1);
+        if let Some(first_edge) = first_edge {
             let cap = self.limit.saturating_sub(reserve);
-            let target = cap.saturating_sub(est_bytes(first.1));
+            let target = cap.saturating_sub(est_bytes(first_edge));
             while resident > target {
                 let Some((key, _)) = self
                     .entries
