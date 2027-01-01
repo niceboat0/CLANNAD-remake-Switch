@@ -202,7 +202,7 @@ mod horizon {
         } else {
             format!(
                 "游戏数据与本程序不匹配，无法启动。\n\n{}\n\n需要的数据版本：{}\n\
-                 请用与本程序同一版本的 nsp-kit 运行 make-data.sh，\n重新生成 data 文件夹并复制到 {SD_DATA}",
+                 请用清单指纹与本程序一致的 nsp-kit 运行 make-data.sh，\n重新生成 data 文件夹并复制到 {SD_DATA}",
                 problems.join("\n"),
                 expected_version()
             )
@@ -232,14 +232,11 @@ mod horizon {
     fn check_version(root: &Path, index: &[u8]) -> Result<()> {
         use sha2::{Digest, Sha256};
         let text = std::fs::read_to_string(root.join("ASSETS_VERSION")).context("缺少资源版本记录")?;
-        let commit = manifest_field(&text, "commit").unwrap_or_default();
-        let (short, long) = if commit.len() < BUILD_COMMIT.len() {
-            (commit, BUILD_COMMIT)
-        } else {
-            (BUILD_COMMIT, commit)
-        };
-        ensure!(short.len() >= 7 && long.starts_with(short) && long.bytes().all(|c| c.is_ascii_hexdigit()),
-            "资源构建版本与程序不符");
+        // The manifest's `commit=` is provenance only: it records which build generated
+        // the data folder, not whether this program can read it. Compatibility is the
+        // slot list fingerprint plus the index checksum below (and the text/ presence
+        // check in mount), so a code-only program update keeps working with the data
+        // folder already on the card instead of forcing a multi-gigabyte regeneration.
         let list = manifest_field(&text, "list").and_then(|s| u64::from_str_radix(s, 16).ok());
         ensure!(list == Some(LIST_FINGERPRINT), "资源排列与程序不符");
         let checksum = format!("{:x}", Sha256::digest(index));
