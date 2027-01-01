@@ -265,6 +265,31 @@ impl Ui {
                 self.extras.scenery[i] * pan,
             );
         }
+        // Idle-precache the other entries' scenery in focus-distance
+        // order so moving the focus shows its picture immediately
+        // instead of cold-decoding behind the fade. Grove/uphill are
+        // built-in scene textures outside the bundled art index.
+        if opening && t >= 1. {
+            let focus = self.extras.focus.unwrap_or(0) as isize;
+            let total = self.extras.entries.len() as isize;
+            for distance in 1..total {
+                for j in [focus + distance, focus - distance] {
+                    if j < 0 || j >= total {
+                        continue;
+                    }
+                    let resource = self.extras.entries[j as usize].3;
+                    if matches!(resource, "grove" | "uphill") {
+                        continue;
+                    }
+                    if let Some(art) = clannad_remake::assets::art(resource) {
+                        let key = crate::render::ArtKey::Bundled(art.texture);
+                        if !f.precache.iter().any(|entry| entry.0 == key) {
+                            f.precache.push((key, 1600));
+                        }
+                    }
+                }
+            }
+        }
         f.vertical_gradient(
             [0., 525., edge, 195.],
             color([21, 57, 52], 0.),

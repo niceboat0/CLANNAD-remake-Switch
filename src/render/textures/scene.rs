@@ -79,6 +79,11 @@ fn retry_delay(attempts: u32) -> u64 {
     [30, 120, 480, 1800][(attempts.saturating_sub(1) as usize).min(3)]
 }
 
+/// Rough resident size of a 16:9 image decoded at this edge tier.
+pub(super) fn est_bytes(edge: u32) -> usize {
+    (edge as usize) * (edge as usize) * 9 / 4
+}
+
 fn visible_image(key: ArtKey, image: Result<RgbaImage>, visible: bool) -> Result<RgbaImage> {
     // Keep prefetch failures retryable and route original-art errors back
     // through the existing UI that switches the player to the remake.
@@ -183,6 +188,8 @@ impl Cache {
         active: &[Request],
         visible: &[Request],
         hints: &[Request],
+        precache: &[Request],
+        reserve: usize,
         bytes: &[Option<clannad_remake::asset_data::AssetData>],
         now: u64,
     ) -> Result<bool> {
@@ -197,11 +204,12 @@ impl Cache {
             self.pack.is_some() || !active.iter().any(|r| matches!(r.0, ArtKey::Original(_))),
             "当前画面需要原版图片目录"
         );
-        self.cold
-            .retain(|key, _| wanted(key, hints) && !wanted(key, visible));
+        self.cold.retain(|key, _| {
+            (wanted(key, hints) || wanted(key, precache)) && !wanted(key, visible)
+        });
         // A failed placeholder whose backoff has expired is dropped so
         // the request below re-decodes it on this same page visit.
-        for request in active.iter().chain(visible).chain(hints) {
+        for request in active.iter().chain(visible).chain(hints).chain(precache) {
             if self.entries.get(&request.0).is_some_and(|e| e.failed)
                 && self
                     .failures
@@ -317,6 +325,7 @@ impl Cache {
                     let distance = visible
                         .iter()
                         .chain(hints)
+                        .chain(precache)
                         .position(|r| r.0 == **k)
                         .unwrap_or(usize::MAX);
                     (std::cmp::Reverse(distance), e.used)
@@ -325,7 +334,7 @@ impl Cache {
                 break;
             };
             resident -= self.entries.remove(&key).unwrap().bytes;
-            if wanted(&key, hints) {
+            if wanted(&key, hints) || wanted(&key, precache) {
                 // Evicted hint: do not immediately re-decode into the
                 // same full cache; revisit after a while.
                 self.cold.entry(key).or_insert(now + retry_delay(4));
@@ -355,14 +364,28 @@ impl Cache {
                 .iter()
                 .filter_map(|l| l.busy)
                 .any(|r| !wanted(&r.0, active) && !wanted(&r.0, visible));
-            let Some(((key, edge), _)) = next_request(
+            // (precache in flight also counts: it is neither active
+            // nor visible, so the check above already covers it.)
+            let mut next = next_request(
                 active,
                 visible,
                 if speculating { &[] } else { hints },
                 |r| missing(r) && !in_flight(r),
                 &self.cold,
                 now,
-            ) else {
+            );
+            if next.is_none() && !speculating {
+                // Precache is the lowest tier and budget-gated: it may
+                // only fill up to limit - reserve, so a long candidate
+                // list cannot decode-and-evict in a loop or crowd out
+                // active/visible art. Blocked candidates simply stay
+                // listed and dispatch later when room frees up.
+                let cap = self.limit.saturating_sub(reserve);
+                next = next_request(&[], &[], precache, |r| {
+                    missing(r) && !in_flight(r) && resident + est_bytes(r.1) <= cap
+                }, &self.cold, now);
+            }
+            let Some(((key, edge), _)) = next else {
                 break;
             };
             let source = match key {
@@ -394,6 +417,12 @@ mod tests {
         assert_eq!(placeholder.get_pixel(0, 0)[3], 0);
         let good = RgbaImage::from_pixel(2, 3, image::Rgba([1, 2, 3, 255]));
         assert_eq!(visible_image(key, Ok(good.clone()), true).unwrap(), good);
+    }
+
+    #[test]
+    fn est_bytes_matches_16_9_rgba() {
+        assert_eq!(est_bytes(1024), 1024 * 576 * 4);
+        assert!(est_bytes(1600) > 5 << 20 && est_bytes(1600) < 6 << 20);
     }
 
     #[test]

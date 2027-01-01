@@ -1502,7 +1502,32 @@ impl Ui {
     /// (5 names, 4 portraits) warms in fewer steps than the main
     /// cast (20 names, 18 portraits); a fresh `Ui` per work resets
     /// the progress.
+    /// Queue every remaining voice portrait for idle precache, in
+    /// distance order from the current character. All 18 fit the
+    /// scene cache at the 1024 tier, so after a few idle seconds on
+    /// any settings tab, stepping through characters never blanks.
+    fn precache_portraits(&self, f: &mut Frame) {
+        let i = self.settings_design.character as isize;
+        let total = portraits().len() as isize;
+        for distance in 3..total {
+            for j in [i + distance, i - distance] {
+                if j < 0 {
+                    continue;
+                }
+                if let Some((resource, _)) = portraits().get(j as usize)
+                    && let Some(art) = clannad_remake::assets::art(resource)
+                {
+                    let key = ArtKey::Bundled(art.texture);
+                    if !f.precache.iter().any(|entry| entry.0 == key) {
+                        f.precache.push((key, 1024));
+                    }
+                }
+            }
+        }
+    }
+
     pub(super) fn prewarm_voice_page(&mut self, f: &mut Frame) {
+        self.precache_portraits(f);
         let cast = cast();
         let name_steps = cast.len().div_ceil(5);
         let step = self.settings_design.voice_warm;
@@ -1690,6 +1715,7 @@ impl Ui {
                     }
                 }
             }
+            self.precache_portraits(f);
             if let Some((resource, crop)) = portraits().get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 1.);

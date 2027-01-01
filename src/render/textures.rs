@@ -200,6 +200,7 @@ impl TextureCache {
         dialog_portrait: Option<usize>,
         upcoming: &[ArtKey],
         upcoming_small: &[(ArtKey, u32)],
+        precache: &[(ArtKey, u32)],
         fast_forward: bool,
         refine_thumbnails: bool,
         original_pack: &Option<Arc<Pack>>,
@@ -449,10 +450,21 @@ impl TextureCache {
             .collect();
         // Small neighbours first at their display tier, then ordinary
         // lookahead at the viewport tier.
+        // Neighbour tiers are written for handheld; docked displays
+        // request a larger tier, and a smaller resident entry would
+        // be upgraded with a whole second decode. Lift hint tiers
+        // by the display scale so prefetch matches the real request.
+        let lift = |edge: u32| {
+            [384, 512, 768, 1024, 1280, 1600, 2160, 2880, 4096]
+                .into_iter()
+                .find(|&tier| tier as f32 >= edge as f32 * scale)
+                .unwrap_or(4096)
+                .min(scene_edge)
+        };
         let mut hints: Vec<(ArtKey, u32)> = Vec::new();
         for (key, edge) in upcoming_small
             .iter()
-            .map(|&(key, edge)| (key, edge.min(scene_edge)))
+            .map(|&(key, edge)| (key, lift(edge)))
             .chain(upcoming.iter().map(|&key| (key, scene_edge)))
             .chain(dialog_portrait.map(|index| (ArtKey::Bundled(index), scene_edge)))
         {
@@ -462,6 +474,21 @@ impl TextureCache {
                 hints.push((key, edge));
             }
         }
+        let mut precache_list: Vec<(ArtKey, u32)> = Vec::new();
+        for &(key, edge) in precache {
+            if active.iter().chain(&visible).chain(&hints).any(|r| r.0 == key) {
+                continue;
+            }
+            let edge = lift(edge);
+            if let Some(entry) = precache_list.iter_mut().find(|entry| entry.0 == key) {
+                entry.1 = entry.1.max(edge);
+            } else {
+                precache_list.push((key, edge));
+            }
+        }
+        // Reserve room for active/visible art: precache may only fill
+        // the cache up to limit - reserve (see scene::Cache).
+        let reserve = (24usize << 20).max(2 * scene::est_bytes(scene_edge));
         if !self.scene.prepare(
             device,
             queue,
@@ -471,6 +498,8 @@ impl TextureCache {
             &active,
             &visible,
             &hints,
+            &precache_list,
+            reserve,
             &self.bytes,
             self.frame,
         )? {

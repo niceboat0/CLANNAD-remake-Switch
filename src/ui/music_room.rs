@@ -466,6 +466,18 @@ impl Ui {
                         }
                     }
                 }
+                // A track plays for minutes: idle-precache farther
+                // covers so manual skipping / auto-advance hits.
+                for delta in [2isize, -2, 3, -3, 4, -4, 5, -5] {
+                    let next =
+                        items[(pos as isize + delta).rem_euclid(items.len() as isize) as usize];
+                    if let Some(art) = clannad_remake::assets::art(sleeve_art(&tracks()[next])) {
+                        let key = crate::render::ArtKey::Bundled(art.texture);
+                        if !f.precache.iter().any(|entry| entry.0 == key) {
+                            f.precache.push((key, 1024));
+                        }
+                    }
+                }
             }
         }
         // The outgoing cover stays underneath until the incoming one

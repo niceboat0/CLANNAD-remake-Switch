@@ -116,6 +116,19 @@ impl State {
                 let next = (position as isize + delta).rem_euclid(frames.len() as isize) as usize;
                 hint(f, self.current().frames[frames[next]]);
             }
+            // Farther frames idle-precache at the same tier; the
+            // budget gate keeps rapid flipping from thrashing.
+            for delta in [3isize, -3, 4, -4] {
+                let next = (position as isize + delta).rem_euclid(frames.len() as isize) as usize;
+                let neighbour = self.current().frames[frames[next]];
+                let key = match f.original_pack.as_ref().and_then(|p| p.lookup(neighbour)) {
+                    Some((key, _)) => ArtKey::Original(key),
+                    None => ArtKey::Bundled(ALBUM.pictures[neighbour].texture),
+                };
+                if !f.precache.iter().any(|entry| entry.0 == key) {
+                    f.precache.push((key, 1280));
+                }
+            }
         }
         // Also warm the first frame of each neighbouring group: group
         // switches were always a cold decode before this.
