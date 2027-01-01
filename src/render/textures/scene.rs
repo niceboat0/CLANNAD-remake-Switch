@@ -317,7 +317,7 @@ impl Cache {
                     let distance = visible
                         .iter()
                         .chain(hints)
-                        .position(|r| r.0 == *k)
+                        .position(|r| r.0 == **k)
                         .unwrap_or(usize::MAX);
                     (std::cmp::Reverse(distance), e.used)
                 })

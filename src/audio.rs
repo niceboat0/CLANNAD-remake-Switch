@@ -647,7 +647,7 @@ impl Audio {
         std::thread::Builder::new()
             .name("album-load".into())
             .spawn(move || {
-                    for mut job in jobs {
+                    while let Ok(mut job) = jobs.recv() {
                         // Latest cue wins: drain anything queued behind
                         // this job so stale switches never decode.
                         while let Ok(next) = jobs.try_recv() {
