@@ -399,9 +399,27 @@ mod horizon {
     }
 
     /// Large JSON copied by pack_assets.py under `text/`, parsed then dropped by the caller.
+    ///
+    /// The story/direction JSON is ~117 MB of SD reads at start-up.
+    /// The old Switch version shipped zlib `.z` copies in the data
+    /// package (decompress ~196 MiB/s vs card ~50 MiB/s); the new
+    /// baseline dropped both ends and re-adding them to the package
+    /// needs a data repack. Instead the first run writes a `.z`
+    /// cache under `cache/text/` in the background and later runs
+    /// read that. Fail-open throughout: any cache problem falls
+    /// back to the plain file, and size+mtime in the header
+    /// invalidates the cache when the data folder changes.
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
         let started = std::time::Instant::now();
+        if let Some(text) = read_text_cache(&file, path) {
+            crate::startup_mark(&format!(
+                "  读取 {path} {:.1} MB（.z 缓存）用时 {:.2}s",
+                text.len() as f64 / 1048576.0,
+                started.elapsed().as_secs_f64()
+            ));
+            return Ok(Cow::Owned(text));
+        }
         let text = std::fs::read_to_string(&file)
             .with_context(|| format!("读取 {}", file.display()))?;
         crate::startup_mark(&format!(
@@ -409,7 +427,72 @@ mod horizon {
             text.len() as f64 / 1048576.0,
             started.elapsed().as_secs_f64()
         ));
+        if text.len() > (1 << 20) {
+            spawn_text_cache_write(file, path.to_owned());
+        }
         Ok(Cow::Owned(text))
+    }
+
+    fn text_cache_file(path: &str) -> PathBuf {
+        Path::new(crate::switch::SD_ROOT)
+            .join("cache/text")
+            .join(format!("{path}.z"))
+    }
+
+    fn text_stamp(file: &Path) -> Option<(u64, u64, u32)> {
+        let meta = std::fs::metadata(file).ok()?;
+        let modified = meta.modified().ok()?
+            .duration_since(std::time::UNIX_EPOCH).ok()?;
+        Some((meta.len(), modified.as_secs(), modified.subsec_nanos()))
+    }
+
+    fn read_text_cache(file: &Path, path: &str) -> Option<String> {
+        let (len, secs, nanos) = text_stamp(file)?;
+        let raw = std::fs::read(text_cache_file(path)).ok()?;
+        if raw.len() < 24 || &raw[..4] != b"CLZ1" {
+            return None;
+        }
+        let get_u64 = |at: usize| u64::from_le_bytes(raw[at..at + 8].try_into().ok()?);
+        if get_u64(4)? != len || get_u64(12)? != secs
+            || u32::from_le_bytes(raw[20..24].try_into().ok()?) != nanos
+        {
+            return None;
+        }
+        let plain = miniz_oxide::inflate::decompress_to_vec(&raw[24..]).ok()?;
+        if plain.len() as u64 != len {
+            return None;
+        }
+        String::from_utf8(plain).ok()
+    }
+
+    fn spawn_text_cache_write(file: PathBuf, path: String) {
+        let _ = std::thread::Builder::new()
+            .name("text-zcache".into())
+            .spawn(move || {
+                // Let start-up parsing and the title intro finish
+                // first; this is idle-time work for the next launch.
+                std::thread::sleep(std::time::Duration::from_secs(15));
+                let Some((len, secs, nanos)) = text_stamp(&file) else { return };
+                let Ok(plain) = std::fs::read(&file) else { return };
+                if plain.len() as u64 != len {
+                    return;
+                }
+                let compressed = miniz_oxide::deflate::compress_to_vec(&plain, 1);
+                let cache = text_cache_file(&path);
+                if let Some(parent) = cache.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let mut out = Vec::with_capacity(24 + compressed.len());
+                out.extend_from_slice(b"CLZ1");
+                out.extend_from_slice(&len.to_le_bytes());
+                out.extend_from_slice(&secs.to_le_bytes());
+                out.extend_from_slice(&nanos.to_le_bytes());
+                out.extend_from_slice(&compressed);
+                let tmp = cache.with_extension("z.tmp");
+                if std::fs::write(&tmp, &out).is_ok() {
+                    let _ = std::fs::rename(&tmp, &cache);
+                }
+            });
     }
 
     /// A `bundled_bytes!` file from `text/`, read once and kept (fonts, start-up artwork).

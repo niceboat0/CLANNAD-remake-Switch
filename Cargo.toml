@@ -22,6 +22,7 @@ pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 sha2 = "0.10"
+miniz_oxide = "0.8"
 zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 clannad-legacy = { path = "src/legacy" }
 clannad-update = { path = "src/update" }

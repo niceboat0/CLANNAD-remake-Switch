@@ -1709,7 +1709,10 @@ impl Ui {
             self.book.map.tick(delta, !self.settings.no_window_animation);
         }
         self.tick_settings_hover(delta);
-        if self.view == View::Title && !self.book.linked {
+        // Save-album preload waits until the title intro is done:
+        // reader + thumbnail decodes must not compete with the
+        // white-fade/menu animation for CPU.
+        if self.view == View::Title && !self.book.linked && self.title.ready() {
             self.preload_archive();
         }
         if matches!(self.view, View::Save | View::Load) || self.archive_preloading() {

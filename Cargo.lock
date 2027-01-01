@@ -349,6 +349,7 @@ dependencies = [
  "encoding_rs",
  "glyphon",
  "image",
+ "miniz_oxide 0.8.9",
  "pollster 0.4.0",
  "rfd",
  "rodio",
