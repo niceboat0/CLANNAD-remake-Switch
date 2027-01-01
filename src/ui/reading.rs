@@ -85,16 +85,11 @@ impl State {
         if !self.toolbar_auto_hide(clean) || hidden {
             self.linger_ms = 0;
         }
-        let bar = self
-            .toolbar
-            .get_or_insert(if self.toolbar_auto_hide(clean) && self.linger_ms == 0 {
-                0.
-            } else {
-                1.
-            });
+        let shown = !self.toolbar_auto_hide(clean) || self.linger_ms > 0;
+        let bar = self.toolbar.get_or_insert(if shown { 1. } else { 0. });
         *bar = approach(
             *bar,
-            !self.toolbar_auto_hide(clean) || self.linger_ms > 0,
+            shown,
             if animate { delta as f32 / 200. } else { 1. },
         );
         self.hidden_amount = approach(
