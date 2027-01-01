@@ -23,7 +23,7 @@ fn artwork_or_placeholder(index: usize, result: Result<RgbaImage>) -> RgbaImage 
 }
 mod scene;
 
-const HD_CACHE_BYTES: u64 = 256 * 1024 * 1024;
+const HD_CACHE_BYTES: u64 = 128 * 1024 * 1024;
 const HD_PENDING_LIMIT: usize = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -267,7 +267,9 @@ impl TextureCache {
             let desired = super::W * scale * 1.25;
             hd.edge = if hd_enabled {
                 // Pack sources can be up to 2048 px before upscaling.
-                [2160, 2880, 4096]
+                // 1600 covers the 1280-wide handheld viewport with headroom;
+                // decoding to 2160 there only cost memory and upload time.
+                [1600, 2160, 2880, 4096]
                     .into_iter()
                     .find(|&edge| edge as f32 >= desired)
                     .unwrap_or(4096)
@@ -300,6 +302,10 @@ impl TextureCache {
                                 last_used: self.frame,
                             },
                         );
+                        // One HD upload per frame; further results stay in
+                        // the channel for the next frame instead of stacking
+                        // multi-megabyte uploads into a single frame.
+                        break;
                     }
                     Ok(_) => {}
                     Err(error) => {
@@ -375,9 +381,14 @@ impl TextureCache {
                 }
             }
         }
+        let scene_edge = [1600, 2160, 2880, 4096]
+            .into_iter()
+            .find(|&edge| edge as f32 >= super::W * scale * 1.25)
+            .unwrap_or(4096)
+            .min(device.limits().max_texture_dimension_2d);
         if !self.scene.prepare(
             device, queue, &self.layout, &self.sampler, original_pack,
-            &active, &hints, &self.bytes, self.frame,
+            &active, &hints, &self.bytes, self.frame, scene_edge,
         )? {
             return Ok(false);
         }

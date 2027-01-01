@@ -15,8 +15,8 @@ enum Source {
 }
 
 impl Source {
-    fn decode(&self, key: ArtKey) -> Result<RgbaImage> {
-        match (self, key) {
+    fn decode(&self, key: ArtKey, edge: u32) -> Result<RgbaImage> {
+        let image = match (self, key) {
             (Self::Bundled(bytes), ArtKey::Bundled(index)) => {
                 let image = match super::hd_art::patch::image(index) {
                     Some(image) => image,
@@ -29,8 +29,28 @@ impl Source {
             }
             (Self::Original(pack), ArtKey::Original(key)) => pack.decode(key),
             _ => anyhow::bail!("图片来源不匹配"),
-        }
+        }?;
+        Ok(fit_edge(image, edge))
     }
+}
+
+/// Standard art ships at 2x; decoding and uploading it whole wastes GPU
+/// memory (a 2560x1440 background is ~14.7 MB, so the 48 MB cache holds
+/// about three and lookahead prefetch thrashes). Shrink on the decode
+/// worker to the viewport edge tier before upload.
+fn fit_edge(image: RgbaImage, edge: u32) -> RgbaImage {
+    let (width, height) = image.dimensions();
+    let largest = width.max(height);
+    if edge == 0 || largest <= edge {
+        return image;
+    }
+    let scaled = |length: u32| ((u64::from(length) * u64::from(edge) / u64::from(largest)) as u32).max(1);
+    image::imageops::resize(
+        &image,
+        scaled(width),
+        scaled(height),
+        image::imageops::FilterType::Triangle,
+    )
 }
 
 struct Entry {
@@ -49,22 +69,22 @@ fn visible_image(key: ArtKey, image: Result<RgbaImage>, visible: bool) -> Result
 }
 
 struct Lane {
-    request: mpsc::SyncSender<(ArtKey, Source)>,
+    request: mpsc::SyncSender<(ArtKey, Source, u32)>,
     result: mpsc::Receiver<(ArtKey, Source, Result<RgbaImage>)>,
     busy: Option<ArtKey>,
 }
 
 impl Lane {
     fn new() -> Result<Self> {
-        let (request, work) = mpsc::sync_channel::<(ArtKey, Source)>(1);
+        let (request, work) = mpsc::sync_channel::<(ArtKey, Source, u32)>(1);
         let (send, result) = mpsc::sync_channel(1);
         let after = clannad_remake::content::active().is_some();
         std::thread::Builder::new()
             .name("scene-decode".into())
             .spawn(move || {
                 clannad_remake::content::select(after);
-                while let Ok((key, source)) = work.recv() {
-                    let image = source.decode(key);
+                while let Ok((key, source, edge)) = work.recv() {
+                    let image = source.decode(key, edge);
                     if send.send((key, source, image)).is_err() {
                         break;
                     }
@@ -103,10 +123,11 @@ fn next_request(
 
 impl Cache {
     pub(super) fn new(limit: usize) -> Result<Self> {
+        // Always two lanes: one may be busy with a speculative hint, the
+        // other must still serve a visible miss immediately after a jump
+        // instead of freezing presentation until the hint finishes.
         let mut lanes = vec![Lane::new()?];
-        if limit > 48 << 20
-            && let Ok(lane) = Lane::new()
-        {
+        if let Ok(lane) = Lane::new() {
             lanes.push(lane);
         }
         Ok(Self {
@@ -133,6 +154,7 @@ impl Cache {
         hints: &[ArtKey],
         bytes: &[Option<clannad_remake::asset_data::AssetData>],
         now: u64,
+        edge: u32,
     ) -> Result<bool> {
         if self.pack.as_ref().map(Arc::as_ptr) != pack.as_ref().map(Arc::as_ptr) {
             self.entries.retain(|k, _| matches!(k, ArtKey::Bundled(_)));
@@ -250,7 +272,7 @@ impl Cache {
             };
             self.lanes[index]
                 .request
-                .try_send((key, source))
+                .try_send((key, source, edge))
                 .map_err(|_| anyhow::anyhow!("无法提交场景解码任务"))?;
             self.lanes[index].busy = Some(key);
         }
@@ -273,6 +295,14 @@ mod tests {
         assert_eq!(placeholder.get_pixel(0, 0)[3], 0);
         let good = RgbaImage::from_pixel(2, 3, image::Rgba([1, 2, 3, 255]));
         assert_eq!(visible_image(key, Ok(good.clone()), true).unwrap(), good);
+    }
+
+    #[test]
+    fn fit_edge_shrinks_oversized_art_to_viewport_tier() {
+        let image = RgbaImage::from_pixel(2560, 1440, image::Rgba([9, 8, 7, 255]));
+        assert_eq!(fit_edge(image.clone(), 1600).dimensions(), (1600, 900));
+        assert_eq!(fit_edge(image.clone(), 4096).dimensions(), (2560, 1440));
+        assert_eq!(fit_edge(image, 0).dimensions(), (2560, 1440));
     }
 
     #[test]
