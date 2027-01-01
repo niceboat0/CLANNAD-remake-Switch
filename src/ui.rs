@@ -1269,6 +1269,12 @@ impl Ui {
                 {
                     self.audio.pause_scene_audio();
                 }
+                // Entering Settings from Pause had no feedback sound at
+                // all; from Title the TRET confirm already played.
+                // Must run after pause_scene_audio, which stops hover.
+                if view == View::Settings && self.view != View::Title {
+                    self.audio.play_menu_hover();
+                }
                 if view == View::Title {
                     self.toast = None;
                     self.autosave();
@@ -1463,6 +1469,7 @@ impl Ui {
                 if self.settings_tab != tab {
                     self.settings_design.page.begin();
                     self.settings_design.select_tab(tab);
+                    self.audio.play_menu_hover();
                 }
                 self.settings_tab = tab;
                 self.font_dropdown = None;

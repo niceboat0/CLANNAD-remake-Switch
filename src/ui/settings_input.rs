@@ -335,6 +335,9 @@ impl Ui {
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, r)| r)
             .or(Some(rect));
+        if self.panel.focus != Some(rect) {
+            self.audio.play_menu_hover();
+        }
     }
     pub(super) fn draw_settings_overlay(&mut self, f: &mut Frame) {
         if !matches!(self.view, View::Settings | View::Fonts) {

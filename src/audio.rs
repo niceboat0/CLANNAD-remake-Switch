@@ -1138,7 +1138,10 @@ impl Audio {
             player.stop();
         }
         self.stop_preview();
-        for player in [&self.voice, &self.nature, &self.title_select]
+        // title_select is transient UI feedback (like hover ticks):
+        // pausing it here silenced entering Settings from the title
+        // and replayed it late on return.
+        for player in [&self.voice, &self.nature]
             .into_iter()
             .flatten()
         {
@@ -1162,7 +1165,7 @@ impl Audio {
             }
         }
         self.stop_preview();
-        for player in [&self.voice, &self.title_select].into_iter().flatten() {
+        for player in [&self.voice].into_iter().flatten() {
             player.play();
         }
         if self.nature_enabled && !matches!(self.theme, "fantasy" | "title" | "") {
