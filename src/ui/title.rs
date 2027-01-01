@@ -24,11 +24,12 @@ struct TitleIntro {
 
 impl TitleIntro {
     const STARTUP: Self = if cfg!(target_os = "horizon") {
-        // The Switch: the wordmark on white is shown on the framebuffer before winit/EGL take
-        // the window, and the screen is black between that and the first frame. Fading in from
-        // black keeps the white to a single showing, so that gap reads as a transition rather
-        // than the start-up picture loading a second time.
-        Self { hold: 100, fade: 450, pause: 0, logo: 250, menu_fade: 450, from_black: true, warm: false }
+        // Restored on request: the previous Switch version faded in from a
+        // white screen into the title (the desktop timing below). The
+        // shortened black fade that replaced it read as the transition
+        // being gone. First press still skips and acts, so input is not
+        // held hostage by the longer intro.
+        Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
     } else {
         Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
     };
@@ -842,7 +843,7 @@ impl Ui {
                 {
                     static TITLE_READY: std::sync::Once = std::sync::Once::new();
                     TITLE_READY.call_once(|| {
-                        // The intro is 1250 ms. If the wall-clock gap from "音频就绪" is much
+                        // The intro is 5200 ms. If the wall-clock gap from "音频就绪" is much
                         // larger than this count, deltas were consumed while the view was not
                         // Title, i.e. the intro started late rather than running slowly.
                         clannad_remake::startup_mark(&format!(
