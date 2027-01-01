@@ -63,6 +63,7 @@ impl Cache {
             std::thread::Builder::new()
                 .name(format!("timeline-thumbnails-{worker}"))
                 .spawn(move || {
+                    clannad_remake::tune_worker(1 + (worker as i32 & 1), 0b110, 0);
                     clannad_remake::content::select(after);
                     loop {
                         let request = {

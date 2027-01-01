@@ -613,6 +613,18 @@ impl Audio {
         {
             self.decoded_music.remove(0);
         }
+        // Total PCM budget: two mid-size tracks plus a prefetched third used to
+        // peak past 100 MiB; evict oldest (never the newest/current) over 64.
+        while self.decoded_music.len() > 1
+            && self
+                .decoded_music
+                .iter()
+                .map(|(_, source)| source.pcm_bytes())
+                .sum::<u64>()
+                > (64 << 20)
+        {
+            self.decoded_music.remove(0);
+        }
     }
     pub fn suspend_title(&mut self) {
         self.finish_switch();

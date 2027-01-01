@@ -238,6 +238,12 @@ bool nxshim_cpu_boost(bool on) {
 
 // libnx starts every new thread on the process's default core (0), so start-up workers ask for
 // a core of their own (the npdm allows 0-2).
+bool nxshim_set_thread_core(int ideal, unsigned mask) {
+    return R_SUCCEEDED(svcSetThreadCoreMask(CUR_THREAD_HANDLE, ideal, mask));
+}
+bool nxshim_set_thread_priority(int priority) {
+    return R_SUCCEEDED(svcSetThreadPriority(CUR_THREAD_HANDLE, priority));
+}
 bool nxshim_pin_thread(int core) {
     if (core < 0 || core > 2) return false;
     return R_SUCCEEDED(svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core));
@@ -612,7 +618,7 @@ void nxshim_save_unmount(void) {
 // ---- Audio (audout) ----------------------------------------------------------------------
 // 48 kHz stereo signed 16-bit, the format audout plays natively. Three buffers rotate: the
 // game's audio thread fills whichever the service has finished with.
-#define AUD_BUFFERS 3
+#define AUD_BUFFERS 4
 static AudioOutBuffer g_aud_buf[AUD_BUFFERS];
 static void *g_aud_mem[AUD_BUFFERS];
 static size_t g_aud_size;

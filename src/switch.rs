@@ -28,6 +28,8 @@ unsafe extern "C" {
     fn nxshim_memory(used: *mut u64, total: *mut u64);
     fn nxshim_cpu_boost(on: bool) -> bool;
     fn nxshim_pin_thread(core: i32) -> bool;
+    fn nxshim_set_thread_core(ideal: i32, mask: u32) -> bool;
+    fn nxshim_set_thread_priority(priority: i32) -> bool;
     fn nxshim_full_memory() -> bool;
     fn nxshim_nintendo_ext_font(data: *mut *const u8, size: *mut usize) -> bool;
     fn nxshim_events_init();
@@ -86,6 +88,20 @@ pub fn cpu_boost(on: bool) -> bool {
 pub fn pin_current_thread(core: i32) -> bool {
     // SAFETY: changes the calling thread's own affinity.
     unsafe { nxshim_pin_thread(core) }
+}
+
+/// Worker tuning: keep decode/audio off the main thread's core 0. New threads all
+/// start on core 0 at the lowest priority (59), so image decode used to starve
+/// the audio feeder (64 ms of audout buffering) whenever the main thread ran a
+/// long frame. `mask` allows migration between cores 1/2; priority 0 = keep.
+pub fn tune_worker(ideal: i32, mask: u32, priority: i32) {
+    // SAFETY: changes the calling thread's own affinity/priority.
+    unsafe {
+        nxshim_set_thread_core(ideal, mask);
+        if priority > 0 {
+            nxshim_set_thread_priority(priority);
+        }
+    }
 }
 
 /// Running as a full application (not the .nro in applet mode, which has little memory).

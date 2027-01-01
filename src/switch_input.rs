@@ -263,6 +263,10 @@ impl App {
             if let Some(mapper) = &mut self.switch.mapper {
                 mapper.reset(0);
             }
+            // HOME/sleep may be followed by a force-close: autosave like exit does.
+            if self.ui.view != crate::ui::View::Title {
+                self.ui.autosave();
+            }
             if let Err(error) = switch::commit_saves() { self.ui.notify(error.to_string()); }
         }
         if sys.focus_gained || sys.resumed {
@@ -274,6 +278,8 @@ impl App {
                 mapper.reset(held);
             }
             self.next_frame = Instant::now();
+            // Do not feed the whole suspended span to the演出 clock on resume.
+            self.ui.reset_frame_clock();
         }
         if sys.mode_changed {
             let docked = switch::docked();

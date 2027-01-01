@@ -68,6 +68,8 @@ impl Drop for HorizonOutput {
 }
 
 fn play(mut source: MixerSource, running: Arc<AtomicBool>, paused: Arc<AtomicBool>) {
+    // Off core 0 and above decode priority: image loading must not starve BGM.
+    clannad_remake::tune_worker(1, 0b110, 43);
     let mut buffer = vec![0i16; FRAMES * 2];
     let mut pending = false;
     while running.load(Ordering::Relaxed) {

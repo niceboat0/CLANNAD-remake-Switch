@@ -60,6 +60,7 @@ impl HdCache {
         std::thread::Builder::new()
             .name("hd-artwork".into())
             .spawn(move || {
+                clannad_remake::tune_worker(2, 0b110, 0);
                 clannad_remake::content::select(after);
                 while let Ok(HdRequest { key, standard }) = work.recv() {
                     let bytes = clannad_remake::asset_data::load(standard);

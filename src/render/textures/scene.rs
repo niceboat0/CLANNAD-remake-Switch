@@ -107,6 +107,9 @@ impl Lane {
         std::thread::Builder::new()
             .name("scene-decode".into())
             .spawn(move || {
+                static LANE: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+                let lane = LANE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                clannad_remake::tune_worker(1 + (lane & 1), 0b110, 0);
                 clannad_remake::content::select(after);
                 while let Ok((key, source, edge)) = work.recv() {
                     let image = source.decode(key, edge);

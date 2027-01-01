@@ -9,6 +9,13 @@ pub mod switch_alloc;
 
 /// Records a start-up stage (the Switch buffers the timings in memory; no-op elsewhere).
 #[inline]
+/// Tune a worker thread's core affinity/priority (Switch only, no-op elsewhere).
+#[inline]
+pub fn tune_worker(_ideal: i32, _mask: u32, _priority: i32) {
+    #[cfg(target_os = "horizon")]
+    switch::tune_worker(_ideal, _mask, _priority);
+}
+
 pub fn startup_mark(_stage: &str) {
     #[cfg(target_os = "horizon")]
     switch::startup_mark(_stage);
