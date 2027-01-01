@@ -771,10 +771,11 @@ pub struct Mapper {
     held: u32,
     /// Newly pressed this frame, for remap capture.
     pub pressed: u32,
-    /// Left-stick navigation (virtual directions + stick click). The
-    /// story screen turns this off (Parker: the left stick does nothing
-    /// while reading, so a resting thumb cannot open history / timeline
-    /// or replay); menus keep it.
+    /// Stick navigation (virtual directions + stick click; the right
+    /// stick mirrors the left, Parker 2027-01-01). The story screen
+    /// turns this off (the sticks do nothing while reading, so a
+    /// resting thumb cannot open history / timeline or replay);
+    /// menus keep it.
     pub nav_enabled: bool,
     active: [bool; Action::ALL.len()],
     since: [u64; Action::ALL.len()],
@@ -831,7 +832,7 @@ impl Mapper {
     pub fn is_active(&self, action: Action) -> bool {
         self.active[action as usize]
     }
-    /// The left stick as virtual direction buttons, after the deadzone.
+    /// A stick as virtual direction buttons, after the deadzone.
     fn nav_bits(&self, (x, y): (f32, f32)) -> u32 {
         let (x, y) = deadzone((x, y), self.cfg.deadzone);
         let mut bits = 0;
@@ -854,9 +855,15 @@ impl Mapper {
         self.last_ms = Some(now_ms);
 
         let now = if self.nav_enabled {
-            raw.buttons | self.nav_bits(raw.left)
+            // Right stick mirrors the left: directions and click.
+            let click = if raw.buttons & Button::RStick.bit() != 0 {
+                Button::LStick.bit()
+            } else {
+                0
+            };
+            raw.buttons | click | self.nav_bits(raw.left) | self.nav_bits(raw.right)
         } else {
-            raw.buttons & !Button::LStick.bit()
+            raw.buttons & !(Button::LStick.bit() | Button::RStick.bit())
         };
         self.blocked &= now;
         // Emergency reset first, on physical buttons, before any mapping.
@@ -950,18 +957,9 @@ impl Mapper {
             self.active[i] = down;
         }
 
-        // The right stick scrolls like a mouse wheel.
-        let (_, y) = deadzone(raw.right, self.cfg.deadzone);
-        if y == 0. {
-            self.scroll = 0.;
-        } else {
-            self.scroll += y * self.cfg.scroll_speed * dt;
-            let whole = self.scroll.trunc();
-            if whole != 0. {
-                self.scroll -= whole;
-                events.push(Event::Scroll(whole));
-            }
-        }
+        // The right stick mirrors the left (navigation above), so it
+        // no longer scrolls like a mouse wheel.
+        let _ = dt;
         events
     }
 }
@@ -1309,27 +1307,27 @@ mod tests {
         assert_eq!(m.update(&up, 0), vec![Event::Down(Action::Up)]);
         let small = Raw { left: (0., 0.1), ..Raw::default() };
         assert_eq!(m.update(&small, 16), vec![Event::Up(Action::Up)]);
-        let mut lines = 0.;
-        for t in 1..=60 {
-            let tilt = Raw { right: (0., 1.), ..Raw::default() };
-            for e in m.update(&tilt, 16 + t * 16) {
-                if let Event::Scroll(n) = e {
-                    lines += n;
-                }
-            }
-        }
-        assert!((9. ..=12.).contains(&lines), "{lines}");
-        // Story screen: left stick (directions and click) does nothing.
+        // Right stick mirrors the left: directions, no wheel scroll.
+        let right_up = Raw { right: (0., 0.9), ..Raw::default() };
+        assert_eq!(m.update(&right_up, 32), vec![Event::Down(Action::Up)]);
+        assert_eq!(m.update(&Raw::default(), 48), vec![Event::Up(Action::Up)]);
+        let right_left = Raw { right: (-0.9, 0.), ..Raw::default() };
+        assert_eq!(m.update(&right_left, 64), vec![Event::Down(Action::Left)]);
+        // Story screen: both sticks (directions and clicks) do nothing.
         let mut m = Mapper::new(Config::default());
         m.nav_enabled = false;
         let tilt = Raw {
-            buttons: Button::LStick.bit(),
+            buttons: Button::LStick.bit() | Button::RStick.bit(),
             left: (0., 0.9),
+            right: (0.9, 0.),
             ..Raw::default()
         };
         assert_eq!(m.update(&tilt, 0), Vec::<Event>::new());
         m.nav_enabled = true;
-        assert_eq!(m.update(&tilt, 16), vec![Event::Down(Action::Up)]);
+        assert_eq!(
+            m.update(&tilt, 16),
+            vec![Event::Down(Action::Up), Event::Down(Action::Right)]
+        );
     }
 
     #[test]

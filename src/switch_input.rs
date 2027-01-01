@@ -27,6 +27,8 @@ pub struct SwitchState {
     paused: bool,
     /// Physical ZL / ZR held last frame, for archive-tab toggle edges.
     prev_triggers: u32,
+    /// Config the settings guide lines were built from.
+    guide_cfg: Option<Config>,
 }
 
 impl SwitchState {
@@ -42,6 +44,7 @@ impl SwitchState {
             render_size: None,
             paused: false,
             prev_triggers: 0,
+            guide_cfg: None,
         }
     }
 
@@ -96,9 +99,14 @@ impl App {
             }
         };
         pad.set_single_joycon(mapper.cfg.preset == Preset::SingleJoycon);
-        if self.ui.view == crate::ui::View::Settings {
+        if self.ui.view == crate::ui::View::Settings
+            && self.switch.guide_cfg.as_ref() != Some(&mapper.cfg)
+        {
+            // Rebuild the guide lines only when the config changes,
+            // not every frame spent on the settings page.
             self.ui.switch_bindings = Overlay::new().lines(&mapper.cfg);
             self.ui.switch_masks = mapper.cfg.bindings;
+            self.switch.guide_cfg = Some(mapper.cfg.clone());
         }
         // Left stick does nothing on the story screen (menus keep it);
         // the remap overlay still captures it wherever it was opened.

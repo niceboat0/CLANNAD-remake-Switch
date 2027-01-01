@@ -920,7 +920,8 @@ impl Layer {
                 let [x, y] = transform.point([t.rect[0], t.rect[1]]);
                 t.rect[0] = x;
                 t.rect[1] = y;
-                t.presentation_scale *= transform.scale;
+                t.presentation_scale *=
+                    super::settings_design::quantize_scale(transform.scale);
                 t.clip = t.clip.map(|rect| transform.rect(rect));
             }
             t.color[3] = (t.color[3] as f32 * opacity) as u8;

@@ -797,7 +797,9 @@ impl Ui {
             frame.rect(screen, [1., 1., 1., (96. / 255.) * (1. - background)]);
             frame.quads.last_mut().unwrap().additive = true;
         }
-        frame.rect(screen, [shade, shade, shade, 1. - background]);
+        if background < 1. {
+            frame.rect(screen, [shade, shade, shade, 1. - background]);
+        }
         let leaving = self
             .title
             .pending

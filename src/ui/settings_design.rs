@@ -38,6 +38,17 @@ pub(super) fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], tint: [f32; 4]) {
     q.rotation = dy.atan2(dx);
     q.pivot = a;
 }
+
+/// Round a continuous animation scale to 0.02 steps (exact at 1.0) so
+/// glyphon reuses rasterized glyphs instead of re-rasterizing per frame.
+pub(super) fn quantize_scale(scale: f32) -> f32 {
+    if (scale - 1.).abs() < 0.001 {
+        1.
+    } else {
+        (scale / 0.02).round() * 0.02
+    }
+}
+
 fn rounded(f: &mut Frame, rect: Rect, tint: [f32; 4], radius: f32, border: f32) {
     f.rect(rect, tint);
     f.quads.last_mut().unwrap().rounding = [radius, border];
@@ -666,7 +677,9 @@ impl Ui {
         } else {
             amount
         };
-        (ink, 1. + 0.065 * motion, 1.5 * motion)
+        // Quantized so hover animation does not re-rasterize glyphs
+        // at a new scale every frame (same step as the tab titles).
+        (ink, quantize_scale(1. + 0.065 * motion), 1.5 * motion)
     }
 
     pub(super) fn settings_surface(&self, f: &mut Frame, rect: Rect) {
@@ -889,7 +902,7 @@ impl Ui {
         for (index, (caption, action)) in choices.into_iter().enumerate() {
             let rect = [x + 3. + cell * index as f32, y, cell, h];
             let (ink, scale, lift) = if index == selected {
-                ([21, 63, 48, 255], 1. + 0.07 * pulse, 0.)
+                ([21, 63, 48, 255], quantize_scale(1. + 0.07 * pulse), 0.)
             } else {
                 self.settings_hover_style(rect)
             };
