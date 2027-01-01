@@ -1,5 +1,5 @@
-mod frost;
 mod collection;
+mod frost;
 pub(crate) use collection::CollectionPage;
 pub(crate) mod hd_art;
 pub(crate) mod original_art;
@@ -11,8 +11,7 @@ use clannad_remake::story::Scene;
 use glyphon::cosmic_text::{Align, Wrap};
 use glyphon::{
     Attrs, Buffer, Cache, Color, ColorMode, Family, FontSystem, Metrics, Resolution, Shaping,
-    SwashCache,
-    TextArea, TextAtlas, TextBounds, TextRenderer, Viewport, Weight,
+    SwashCache, TextArea, TextAtlas, TextBounds, TextRenderer, Viewport, Weight,
 };
 use std::{collections::HashMap, sync::Arc};
 use winit::{event_loop::ActiveEventLoop, window::Window};
@@ -48,8 +47,10 @@ pub const TITLE_RUBY_TEXTURE: usize = 13;
 pub const TITLE_COPYRIGHT_TEXTURE: usize = 14;
 pub const TITLE_BACKGROUND_ASSET: &str = "assets/art/title-v1/grove.png";
 // Keep UI art after the generated chapter and opening sequence indices.
-pub const STAFF_ALBUM_TEXTURE: usize =
-    17 + clannad_remake::assets::CHAPTER_ART.len() + clannad_remake::movies::SLOTS + clannad_remake::credits::PHOTO_COUNT;
+pub const STAFF_ALBUM_TEXTURE: usize = 17
+    + clannad_remake::assets::CHAPTER_ART.len()
+    + clannad_remake::movies::SLOTS
+    + clannad_remake::credits::PHOTO_COUNT;
 pub const STAFF_ORNAMENTS_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 1;
 pub const STAFF_DEDICATION_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 2;
 pub const TITLE_LETTERS_TEXTURE: usize = STAFF_DEDICATION_TEXTURE + 1;
@@ -127,6 +128,9 @@ pub struct Quad {
     /// as a hint and skip the layer until ready instead of holding the whole
     /// frame, so menu animation never freezes waiting on the SD card.
     pub deferrable: bool,
+    /// Decode dispatch order among visible layers: higher first. The
+    /// incoming music cover outranks the outgoing one beneath it.
+    pub decode_priority: i8,
     pub tint: [f32; 4],
     pub bottom_tint: [f32; 4],
     /// Mix the surface artwork with this color before applying its animated alpha.
@@ -176,10 +180,17 @@ impl Text {
         // Keep menu labels inside their authored cells. The window transform still
         // applies afterwards, so resizing and pointer coordinates share one scale.
         let width = self.rect[2].max(1.);
-        let lines: f32 = self.value.split('\n').map(|line| {
-            let units: f32 = line.chars().map(|c| if c.is_ascii() { 0.6 } else { 1. }).sum();
+        let lines: f32 = self
+            .value
+            .split('\n')
+            .map(|line| {
+                let units: f32 = line
+                    .chars()
+                    .map(|c| if c.is_ascii() { 0.6 } else { 1. })
+                    .sum();
             (units * preferred / width).ceil().max(1.)
-        }).sum();
+            })
+            .sum();
         preferred.min((self.rect[3] / (lines * 1.5)).max(self.size))
     }
     fn effective_color(&self, fonts: &FontPreferences) -> [u8; 4] {
@@ -284,6 +295,9 @@ pub struct Frame {
     /// True while a scene transition is actively playing; defers hot-updated art swaps until complete.
     pub(crate) in_transition: bool,
     pub(crate) upcoming: Vec<ArtKey>,
+    /// Neighbour artwork shown small (voice portraits, music covers):
+    /// prefetched at a small edge tier instead of the viewport tier.
+    pub(crate) upcoming_small: Vec<(ArtKey, u32)>,
     pub(crate) fast_forward: bool,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
@@ -321,6 +335,7 @@ impl Frame {
             thumbnail: false,
             fixed_in_menu: false,
             deferrable: false,
+            decode_priority: 0,
             rect,
             texture: 0,
             tint,
@@ -343,6 +358,7 @@ impl Frame {
             thumbnail: false,
             fixed_in_menu: false,
             deferrable: false,
+            decode_priority: 0,
             rect,
             texture,
             tint: [1., 1., 1., alpha],
@@ -362,7 +378,12 @@ impl Frame {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
         let index = icon as u8;
-        quad.uv = [(index % 8) as f32 / 8., (index / 8) as f32 / 2., 1. / 8., 0.5];
+        quad.uv = [
+            (index % 8) as f32 / 8.,
+            (index / 8) as f32 / 2.,
+            1. / 8.,
+            0.5,
+        ];
         quad.tint = tint;
         quad.bottom_tint = tint;
     }
@@ -373,6 +394,7 @@ impl Frame {
             thumbnail: false,
             fixed_in_menu: false,
             deferrable: false,
+            decode_priority: 0,
             rect,
             texture: 0,
             tint: top,
@@ -395,6 +417,7 @@ impl Frame {
             thumbnail: false,
             fixed_in_menu: false,
             deferrable: false,
+            decode_priority: 0,
             rect,
             texture: 0,
             tint: left,
@@ -417,6 +440,7 @@ impl Frame {
             thumbnail: false,
             fixed_in_menu: false,
             deferrable: false,
+            decode_priority: 0,
             rect,
             texture: 0,
             tint,
@@ -541,7 +565,6 @@ pub struct Renderer {
     pub window: Arc<Window>,
 }
 
-
 /// GLES lists `Rgba8Unorm` before any sRGB format, and `get_default_config`
 /// takes the first. Prefer the sRGB form of that same format when the surface
 /// actually offers it, so the hardware encodes after blending. Do not switch
@@ -623,7 +646,11 @@ impl Renderer {
             .await?;
         let size = window.inner_size();
         let window_pixels = (size.width.max(1), size.height.max(1));
-        let (width, height) = fit_gpu(size.width, size.height, device.limits().max_texture_dimension_2d);
+        let (width, height) = fit_gpu(
+            size.width,
+            size.height,
+            device.limits().max_texture_dimension_2d,
+        );
         let mut config = surface
             .get_default_config(&adapter, width, height)
             .context("显示器不支持此图形配置")?;
@@ -739,7 +766,10 @@ impl Renderer {
         )
         .unzip();
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::SLOTS));
-        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
+        texture_bytes.extend(std::iter::repeat_n(
+            None,
+            clannad_remake::credits::PHOTO_COUNT,
+        ));
         texture_bytes.extend([
             Some(bundled_asset!("assets/branding/staff/album.png")),
             Some(bundled_asset!("assets/branding/staff/ornaments.png")),
@@ -748,7 +778,9 @@ impl Renderer {
             Some(bundled_asset!("assets/art/title-v1/lights.png")),
             Some(bundled_asset!("assets/cg-gallery/thumbnails.jpg")),
             Some(bundled_asset!("assets/ui/achievements/icons.png")),
-            None, None, None, // Three navigation maps, rasterized from the story layout on demand.
+            None,
+            None,
+            None, // Three navigation maps, rasterized from the story layout on demand.
             Some(bundled_asset!("assets/ui/icons/controls.png")),
         ]);
         debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
@@ -758,7 +790,9 @@ impl Renderer {
         debug_assert_eq!(texture_bytes.len(), CONFIRM_TEXTURE);
         texture_bytes.push(Some(bundled_asset!("assets/ui/confirm/blossom.png")));
         debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
-        texture_bytes.push(Some(bundled_asset!("assets/cinematics/hill/environment.png")));
+        texture_bytes.push(Some(bundled_asset!(
+            "assets/cinematics/hill/environment.png"
+        )));
         texture_bytes.push(None); // Only used by the editor's pending preview.
         texture_bytes.push(Some(bundled_asset!("assets/ui/saves/books.png")));
         texture_bytes.push(None); // Each expansion supplies its own title and navigation atlas.
@@ -766,9 +800,18 @@ impl Renderer {
         // The Switch reads assets on demand; its ending film is not decoded up front
         // (milestone 1 leaves those textures blank).
         #[cfg(not(target_os = "horizon"))]
-        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        texture_bytes.extend(
+            clannad_remake::movies::TV_FILM
+                .pictures
+                .iter()
+                .copied()
+                .map(Some),
+        );
         #[cfg(target_os = "horizon")]
-        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
+        texture_bytes.extend(std::iter::repeat_n(
+            None,
+            clannad_remake::movies::tv_picture_count(),
+        ));
         clannad_remake::startup_mark("纹理清单已建立（美术按帧惰性读取）");
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         clannad_remake::startup_mark("纹理缓存已建立");
@@ -843,10 +886,13 @@ impl Renderer {
         }
         self.window_pixels = (width, height);
         let (width, height) = fit_gpu(width, height, self.device.limits().max_texture_dimension_2d);
-        if self.window_pixels != (width, height) && self.window.fullscreen().is_none()
+        if self.window_pixels != (width, height)
+            && self.window.fullscreen().is_none()
             && !self.window.is_maximized()
         {
-            let _ = self.window.request_inner_size(winit::dpi::PhysicalSize::new(width, height));
+            let _ = self
+                .window
+                .request_inner_size(winit::dpi::PhysicalSize::new(width, height));
         }
         if (width, height) != (self.config.width, self.config.height) {
             self.collection = Default::default();
@@ -881,7 +927,14 @@ impl Renderer {
         if !self.textures.prepare(
             &self.device,
             &self.queue,
-            &frame.edit_preview, &frame.book_atlas, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails,
+            &frame.edit_preview,
+            &frame.book_atlas,
+            &frame.quads,
+            frame.dialog_portrait,
+            &frame.upcoming,
+            &frame.upcoming_small,
+            frame.fast_forward,
+            frame.refine_thumbnails,
             &frame.original_pack,
             frame.hd_art,
             frame.in_transition,
@@ -889,7 +942,8 @@ impl Renderer {
         )? {
             return Ok(false);
         }
-        let mut vertices = Vec::with_capacity((frame.quads.len() + usize::from(dissolve.is_some())) * 6);
+        let mut vertices =
+            Vec::with_capacity((frame.quads.len() + usize::from(dissolve.is_some())) * 6);
         for quad in &frame.quads {
             let [x, y, w, h] = quad.rect;
             for (u, v) in [(0., 0.), (0., 1.), (1., 1.), (0., 0.), (1., 1.), (1., 0.)] {
@@ -1189,7 +1243,10 @@ impl Renderer {
                 &mut self.swash,
             )?;
         }
-        let (output, reconfigure) = match target.is_none().then(|| self.surface.get_current_texture()) {
+        let (output, reconfigure) = match target
+            .is_none()
+            .then(|| self.surface.get_current_texture())
+        {
             None => (None, false),
             Some(wgpu::CurrentSurfaceTexture::Success(frame)) => (Some(frame), false),
             Some(wgpu::CurrentSurfaceTexture::Suboptimal(frame)) => (Some(frame), true),
@@ -1208,8 +1265,12 @@ impl Renderer {
             Some(wgpu::CurrentSurfaceTexture::Validation) => anyhow::bail!("图形表面校验失败"),
         };
         self.presented_artwork.clear();
-        let surface_view = output.as_ref().map(|out| out.texture.create_view(&Default::default()));
-        let view = target.or(surface_view.as_ref()).expect("frame render target");
+        let surface_view = output
+            .as_ref()
+            .map(|out| out.texture.create_view(&Default::default()));
+        let view = target
+            .or(surface_view.as_ref())
+            .expect("frame render target");
         let mut encoder = self.device.create_command_encoder(&Default::default());
         if frame.frost.is_some() {
             self.frost.prepare(
@@ -1307,7 +1368,12 @@ impl Renderer {
                     let top = (oy + y * scale).ceil() as u32;
                     let right = ((ox + (x + w) * scale).floor() as u32).min(self.config.width);
                     let bottom = ((oy + (y + h) * scale).floor() as u32).min(self.config.height);
-                    pass.set_scissor_rect(left, top, right.saturating_sub(left), bottom.saturating_sub(top));
+                    pass.set_scissor_rect(
+                        left,
+                        top,
+                        right.saturating_sub(left),
+                        bottom.saturating_sub(top),
+                    );
                 }
                 // Glyphon also binds vertex slot 0. Restore our compositor
                 // vertices before drawing the quads of the next layer.
@@ -1473,10 +1539,16 @@ mod tests {
     }
 }
 
-fn base_textures() -> [(Option<clannad_remake::asset_data::AssetData>, Option<&'static str>); 17] {
+fn base_textures() -> [(
+    Option<clannad_remake::asset_data::AssetData>,
+    Option<&'static str>,
+); 17] {
     macro_rules! artwork {
         ($path:literal) => {
-            (Some(include!(concat!(env!("OUT_DIR"), "/", $path, ".rs"))), Some($path))
+            (
+                Some(include!(concat!(env!("OUT_DIR"), "/", $path, ".rs"))),
+                Some($path),
+            )
         };
     }
     [

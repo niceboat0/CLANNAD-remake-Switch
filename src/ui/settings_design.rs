@@ -5,7 +5,7 @@ use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarge
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
 use crate::audio::{PreviewMix, cast};
 use crate::bindings::{self, Shortcut};
-use crate::render::{Quad, TITLE_WORDMARK_TEXTURE, Text, TextStyle};
+use crate::render::{ArtKey, Quad, TITLE_WORDMARK_TEXTURE, Text, TextStyle};
 use glyphon::Weight;
 
 pub(super) const INK: [u8; 4] = [36, 75, 64, 255];
@@ -743,7 +743,14 @@ impl Ui {
             false,
         );
         if self.book.linked {
-            label(f, "work_settings", "智代 After", [1019., 105., 141., 33.], 20., true);
+            label(
+                f,
+                "work_settings",
+                "智代 After",
+                [1019., 105., 141., 33.],
+                20.,
+                true,
+            );
         } else {
             f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
         }
@@ -924,9 +931,19 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect: settings_hit_rect(rect,
-                    if index == 0 { if id == "transition_speed" { 70. } else { 23. } } else { 0. },
-                    if index + 1 == N { if id == "transition_speed" { 55. } else { 23. } } else { 0. }),
+                rect: settings_hit_rect(
+                    rect,
+                    if index == 0 {
+                        if id == "transition_speed" { 70. } else { 23. }
+                    } else {
+                        0.
+                    },
+                    if index + 1 == N {
+                        if id == "transition_speed" { 55. } else { 23. }
+                    } else {
+                        0.
+                    },
+                ),
                 action,
             });
         }
@@ -1074,7 +1091,11 @@ impl Ui {
         for (suffix, glyph, left, delta, in_range) in [
             (
                 "minus",
-                if cfg!(target_os = "horizon") { "-" } else { "−" },
+                if cfg!(target_os = "horizon") {
+                    "-"
+                } else {
+                    "−"
+                },
                 x,
                 -step,
                 value > min,
@@ -1113,14 +1134,18 @@ impl Ui {
                     rect: if target == SliderTarget::Opacity {
                         let (l, r) = if delta < 0. { (52., 0.) } else { (0., 52.) };
                         settings_hit_rect(hit, l, r)
-                    } else { hit },
+                    } else {
+                        hit
+                    },
                     action: Action::Setting(Self::slider_change(target, delta)),
                 });
             }
         }
         let label = match target {
             SliderTarget::TextSpeed => format!("{}字/秒", displayed.round() as u32),
-            SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => (displayed.round() as u32).to_string(),
+            SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => {
+                (displayed.round() as u32).to_string()
+            }
             _ => format!("{}%", (displayed * 100.).round() as u32),
         };
         f.styled_text(
@@ -1147,7 +1172,11 @@ impl Ui {
                 target,
             });
             self.buttons.push(Button {
-                rect: if target == SliderTarget::Opacity { settings_hit_rect(track, 0., 0.) } else { track },
+                rect: if target == SliderTarget::Opacity {
+                    settings_hit_rect(track, 0., 0.)
+                } else {
+                    track
+                },
                 action: Action::Slider(target),
             });
         }
@@ -1317,7 +1346,11 @@ impl Ui {
         for (id, caption, x, scope) in [
             (
                 "settings_page_reset",
-                if cfg!(target_os = "horizon") { "恢复本页默认" } else { "↶  恢复本页默认" },
+                if cfg!(target_os = "horizon") {
+                    "恢复本页默认"
+                } else {
+                    "↶  恢复本页默认"
+                },
                 337.,
                 ResetScope::Page(self.settings_tab),
             ),
@@ -1414,7 +1447,11 @@ impl Ui {
         rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
         f.styled_text(
             "settings_return_key",
-            if cfg!(target_os = "horizon") { "B" } else { "Esc" },
+            if cfg!(target_os = "horizon") {
+                "B"
+            } else {
+                "Esc"
+            },
             [key[0], mid - 9., key[2], 18.],
             12.,
             [56, 89, 75, 255],
@@ -1469,18 +1506,25 @@ impl Ui {
         let cast = cast();
         let name_steps = cast.len().div_ceil(5);
         let step = self.settings_design.voice_warm;
-        if step > name_steps + 1 {
-            return;
-        }
-        self.settings_design.voice_warm += 1;
-        let clear = [0, 0, 0, 0];
-        if step == 0 {
+        // Portrait prewarm is persistent, not one-frame: emit the
+        // current character and both neighbours on every frame spent
+        // on other tabs. If both decode lanes were busy, the request
+        // is simply dispatched again next frame instead of being
+        // silently lost; once cached these quads cost nothing.
+        {
             let i = self.settings_design.character;
-            if let Some((resource, crop)) = portraits().get(i) {
+            for delta in [0isize, 1, -1, 2, -2] {
+                let j = i as isize + delta;
+                if j < 0 {
+                    continue;
+                }
+                if let Some((resource, crop)) = portraits().get(j as usize) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 0.);
-                    f.quads.last_mut().unwrap().deferrable = true;
-                    f.quads.last_mut().unwrap().uv = [
+                        let quad = f.quads.last_mut().unwrap();
+                        quad.deferrable = true;
+                        quad.decode_priority = -1;
+                        quad.uv = [
                         crop[0] / art.size[0],
                         crop[1] / art.size[1],
                         crop[2] / art.size[0],
@@ -1488,16 +1532,60 @@ impl Ui {
                     ];
                 }
             }
+            }
+        }
+        if step > name_steps + 1 {
+            return;
+        }
+        self.settings_design.voice_warm += 1;
+        let clear = [0, 0, 0, 0];
+        if step == 0 {
+            let i = self.settings_design.character;
             for (id, value, rect, size, bold) in [
-                ("voice_heading", "角色语音", [120., 235., 300., 34.], 24., true),
-                ("voice_note", "选择角色，单独调整配音。", [489., 240., 660., 30.], 16., false),
-                ("voice_enable_label", "角色配音", [489., 490., 170., 34.], 20., true),
-                ("voice_volume_label", "相对音量", [489., 538., 150., 34.], 20., true),
+                (
+                    "voice_heading",
+                    "角色语音",
+                    [120., 235., 300., 34.],
+                    24.,
+                    true,
+                ),
+                (
+                    "voice_note",
+                    "选择角色，单独调整配音。",
+                    [489., 240., 660., 30.],
+                    16.,
+                    false,
+                ),
+                (
+                    "voice_enable_label",
+                    "角色配音",
+                    [489., 490., 170., 34.],
+                    20.,
+                    true,
+                ),
+                (
+                    "voice_volume_label",
+                    "相对音量",
+                    [489., 538., 150., 34.],
+                    20.,
+                    true,
+                ),
             ] {
-                f.styled_text(id, value, rect, size, clear, TextStyle {
-                    weight: if bold { Weight::SEMIBOLD } else { Weight::NORMAL },
+                f.styled_text(
+                    id,
+                    value,
+                    rect,
+                    size,
+                    clear,
+                    TextStyle {
+                        weight: if bold {
+                            Weight::SEMIBOLD
+                        } else {
+                            Weight::NORMAL
+                        },
                     ..Default::default()
-                });
+                    },
+                );
             }
             if let Some(character) = cast.get(i) {
                 f.styled_text(
@@ -1518,7 +1606,12 @@ impl Ui {
                 f.styled_text(
                     format!("voice_select{i}"),
                     character.name,
-                    [489. + (i % 4) as f32 * 167., 285. + (i / 4) as f32 * 38., 155., 29.],
+                    [
+                        489. + (i % 4) as f32 * 167.,
+                        285. + (i / 4) as f32 * 38.,
+                        155.,
+                        29.,
+                    ],
                     17.,
                     clear,
                     TextStyle {
@@ -1529,7 +1622,13 @@ impl Ui {
                 );
             }
         } else {
-            f.text("voice_status", "配音已开启", [120., 590., 270., 22.], 14., clear);
+            f.text(
+                "voice_status",
+                "配音已开启",
+                [120., 590., 270., 22.],
+                14.,
+                clear,
+            );
             f.text(
                 "voice_volume_note",
                 "100% 为原始音量，可调整至 200%。更改只影响当前角色。",
@@ -1575,10 +1674,27 @@ impl Ui {
                 5.,
                 0.,
             );
+            // Prefetch neighbouring portraits at the small tier so
+            // stepping through characters does not cold-decode each.
+            for delta in [1isize, -1, 2, -2] {
+                let j = i as isize + delta;
+                if j < 0 {
+                    continue;
+                }
+                if let Some((resource, _)) = portraits().get(j as usize)
+                    && let Some(art) = clannad_remake::assets::art(resource)
+                {
+                    let key = ArtKey::Bundled(art.texture);
+                    if !f.upcoming_small.iter().any(|entry| entry.0 == key) {
+                        f.upcoming_small.push((key, 1024));
+                    }
+                }
+            }
             if let Some((resource, crop)) = portraits().get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 1.);
                     f.quads.last_mut().unwrap().deferrable = true;
+                    f.quads.last_mut().unwrap().decode_priority = 1;
                     f.quads.last_mut().unwrap().uv = [
                         crop[0] / art.size[0],
                         crop[1] / art.size[1],
@@ -1590,7 +1706,11 @@ impl Ui {
                 label(
                     f,
                     "voice_portrait_placeholder",
-                    if self.book.linked { "其他角色" } else { "暂无头像" },
+                    if self.book.linked {
+                        "其他角色"
+                    } else {
+                        "暂无头像"
+                    },
                     [187., 391., 166., 35.],
                     21.,
                     false,

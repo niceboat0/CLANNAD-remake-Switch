@@ -4,29 +4,29 @@ use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 // The Switch: rodio has no output backend there; its mixer feeds audout (audio/horizon.rs).
 #[cfg(target_os = "horizon")]
 mod horizon;
+use anyhow::Context;
 #[cfg(target_os = "horizon")]
 use horizon::HorizonOutput as MixerDeviceSink;
-use anyhow::Context;
 use std::{
     borrow::Cow,
     io::Cursor,
     sync::{Arc, mpsc},
 };
-pub(crate) mod original;
 mod decoder;
 pub(crate) mod music;
+pub(crate) mod original;
 mod score;
 use decoder::{decode_audio, decode_audio_unseekable};
 mod settings;
 pub(crate) mod setup;
 pub(crate) mod sources;
-pub(crate) use sources::take_failure as take_source_failure;
-use music::MusicSource;
 use clannad_remake::movies::TV_ENDING;
+use music::MusicSource;
 pub use settings::{
     AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, cast, seed_voice_metadata, voice_actor,
     voice_preview_id,
 };
+pub(crate) use sources::take_failure as take_source_failure;
 include!(concat!(env!("OUT_DIR"), "/voice_assets.rs"));
 
 const PAUSE_MENU_MUSIC_GAIN: f32 = 0.60;
@@ -70,6 +70,41 @@ struct AlbumPending {
     result: mpsc::Receiver<anyhow::Result<Decoder<Cursor<Cow<'static, [u8]>>>>>,
     paused: bool,
     seek_ms: Option<u64>,
+}
+
+struct AlbumJob {
+    theme: &'static str,
+    pos: u64,
+    work: clannad_update::WorkId,
+    live: std::sync::Weak<()>,
+    result: mpsc::Sender<anyhow::Result<Decoder<Cursor<Cow<'static, [u8]>>>>>,
+}
+
+/// Load one album track. The byte path materialises the whole NWA as
+/// WAV, so this must never run concurrently with itself: rapid track
+/// switches used to spawn a thread per switch, each decoding a full
+/// track to tens of MiB of WAV at once, and the current track then
+/// failed under the memory/SD contention ("无法播放" after a few
+/// switches). One worker, latest cue wins, superseded cues never start.
+fn load_album_track(
+    theme: &'static str,
+    pos: u64,
+    cancelled: &dyn Fn() -> bool,
+) -> anyhow::Result<Decoder<Cursor<Cow<'static, [u8]>>>> {
+    anyhow::ensure!(!cancelled(), "曲目已切换");
+    let bytes = music_bytes(theme);
+    anyhow::ensure!(!bytes.is_empty(), "Missing audio: music/{theme}");
+    anyhow::ensure!(!cancelled(), "曲目已切换");
+    let byte_len = bytes.len() as u64;
+    let mut source = Decoder::builder()
+        .with_data(Cursor::new(bytes))
+        .with_byte_len(byte_len)
+        .with_seekable(true)
+        .build()?;
+    if pos > 0 {
+        source.try_seek(std::time::Duration::from_millis(pos))?;
+    }
+    Ok(source)
 }
 
 /// A settings preview (character voice and/or the audition music) loading
@@ -132,7 +167,10 @@ pub struct Audio {
     preview_pending: Option<PreviewPending>,
     album: Option<(&'static str, Player)>,
     album_pending: Option<AlbumPending>,
-    album_error: Option<String>,
+    album_worker: Option<mpsc::Sender<AlbumJob>>,
+    /// Audible album level while the next track loads (see pending_duck).
+    album_duck: f32,
+    album_error: Option<(&'static str, String)>,
     album_gain: f32,
     preview_mix: Option<PreviewMix>,
     title_select: Option<Player>,
@@ -187,6 +225,8 @@ impl Audio {
             preview_pending: None,
             album: None,
             album_pending: None,
+            album_worker: None,
+            album_duck: 1.,
             album_error: None,
             album_gain: 0.65,
             preview_mix: None,
@@ -355,7 +395,9 @@ impl Audio {
             old.stop();
         }
         let Some(device) = &self.device else { return };
-        let Some(bytes) = effect_data("TRET") else { return };
+        let Some(bytes) = effect_data("TRET") else {
+            return;
+        };
         match decode_audio(bytes) {
             Ok(source) => {
                 let player = Player::connect_new(device.mixer());
@@ -428,7 +470,9 @@ impl Audio {
         if let Some(old) = self.music.take() {
             if !matches!(theme, "OP00" | TV_ENDING)
                 && !matches!(self.theme, "OP00" | TV_ENDING)
-                && !old.is_paused() && !old.empty() && old.volume() > 0.
+                && !old.is_paused()
+                && !old.empty()
+                && old.volume() > 0.
             {
                 self.outgoing = Some((old, previous_gain));
                 self.switch_gain = 0.;
@@ -470,14 +514,18 @@ impl Audio {
             // Movie sound is a single seekable stream, including dialogue and music.
             let bytes = music_bytes(theme);
             let byte_len = bytes.len() as u64;
-            let source = Decoder::builder().with_data(Cursor::new(bytes))
-                .with_byte_len(byte_len).with_seekable(true).build();
+            let source = Decoder::builder()
+                .with_data(Cursor::new(bytes))
+                .with_byte_len(byte_len)
+                .with_seekable(true)
+                .build();
             match source {
                 Ok(mut source) => {
                     let player = Player::connect_new(device.mixer());
                     player.set_volume(self.music_output_gain());
                     if elapsed_ms > 0
-                        && let Err(error) = source.try_seek(std::time::Duration::from_millis(elapsed_ms))
+                        && let Err(error) =
+                            source.try_seek(std::time::Duration::from_millis(elapsed_ms))
                     {
                         eprintln!("TV ending seek failed: {error}");
                     }
@@ -511,7 +559,12 @@ impl Audio {
             self.install_score(decoded, play.offset_ms, play.looping);
         }
     }
-    fn install_score(&mut self, loaded: anyhow::Result<MusicSource>, elapsed_ms: u64, looping: bool) {
+    fn install_score(
+        &mut self,
+        loaded: anyhow::Result<MusicSource>,
+        elapsed_ms: u64,
+        looping: bool,
+    ) {
         if self.device.is_none() {
             return;
         }
@@ -570,6 +623,7 @@ impl Audio {
     }
     pub fn leave_album(&mut self) {
         self.album_pending = None;
+        self.album_duck = 1.;
         self.album = None;
         self.resume_title();
     }
@@ -585,35 +639,52 @@ impl Audio {
             anyhow::bail!("音频设备不可用");
         }
         self.album_error = None;
-        // A new cue supersedes any load still in flight.
+        // A new cue supersedes any load still in flight; dropping the
+        // pending cue cancels it and the single worker skips it.
         self.album_pending = None;
-        let work = clannad_remake::content::active_work();
-        let live = Arc::new(());
-        let weak = Arc::downgrade(&live);
-        let (tx, rx) = mpsc::channel();
+        if self.album_worker.is_none() {
+            let (tx, jobs) = mpsc::channel::<AlbumJob>();
         std::thread::Builder::new()
             .name("album-load".into())
             .spawn(move || {
-                clannad_remake::content::select_work(&work);
-                let cancelled = || weak.strong_count() == 0;
-                let loaded = (|| {
-                    anyhow::ensure!(!cancelled(), "曲目已切换");
-                    let bytes = music_bytes(theme);
-                    anyhow::ensure!(!bytes.is_empty(), "Missing audio: music/{theme}");
-                    let byte_len = bytes.len() as u64;
-                    let mut source = Decoder::builder()
-                        .with_data(Cursor::new(bytes))
-                        .with_byte_len(byte_len)
-                        .with_seekable(true)
-                        .build()?;
-                    anyhow::ensure!(!cancelled(), "曲目已切换");
-                    if pos > 0 {
-                        source.try_seek(std::time::Duration::from_millis(pos))?;
+                    for mut job in jobs {
+                        // Latest cue wins: drain anything queued behind
+                        // this job so stale switches never decode.
+                        while let Ok(next) = jobs.try_recv() {
+                            job = next;
+                        }
+                        let cancelled = || job.live.strong_count() == 0;
+                        if cancelled() {
+                            continue;
+                        }
+                        clannad_remake::content::select_work(&job.work);
+                        let mut loaded = load_album_track(job.theme, job.pos, &cancelled);
+                        if loaded.is_err() && !cancelled() {
+                            // One retry for a transient SD read failure
+                            // instead of surfacing "无法播放" at once.
+                            std::thread::sleep(std::time::Duration::from_millis(300));
+                            if !cancelled() {
+                                loaded = load_album_track(job.theme, job.pos, &cancelled);
+                            }
+                        }
+                        let _ = job.result.send(loaded);
                     }
-                    Ok(source)
-                })();
-                let _ = tx.send(loaded);
             })?;
+            self.album_worker = Some(tx);
+        }
+        let live = Arc::new(());
+        let (tx, rx) = mpsc::channel();
+        let job = AlbumJob {
+            theme,
+            pos,
+            work: clannad_remake::content::active_work(),
+            live: Arc::downgrade(&live),
+            result: tx,
+        };
+        if self.album_worker.as_ref().unwrap().send(job).is_err() {
+            self.album_worker = None;
+            anyhow::bail!("曲目加载线程已停止");
+        }
         self.album_pending = Some(AlbumPending {
             theme,
             _live: live,
@@ -624,7 +695,9 @@ impl Audio {
         Ok(())
     }
     fn poll_album(&mut self) {
-        let Some(pending) = &self.album_pending else { return };
+        let Some(pending) = &self.album_pending else {
+            return;
+        };
         let loaded = match pending.result.try_recv() {
             Ok(result) => result,
             Err(mpsc::TryRecvError::Empty) => return,
@@ -652,11 +725,11 @@ impl Audio {
             }
             Err(error) => {
                 eprintln!("Album track {} load failed: {error}", pending.theme);
-                self.album_error = Some(error.to_string());
+                self.album_error = Some((pending.theme, error.to_string()));
             }
         }
     }
-    pub fn take_album_error(&mut self) -> Option<String> {
+    pub fn take_album_error(&mut self) -> Option<(&'static str, String)> {
         self.album_error.take()
     }
     pub fn album_toggle(&mut self) {
@@ -696,7 +769,7 @@ impl Audio {
         }
     }
     fn album_output_gain(&self) -> f32 {
-        self.settings.bus_gain(AudioBus::Music, self.focused) * self.album_gain
+        self.settings.bus_gain(AudioBus::Music, self.focused) * self.album_gain * self.album_duck
     }
     pub fn play_voice(&mut self, id: Option<&str>) {
         self.voice_offset_ms=0;
@@ -806,7 +879,9 @@ impl Audio {
 
     fn poll_preview(&mut self) {
         loop {
-            let Some(pending) = &self.preview_pending else { return };
+            let Some(pending) = &self.preview_pending else {
+                return;
+            };
             let loaded = match pending.result.try_recv() {
                 Ok(loaded) => loaded,
                 Err(mpsc::TryRecvError::Empty) => return,
@@ -951,9 +1026,22 @@ impl Audio {
         for ambient in &self.ambient {
             result.push(track(
                 [
-                    "ambient0", "ambient1", "ambient2", "ambient3", "ambient4", "ambient5",
-                    "ambient6", "ambient7", "ambient8", "ambient9", "ambient10", "ambient11",
-                    "ambient12", "ambient13", "ambient14", "ambient15",
+                    "ambient0",
+                    "ambient1",
+                    "ambient2",
+                    "ambient3",
+                    "ambient4",
+                    "ambient5",
+                    "ambient6",
+                    "ambient7",
+                    "ambient8",
+                    "ambient9",
+                    "ambient10",
+                    "ambient11",
+                    "ambient12",
+                    "ambient13",
+                    "ambient14",
+                    "ambient15",
                 ][ambient.channel],
                 &ambient.resource,
                 format!("assets/audio/effect-{}.wav", ambient.resource),
@@ -962,8 +1050,13 @@ impl Audio {
             ));
         }
         if self.theme == TV_ENDING {
-            result.push(track("bgm", TV_ENDING, "assets/cinematics/tv-ending/soundtrack.ogg".into(),
-                self.music.as_ref(), self.music_output_gain()));
+            result.push(track(
+                "bgm",
+                TV_ENDING,
+                "assets/cinematics/tv-ending/soundtrack.ogg".into(),
+                self.music.as_ref(),
+                self.music_output_gain(),
+            ));
         } else if !self.theme.is_empty() {
             let spec = music::specification(self.theme);
             result.push(track(
@@ -1049,7 +1142,9 @@ impl Audio {
                 "ambience" => Some("effect"),
                 "sfx" if matches!(entry.id, "TRET" | "S00") => Some("effect"),
                 "sfx" if entry.id == "MENU_HOVER" => Some("generated"),
-                channel if channel.starts_with("pcm") || channel.starts_with("ambient") => Some("effect"),
+                channel if channel.starts_with("pcm") || channel.starts_with("ambient") => {
+                    Some("effect")
+                }
                 _ => None,
             };
             entry.location = kind.and_then(|kind| sources::current().selected(kind, entry.id));
@@ -1141,10 +1236,7 @@ impl Audio {
         // title_select is transient UI feedback (like hover ticks):
         // pausing it here silenced entering Settings from the title
         // and replayed it late on return.
-        for player in [&self.voice, &self.nature]
-            .into_iter()
-            .flatten()
-        {
+        for player in [&self.voice, &self.nature].into_iter().flatten() {
             player.pause();
         }
     }
@@ -1199,9 +1291,24 @@ impl Audio {
     /// Recompute as clips finish; fades are deterministic and do not alter playback time.
     pub fn update_mix(&mut self, delta_ms: u64, context: MusicContext) {
         self.poll_album();
+        // Sink the audible album track while its replacement loads, so
+        // a switch is heard when requested and the install is a fade
+        // up from the ducked level, not a hard cut at full volume. A
+        // failed load lets the old track recover at the same rate.
+        let album_duck_step = (1. - MUSIC_DUCK_GAIN) * delta_ms as f32 / MUSIC_DUCK_MS;
+        self.album_duck = approach_gain(
+            self.album_duck,
+            if self.album_pending.is_some() {
+                MUSIC_DUCK_GAIN
+            } else {
+                1.
+            },
+            album_duck_step,
+        );
         self.poll_preview();
         if self.outgoing.is_some() {
-            self.switch_gain = approach_gain(self.switch_gain, 1., delta_ms as f32 / MUSIC_SWITCH_MS);
+            self.switch_gain =
+                approach_gain(self.switch_gain, 1., delta_ms as f32 / MUSIC_SWITCH_MS);
             if self.switch_gain >= 1. {
                 self.finish_switch();
             }
@@ -1355,7 +1462,10 @@ impl Audio {
 
 /// Headless verification uses the same source selection, decoding and seek code as gameplay.
 pub(crate) fn check_original_audio() -> anyhow::Result<()> {
-    anyhow::ensure!(sources::current().original_only(), "原版检查需要强制原版读取模式");
+    anyhow::ensure!(
+        sources::current().original_only(),
+        "原版检查需要强制原版读取模式"
+    );
     let configured = sources::current();
     let provider = configured
         .original()?
@@ -1365,23 +1475,52 @@ pub(crate) fn check_original_audio() -> anyhow::Result<()> {
         let bytes = music_bytes(&spec.theme);
         let loop_sample = if spec.resource != "OP00" {
             let offset = 44 + spec.loop_frame * usize::from(spec.channels) * 2;
-            let value: [u8; 2] = bytes.get(offset..offset + 2).context("Original BGM loop sample missing")?.try_into()?;
+            let value: [u8; 2] = bytes
+                .get(offset..offset + 2)
+                .context("Original BGM loop sample missing")?
+                .try_into()?;
             // Horizon stores i16 PCM and reads it back over 32767.
-            Some(f32::from(i16::from_le_bytes(value)) / if cfg!(target_os = "horizon") { 32767. } else { 32768. })
-        } else { None };
+            Some(
+                f32::from(i16::from_le_bytes(value))
+                    / if cfg!(target_os = "horizon") {
+                        32767.
+                    } else {
+                        32768.
+                    },
+            )
+        } else {
+            None
+        };
         let mut decoded = MusicSource::decode(bytes, spec)?;
         if let Some(expected) = loop_sample {
             let mut looped = decoded.clone();
-            let ns = ((spec.end_frame - spec.start_frame) as u128 * 1_000_000_000).div_ceil(u128::from(spec.sample_rate));
+            let ns = ((spec.end_frame - spec.start_frame) as u128 * 1_000_000_000)
+                .div_ceil(u128::from(spec.sample_rate));
             looped.try_seek(std::time::Duration::from_nanos(u64::try_from(ns)?))?;
-            anyhow::ensure!(looped.next().is_some_and(|sample| (sample - expected).abs() < 0.000001), "Original BGM loop boundary differs: {}", spec.resource);
+            anyhow::ensure!(
+                looped
+                    .next()
+                    .is_some_and(|sample| (sample - expected).abs() < 0.000001),
+                "Original BGM loop boundary differs: {}",
+                spec.resource
+            );
         }
-        anyhow::ensure!(decoded.next().is_some(), "Empty original music: {}", spec.resource);
+        anyhow::ensure!(
+            decoded.next().is_some(),
+            "Empty original music: {}",
+            spec.resource
+        );
         decoded.try_seek(std::time::Duration::from_secs(20))?;
-        anyhow::ensure!(decoded.next().is_some(), "Original music seek failed: {}", spec.resource);
+        anyhow::ensure!(
+            decoded.next().is_some(),
+            "Original music seek failed: {}",
+            spec.resource
+        );
         music_count += 1;
     }
-    println!("original_audio music_tracks={music_count} catalog_frames_channels_rates=verified loop_boundary=verified seek=verified");
+    println!(
+        "original_audio music_tracks={music_count} catalog_frames_channels_rates=verified loop_boundary=verified seek=verified"
+    );
     use sha2::Digest;
     let provenance: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../assets/audio/provenance.json"))?;
@@ -1413,30 +1552,51 @@ pub(crate) fn check_original_audio() -> anyhow::Result<()> {
         );
         effects_count += 1;
     }
-    println!("original_audio voice_bindings={} effect_bindings={effects_count} manifest_hashes=verified", VOICE_IDS.len());
-    let mut ids: Vec<_> = (0..VOICE_CHARACTERS.len()).filter_map(voice_preview_id).collect();
-    ids.extend(VOICE_IDS.iter().step_by((VOICE_IDS.len() / 16).max(1)).copied());
+    println!(
+        "original_audio voice_bindings={} effect_bindings={effects_count} manifest_hashes=verified",
+        VOICE_IDS.len()
+    );
+    let mut ids: Vec<_> = (0..VOICE_CHARACTERS.len())
+        .filter_map(voice_preview_id)
+        .collect();
+    ids.extend(
+        VOICE_IDS
+            .iter()
+            .step_by((VOICE_IDS.len() / 16).max(1))
+            .copied(),
+    );
     ids.extend(["041400260", "680003660", "680303860", "800000760"]);
-    ids.sort_unstable(); ids.dedup();
+    ids.sort_unstable();
+    ids.dedup();
     for id in &ids {
         let data = voice_data(id).ok_or_else(|| anyhow::anyhow!("Original voice missing: {id}"))?;
         let mut source = decode_audio(data)?;
         anyhow::ensure!(source.next().is_some(), "Empty original voice: {id}");
         source.try_seek(std::time::Duration::ZERO)?;
-        anyhow::ensure!(source.next().is_some(), "Original voice rewind failed: {id}");
+        anyhow::ensure!(
+            source.next().is_some(),
+            "Original voice rewind failed: {id}"
+        );
     }
     for id in ["TRET", "S00", "SIZEN", "FOOTSTEP", "SWING"] {
-        let data = effect_data(id).ok_or_else(|| anyhow::anyhow!("Original effect missing: {id}"))?;
+        let data =
+            effect_data(id).ok_or_else(|| anyhow::anyhow!("Original effect missing: {id}"))?;
         let mut source = decode_audio(data)?;
         anyhow::ensure!(source.next().is_some(), "Empty original effect: {id}");
     }
-    println!("original_audio voice_samples={} effects=5 decoding=verified rewind=verified", ids.len());
+    println!(
+        "original_audio voice_samples={} effects=5 decoding=verified rewind=verified",
+        ids.len()
+    );
     check_audio_playback()?;
     println!("original_audio result=passed embedded_original_fallback=disabled");
     Ok(())
 }
 
-pub(crate) fn configure_sources(original: Option<std::path::PathBuf>, force_original: bool) -> anyhow::Result<()> {
+pub(crate) fn configure_sources(
+    original: Option<std::path::PathBuf>,
+    force_original: bool,
+) -> anyhow::Result<()> {
     sources::configure(original, force_original)?;
     Ok(())
 }
@@ -1449,21 +1609,41 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
     audio.play_effect("S00", 0);
     audio.play_voice(Some("041400260"));
     anyhow::ensure!(audio.nature.is_some(), "Ambience source did not load");
-    let effect = audio.effects.iter().find(|track| track.channel == 0)
+    let effect = audio
+        .effects
+        .iter()
+        .find(|track| track.channel == 0)
         .and_then(|track| track.player.as_ref());
     let players = [
         ("BGM", audio.music.as_ref().context("BGM player missing")?),
-        ("Voice", audio.voice.as_ref().context("Voice player missing")?),
+        (
+            "Voice",
+            audio.voice.as_ref().context("Voice player missing")?,
+        ),
         ("Effect", effect.context("Effect player missing")?),
     ];
     // The first mixer callback may be delayed by the output buffer, especially on cold start.
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
     while let Some((name, _)) = players.iter().find(|(_, p)| p.get_pos().as_millis() == 0) {
-        anyhow::ensure!(std::time::Instant::now() < deadline, "{name} player did not advance within 3 s");
+        anyhow::ensure!(
+            std::time::Instant::now() < deadline,
+            "{name} player did not advance within 3 s"
+        );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    for track in audio.diagnostics().iter().filter(|t| matches!(t.channel, "bgm" | "voice" | "pcm0" | "ambience")) {
-        println!("audio_check channel={} id={} source={} state={} position_ms={}", track.channel, track.id, track.source_path(), track.state, track.position_ms);
+    for track in audio
+        .diagnostics()
+        .iter()
+        .filter(|t| matches!(t.channel, "bgm" | "voice" | "pcm0" | "ambience"))
+    {
+        println!(
+            "audio_check channel={} id={} source={} state={} position_ms={}",
+            track.channel,
+            track.id,
+            track.source_path(),
+            track.state,
+            track.position_ms
+        );
     }
     println!("audio_check result=passed");
     Ok(())
@@ -1474,8 +1654,9 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
 fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
     if theme == TV_ENDING {
         // This independent soundtrack never goes through the player's game directory.
-        return Cow::Borrowed(clannad_remake::assets::music_bytes(TV_ENDING)
-            .expect("bundled TV ending soundtrack"));
+        return Cow::Borrowed(
+            clannad_remake::assets::music_bytes(TV_ENDING).expect("bundled TV ending soundtrack"),
+        );
     }
     let (kind, id) = ("music", music::specification(theme).resource.as_str());
     load_music(&sources::current(), theme).unwrap_or_else(|error| {
@@ -1514,15 +1695,29 @@ fn decode_score(
 }
 
 fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'static, [u8]>> {
-    if let Some(bytes)=clannad_remake::content::active().and_then(|c|c.music(theme)){return Ok(Cow::Borrowed(bytes));}
+    if let Some(bytes) = clannad_remake::content::active().and_then(|c| c.music(theme)) {
+        return Ok(Cow::Borrowed(bytes));
+    }
     let spec = music::specification(theme);
-    source.load("music", &spec.resource, std::slice::from_ref(&spec.asset), None, |provider| {
-        if theme == "OP00" { provider.opening_soundtrack() } else { provider.music(&spec.resource) }
-    })
+    source.load(
+        "music",
+        &spec.resource,
+        std::slice::from_ref(&spec.asset),
+        None,
+        |provider| {
+            if theme == "OP00" {
+                provider.opening_soundtrack()
+            } else {
+                provider.music(&spec.resource)
+            }
+        },
+    )
 }
 
 pub(crate) fn voice_available(id: &str) -> std::io::Result<bool> {
-    if let Some(book)=clannad_remake::content::active() {return Ok(book.has_voice(id));}
+    if let Some(book) = clannad_remake::content::active() {
+        return Ok(book.has_voice(id));
+    }
     sources::current().contains(
         "voice",
         &[format!("assets/audio/voice-{id}.ogg")],
@@ -1532,14 +1727,26 @@ pub(crate) fn voice_available(id: &str) -> std::io::Result<bool> {
 }
 
 fn generated_sound_data() -> Option<Cow<'static, [u8]>> {
-    sources::current().load("generated", "MENU_HOVER", &["assets/audio/menu-hover.wav".into()],
+    sources::current()
+        .load(
+            "generated",
+            "MENU_HOVER",
+            &["assets/audio/menu-hover.wav".into()],
         Some(include_bytes!("../assets/audio/menu-hover.wav")),
-        |_| Err(std::io::Error::other("Self-authored menu sound is not an original-game resource")))
-        .map_err(|error| eprintln!("Menu hover load failed: {error}")).ok()
+            |_| {
+                Err(std::io::Error::other(
+                    "Self-authored menu sound is not an original-game resource",
+                ))
+            },
+        )
+        .map_err(|error| eprintln!("Menu hover load failed: {error}"))
+        .ok()
 }
 
 fn voice_data(id: &str) -> Option<Cow<'static, [u8]>> {
-    if let Some(book)=clannad_remake::content::active() {return book.voice(id).map(Cow::Owned);}
+    if let Some(book) = clannad_remake::content::active() {
+        return book.voice(id).map(Cow::Owned);
+    }
     sources::current()
         .load(
             "voice",
@@ -1569,9 +1776,13 @@ fn effect_paths(id: &str) -> Vec<String> {
 }
 
 fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
-    if let Some(data)=clannad_remake::content::active().and_then(|book|book.effect(id)){return Some(Cow::Borrowed(data));}
+    if let Some(data) = clannad_remake::content::active().and_then(|book| book.effect(id)) {
+        return Some(Cow::Borrowed(data));
+    }
     sources::current()
-        .load("effect", id, &effect_paths(id), None, |provider| provider.effect(id))
+        .load("effect", id, &effect_paths(id), None, |provider| {
+            provider.effect(id)
+        })
         .map_err(|error| {
             eprintln!("Effect load failed: resource={id} error={error}");
             sources::failed("effect", id, &error);
@@ -1586,7 +1797,8 @@ mod tests {
     #[test]
     #[ignore = "requires CLANNAD_TEST_ORIGINAL, an audio device and an isolated process"]
     fn verify_installed_audio_and_playback() -> anyhow::Result<()> {
-        let root = std::env::var_os("CLANNAD_TEST_ORIGINAL").context("missing CLANNAD_TEST_ORIGINAL")?;
+        let root =
+            std::env::var_os("CLANNAD_TEST_ORIGINAL").context("missing CLANNAD_TEST_ORIGINAL")?;
         configure_sources(Some(root.into()), true)?;
         check_original_audio()
     }
@@ -1791,8 +2003,11 @@ mod tests {
         audio.album_seek(1234).unwrap();
         assert_eq!(audio.album_status(), Some((1234, false, false)));
         assert_eq!(audio.take_album_error(), None);
-        audio.album_error = Some("boom".into());
-        assert_eq!(audio.take_album_error().as_deref(), Some("boom"));
+        audio.album_error = Some(("nagisa", "boom".into()));
+        assert_eq!(
+            audio.take_album_error(),
+            Some(("nagisa", "boom".to_string()))
+        );
         audio.leave_album();
         assert!(audio.album_pending.is_none() && audio.album.is_none());
     }
@@ -1806,7 +2021,10 @@ mod tests {
         audio.music = Some(player);
         audio.set_theme("title");
         audio.update_mix(50, MusicContext::Scene);
-        assert_eq!(audio.outgoing.as_ref().unwrap().0.volume(), audio.score_bus_gain() * 0.1);
+        assert_eq!(
+            audio.outgoing.as_ref().unwrap().0.volume(),
+            audio.score_bus_gain() * 0.1
+        );
         assert_eq!(audio.music_output_gain(), audio.score_bus_gain() * 0.5);
     }
 
@@ -1870,8 +2088,7 @@ mod tests {
             audio.restore_music(theme, 0, !matches!(theme, "OP00" | TV_ENDING));
             let (player, _output) = Player::new();
             player.append(
-                rodio::source::SineWave::new(440.)
-                    .take_duration(std::time::Duration::from_secs(1)),
+                rodio::source::SineWave::new(440.).take_duration(std::time::Duration::from_secs(1)),
             );
             audio.music = Some(player);
 
@@ -1879,7 +2096,11 @@ mod tests {
             audio.update_mix(250, MusicContext::Pause);
             let player = audio.music.as_ref().unwrap();
             assert!(!player.empty(), "{theme}");
-            assert_eq!(player.is_paused(), matches!(theme, "OP00" | TV_ENDING), "{theme}");
+            assert_eq!(
+                player.is_paused(),
+                matches!(theme, "OP00" | TV_ENDING),
+                "{theme}"
+            );
             assert!(player.volume() > 0., "{theme}");
 
             audio.resume_scene_audio();

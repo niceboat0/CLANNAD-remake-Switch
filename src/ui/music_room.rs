@@ -17,7 +17,13 @@ type Track = TrackData<'static>;
 
 pub(super) fn validate_catalog(data: &[u8]) -> anyhow::Result<()> {
     let tracks: Vec<TrackData<'_>> = serde_json::from_slice(data)?;
-    anyhow::ensure!(!tracks.is_empty() && tracks.iter().all(|t| !t.theme.is_empty() && t.duration_ms != 0), "音乐目录为空或曲目信息无效");
+    anyhow::ensure!(
+        !tracks.is_empty()
+            && tracks
+                .iter()
+                .all(|t| !t.theme.is_empty() && t.duration_ms != 0),
+        "音乐目录为空或曲目信息无效"
+    );
     Ok(())
 }
 static TRACKS: clannad_remake::overlay::Reloadable<Vec<Track>> =
@@ -137,7 +143,11 @@ impl Ui {
         self.audio.leave_album();
     }
     pub(super) fn heard_music(&mut self, theme: &str) {
-        let theme = if theme == clannad_remake::movies::TV_ENDING { "BGM34" } else { theme };
+        let theme = if theme == clannad_remake::movies::TV_ENDING {
+            "BGM34"
+        } else {
+            theme
+        };
         if tracks().iter().any(|t| t.theme == theme)
             && self.music_room.heard.insert(theme.into())
             && let Err(e) = crate::settings::write_json(
@@ -266,8 +276,8 @@ impl Ui {
         let fraction = |r: Rect| ((p.0 - r[0]) / r[2]).clamp(0., 1.);
         match s.drag {
             Some(Drag::Seek) => {
-                s.pos =
-                    (fraction(SEEK) * tracks()[s.current].duration_ms.saturating_sub(1) as f32) as u64
+                s.pos = (fraction(SEEK) * tracks()[s.current].duration_ms.saturating_sub(1) as f32)
+                    as u64
             }
             Some(Drag::Volume) => {
                 s.volume = fraction(VOLUME);
@@ -292,11 +302,19 @@ impl Ui {
         drag.is_some()
     }
     pub(super) fn tick_music_room(&mut self, delta: u64) {
-        if let Some(error) = self.audio.take_album_error() {
-            self.music_room.playing = false;
-            self.music_room.started = false;
-            let title = tracks()[self.music_room.current].title;
-            self.notify(format!("无法播放《{title}》：{error}"));
+        if let Some((theme, error)) = self.audio.take_album_error() {
+            // Only the current track's failure is reported; a stale
+            // error must not stop or blame the track now selected.
+            // The previous track may still be audible after a failed
+            // switch, so playback state is left to album_status below.
+            if theme == tracks()[self.music_room.current].theme {
+                if self.audio.album_status().is_none() {
+                    self.music_room.playing = false;
+                    self.music_room.started = false;
+                }
+                let title = tracks()[self.music_room.current].title;
+                self.notify(format!("无法播放《{title}》：{error}"));
+            }
         }
         let s = &mut self.music_room;
         s.change_ms = if self.settings.no_window_animation {
@@ -324,13 +342,34 @@ impl Ui {
         let old = &tracks()[s.previous];
         let blend = smooth(s.change_ms as f32 / 700.);
         let style = &self.book.presentation.music;
-        let background = if self.book.linked { style.background.as_deref().unwrap_or(&self.book.presentation.title.background) } else { "grove" };
-        let title = |track: &Track| if self.book.linked {
-            style.names.get(track.theme).map_or(track.title, String::as_str)
-        } else { track.title };
-        let sleeve_art = |track: &Track| if self.book.linked {
-            style.covers.get(track.theme).map_or(background, String::as_str)
-        } else { track.cover };
+        let background = if self.book.linked {
+            style
+                .background
+                .as_deref()
+                .unwrap_or(&self.book.presentation.title.background)
+        } else {
+            "grove"
+        };
+        let title = |track: &Track| {
+            if self.book.linked {
+                style
+                    .names
+                    .get(track.theme)
+                    .map_or(track.title, String::as_str)
+            } else {
+                track.title
+            }
+        };
+        let sleeve_art = |track: &Track| {
+            if self.book.linked {
+                style
+                    .covers
+                    .get(track.theme)
+                    .map_or(background, String::as_str)
+            } else {
+                track.cover
+            }
+        };
         cover(f, background, [0., 0., 1280., 720.], 0.5, 1.);
         f.rect([0., 0., 1280., 720.], color([233, 240, 225], 0.9));
         let heading = if self.book.linked {
@@ -412,10 +451,36 @@ impl Ui {
         let start = f.quads.len();
         let sleeve = [134., 134., 293., 293.];
         f.rect([137., 139., 295., 295.], color([12, 36, 31], 0.45));
-        if blend < 1. {
-            cover(f, sleeve_art(old), sleeve, 0.5, 1.);
+        // Prefetch the neighbouring covers at the small tier so
+        // stepping / auto-advance does not cold-decode each sleeve.
+        {
+            let items = s.visible_tracks();
+            if let Some(pos) = items.iter().position(|i| *i == s.current) {
+                for delta in [1isize, -1] {
+                    let next =
+                        items[(pos as isize + delta).rem_euclid(items.len() as isize) as usize];
+                    if let Some(art) = clannad_remake::assets::art(sleeve_art(&tracks()[next])) {
+                        let key = crate::render::ArtKey::Bundled(art.texture);
+                        if !f.upcoming_small.iter().any(|entry| entry.0 == key) {
+                            f.upcoming_small.push((key, 1024));
+                        }
+                    }
+                }
+            }
         }
-        cover(f, sleeve_art(current), sleeve, 0.5, blend);
+        // The outgoing cover stays underneath until the incoming one
+        // has actually decoded: removing it at blend end left a blank
+        // sleeve whenever the cold decode outlasted the 700 ms blend.
+        if s.previous != s.current {
+            cover(f, sleeve_art(old), sleeve, 0.5, 1.);
+            if let Some(quad) = f.quads.last_mut() {
+                quad.decode_priority = -1;
+            }
+        }
+        cover(f, sleeve_art(current), sleeve, 0.5, blend.max(0.01));
+        if let Some(quad) = f.quads.last_mut() {
+            quad.decode_priority = 1;
+        }
         f.vertical_gradient(
             [134., 250., 293., 177.],
             color([17, 40, 36], 0.),
@@ -423,7 +488,16 @@ impl Ui {
         );
         rounded_all_corners(f, [139., 139., 283., 283.], color(CREAM, 0.55), 1., 1.);
         if self.book.linked {
-            label(f, "work_album", &self.book.presentation.bridge.title[0], [163., 331., 239., 58.], 33., SERIF, CREAM, 1.);
+            label(
+                f,
+                "work_album",
+                &self.book.presentation.bridge.title[0],
+                [163., 331., 239., 58.],
+                33.,
+                SERIF,
+                CREAM,
+                1.,
+            );
         } else {
             f.image(
                 [160., 340., 219., 50.],
@@ -618,7 +692,11 @@ impl Ui {
             }
             let number = if i == s.current && s.playing {
                 // U+266B is missing from the console font; a filled dot marks playback.
-                if cfg!(target_os = "horizon") { "●".into() } else { "♫".into() }
+                if cfg!(target_os = "horizon") {
+                    "●".into()
+                } else {
+                    "♫".into()
+                }
             } else {
                 format!("{:02}", i + 1)
             };

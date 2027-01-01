@@ -5,7 +5,7 @@ use crate::render::ArtKey;
 use anyhow::{Result, ensure};
 use image::RgbaImage;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     sync::{Arc, mpsc},
 };
 
@@ -44,7 +44,8 @@ fn fit_edge(image: RgbaImage, edge: u32) -> RgbaImage {
     if edge == 0 || largest <= edge {
         return image;
     }
-    let scaled = |length: u32| ((u64::from(length) * u64::from(edge) / u64::from(largest)) as u32).max(1);
+    let scaled =
+        |length: u32| ((u64::from(length) * u64::from(edge) / u64::from(largest)) as u32).max(1);
     image::imageops::resize(
         &image,
         scaled(width),
@@ -57,6 +58,25 @@ struct Entry {
     group: wgpu::BindGroup,
     bytes: usize,
     used: u64,
+    /// Edge tier this entry was decoded at. A larger tier may serve a
+    /// smaller request; a smaller entry is upgraded in place while it
+    /// keeps being displayed, so zooming never blanks the layer.
+    edge: u32,
+    /// Transparent placeholder after a failed decode. It is retried
+    /// with backoff (see `Cache::failures`) instead of staying blank
+    /// for the rest of the page visit.
+    failed: bool,
+}
+
+/// One decode request: artwork plus the edge tier its display size needs.
+pub(super) type Request = (ArtKey, u32);
+
+/// Retry delay in frames (~60 fps) after the nth consecutive failure:
+/// 0.5 s, 2 s, 8 s, then every 30 s. A transient SD read error heals
+/// on the same page; a permanently broken image costs one decode
+/// attempt per half minute instead of occupying a lane every frame.
+fn retry_delay(attempts: u32) -> u64 {
+    [30, 120, 480, 1800][(attempts.saturating_sub(1) as usize).min(3)]
 }
 
 fn visible_image(key: ArtKey, image: Result<RgbaImage>, visible: bool) -> Result<RgbaImage> {
@@ -70,8 +90,8 @@ fn visible_image(key: ArtKey, image: Result<RgbaImage>, visible: bool) -> Result
 
 struct Lane {
     request: mpsc::SyncSender<(ArtKey, Source, u32)>,
-    result: mpsc::Receiver<(ArtKey, Source, Result<RgbaImage>)>,
-    busy: Option<ArtKey>,
+    result: mpsc::Receiver<(ArtKey, Source, u32, Result<RgbaImage>)>,
+    busy: Option<Request>,
 }
 
 impl Lane {
@@ -85,7 +105,7 @@ impl Lane {
                 clannad_remake::content::select(after);
                 while let Ok((key, source, edge)) = work.recv() {
                     let image = source.decode(key, edge);
-                    if send.send((key, source, image)).is_err() {
+                    if send.send((key, source, edge, image)).is_err() {
                         break;
                     }
                 }
@@ -102,27 +122,32 @@ pub(super) struct Cache {
     lanes: Vec<Lane>,
     pack: Option<Arc<Pack>>,
     entries: HashMap<ArtKey, Entry>,
-    cold: HashSet<ArtKey>,
+    /// Prefetch keys not to retry until the frame stored here.
+    cold: HashMap<ArtKey, u64>,
+    /// Consecutive failures per key and the frame the next retry is due.
+    failures: HashMap<ArtKey, (u32, u64)>,
     limit: usize,
 }
 
 fn next_request(
-    active: &[ArtKey],
-    visible: &[ArtKey],
-    hints: &[ArtKey],
-    missing: impl Fn(&ArtKey) -> bool,
-    cold: &HashSet<ArtKey>,
-) -> Option<(ArtKey, bool)> {
+    active: &[Request],
+    visible: &[Request],
+    hints: &[Request],
+    missing: impl Fn(&Request) -> bool,
+    cold: &HashMap<ArtKey, u64>,
+    now: u64,
+) -> Option<(Request, bool)> {
     // Visible deferrable layers (settings/CG/music/save decoration) are
     // not speculation: they may use both lanes and are never cold-blocked.
-    // Only off-screen prefetch hints are throttled to one lane / cold set.
-    if let Some(&key) = active.iter().chain(visible).find(|k| missing(k)) {
-        return Some((key, true));
+    // Only off-screen prefetch hints are throttled to one lane / cold set,
+    // and cold now expires so a failed hint retries with backoff.
+    if let Some(&request) = active.iter().chain(visible).find(|r| missing(r)) {
+        return Some((request, true));
     }
     hints
         .iter()
-        .find(|k| !cold.contains(k) && missing(k))
-        .map(|&key| (key, false))
+        .find(|r| cold.get(&r.0).is_none_or(|&until| until <= now) && missing(r))
+        .map(|&request| (request, false))
 }
 
 impl Cache {
@@ -138,7 +163,8 @@ impl Cache {
             lanes,
             pack: None,
             entries: HashMap::new(),
-            cold: HashSet::new(),
+            cold: HashMap::new(),
+            failures: HashMap::new(),
             limit,
         })
     }
@@ -154,32 +180,48 @@ impl Cache {
         layout: &wgpu::BindGroupLayout,
         sampler: &wgpu::Sampler,
         pack: &Option<Arc<Pack>>,
-        active: &[ArtKey],
-        visible: &[ArtKey],
-        hints: &[ArtKey],
+        active: &[Request],
+        visible: &[Request],
+        hints: &[Request],
         bytes: &[Option<clannad_remake::asset_data::AssetData>],
         now: u64,
-        edge: u32,
     ) -> Result<bool> {
         if self.pack.as_ref().map(Arc::as_ptr) != pack.as_ref().map(Arc::as_ptr) {
             self.entries.retain(|k, _| matches!(k, ArtKey::Bundled(_)));
             self.pack.clone_from(pack);
             self.cold.clear();
+            self.failures.clear();
         }
+        let wanted = |key: &ArtKey, list: &[Request]| list.iter().any(|r| r.0 == *key);
         ensure!(
-            self.pack.is_some() || !active.iter().any(|k| matches!(k, ArtKey::Original(_))),
+            self.pack.is_some() || !active.iter().any(|r| matches!(r.0, ArtKey::Original(_))),
             "当前画面需要原版图片目录"
         );
-        self.cold.retain(|key| hints.contains(key) && !visible.contains(key));
-        // At most one GPU upload per frame. Prefer the displayed shot.
+        self.cold
+            .retain(|key, _| wanted(key, hints) && !wanted(key, visible));
+        // A failed placeholder whose backoff has expired is dropped so
+        // the request below re-decodes it on this same page visit.
+        for request in active.iter().chain(visible).chain(hints) {
+            if self.entries.get(&request.0).is_some_and(|e| e.failed)
+                && self
+                    .failures
+                    .get(&request.0)
+                    .is_none_or(|&(_, until)| until <= now)
+            {
+                self.entries.remove(&request.0);
+            }
+        }
+        // At most one real GPU upload per frame. Prefer the displayed
+        // shot; failures and placeholders do not consume the slot.
         self.lanes
-            .sort_unstable_by_key(|lane| !lane.busy.is_some_and(|k| active.contains(&k)));
+            .sort_unstable_by_key(|lane| !lane.busy.is_some_and(|r| wanted(&r.0, active)));
+        let mut uploaded = false;
         for lane in &mut self.lanes {
-            if lane.busy.is_none() {
+            if uploaded || lane.busy.is_none() {
                 continue;
             }
             match lane.result.try_recv() {
-                Ok((key, source, image)) => {
+                Ok((key, source, edge, image)) => {
                     lane.busy = None;
                     let same_pack = match source {
                         Source::Original(p) => {
@@ -190,47 +232,79 @@ impl Cache {
                     // Keep finished decodes even if the user already moved on:
                     // discarding them made one-frame prewarm useless and fast
                     // CG/music/settings switching re-decode from zero.
-                    if same_pack {
+                    if !same_pack {
+                        continue;
+                    }
                         let image = image.and_then(|image| {
                             ensure!(!image.is_empty(), "图片尺寸为空");
                             Ok(image)
                         });
-                        match visible_image(key, image, active.contains(&key) || visible.contains(&key)) {
+                    let is_visible = wanted(&key, active) || wanted(&key, visible);
+                    match image {
                             Ok(image) => {
+                            self.failures.remove(&key);
+                            // A small-tier result landing after a larger
+                            // entry must not downgrade what is on screen.
+                            if self
+                                .entries
+                                .get(&key)
+                                .is_some_and(|e| !e.failed && e.edge >= edge)
+                            {
+                                continue;
+                            }
                                 self.entries.insert(
                                     key,
                                     Entry {
                                         bytes: image.as_raw().len(),
                                         used: now,
+                                    edge,
+                                    failed: false,
                                         group: upload(device, queue, layout, sampler, &image),
                                     },
                                 );
-                            }
-                            Err(_) if !active.contains(&key) && !visible.contains(&key) => {
-                                self.cold.insert(key);
+                            uploaded = true;
                             }
                             Err(error) => {
+                            let attempts = self.failures.get(&key).map_or(1, |&(n, _)| n + 1);
+                            let until = now + retry_delay(attempts);
+                            self.failures.insert(key, (attempts, until));
+                            if is_visible {
                                 if let ArtKey::Original(_) = key
                                     && let Some(pack) = &self.pack
                                 {
                                     *pack.failure.lock().unwrap() = Some(format!("{error:#}"));
                                     return Ok(false);
                                 }
-                                return Err(error);
+                                // Placeholder now, retry after backoff:
+                                // never a permanently blank layer.
+                                let image = visible_image(key, Err(error), true)?;
+                                self.entries.insert(
+                                    key,
+                                    Entry {
+                                        bytes: image.as_raw().len(),
+                                        used: now,
+                                        edge,
+                                        failed: true,
+                                        group: upload(device, queue, layout, sampler, &image),
+                                    },
+                                );
+                            } else {
+                                self.cold.insert(key, until);
                             }
                         }
                     }
-                    break;
                 }
                 Err(mpsc::TryRecvError::Empty) => {}
-                Err(mpsc::TryRecvError::Disconnected) => anyhow::bail!("场景解码线程已停止"),
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    anyhow::bail!("场景解码线程已停止")
+                }
             }
         }
 
         let mut resident = 0;
         for (key, entry) in &mut self.entries {
             resident += entry.bytes;
-            if active.contains(key) || visible.contains(key) {
+            if wanted(key, active) || wanted(key, visible) {
                 entry.used = now;
             }
         }
@@ -238,40 +312,56 @@ impl Cache {
             let Some((&key, _)) = self
                 .entries
                 .iter()
-                .filter(|(k, _)| !active.contains(k) && !visible.contains(k))
+                .filter(|(k, _)| !wanted(k, active) && !wanted(k, visible))
                 .min_by_key(|(k, e)| {
-                    let distance = visible.iter().chain(hints).position(|h| h == *k).unwrap_or(usize::MAX);
+                    let distance = visible
+                        .iter()
+                        .chain(hints)
+                        .position(|r| r.0 == *k)
+                        .unwrap_or(usize::MAX);
                     (std::cmp::Reverse(distance), e.used)
                 })
             else {
                 break;
             };
             resident -= self.entries.remove(&key).unwrap().bytes;
-            if hints.contains(&key) {
-                self.cold.insert(key);
+            if wanted(&key, hints) {
+                // Evicted hint: do not immediately re-decode into the
+                // same full cache; revisit after a while.
+                self.cold.entry(key).or_insert(now + retry_delay(4));
             }
         }
-        let missing = |k: &ArtKey| {
-            !self.entries.contains_key(k)
-                && match *k {
+        let missing = |request: &Request| {
+            let (key, edge) = *request;
+            let have = self
+                .entries
+                .get(&key)
+                .is_some_and(|e| e.failed || e.edge >= edge);
+            !have
+                && match key {
                     ArtKey::Bundled(i) => bytes.get(i).is_some_and(Option::is_some),
                     ArtKey::Original(_) => self.pack.is_some(),
                 }
         };
         let ready = !active.iter().any(missing);
         while let Some(index) = self.lanes.iter().position(|lane| lane.busy.is_none()) {
-            let in_flight = |k: &ArtKey| self.lanes.iter().any(|l| l.busy == Some(*k));
+            let in_flight = |request: &Request| {
+                self.lanes
+                    .iter()
+                    .any(|l| l.busy.is_some_and(|r| r.0 == request.0))
+            };
             let speculating = self
                 .lanes
                 .iter()
                 .filter_map(|l| l.busy)
-                .any(|k| !active.contains(&k) && !visible.contains(&k));
-            let Some((key, _)) = next_request(
+                .any(|r| !wanted(&r.0, active) && !wanted(&r.0, visible));
+            let Some(((key, edge), _)) = next_request(
                 active,
                 visible,
                 if speculating { &[] } else { hints },
-                |k| missing(k) && !in_flight(k),
+                |r| missing(r) && !in_flight(r),
                 &self.cold,
+                now,
             ) else {
                 break;
             };
@@ -283,7 +373,7 @@ impl Cache {
                 .request
                 .try_send((key, source, edge))
                 .map_err(|_| anyhow::anyhow!("无法提交场景解码任务"))?;
-            self.lanes[index].busy = Some(key);
+            self.lanes[index].busy = Some((key, edge));
         }
         Ok(ready)
     }
@@ -316,18 +406,38 @@ mod tests {
 
     #[test]
     fn visible_first_and_no_stale_prefetch_after_a_jump() {
-        let [a, b, c] = [3, 4, 5].map(ArtKey::Bundled);
-        let mut cold = HashSet::new();
-        assert_eq!(next_request(&[a], &[], &[b], |_| true, &cold), Some((a, true)));
+        let [a, b, c] = [3, 4, 5].map(|i| (ArtKey::Bundled(i), 1600));
+        let mut cold = HashMap::new();
         assert_eq!(
-            next_request(&[a], &[], &[b], |k| *k != a, &cold),
+            next_request(&[a], &[], &[b], |_| true, &cold, 0),
+            Some((a, true))
+        );
+        assert_eq!(
+            next_request(&[a], &[], &[b], |r| *r != a, &cold, 0),
             Some((b, false))
         );
-        assert_eq!(next_request(&[c], &[], &[], |_| true, &cold), Some((c, true)));
-        cold.insert(b);
-        assert_eq!(next_request(&[], &[], &[b], |_| true, &cold), None);
-        assert_eq!(next_request(&[b], &[], &[], |_| true, &cold), Some((b, true)));
+        assert_eq!(
+            next_request(&[c], &[], &[], |_| true, &cold, 0),
+            Some((c, true))
+        );
+        cold.insert(b.0, 100);
+        // Cold hints wait out their backoff, then retry on the same page.
+        assert_eq!(next_request(&[], &[], &[b], |_| true, &cold, 50), None);
+        assert_eq!(
+            next_request(&[], &[], &[b], |_| true, &cold, 100),
+            Some((b, false))
+        );
+        assert_eq!(
+            next_request(&[b], &[], &[], |_| true, &cold, 0),
+            Some((b, true))
+        );
         // Visible deferrable art ignores the prefetch cold set.
-        assert_eq!(next_request(&[], &[b], &[], |_| true, &cold), Some((b, true)));
+        assert_eq!(
+            next_request(&[], &[b], &[], |_| true, &cold, 0),
+            Some((b, true))
+        );
+        assert_eq!(retry_delay(1), 30);
+        assert_eq!(retry_delay(2), 120);
+        assert_eq!(retry_delay(9), 1800);
     }
 }

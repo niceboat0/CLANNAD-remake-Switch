@@ -100,31 +100,64 @@ impl State {
         // Prefetch neighbouring frames so flipping does not freeze on a
         // cold active decode; results are kept even if flipped past.
         let frames = self.visible_frames_of(self.group);
+        let mut hint = |f: &mut Frame, neighbour: &'static str| {
+            let key = match f.original_pack.as_ref().and_then(|p| p.lookup(neighbour)) {
+                Some((key, _)) => ArtKey::Original(key),
+                None => ArtKey::Bundled(ALBUM.pictures[neighbour].texture),
+            };
+            // 1280 is the gallery main-picture tier in handheld mode;
+            // docked upgrades in place over the resident entry.
+            if !f.upcoming_small.iter().any(|entry| entry.0 == key) {
+                f.upcoming_small.push((key, 1280));
+            }
+        };
         if let Some(position) = frames.iter().position(|&raw| raw == self.shown()) {
-            for delta in [1isize, -1] {
+            for delta in [1isize, -1, 2, -2] {
                 let next = (position as isize + delta).rem_euclid(frames.len() as isize) as usize;
-                let neighbour = self.current().frames[frames[next]];
-                let key = match f.original_pack.as_ref().and_then(|p| p.lookup(neighbour)) {
-                    Some((key, _)) => ArtKey::Original(key),
-                    None => ArtKey::Bundled(ALBUM.pictures[neighbour].texture),
-                };
-                if !f.upcoming.contains(&key) {
-                    f.upcoming.push(key);
-                }
+                hint(f, self.current().frames[frames[next]]);
+            }
+        }
+        // Also warm the first frame of each neighbouring group: group
+        // switches were always a cold decode before this.
+        for delta in [1isize, -1] {
+            if let Some(group) = self.neighbor_group(delta)
+                && let Some(&first) = self.visible_frames_of(group).first()
+            {
+                hint(f, ALBUM.groups[group].frames[first]);
             }
         }
         let id = self.current().frames[self.shown()];
         let pic = &ALBUM.pictures[id];
         let fade = self.fade as f32 / DISSOLVE as f32;
+        // The atlas thumbnail is already resident: show it instantly
+        // under the main picture, which now decodes deferrably instead
+        // of holding the whole frame (the visible CG stutter). The
+        // sharp picture fades in over its own preview when ready.
+        let preview = fit(bounds, pic.size);
+        thumb(f, id, preview, 1.);
         if let Some(old) = self
             .previous
             .filter(|_| !self.compare_key && !self.compare_mouse)
         {
             let prev = &ALBUM.pictures[old];
             f.gallery_picture_in(old, prev.texture, bounds, prev.size, 1.);
-            f.gallery_picture_in(id, pic.texture, bounds, pic.size, fade)
+            if let Some(quad) = f.quads.last_mut() {
+                quad.deferrable = true;
+                quad.decode_priority = -1;
+            }
+            let rect = f.gallery_picture_in(id, pic.texture, bounds, pic.size, fade.max(0.01));
+            if let Some(quad) = f.quads.last_mut() {
+                quad.deferrable = true;
+                quad.decode_priority = 2;
+            }
+            rect
         } else {
-            f.gallery_picture_in(id, pic.texture, bounds, pic.size, 1.)
+            let rect = f.gallery_picture_in(id, pic.texture, bounds, pic.size, 1.);
+            if let Some(quad) = f.quads.last_mut() {
+                quad.deferrable = true;
+                quad.decode_priority = 2;
+            }
+            rect
         }
     }
     fn backdrop(&self, f: &mut Frame, p: &Palette) {
