@@ -363,7 +363,7 @@ impl Cache {
             let cap = self.limit.saturating_sub(reserve);
             let target = cap.saturating_sub(est_bytes(first.1));
             while resident > target {
-                let Some((&key, _)) = self
+                let Some((key, _)) = self
                     .entries
                     .iter()
                     .filter(|(k, _)| {
@@ -372,7 +372,8 @@ impl Cache {
                             && !wanted(k, hints)
                             && !wanted(k, precache)
                     })
-                    .min_by_key(|(_, e)| e.used)
+                    .map(|(k, e)| (*k, e.used))
+                    .min_by_key(|(_, used)| *used)
                 else {
                     break;
                 };
