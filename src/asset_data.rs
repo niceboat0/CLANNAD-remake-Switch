@@ -452,7 +452,9 @@ mod horizon {
         if raw.len() < 24 || &raw[..4] != b"CLZ1" {
             return None;
         }
-        let get_u64 = |at: usize| u64::from_le_bytes(raw[at..at + 8].try_into().ok()?);
+        let get_u64 = |at: usize| -> Option<u64> {
+            Some(u64::from_le_bytes(raw[at..at + 8].try_into().ok()?))
+        };
         if get_u64(4)? != len || get_u64(12)? != secs
             || u32::from_le_bytes(raw[20..24].try_into().ok()?) != nanos
         {
