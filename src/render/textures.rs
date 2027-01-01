@@ -368,7 +368,7 @@ impl TextureCache {
             if self.hd_texture(q).is_none()
                 && let Some(key) = self.scene_key(q)
             {
-                if q.fixed_in_menu {
+                if q.fixed_in_menu || q.deferrable {
                     hints.push(key);
                 } else {
                     active.push(key);
@@ -542,7 +542,7 @@ impl TextureCache {
             && self.bytes.get(i)?.is_some()).then_some(ArtKey::Bundled(i))
     }
     pub fn dialog_ready(&self, quad: &Quad) -> bool {
-        !quad.fixed_in_menu || self.hd_texture(quad).is_some()
+        !(quad.fixed_in_menu || quad.deferrable) || self.hd_texture(quad).is_some()
             || self.scene_key(quad).is_none_or(|key| self.scene.get(key).is_some())
     }
 

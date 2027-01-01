@@ -123,6 +123,10 @@ pub struct Quad {
     pub thumbnail: bool,
     /// Keep logical viewport coordinates during menu transitions while fading with the layer.
     pub fixed_in_menu: bool,
+    /// Decorative artwork (Extras scenery, settings portrait/preview): decode
+    /// as a hint and skip the layer until ready instead of holding the whole
+    /// frame, so menu animation never freezes waiting on the SD card.
+    pub deferrable: bool,
     pub tint: [f32; 4],
     pub bottom_tint: [f32; 4],
     /// Mix the surface artwork with this color before applying its animated alpha.
@@ -316,6 +320,7 @@ impl Frame {
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
+            deferrable: false,
             rect,
             texture: 0,
             tint,
@@ -337,6 +342,7 @@ impl Frame {
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
+            deferrable: false,
             rect,
             texture,
             tint: [1., 1., 1., alpha],
@@ -366,6 +372,7 @@ impl Frame {
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
+            deferrable: false,
             rect,
             texture: 0,
             tint: top,
@@ -387,6 +394,7 @@ impl Frame {
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
+            deferrable: false,
             rect,
             texture: 0,
             tint: left,
@@ -408,6 +416,7 @@ impl Frame {
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
+            deferrable: false,
             rect,
             texture: 0,
             tint,

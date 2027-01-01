@@ -560,11 +560,14 @@ impl Ui {
                 };
                 f.rect(rect, [0., 0., 0., 1.]);
                 f.picture_in(resource, texture, rect, [16., 9.], 1.);
+                f.quads.last_mut().unwrap().deferrable = true;
             }
             _ => {
                 f.image(rect, texture, 1.);
                 let visible = (h / (w * 9. / 16.)).min(1.);
-                f.quads.last_mut().unwrap().uv = [0., (1. - visible) / 2., 1., visible];
+                let quad = f.quads.last_mut().unwrap();
+                quad.deferrable = true;
+                quad.uv = [0., (1. - visible) / 2., 1., visible];
             }
         }
     }

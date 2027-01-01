@@ -101,7 +101,10 @@ pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alph
     let w = rect[2] / (scale * size[0]);
     let h = rect[3] / (scale * size[1]);
     f.image(rect, texture, alpha);
-    f.quads.last_mut().unwrap().uv = [(1. - w) * anchor, (1. - h) * 0.5, w, h];
+    let quad = f.quads.last_mut().unwrap();
+    // Scenery fades in when decoded; never hold the transition frame.
+    quad.deferrable = true;
+    quad.uv = [(1. - w) * anchor, (1. - h) * 0.5, w, h];
 }
 pub(super) fn smooth(t: f32) -> f32 {
     let t = t.clamp(0., 1.);
@@ -507,6 +510,8 @@ mod tests {
         let mut frame = Frame::default();
         cover(&mut frame, "missing-cover", [0., 0., 128., 72.], 0.5, 1.);
         assert_eq!(frame.quads[0].texture, TITLE_BACKGROUND_TEXTURE);
+        // Scenery must never hold the transition frame while decoding.
+        assert!(frame.quads[0].deferrable);
     }
 
     #[test]

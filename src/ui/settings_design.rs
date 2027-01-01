@@ -1466,6 +1466,7 @@ impl Ui {
             if let Some((resource, crop)) = portraits().get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 0.);
+                    f.quads.last_mut().unwrap().deferrable = true;
                     f.quads.last_mut().unwrap().uv = [
                         crop[0] / art.size[0],
                         crop[1] / art.size[1],
@@ -1564,6 +1565,7 @@ impl Ui {
             if let Some((resource, crop)) = portraits().get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 1.);
+                    f.quads.last_mut().unwrap().deferrable = true;
                     f.quads.last_mut().unwrap().uv = [
                         crop[0] / art.size[0],
                         crop[1] / art.size[1],
