@@ -12,7 +12,7 @@ pub(super) struct Prompt {
     path: PathBuf,
     preview: Option<Card>,
     pending: Option<Pending>,
-    accept: bool,
+    pub(super) accept: bool,
 }
 
 impl Archive {

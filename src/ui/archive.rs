@@ -1468,21 +1468,13 @@ mod tests {
         assert!(ui.archive.confirming());
         let accept = |ui: &Ui| ui.archive.prompt.as_ref().unwrap().accept;
         assert!(!accept(&ui));
-        ui.gamepad(clannad_remake::gamepad::Event::Down(
-            clannad_remake::gamepad::Action::Right,
-        ));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowRight));
         assert!(accept(&ui));
-        ui.gamepad(clannad_remake::gamepad::Event::Down(
-            clannad_remake::gamepad::Action::Left,
-        ));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowLeft));
         assert!(!accept(&ui));
-        ui.gamepad(clannad_remake::gamepad::Event::Down(
-            clannad_remake::gamepad::Action::Down,
-        ));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowDown));
         assert!(accept(&ui));
-        ui.gamepad(clannad_remake::gamepad::Event::Down(
-            clannad_remake::gamepad::Action::Up,
-        ));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
         assert!(!accept(&ui));
         std::fs::remove_dir_all(path).unwrap();
     }
