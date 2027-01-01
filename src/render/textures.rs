@@ -179,7 +179,7 @@ impl TextureCache {
             after: clannad_remake::content::active().is_some(),
             overlay_art_gen: clannad_remake::overlay::art_generation(&work),
             thumbnails: thumbnails::Cache::new()?,
-            scene: scene::Cache::new(48 << 20)?,
+            scene: scene::Cache::new(80 << 20)?,
             #[cfg(target_os = "horizon")]
             tv_placeholder: None,
         })
@@ -248,7 +248,7 @@ impl TextureCache {
             self.patch = patch;
             self.overlay_art_gen = overlay_gen;
             self.thumbnails = thumbnails::Cache::new()?;
-            self.scene = scene::Cache::new(48 << 20)?;
+            self.scene = scene::Cache::new(80 << 20)?;
             self.groups.fill(None);
         }
         let current_pack = hd_art::installed();
@@ -321,6 +321,9 @@ impl TextureCache {
             }
             hd.trim(&active);
             for quad in quads {
+                if quad.deferrable || quad.fixed_in_menu {
+                    continue;
+                }
                 let Some(key) = hd.key(quad) else { continue };
                 if let Some(texture) = hd.textures.get_mut(&key) {
                     texture.last_used = self.frame;
@@ -354,6 +357,7 @@ impl TextureCache {
             self.movie_frame = None;
         }
         let mut active = Vec::new();
+        let mut visible = Vec::new();
         let mut hints = upcoming.to_vec();
         if let Some(index) = dialog_portrait {
             hints.push(ArtKey::Bundled(index));
@@ -365,9 +369,9 @@ impl TextureCache {
                 // join the set of images required to present this frame.
                 if refine_thumbnails && thumbnails::needs_detail(q, scale)
                     && let Some(key) = self.scene_key(q)
-                    && !hints.contains(&key)
+                    && !visible.contains(&key)
                 {
-                    hints.push(key);
+                    visible.push(key);
                 }
                 continue;
             }
@@ -375,7 +379,9 @@ impl TextureCache {
                 && let Some(key) = self.scene_key(q)
             {
                 if q.fixed_in_menu || q.deferrable {
-                    hints.push(key);
+                    if !visible.contains(&key) {
+                        visible.push(key);
+                    }
                 } else {
                     active.push(key);
                 }
@@ -388,7 +394,7 @@ impl TextureCache {
             .min(device.limits().max_texture_dimension_2d);
         if !self.scene.prepare(
             device, queue, &self.layout, &self.sampler, original_pack,
-            &active, &hints, &self.bytes, self.frame, scene_edge,
+            &active, &visible, &hints, &self.bytes, self.frame, scene_edge,
         )? {
             return Ok(false);
         }

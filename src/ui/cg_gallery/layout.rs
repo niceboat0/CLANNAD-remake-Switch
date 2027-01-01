@@ -1,6 +1,6 @@
 mod controls;
 use super::*;
-use crate::render::{CG_THUMBNAILS_TEXTURE, TITLE_WORDMARK_TEXTURE};
+use crate::render::{ArtKey, CG_THUMBNAILS_TEXTURE, TITLE_WORDMARK_TEXTURE};
 use crate::ui::settings_design::{color, line};
 
 pub(super) const RAIL: f32 = 266.;
@@ -97,6 +97,22 @@ fn back_button(f: &mut Frame, buttons: &mut Vec<Button>, p: &Palette, full: bool
 
 impl State {
     fn image(&self, f: &mut Frame, bounds: Rect) -> Rect {
+        // Prefetch neighbouring frames so flipping does not freeze on a
+        // cold active decode; results are kept even if flipped past.
+        let frames = self.visible_frames_of(self.group);
+        if let Some(position) = frames.iter().position(|&raw| raw == self.shown()) {
+            for delta in [1isize, -1] {
+                let next = (position as isize + delta).rem_euclid(frames.len() as isize) as usize;
+                let neighbour = self.current().frames[frames[next]];
+                let key = match f.original_pack.as_ref().and_then(|p| p.lookup(neighbour)) {
+                    Some((key, _)) => ArtKey::Original(key),
+                    None => ArtKey::Bundled(ALBUM.pictures[neighbour].texture),
+                };
+                if !f.upcoming.contains(&key) {
+                    f.upcoming.push(key);
+                }
+            }
+        }
         let id = self.current().frames[self.shown()];
         let pic = &ALBUM.pictures[id];
         let fade = self.fade as f32 / DISSOLVE as f32;

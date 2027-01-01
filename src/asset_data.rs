@@ -92,6 +92,7 @@ mod horizon {
     use anyhow::{Context, Result, ensure};
     use std::{
         borrow::Cow,
+        cell::RefCell,
         collections::HashMap,
         fs::File,
         io::{Read, Seek, SeekFrom},
@@ -136,7 +137,7 @@ mod horizon {
 
     struct Pack {
         root: PathBuf,
-        banks: Vec<Mutex<File>>,
+        banks: Vec<PathBuf>,
         ranges: Vec<(u32, u32, u32)>,
         /// Slots handed out as `&'static` (audio, menu tints). Read once, kept.
         resident: Mutex<HashMap<usize, &'static [u8]>>,
@@ -265,7 +266,7 @@ mod horizon {
             let path = root.join(format!("standard-{i}.bin"));
             let file = File::open(&path).with_context(|| format!("缺少 {}", path.display()))?;
             lengths.push(file.metadata()?.len());
-            banks.push(Mutex::new(file));
+            banks.push(path);
         }
         let mut ranges = Vec::with_capacity(COUNT);
         for row in index[8..].chunks_exact(12) {
@@ -286,13 +287,37 @@ mod horizon {
         })
     }
 
+    thread_local! {
+        /// One open handle per bank per thread. A single shared
+        /// Mutex<File> serialised every decode worker's SD reads behind
+        /// whichever slot was being read; independent handles let the
+        /// scene/thumbnail/HD workers read in parallel.
+        static BANK_FILES: RefCell<HashMap<usize, File>> = RefCell::new(HashMap::new());
+    }
+
+    fn read_bank(bank: usize, offset: u64, bytes: &mut [u8]) -> Result<()> {
+        let pack = PACK.get().context("游戏数据尚未加载")?;
+        let path = &pack.banks[bank];
+        BANK_FILES.with(|files| {
+            let mut files = files.borrow_mut();
+            if !files.contains_key(&bank) {
+                files.insert(
+                    bank,
+                    File::open(path).with_context(|| format!("缺少 {}", path.display()))?,
+                );
+            }
+            let file = files.get_mut(&bank).unwrap();
+            file.seek(SeekFrom::Start(offset))
+                .and_then(|_| file.read_exact(bytes))?;
+            Ok(())
+        })
+    }
+
     fn read_slot(index: usize) -> Result<Vec<u8>> {
         let pack = PACK.get().context("游戏数据尚未加载")?;
         let &(bank, start, length) = pack.ranges.get(index).context("资源编号越界")?;
-        let mut file = pack.banks[bank as usize].lock().unwrap_or_else(|e| e.into_inner());
         let mut bytes = vec![0; length as usize];
-        file.seek(SeekFrom::Start(u64::from(start)))
-            .and_then(|_| file.read_exact(&mut bytes))
+        read_bank(bank as usize, u64::from(start), &mut bytes)
             .with_context(|| format!("读取资源 {index}"))?;
         Ok(bytes)
     }
@@ -317,10 +342,8 @@ mod horizon {
                 let pack = PACK.get().expect("Switch asset banks mounted before use");
                 let (bank, start, length) = pack.ranges[index];
                 assert!(offset + len <= length as usize, "range outside asset slot {index}");
-                let mut file = pack.banks[bank as usize].lock().unwrap();
                 let mut bytes = vec![0; len];
-                file.seek(SeekFrom::Start(u64::from(start) + offset as u64))
-                    .and_then(|_| file.read_exact(&mut bytes))
+                read_bank(bank as usize, u64::from(start) + offset as u64, &mut bytes)
                     .unwrap_or_else(|error| panic!("read asset slot {index}: {error}"));
                 bytes
             }

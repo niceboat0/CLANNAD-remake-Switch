@@ -108,11 +108,15 @@ pub(super) struct Cache {
 
 fn next_request(
     active: &[ArtKey],
+    visible: &[ArtKey],
     hints: &[ArtKey],
     missing: impl Fn(&ArtKey) -> bool,
     cold: &HashSet<ArtKey>,
 ) -> Option<(ArtKey, bool)> {
-    if let Some(&key) = active.iter().find(|k| missing(k)) {
+    // Visible deferrable layers (settings/CG/music/save decoration) are
+    // not speculation: they may use both lanes and are never cold-blocked.
+    // Only off-screen prefetch hints are throttled to one lane / cold set.
+    if let Some(&key) = active.iter().chain(visible).find(|k| missing(k)) {
         return Some((key, true));
     }
     hints
@@ -151,6 +155,7 @@ impl Cache {
         sampler: &wgpu::Sampler,
         pack: &Option<Arc<Pack>>,
         active: &[ArtKey],
+        visible: &[ArtKey],
         hints: &[ArtKey],
         bytes: &[Option<clannad_remake::asset_data::AssetData>],
         now: u64,
@@ -165,7 +170,7 @@ impl Cache {
             self.pack.is_some() || !active.iter().any(|k| matches!(k, ArtKey::Original(_))),
             "当前画面需要原版图片目录"
         );
-        self.cold.retain(|key| hints.contains(key));
+        self.cold.retain(|key| hints.contains(key) && !visible.contains(key));
         // At most one GPU upload per frame. Prefer the displayed shot.
         self.lanes
             .sort_unstable_by_key(|lane| !lane.busy.is_some_and(|k| active.contains(&k)));
@@ -182,12 +187,15 @@ impl Cache {
                         }
                         Source::Bundled(_) => true,
                     };
-                    if same_pack && (active.contains(&key) || hints.contains(&key)) {
+                    // Keep finished decodes even if the user already moved on:
+                    // discarding them made one-frame prewarm useless and fast
+                    // CG/music/settings switching re-decode from zero.
+                    if same_pack {
                         let image = image.and_then(|image| {
                             ensure!(!image.is_empty(), "图片尺寸为空");
                             Ok(image)
                         });
-                        match visible_image(key, image, active.contains(&key)) {
+                        match visible_image(key, image, active.contains(&key) || visible.contains(&key)) {
                             Ok(image) => {
                                 self.entries.insert(
                                     key,
@@ -198,7 +206,7 @@ impl Cache {
                                     },
                                 );
                             }
-                            Err(_) if !active.contains(&key) => {
+                            Err(_) if !active.contains(&key) && !visible.contains(&key) => {
                                 self.cold.insert(key);
                             }
                             Err(error) => {
@@ -222,7 +230,7 @@ impl Cache {
         let mut resident = 0;
         for (key, entry) in &mut self.entries {
             resident += entry.bytes;
-            if active.contains(key) {
+            if active.contains(key) || visible.contains(key) {
                 entry.used = now;
             }
         }
@@ -230,9 +238,9 @@ impl Cache {
             let Some((&key, _)) = self
                 .entries
                 .iter()
-                .filter(|(k, _)| !active.contains(k))
+                .filter(|(k, _)| !active.contains(k) && !visible.contains(k))
                 .min_by_key(|(k, e)| {
-                    let distance = hints.iter().position(|h| h == *k).unwrap_or(usize::MAX);
+                    let distance = visible.iter().chain(hints).position(|h| h == *k).unwrap_or(usize::MAX);
                     (std::cmp::Reverse(distance), e.used)
                 })
             else {
@@ -257,9 +265,10 @@ impl Cache {
                 .lanes
                 .iter()
                 .filter_map(|l| l.busy)
-                .any(|k| !active.contains(&k));
+                .any(|k| !active.contains(&k) && !visible.contains(&k));
             let Some((key, _)) = next_request(
                 active,
+                visible,
                 if speculating { &[] } else { hints },
                 |k| missing(k) && !in_flight(k),
                 &self.cold,
@@ -309,14 +318,16 @@ mod tests {
     fn visible_first_and_no_stale_prefetch_after_a_jump() {
         let [a, b, c] = [3, 4, 5].map(ArtKey::Bundled);
         let mut cold = HashSet::new();
-        assert_eq!(next_request(&[a], &[b], |_| true, &cold), Some((a, true)));
+        assert_eq!(next_request(&[a], &[], &[b], |_| true, &cold), Some((a, true)));
         assert_eq!(
-            next_request(&[a], &[b], |k| *k != a, &cold),
+            next_request(&[a], &[], &[b], |k| *k != a, &cold),
             Some((b, false))
         );
-        assert_eq!(next_request(&[c], &[], |_| true, &cold), Some((c, true)));
+        assert_eq!(next_request(&[c], &[], &[], |_| true, &cold), Some((c, true)));
         cold.insert(b);
-        assert_eq!(next_request(&[], &[b], |_| true, &cold), None);
-        assert_eq!(next_request(&[b], &[], |_| true, &cold), Some((b, true)));
+        assert_eq!(next_request(&[], &[], &[b], |_| true, &cold), None);
+        assert_eq!(next_request(&[b], &[], &[], |_| true, &cold), Some((b, true)));
+        // Visible deferrable art ignores the prefetch cold set.
+        assert_eq!(next_request(&[], &[b], &[], |_| true, &cold), Some((b, true)));
     }
 }

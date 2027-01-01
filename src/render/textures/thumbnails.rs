@@ -4,12 +4,13 @@ use anyhow::{Context, Result};
 use image::RgbaImage;
 use std::{
     collections::{HashMap, HashSet},
-    sync::mpsc,
+    sync::{Arc, Mutex, mpsc},
 };
 
 const EDGE: u32 = 384;
 const CACHE_BYTES: u64 = 32 * 1024 * 1024;
-const PENDING_LIMIT: usize = 2;
+const PENDING_LIMIT: usize = 6;
+const WORKERS: usize = 3;
 
 // Cropped layers can occupy fewer pixels on screen than the full image.
 // Compare the uncropped size with the preview resolution in physical pixels.
@@ -51,24 +52,38 @@ impl Cache {
         let (requests, work) = mpsc::sync_channel::<Request>(PENDING_LIMIT);
         let (completed, results) = mpsc::channel();
         let after = clannad_remake::content::active().is_some();
-        std::thread::Builder::new()
-            .name("timeline-thumbnails".into())
-            .spawn(move || {
-                clannad_remake::content::select(after);
-                while let Ok(Request { index, bytes }) = work.recv() {
-                    let result = match super::hd_art::patch::image(index) {
-                        Some(image) => Ok(image.thumbnail(EDGE, EDGE).into_rgba8()),
-                        None => {
-                            let data = clannad_remake::asset_data::load(bytes);
-                            decode(index, data.as_ref())
+        // Save/CG/music pages show many cards at once; each thumbnail is a
+        // full-size 2x decode before shrinking, so a single worker made
+        // cards appear one by one. Three workers share the request queue
+        // (the mutex is only held while receiving, not while decoding).
+        let work = Arc::new(Mutex::new(work));
+        for worker in 0..WORKERS {
+            let work = work.clone();
+            let completed = completed.clone();
+            std::thread::Builder::new()
+                .name(format!("timeline-thumbnails-{worker}"))
+                .spawn(move || {
+                    clannad_remake::content::select(after);
+                    loop {
+                        let request = {
+                            let work = work.lock().unwrap_or_else(|e| e.into_inner());
+                            work.recv()
+                        };
+                        let Ok(Request { index, bytes }) = request else { break };
+                        let result = match super::hd_art::patch::image(index) {
+                            Some(image) => Ok(image.thumbnail(EDGE, EDGE).into_rgba8()),
+                            None => {
+                                let data = clannad_remake::asset_data::load(bytes);
+                                decode(index, data.as_ref())
+                            }
+                        };
+                        if completed.send((index, result)).is_err() {
+                            break;
                         }
-                    };
-                    if completed.send((index, result)).is_err() {
-                        break;
                     }
-                }
-            })
-            .context("start timeline thumbnail decoder")?;
+                })
+                .context("start timeline thumbnail decoder")?;
+        }
         Ok(Self {
             requests,
             results,
@@ -124,6 +139,7 @@ impl Cache {
                 }
             }
         }
+        self.unavailable.retain(|index| active.contains(index));
         for index in &active {
             if let Some(texture) = self.textures.get_mut(index) {
                 texture.last_used = frame;
@@ -147,7 +163,12 @@ impl Cache {
         }
         // At most two decodes can be in flight, including completed results.
         // Every frame picks from what is visible now, without an offscreen backlog.
-        for quad in quads.iter().filter(|q| q.thumbnail) {
+        let mut ordered: Vec<&Quad> = quads.iter().filter(|q| q.thumbnail).collect();
+        ordered.sort_by(|a, b| {
+            let area = |q: &Quad| q.rect[2].abs() * q.rect[3].abs();
+            area(b).partial_cmp(&area(a)).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        for quad in ordered {
             let index = quad.texture;
             if self.pending.len() >= PENDING_LIMIT {
                 break;
