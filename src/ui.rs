@@ -1709,14 +1709,19 @@ impl Ui {
             self.book.map.tick(delta, !self.settings.no_window_animation);
         }
         self.tick_settings_hover(delta);
-        if matches!(self.view, View::Save | View::Load) {
+        if self.view == View::Title && !self.book.linked {
+            self.preload_archive();
+        }
+        if matches!(self.view, View::Save | View::Load) || self.archive_preloading() {
             self.poll_archive();
             let pointer = self
                 .menu
                 .pointer_ready()
                 .then(|| self.menu.local_point(false, self.cursor));
-            self.archive
-                .tick_pages(delta, pointer, !self.settings.no_window_animation);
+            if matches!(self.view, View::Save | View::Load) {
+                self.archive
+                    .tick_pages(delta, pointer, !self.settings.no_window_animation);
+            }
         }
         if self.view == View::Credits {
             self.credits.tick(
@@ -2232,6 +2237,9 @@ impl Ui {
             self.lookahead.hint(&self.director, &mut f);
         } else if self.view == View::Load {
             self.archive.hint_selected(&mut f);
+        }
+        if matches!(self.view, View::Title | View::Save | View::Load) {
+            self.precache_archive_thumbs(&mut f);
         }
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();

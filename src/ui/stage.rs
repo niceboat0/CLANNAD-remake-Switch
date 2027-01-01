@@ -10,6 +10,7 @@ pub(super) struct Lookahead {
     background: String,
     prepared: Option<String>,
     keys: Vec<crate::render::ArtKey>,
+    precache_keys: Vec<crate::render::ArtKey>,
 }
 
 impl Lookahead {
@@ -28,6 +29,9 @@ impl Lookahead {
                 == frame.original_pack.as_ref().map(std::sync::Arc::as_ptr)
         {
             frame.upcoming.extend_from_slice(&self.keys);
+            for &key in &self.precache_keys {
+                frame.precache.push((key, 1600));
+            }
             return;
         }
         self.at = at;
@@ -39,6 +43,11 @@ impl Lookahead {
         // if a long sequence of portraits precedes it.
         let mut next_background = None;
         let limit = if frame.fast_forward { 4 } else { 6 };
+        // Beyond the lookahead hints, keep collecting the next few
+        // shots as idle precache (normal reading only; skip churn
+        // would waste the decode lane). Budget-gated downstream.
+        let precache_limit = if frame.fast_forward { 0 } else { 8 };
+        let mut extra: Vec<crate::render::ArtKey> = Vec::new();
         for (bg, portraits) in director.upcoming_shots() {
             if frame.fast_forward && next_background.is_none() && bg != state.resource
                 && !matches!(bg, "KURO" | "SIRO" | "AKA" | "CURRENT" | "")
@@ -47,11 +56,24 @@ impl Lookahead {
             }
             if frame.upcoming.len() < limit {
                 hint_artwork(frame, bg, portraits);
+            } else if extra.len() < precache_limit {
+                std::mem::swap(&mut frame.upcoming, &mut extra);
+                hint_artwork(frame, bg, portraits);
+                std::mem::swap(&mut frame.upcoming, &mut extra);
             }
-            if frame.upcoming.len() >= limit && (!frame.fast_forward || next_background.is_some()) {
+            if frame.upcoming.len() >= limit
+                && extra.len() >= precache_limit
+                && (!frame.fast_forward || next_background.is_some())
+            {
                 break;
             }
         }
+        extra.retain(|key| !frame.upcoming.contains(key));
+        extra.truncate(precache_limit);
+        for &key in &extra {
+            frame.precache.push((key, 1600));
+        }
+        self.precache_keys = extra;
         if let Some(bg) = next_background {
             let before = frame.upcoming.len();
             hint_artwork(frame, bg, &[]);

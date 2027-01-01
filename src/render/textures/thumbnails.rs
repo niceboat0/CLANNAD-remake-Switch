@@ -101,6 +101,7 @@ impl Cache {
         layout: &wgpu::BindGroupLayout,
         sampler: &wgpu::Sampler,
         quads: &[Quad],
+        precache: &[usize],
         bytes: &[Option<clannad_remake::asset_data::AssetData>],
         frame: u64,
     ) {
@@ -139,7 +140,8 @@ impl Cache {
                 }
             }
         }
-        self.unavailable.retain(|index| active.contains(index));
+        self.unavailable
+            .retain(|index| active.contains(index) || precache.contains(index));
         for index in &active {
             if let Some(texture) = self.textures.get_mut(index) {
                 texture.last_used = frame;
@@ -150,7 +152,7 @@ impl Cache {
             let mut old: Vec<_> = self
                 .textures
                 .iter()
-                .filter(|(i, _)| !active.contains(*i))
+                .filter(|(i, _)| !active.contains(*i) && !precache.contains(*i))
                 .map(|(&i, t)| (t.last_used, i))
                 .collect();
             old.sort_unstable();
@@ -189,6 +191,40 @@ impl Cache {
                 Err(mpsc::TrySendError::Full(_)) => break,
                 Err(mpsc::TrySendError::Disconnected(_)) => {
                     self.unavailable.insert(index);
+                }
+            }
+        }
+        // Idle precache (save cards warmed from the title): only
+        // when every visible thumbnail is resident or in flight, so
+        // it never delays the page the user is looking at.
+        let visible_missing = active.iter().any(|index| {
+            !self.textures.contains_key(index)
+                && !self.pending.contains(index)
+                && !self.unavailable.contains(index)
+                && bytes.get(*index).is_some_and(Option::is_some)
+        });
+        if !visible_missing {
+            for &index in precache {
+                if self.pending.len() >= PENDING_LIMIT {
+                    break;
+                }
+                if self.textures.contains_key(&index)
+                    || self.pending.contains(&index)
+                    || self.unavailable.contains(&index)
+                {
+                    continue;
+                }
+                let Some(Some(bytes)) = bytes.get(index) else {
+                    continue;
+                };
+                match self.requests.try_send(Request { index, bytes: *bytes }) {
+                    Ok(()) => {
+                        self.pending.insert(index);
+                    }
+                    Err(mpsc::TrySendError::Full(_)) => break,
+                    Err(mpsc::TrySendError::Disconnected(_)) => {
+                        self.unavailable.insert(index);
+                    }
                 }
             }
         }

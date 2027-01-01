@@ -201,6 +201,7 @@ impl TextureCache {
         upcoming: &[ArtKey],
         upcoming_small: &[(ArtKey, u32)],
         precache: &[(ArtKey, u32)],
+        upcoming_thumbs: &[usize],
         fast_forward: bool,
         refine_thumbnails: bool,
         original_pack: &Option<Arc<Pack>>,
@@ -280,6 +281,7 @@ impl TextureCache {
             &self.layout,
             &self.sampler,
             quads,
+            upcoming_thumbs,
             &self.bytes,
             self.frame,
         );

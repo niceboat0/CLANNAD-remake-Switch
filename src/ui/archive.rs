@@ -83,6 +83,7 @@ pub(super) struct Archive {
     branches: Option<BranchPage>,
     prompt: Option<Prompt>,
     selection: Option<usize>,
+    preload_started: bool,
     last_click: Option<(usize, Instant, (f32, f32))>,
 }
 
@@ -571,7 +572,47 @@ impl Ui {
         self.archive.opening = false;
     }
 
+    /// Warm the save album from the title screen: start the same
+    /// reader the Load page uses so card thumbnails can precache
+    /// while the player sits on the title. Opening Load/Save later
+    /// resets and re-reads as before; only the decoded thumbnails
+    /// (kept in the renderer cache) carry over.
+    pub(super) fn preload_archive(&mut self) {
+        if self.archive.preload_started {
+            return;
+        }
+        self.archive.preload_started = true;
+        self.open_archive_inner(true);
+    }
+
+    pub(super) fn archive_preloading(&self) -> bool {
+        self.archive.preload_started && self.archive.pending.is_some()
+    }
+
+    /// Thumbnail textures of every known save card, for idle decode.
+    pub(super) fn precache_archive_thumbs(&self, frame: &mut Frame) {
+        let mut push = |card: &Card| {
+            for q in card.picture.iter().filter(|q| q.texture != 0 && q.original.is_none()) {
+                if !frame.upcoming_thumbs.contains(&q.texture) {
+                    frame.upcoming_thumbs.push(q.texture);
+                }
+            }
+        };
+        for slot in &self.archive.slots {
+            if let Slot::Saved(card) = slot {
+                push(card);
+            }
+        }
+        for (_, card) in &self.archive.recent {
+            push(card);
+        }
+    }
+
     pub(super) fn open_archive(&mut self) {
+        self.open_archive_inner(self.view == View::Load);
+    }
+
+    fn open_archive_inner(&mut self, load: bool) {
         let a = &mut self.archive;
         a.prompt = None;
         a.branches = None;
@@ -595,7 +636,7 @@ impl Ui {
         a.opening = true;
         a.pending = Some(a.reader.start(Request::Open {
             dir: self.save_dir.clone(),
-            load: self.view == View::Load,
+            load,
         }));
     }
 
