@@ -581,10 +581,11 @@ impl Ui {
             label(
                 f,
                 "tl-hints",
-                // Switch: the right stick drives the wheel (zoom); B maps to Escape.
+                // Switch: right-stick Y drives the wheel here (Mapper::stick_scroll,
+                // zoom); B maps to Escape.
                 // Mouse-only gestures are not claimed here.
                 if cfg!(target_os = "horizon") {
-                    "右摇杆缩放　B 返回"
+                    "右摇杆上下缩放　B 返回"
                 } else {
                     "单击查看　双击进入剧情　按住拖动　滚轮缩放　Esc 返回"
                 },
