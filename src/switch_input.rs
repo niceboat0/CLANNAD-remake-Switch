@@ -13,6 +13,10 @@ use winit::event_loop::ActiveEventLoop;
 pub const DOCKED_HD: (u32, u32) = (1920, 1080);
 /// Commit the save data at least this often, for writers that do not commit themselves.
 const COMMIT_EVERY: Duration = Duration::from_secs(20);
+/// Idle frame pacing: this many identical presented frames in a row (~0.75 s at 60 fps) ...
+const IDLE_AFTER_FRAMES: u32 = 45;
+/// ... and no controller input for this long before the story screen drops to ~30 fps.
+const IDLE_AFTER_INPUT: Duration = Duration::from_secs(2);
 
 pub struct SwitchState {
     pad: Option<Pad>,
@@ -29,6 +33,11 @@ pub struct SwitchState {
     prev_triggers: u32,
     /// Config the settings guide lines were built from.
     guide_cfg: Option<Config>,
+    /// Last controller input (buttons or sticks), for idle frame pacing.
+    last_input: Instant,
+    /// Fingerprint of the last presented frame and how many presented frames in a row had it.
+    last_frame: u64,
+    same_frames: u32,
 }
 
 impl SwitchState {
@@ -45,6 +54,9 @@ impl SwitchState {
             paused: false,
             prev_triggers: 0,
             guide_cfg: None,
+            last_input: Instant::now(),
+            last_frame: 0,
+            same_frames: 0,
         }
     }
 
@@ -57,6 +69,16 @@ impl SwitchState {
     /// Touch arrives in 1280x720 screen space; scale it to the framebuffer.
     pub fn touch_scale(&self) -> f64 {
         self.render_size.map_or(1., |(w, _)| w as f64 / 1280.)
+    }
+
+    /// After a frame was presented: counts identical frames for idle pacing.
+    pub fn note_presented(&mut self, fingerprint: u64) {
+        if fingerprint == self.last_frame {
+            self.same_frames = self.same_frames.saturating_add(1);
+        } else {
+            self.last_frame = fingerprint;
+            self.same_frames = 0;
+        }
     }
 
     fn config(&self) -> Config {
@@ -81,9 +103,74 @@ impl SwitchState {
     }
 }
 
+/// What a frame draws (quads, text, frost), hashed: two frames with the same fingerprint look
+/// the same on screen. Used only to notice a still picture for idle pacing.
+pub fn frame_fingerprint(frame: &Frame) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    fn floats(h: &mut impl Hasher, values: &[f32]) {
+        for v in values {
+            v.to_bits().hash(h);
+        }
+    }
+    frame.quads.len().hash(&mut h);
+    for q in &frame.quads {
+        q.texture.hash(&mut h);
+        floats(&mut h, &q.rect[..]);
+        floats(&mut h, &q.tint[..]);
+        floats(&mut h, &q.bottom_tint[..]);
+        floats(&mut h, &q.overlay_tint[..]);
+        floats(&mut h, &q.uv[..]);
+        floats(&mut h, &[q.rotation, q.shape]);
+    }
+    frame.text.len().hash(&mut h);
+    for t in &frame.text {
+        t.value.hash(&mut h);
+        t.color.hash(&mut h);
+        floats(&mut h, &t.rect[..]);
+        floats(&mut h, &[t.size, t.presentation_scale]);
+    }
+    if let Some((a, b, amount)) = frame.frost {
+        (a, b, amount.to_bits()).hash(&mut h);
+    }
+    (frame.overlay_start, frame.menu_underlay_end, frame.in_transition, frame.hd_art).hash(&mut h);
+    h.finish()
+}
+
 impl App {
+    /// Idle frame pacing: the story screen may redraw every ~33 ms instead of 16 ms while the
+    /// picture has not changed for a while, nobody touches the controller, and nothing plays
+    /// that needs a steady frame rate (films, the ending, auto-read, fast-forward, the remap
+    /// overlay). Any changed frame or input goes straight back to 16 ms. Input is still polled
+    /// every ~16 ms (winit's loop wakes at least that often). Off with the `fixed-60fps` file.
+    pub(crate) fn switch_idle(&self) -> bool {
+        let effects = &self.ui.director.state.effects;
+        switch::idle_pacing()
+            && self.ui.view == crate::ui::View::Play
+            && self.switch.same_frames >= IDLE_AFTER_FRAMES
+            && self.switch.last_input.elapsed() >= IDLE_AFTER_INPUT
+            && self.switch.overlay.is_none()
+            && !self.switch.paused
+            && self.audio_setup.is_none()
+            && !self.works.loading()
+            && !self.ui.automatic
+            && !self.ui.is_fast_forwarding()
+            && effects.movie.is_none()
+            && effects.movie_fade_to_white.is_none()
+            && effects.true_credits.is_none()
+    }
+
+    /// A film (opening, memory film, TV ending) or auto-read is playing on the story screen.
+    fn switch_media_playing(&self) -> bool {
+        let effects = &self.ui.director.state.effects;
+        !self.switch.paused
+            && self.ui.view == crate::ui::View::Play
+            && (self.ui.automatic || effects.movie.is_some() || effects.true_credits.is_some())
+    }
+
     pub(crate) fn poll_pad(&mut self, events: &ActiveEventLoop) {
         self.system_events(events);
+        switch::set_media_playback(self.switch_media_playing());
         // A navigation tap acts once its release flash has shown (src/ui/touch.rs).
         let signal = self.ui.take_touch_signal();
         self.signal(signal, events);
@@ -124,6 +211,10 @@ impl App {
         } else {
             mapper.update(&raw, now_ms)
         };
+        let stick = |(x, y): (f32, f32)| x.abs() > 0.2 || y.abs() > 0.2;
+        if raw.buttons != 0 || stick(raw.left) || stick(raw.right) || !pad_events.is_empty() {
+            self.switch.last_input = Instant::now();
+        }
         // On the Load page ZL / ZR toggle the normal / auto archive tab
         // (Tab). The action layer cannot tell ZR from R (both are
         // FastForward, which pages down), so this is physical, like the
@@ -251,11 +342,15 @@ impl App {
         self.switch.mapper = Some(mapper);
     }
 
-    fn system_events(&mut self, events: &ActiveEventLoop) {
+    /// Applet events. Also called straight from main.rs's `WindowEvent::Focused(false)`, which
+    /// winit delivers in the same loop turn as the focus hook, so the focus-loss autosave runs
+    /// before the loop sleeps (the system may suspend the game soon after HOME / sleep).
+    pub(crate) fn system_events(&mut self, events: &ActiveEventLoop) {
         let sys = switch::take_events();
         if sys.focus_lost {
             // HOME menu or sleep: stop the audio feed, drop held buttons, keep the saves.
             self.switch.paused = true;
+            switch::set_media_playback(false);
             self.ui.audio.pause_output(true);
             self.ui.audio.set_focused(false);
             self.ui.clear_held_inputs();
@@ -288,6 +383,10 @@ impl App {
                 self.ui.show_notice("分辨率将在下次启动时切换");
             }
         }
+        // HOME -> Close Software (exit locked in main.rs): appletMainLoop returns false in the
+        // same turn, so winit sends CloseRequested (autosave) and leaves the loop; main.rs then
+        // commits and closes the saves and ends the process. This branch only covers an
+        // ExitRequest seen here first.
         if sys.exit_requested {
             if self.ui.view != crate::ui::View::Title {
                 self.ui.autosave();

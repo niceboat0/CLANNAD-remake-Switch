@@ -81,9 +81,8 @@ impl Loader {
         if self.worker.is_none() {
             let after=clannad_remake::content::active().is_some();
             let (tx, jobs) = mpsc::channel::<Job>();
-            std::thread::Builder::new()
-                .name("score-decode".into())
-                .spawn(move || {
+            clannad_remake::spawn_worker(
+                std::thread::Builder::new().name("score-decode".into()), 1, move || {
                     clannad_remake::content::select(after);
                     for job in jobs {
                         let cancelled = || job.live.strong_count() == 0;

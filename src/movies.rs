@@ -106,7 +106,66 @@ pub fn decode_tv_frame(bytes: &[u8]) -> anyhow::Result<image::RgbaImage> {
     use image::ImageDecoder;
     let decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(bytes))?;
     anyhow::ensure!(decoder.dimensions() == (1280, 720), "TV 动画画面尺寸不匹配");
-    Ok(image::DynamicImage::from_decoder(decoder)?.into_rgba8())
+    decode_jpeg_rgba(decoder)
+}
+
+/// Decodes a film frame straight into its RGBA buffer: the RGB pixels land in the front of the
+/// one buffer and are spread out in place, instead of a second full-size RGBA copy (into_rgba8)
+/// per frame. Non-RGB JPEGs (grey) take the converting path.
+pub fn decode_jpeg_rgba<R: std::io::BufRead + std::io::Seek>(
+    decoder: image::codecs::jpeg::JpegDecoder<R>,
+) -> anyhow::Result<image::RgbaImage> {
+    use image::ImageDecoder;
+    let (width, height) = decoder.dimensions();
+    if decoder.color_type() != image::ColorType::Rgb8 {
+        return Ok(image::DynamicImage::from_decoder(decoder)?.into_rgba8());
+    }
+    let pixels = width as usize * height as usize;
+    let mut buffer = vec![0u8; pixels * 4];
+    decoder.read_image(&mut buffer[..pixels * 3])?;
+    rgb_to_rgba_in_place(&mut buffer, pixels);
+    image::RgbaImage::from_raw(width, height, buffer)
+        .ok_or_else(|| anyhow::anyhow!("影片画面缓冲区大小不符"))
+}
+
+/// `buffer` holds `pixels` RGB pixels at its front and has room for as many RGBA pixels.
+/// Walks back to front, so no pixel is overwritten before it is read.
+fn rgb_to_rgba_in_place(buffer: &mut [u8], pixels: usize) {
+    assert!(buffer.len() >= pixels * 4);
+    for i in (0..pixels).rev() {
+        let (r, g, b) = (buffer[i * 3], buffer[i * 3 + 1], buffer[i * 3 + 2]);
+        buffer[i * 4..i * 4 + 4].copy_from_slice(&[r, g, b, 255]);
+    }
+}
+
+#[cfg(test)]
+mod rgba_tests {
+    #[test]
+    fn rgb_spreads_to_rgba_in_place() {
+        let rgb = [1u8, 2, 3, 4, 5, 6, 7, 8, 9];
+        let mut buffer = vec![0u8; 12];
+        buffer[..9].copy_from_slice(&rgb);
+        super::rgb_to_rgba_in_place(&mut buffer, 3);
+        assert_eq!(buffer, [1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255]);
+    }
+
+    #[test]
+    fn jpeg_decodes_to_the_same_rgba_as_the_converting_path() {
+        let mut source = image::RgbImage::new(16, 8);
+        for (x, y, p) in source.enumerate_pixels_mut() {
+            *p = image::Rgb([(x * 16) as u8, (y * 32) as u8, 128]);
+        }
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 90)
+            .encode_image(&source)
+            .unwrap();
+        let expected = image::load_from_memory_with_format(&jpeg, image::ImageFormat::Jpeg)
+            .unwrap()
+            .into_rgba8();
+        let decoder =
+            image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(&jpeg[..])).unwrap();
+        assert_eq!(super::decode_jpeg_rgba(decoder).unwrap(), expected);
+    }
 }
 
 pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
@@ -187,9 +246,9 @@ mod tv_stream {
                 state: Mutex::new(State { want: 0, shown: None, uploaded: None, ready: BTreeMap::new() }),
                 wake: Condvar::new(),
             }));
-            std::thread::Builder::new()
-                .name("tv-ending".into())
-                .spawn(move || worker(stream))
+            crate::spawn_worker(std::thread::Builder::new().name("tv-ending".into()), 2, move || {
+                worker(stream)
+            })
                 .expect("start the ending film decoder");
             stream
         })
