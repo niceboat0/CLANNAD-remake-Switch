@@ -299,6 +299,10 @@ impl Ui {
                         .iter()
                         .find(|b| matches!(b.action, Action::SelectVoice(c) if c == target))
                     {
+                        if self.panel.focus != Some(button.rect) {
+                            // Same focus cue as move_settings_focus.
+                            self.audio.play_menu_hover();
+                        }
                         self.panel.focus = Some(button.rect);
                     }
                 } else {

@@ -540,6 +540,28 @@ struct CachedText {
     italic: bool,
     single_line: bool,
     caption: Option<(usize, f32, Weight)>,
+    /// `Renderer::text_frame` when this label was last drawn.
+    used: u64,
+}
+
+/// Shaped labels kept for ids not drawn lately. Ids carry indices (`history_text{n}`, credit and
+/// card keys), so without a trim every line ever shown in the backlog stayed shaped for the rest
+/// of the session.
+const TEXT_KEEP_FRAMES: u64 = 600;
+const TEXT_TRIM_ABOVE: usize = 256;
+
+/// What the renderer holds, for the Switch perf log (src/perf_log.rs).
+#[derive(Default, Clone, Copy)]
+#[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+pub struct RenderStats {
+    pub scene_bytes: u64,
+    pub scene_entries: usize,
+    pub hd_bytes: u64,
+    pub hd_entries: usize,
+    pub thumb_bytes: u64,
+    pub thumb_entries: usize,
+    pub slot_textures: usize,
+    pub text_buffers: usize,
 }
 
 #[derive(PartialEq, Eq)]
@@ -573,6 +595,7 @@ pub struct Renderer {
     frost: frost::Frost,
     collection: collection::Transition,
     buffers: HashMap<String, CachedText>,
+    text_frame: u64,
     pub adapter_name: String,
     pub window: Arc<Window>,
 }
@@ -882,12 +905,22 @@ impl Renderer {
             frost,
             collection: Default::default(),
             buffers: HashMap::new(),
+            text_frame: 0,
             adapter_name,
             window,
         })
     }
     pub fn font_families(&self) -> Vec<fonts::FontFamily> {
         fonts::available_families(&self.fonts)
+    }
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub fn stats(&self) -> RenderStats {
+        let mut stats = RenderStats {
+            text_buffers: self.buffers.len(),
+            ..Default::default()
+        };
+        self.textures.stats(&mut stats);
+        stats
     }
     pub(crate) fn presented_artwork(&self) -> &[PresentedArtwork] {
         &self.presented_artwork
@@ -1002,6 +1035,7 @@ impl Renderer {
         if !bytes.is_empty() {
             self.queue.write_buffer(&self.vertices, 0, bytes);
         }
+        self.text_frame += 1;
         for text in &frame.text {
             let family = text.effective_family(&frame.fonts);
             let caption = text.caption.map(|(start, size)| {
@@ -1035,7 +1069,9 @@ impl Renderer {
                     italic: false,
                     single_line: false,
                     caption: None,
+                    used: 0,
                 });
+            cached.used = self.text_frame;
             if cached.text != text.value
                 || cached.size != size
                 || cached.width != width
@@ -1114,6 +1150,10 @@ impl Renderer {
                 cached.single_line = single_line;
                 cached.caption = caption;
             }
+        }
+        if self.buffers.len() > TEXT_TRIM_ABOVE && self.text_frame % 120 == 0 {
+            let keep_after = self.text_frame.saturating_sub(TEXT_KEEP_FRAMES);
+            self.buffers.retain(|_, cached| cached.used >= keep_after);
         }
         self.viewport.update(
             &self.queue,

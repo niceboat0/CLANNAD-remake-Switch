@@ -2,14 +2,20 @@ name: Nintendo Switch homebrew
 on:
   workflow_dispatch:
   push:
-    branches: [switch_platform]
-    paths-ignore:
+    branches: [switch_platform, switch-2.2.2-sync]
+    # A version tag such as v2.2.2-switch.20270102 builds and publishes a GitHub Release.
+    tags: ['v*-switch.*']
+    paths-ignore:   # not applied to tag pushes
       - '**.[mM][dD]'
 permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  # devkitpro/devkita64:latest as resolved on 2027-01-01 (libnx / switch-mesa 20.1.0-5).
+  # Bump deliberately: nxshim and switch/std/std.patch depend on it.
+  DEVKITPRO_IMAGE: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
 jobs:
   nro:
     runs-on: ubuntu-latest
@@ -40,9 +46,11 @@ jobs:
             .ci-cache
             target/aarch64-nintendo-switch-newlib
             target/release
-          key: switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-${{ github.sha }}
+          # No github.sha: one entry per toolchain/dependency set instead of a new copy per run
+          # (those evict each other from the 10 GB quota). Cargo rebuilds what changed.
+          key: switch-v2-${{ hashFiles('Cargo.lock', 'rust-toolchain*', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh', '.github/workflows/switch.yml') }}
           restore-keys: |
-            switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-
+            switch-
       - name: Build hacBrewPack from source (for the NSP kit; runs on the player's machine)
         run: |
           git clone -q https://github.com/rlaphoenix/hacBrewPack "$RUNNER_TEMP/hacbrewpack"
@@ -60,7 +68,7 @@ jobs:
             -e HACBREWPACK=/work/.ci-cache/hacbrewpack -e ASSET_COMMIT=${{ github.sha }} \
             -e CLANNAD_BUILD_COMMIT=${{ github.sha }} \
             -e ASSET_REPO=${{ github.server_url }}/${{ github.repository }}.git \
-            devkitpro/devkita64:latest bash switch/scripts/ci-container.sh
+            "$DEVKITPRO_IMAGE" bash switch/scripts/ci-container.sh
           sudo chown -R "$(id -u):$(id -g)" .ci-cache target switch/build
           df -h /
       - uses: actions/upload-artifact@v4
@@ -112,3 +120,52 @@ jobs:
           name: nsp-kit
           path: switch/build/nsp-kit
           if-no-files-found: error
+
+  release:
+    # Tag pushes only: attach the build to a GitHub Release (created if missing). Only this job
+    # can write to the repository.
+    needs: nro
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: clannad-remake-switch-nro
+          path: dl/nro
+      - uses: actions/download-artifact@v4
+        with:
+          name: nsp-kit
+          path: dl/nsp-kit
+      - name: Assemble release files (no keys, no game or anime content)
+        run: |
+          set -euo pipefail
+          kit=dl/nsp-kit
+          # romfs-src/tv-ending is footage cut from the TV anime: never published. make-data.sh
+          # regenerates it from the asset checkout when it is missing.
+          rm -rf "$kit/romfs-src/tv-ending" "$kit/work" "$kit/data"
+          bad=$(find "$kit" -type f \( -iname '*.keys' -o -iname '*.nsp' -o -iname '*.nca' \
+              -o -iname '*.mjpg' -o -iname '*.mp4' -o -iname '*.ogg' -o -iname '*.wav' -o -iname '*.bin' \
+              -o -iname '*.idx' \))
+          if [ -n "$bad" ]; then echo "refusing to publish: $bad"; exit 1; fi
+          chmod +x "$kit/make-nsp.sh" "$kit/make-data.sh"
+          [ ! -f "$kit/hacbrewpack" ] || chmod +x "$kit/hacbrewpack"
+          mkdir out
+          cp dl/nro/clannad-remake.nro out/
+          (cd dl && mv nsp-kit "clannad-remake-nsp-kit-$GITHUB_REF_NAME" \
+            && zip -qr "../out/clannad-remake-nsp-kit-$GITHUB_REF_NAME.zip" "clannad-remake-nsp-kit-$GITHUB_REF_NAME")
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          ls -la out
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes \
+              "Nintendo Switch build of $TAG ($GITHUB_SHA). The .nro runs from the Homebrew Menu; the NSP kit builds an NSP with your own keys and the data folder from the repository (see README.txt in the kit and switch/README.md). No console keys or original game files are included."
+          fi
+          gh release upload "$TAG" out/* --clobber

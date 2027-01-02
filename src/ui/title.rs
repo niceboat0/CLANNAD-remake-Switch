@@ -27,8 +27,7 @@ impl TitleIntro {
         // Restored on request: the previous Switch version faded in from a
         // white screen into the title (the desktop timing below). The
         // shortened black fade that replaced it read as the transition
-        // being gone. First press still skips and acts, so input is not
-        // held hostage by the longer intro.
+        // being gone. The first press skips the intro (and only that).
         Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
     } else {
         Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
@@ -170,6 +169,21 @@ mod tests {
         let path =
             std::env::temp_dir().join(format!("clannad-title-{label}-{}", std::process::id()));
         (Ui::new(path.clone()).unwrap(), path)
+    }
+    #[test]
+    fn first_press_during_the_intro_only_skips_it() {
+        let (mut ui, path) = ui("intro-skip");
+        ui.view = View::Title;
+        ui.title.ending_intro = None;
+        ui.title.pending = None;
+        ui.title.selection = 0; // 新游戏
+        ui.title.elapsed_ms = 0;
+        assert!(!ui.title.ready());
+        ui.activate_title();
+        assert_eq!(ui.view, View::Title);
+        assert!(ui.title.ready());
+        assert!(ui.title.pending.is_none());
+        let _ = std::fs::remove_dir_all(path);
     }
     #[test]
     fn space_and_h_toggle_dialogue_without_revealing_or_advancing() {
@@ -557,6 +571,7 @@ impl Ui {
         }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
         self.touch_moved(pointer);
+        self.gesture_moved(pointer);
         if matches!(self.view, View::Save | View::Load) && pointer != (-1., -1.) {
             self.archive_drag(pointer);
         }
@@ -590,12 +605,11 @@ impl Ui {
     }
     pub(super) fn activate_title(&mut self) -> Signal {
         if !self.title.ready() {
+            // The first press during the intro only skips it, on every
+            // platform. The default selection is 新游戏, so acting here
+            // started a new game from a reflexive A on the Switch.
             self.title.finish();
-            if !cfg!(target_os = "horizon") {
-                return Signal::None;
-            }
-            // First press during the intro both skips it and acts on the
-            // Switch, instead of being swallowed.
+            return Signal::None;
         }
         self.select_title(self.title.selection);
         Signal::None

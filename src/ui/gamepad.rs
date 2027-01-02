@@ -84,6 +84,16 @@ impl Ui {
         true
     }
 
+    /// Screens whose zoom or long list only scrolls with a wheel: there the
+    /// right stick's Y axis scrolls (zoom on the timeline maps) instead of
+    /// mirroring the left stick. Other screens keep the mirror.
+    pub fn wants_stick_scroll(&self) -> bool {
+        self.art_editor.is_some()
+            || self.updates.open()
+            || matches!(self.view, View::Timeline | View::BookTimeline)
+            || (matches!(self.view, View::Fonts | View::Settings) && self.font_dropdown.is_some())
+    }
+
     pub fn archive_tab_available(&self) -> bool {
         self.view == View::Load && !self.archive.confirming()
     }

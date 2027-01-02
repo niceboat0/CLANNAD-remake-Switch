@@ -9,7 +9,10 @@ The folder is either the full NSP's RomFS or sdmc:/switch/clannad-remake/data/ (
 .nro). Modes:
 
   pack (default)  --root REPO --list assets.txt --generated DIR --files files.txt --out DIR
-  --update DIR    repair text/ in a pack with a matching commit, slot list and index checksum.
+  --update DIR    refresh text/ (and ASSETS_VERSION) in a pack whose slot list and index
+                  checksum match this kit; the commit that made the banks does not matter.
+  --text-fingerprint  --root REPO --files files.txt: print the text/ fingerprint (build.rs
+                  runs this, so the program and ASSETS_VERSION use one implementation).
 """
 import json
 import argparse
@@ -52,6 +55,23 @@ def canonical_slot_path(path: str) -> str:
 def list_fingerprint(list_path: Path) -> int:
     canonical = "".join(canonical_slot_path(line) + "\n" for line in read_list(list_path))
     return fnv1a64(canonical.encode())
+
+
+def text_fingerprint(root: Path, files) -> str:
+    """Fingerprint of the text/ sources (story/direction JSON, fonts, ...), as 16 hex digits.
+
+    The program has the same value built in (build.rs runs --text-fingerprint) and compares it
+    with ASSETS_VERSION's text=, so an old text/ next to a new program is refused at start-up
+    instead of crashing later. Hashes the repository files (CRLF folded to LF for JSON, so a
+    Windows checkout agrees), not the minified copies, so this stays cheap and deterministic.
+    """
+    total = hashlib.sha256()
+    for name in files:
+        data = (root / name).read_bytes()
+        if name.endswith(".json"):
+            data = data.replace(b"\r\n", b"\n")
+        total.update(name.encode() + b"\0" + hashlib.sha256(data).hexdigest().encode() + b"\n")
+    return total.hexdigest()[:16]
 
 
 def read_list(path: Path):
@@ -111,15 +131,18 @@ def write_banks(paths, out: Path):
     print(f"{len(paths)} asset slots, {len(seen)} unique payloads, {len(banks)} banks, {total:,} bytes")
 
 
-def check_index(out: Path, list_path: Path, commit: str):
+def check_index(out: Path, list_path: Path, commit: str = "unknown"):
+    """Whether out's banks fit this kit: same slot list and index checksum. The commit that made
+    them is provenance only (the program does not compare it either), so --update can refresh
+    text/ for a newer program without repacking gigabytes of banks."""
     manifest = out / MANIFEST
     if not manifest.is_file():
         raise SystemExit("Missing ASSETS_VERSION; run make-data.sh without --update to rebuild")
     version = dict(line.split("=", 1) for line in manifest.read_text().splitlines() if "=" in line)
     fingerprint = f"{list_fingerprint(list_path):016x}"
-    if (version.get("format") != "1" or version.get("list") != fingerprint
-            or commit == "unknown" or version.get("commit") != commit):
-        raise SystemExit("Incompatible asset version; run make-data.sh without --update to rebuild")
+    if version.get("format") != "1" or version.get("list") != fingerprint:
+        raise SystemExit("Incompatible asset version (slot list differs); "
+                         "run make-data.sh without --update to rebuild")
     slots = len(read_list(list_path))
     idx = out / "standard.idx"
     if not idx.is_file():
@@ -171,9 +194,10 @@ def copy_files(root: Path, files, out: Path):
     print(f"{len(files)} files in text/")
 
 
-def write_manifest(out: Path, list_path: Path, files, commit: str, mode: str):
+def write_manifest(out: Path, list_path: Path, files, commit: str, mode: str, root: Path = None):
     slots = len(read_list(list_path))
     idx = (out / "standard.idx").read_bytes()
+    text = text_fingerprint(root, files) if root else "none"
     lines = [
         "format=1",
         f"commit={commit}",
@@ -181,16 +205,17 @@ def write_manifest(out: Path, list_path: Path, files, commit: str, mode: str):
         f"list={list_fingerprint(list_path):016x}",
         f"files={len(files)}",
         f"standard_idx_sha256={hashlib.sha256(idx).hexdigest()}",
+        f"text={text}",
         f"made_by={mode}",
     ]
     (out / MANIFEST).write_text("\n".join(lines) + "\n")
-    print(f"{out / MANIFEST}: commit {commit}, list {lines[3][5:]}")
+    print(f"{out / MANIFEST}: commit {commit}, list {lines[3][5:]}, text {text}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, help="repository checkout holding assets/")
-    parser.add_argument("--list", type=Path, required=True, help="assets.txt (slot order)")
+    parser.add_argument("--list", type=Path, help="assets.txt (slot order)")
     parser.add_argument("--generated", type=Path,
                         help="folder holding tv-ending/ from switch/scripts/build.sh")
     parser.add_argument("--files", type=Path,
@@ -199,8 +224,17 @@ def main():
     parser.add_argument("--out", type=Path, help="output folder (pack mode)")
     parser.add_argument("--update", type=Path, metavar="DIR",
                         help="existing data folder: keep its banks, add text/ files and ASSETS_VERSION")
+    parser.add_argument("--text-fingerprint", action="store_true",
+                        help="print the text/ fingerprint of --root/--files and exit")
     args = parser.parse_args()
     files = read_list(args.files) if args.files else DEFAULT_FILES
+    if args.text_fingerprint:
+        if not args.root:
+            raise SystemExit("--root is required")
+        print(text_fingerprint(args.root, files))
+        return
+    if not args.list:
+        raise SystemExit("--list is required")
 
     if args.update:
         out = args.update
@@ -208,14 +242,14 @@ def main():
         if not args.root:
             raise SystemExit("--root is required to copy the text/ files")
         copy_files(args.root, files, out)
-        write_manifest(out, args.list, files, args.commit, "update")
+        write_manifest(out, args.list, files, args.commit, "update", args.root)
         return
 
     if not (args.out and args.root):
         raise SystemExit("--root and --out are required")
     write_banks(slot_paths(args), args.out)
     copy_files(args.root, files, args.out)
-    write_manifest(args.out, args.list, files, args.commit, "pack")
+    write_manifest(args.out, args.list, files, args.commit, "pack", args.root)
 
 
 if __name__ == "__main__":

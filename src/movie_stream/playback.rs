@@ -60,9 +60,8 @@ impl Playback {
         let mut player = Player(None, cancel.clone());
         let (request, work) = mpsc::sync_channel(1);
         let (completed, frames) = mpsc::sync_channel(1);
-        std::thread::Builder::new()
-            .name("movie-decode".into())
-            .spawn(move || {
+        clannad_remake::spawn_worker(
+            std::thread::Builder::new().name("movie-decode".into()), 2, move || {
                 // Native decoder handles never cross threads. Closing the channel
                 // also drops the reader on its owning thread.
                 #[cfg(target_os = "horizon")]

@@ -318,11 +318,11 @@ impl Ui {
     pub(super) fn tick_music_room(&mut self, delta: u64) {
         if let Some((theme, error)) = self.audio.take_album_error() {
             // Only the current track's failure is reported; a stale
-            // error must not stop or blame the track now selected.
-            // The previous track may still be audible after a failed
-            // switch, so playback state is left to album_status below.
+            // error must not stop or blame the track now selected. A
+            // failed switch stops the previous track, so the room falls
+            // back to "not playing" on the track it shows.
             if theme == tracks()[self.music_room.current].theme {
-                if self.audio.album_status().is_none() {
+                if !self.audio.album_status().is_some_and(|(t, ..)| t == theme) {
                     self.music_room.playing = false;
                     self.music_room.started = false;
                 }
@@ -336,7 +336,15 @@ impl Ui {
         } else {
             (s.change_ms + delta).min(700)
         };
-        if let Some((pos, playing, ended)) = self.audio.album_status() {
+        let shown = tracks()[s.current].theme;
+        // Status of another track (one still stopping after a switch)
+        // must not drive the progress, play state or auto-advance of the
+        // track shown here.
+        if let Some((_, pos, playing, ended)) = self
+            .audio
+            .album_status()
+            .filter(|(theme, ..)| *theme == shown)
+        {
             if s.drag != Some(Drag::Seek) {
                 s.pos = pos.min(tracks()[s.current].duration_ms);
             }

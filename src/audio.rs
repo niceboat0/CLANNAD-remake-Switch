@@ -41,6 +41,9 @@ const MUSIC_DUCK_GAIN: f32 = 0.12;
 // decoded_music keeps the two most recent tracks so bouncing between two
 // scenes does not re-decode, unless one track alone exceeds this size.
 const MUSIC_CACHE_MAX_TRACK_BYTES: u64 = 40 * 1024 * 1024;
+// Decoded BGM PCM the cache may retain, including room for the one upcoming score the
+// loader prefetches (it waits in score::Loader's result channel, outside decoded_music).
+const MUSIC_PCM_BUDGET: u64 = 64 << 20;
 
 // Clamp to the target so interrupted fades reverse from their current level.
 fn approach_gain(current: f32, target: f32, step: f32) -> f32 {
@@ -459,6 +462,17 @@ impl Audio {
             return;
         }
         let next = theme.filter(|&name| self.needs_score_decode(name));
+        if cfg!(target_os = "horizon") && next.is_some() && !self.score_loader.busy() {
+            // The prefetched score is a third track in memory next to the current one and the
+            // previous one cached for going back. Make room for it (estimated at the per-track
+            // cap; its size is unknown until decoded) by dropping older cache entries, never
+            // the newest (the playing track, also held by its Player).
+            while self.decoded_music.len() > 1
+                && self.retained_pcm_bytes() + MUSIC_CACHE_MAX_TRACK_BYTES > MUSIC_PCM_BUDGET
+            {
+                self.decoded_music.remove(0);
+            }
+        }
         self.score_loader.prefetch(next);
     }
 
@@ -615,13 +629,17 @@ impl Audio {
         }
         // Total PCM budget: two mid-size tracks plus a prefetched third used to
         // peak past 100 MiB; evict oldest (never the newest/current) over 64.
+        // An entry a Player still holds (the outgoing track of a crossfade) frees
+        // nothing when dropped here, so it only counts once that Player is gone;
+        // prefetch_score makes room for the prefetched third before it decodes.
         while self.decoded_music.len() > 1
+            && !self.decoded_music[0].1.shared()
             && self
                 .decoded_music
                 .iter()
                 .map(|(_, source)| source.pcm_bytes())
                 .sum::<u64>()
-                > (64 << 20)
+                > MUSIC_PCM_BUDGET
         {
             self.decoded_music.remove(0);
         }
@@ -656,9 +674,8 @@ impl Audio {
         self.album_pending = None;
         if self.album_worker.is_none() {
             let (tx, jobs) = mpsc::channel::<AlbumJob>();
-        std::thread::Builder::new()
-            .name("album-load".into())
-            .spawn(move || {
+        clannad_remake::spawn_worker(
+            std::thread::Builder::new().name("album-load".into()), 1, move || {
                     while let Ok(mut job) = jobs.recv() {
                         // Latest cue wins: drain anything queued behind
                         // this job so stale switches never decode.
@@ -737,6 +754,12 @@ impl Audio {
             }
             Err(error) => {
                 eprintln!("Album track {} load failed: {error}", pending.theme);
+                // The room already shows the requested track; keeping the
+                // previous one audible would let it drive that track's
+                // progress, pause and end-of-track step.
+                if let Some((_, old)) = self.album.take() {
+                    old.stop();
+                }
                 self.album_error = Some((pending.theme, error.to_string()));
             }
         }
@@ -756,13 +779,14 @@ impl Audio {
             }
         }
     }
-    pub fn album_status(&self) -> Option<(u64, bool, bool)> {
+    /// (theme, position, playing, ended) of the loading or playing track.
+    pub fn album_status(&self) -> Option<(&'static str, u64, bool, bool)> {
         if let Some(pending) = &self.album_pending {
-            return Some((pending.seek_ms.unwrap_or(0), !pending.paused, false));
+            return Some((pending.theme, pending.seek_ms.unwrap_or(0), !pending.paused, false));
         }
-        self.album
-            .as_ref()
-            .map(|(_, p)| (p.get_pos().as_millis() as u64, !p.is_paused(), p.empty()))
+        self.album.as_ref().map(|(theme, p)| {
+            (*theme, p.get_pos().as_millis() as u64, !p.is_paused(), p.empty())
+        })
     }
     pub fn album_seek(&mut self, ms: u64) -> anyhow::Result<()> {
         if let Some(pending) = &mut self.album_pending {
@@ -852,9 +876,8 @@ impl Audio {
         let live = Arc::new(());
         let weak = Arc::downgrade(&live);
         let (tx, rx) = mpsc::channel();
-        let spawned = std::thread::Builder::new()
-            .name("preview-load".into())
-            .spawn(move || {
+        let spawned = clannad_remake::spawn_worker(
+            std::thread::Builder::new().name("preview-load".into()), 1, move || {
                 clannad_remake::content::select_work(&work);
                 let cancelled = || weak.strong_count() == 0;
                 if let Some(id) = &voice_id {
@@ -1947,6 +1970,21 @@ mod tests {
     }
 
     #[test]
+    fn pcm_budget_skips_tracks_a_player_still_holds() {
+        let mut audio = Audio::inactive();
+        let each = (MUSIC_CACHE_MAX_TRACK_BYTES - (4 << 20)) as usize / 2;
+        let outgoing = MusicSource::test_source(each);
+        audio.cache_music("town", outgoing.clone());
+        audio.cache_music("nagisa", MusicSource::test_source(each));
+        // Over budget, but dropping "town" would free nothing while its Player lives.
+        assert!(audio.retained_pcm_bytes() > MUSIC_PCM_BUDGET);
+        assert_eq!(audio.decoded_music.len(), 2);
+        drop(outgoing);
+        audio.cache_music("nagisa", MusicSource::test_source(each));
+        assert_eq!(audio.decoded_music.len(), 1);
+    }
+
+    #[test]
     fn decoded_music_keeps_two_tracks_unless_one_is_large() {
         let mut audio = Audio::inactive();
         audio.cache_music("town", MusicSource::test_source(1000));
@@ -1994,6 +2032,27 @@ mod tests {
     }
 
     #[test]
+    fn failed_album_switch_stops_the_previous_track() {
+        let mut audio = Audio::inactive();
+        let (player, _out) = Player::new();
+        player.append(rodio::source::SineWave::new(440.));
+        audio.album = Some(("town", player));
+        let (tx, result) = mpsc::channel();
+        tx.send(Err(anyhow::anyhow!("boom"))).unwrap();
+        audio.album_pending = Some(AlbumPending {
+            theme: "nagisa",
+            _live: Arc::new(()),
+            result,
+            paused: false,
+            seek_ms: None,
+        });
+        audio.poll_album();
+        assert!(audio.album.is_none());
+        assert_eq!(audio.album_status(), None);
+        assert_eq!(audio.take_album_error().map(|(t, _)| t), Some("nagisa"));
+    }
+
+    #[test]
     fn album_pending_keeps_pause_and_seek_until_the_track_lands() {
         let mut audio = Audio::inactive();
         let (player, _out) = Player::new();
@@ -2009,11 +2068,11 @@ mod tests {
             seek_ms: None,
         });
         // Status reports the pending track, not the one still playing.
-        assert_eq!(audio.album_status(), Some((0, true, false)));
+        assert_eq!(audio.album_status(), Some(("nagisa", 0, true, false)));
         audio.album_toggle();
-        assert_eq!(audio.album_status(), Some((0, false, false)));
+        assert_eq!(audio.album_status(), Some(("nagisa", 0, false, false)));
         audio.album_seek(1234).unwrap();
-        assert_eq!(audio.album_status(), Some((1234, false, false)));
+        assert_eq!(audio.album_status(), Some(("nagisa", 1234, false, false)));
         assert_eq!(audio.take_album_error(), None);
         audio.album_error = Some(("nagisa", "boom".into()));
         assert_eq!(

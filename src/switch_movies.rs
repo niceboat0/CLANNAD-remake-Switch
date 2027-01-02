@@ -68,13 +68,13 @@ impl Player {
         film.file.seek(SeekFrom::Start(offset))?;
         let mut data = vec![0; size];
         film.file.read_exact(&mut data)?;
-        let reader =
-            image::ImageReader::with_format(std::io::Cursor::new(&data), image::ImageFormat::Jpeg);
+        use image::ImageDecoder;
+        let decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(&data))?;
         ensure!(
-            reader.into_dimensions()? == if id == "OP00" { (960, 720) } else { (640, 480) },
+            decoder.dimensions() == if id == "OP00" { (960, 720) } else { (640, 480) },
             "影片尺寸不匹配"
         );
-        Ok(image::load_from_memory_with_format(&data, image::ImageFormat::Jpeg)?.into_rgba8())
+        clannad_remake::movies::decode_jpeg_rgba(decoder)
     }
 }
 pub fn verify(root: &Path, cancel: &AtomicBool) -> Result<()> {

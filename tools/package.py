@@ -17,7 +17,10 @@ args=parser.parse_args()
 from verify_audio_policy import check_source
 check_source(base)
 release=metadata()
-identity=signing_identity(args.signing_config) if args.profile=='release' else None
+# Forks have no publisher keystore; CI there opts in to an unsigned (unpublished) package.
+unsigned=os.environ.get('CLANNAD_ALLOW_UNSIGNED')=='1' and not (args.signing_config or Path.home()/'.android/clannad-remake-signing/signing.json').is_file()
+identity=signing_identity(args.signing_config) if args.profile=='release' and not unsigned else None
+if unsigned and args.profile=='release': print('warning: no signing keystore; building an UNSIGNED package')
 system=platform.system().lower()
 arch=platform.machine().lower()
 name=f'clannad-remake-v{release.version}-{system}-{arch}'
@@ -40,7 +43,8 @@ package_files.append(binary)
 if system!='windows':binary.chmod(0o755)
 updater_name = 'clannad-updater.exe' if system=='windows' else 'clannad-updater'
 updater_source = base/'target'/args.profile/updater_name
-if system == 'linux' and not updater_source.is_file():
+# The updater crate (src/updater) is optional: forks without it package the game alone.
+if system == 'linux' and not updater_source.is_file() and (base/'src/updater/Cargo.toml').is_file():
     raise SystemExit("Build clannad-updater alongside clannad-remake before packaging")
 if updater_source.is_file():
     updater_dest = (output/'CLANNAD.app/Contents/MacOS'/updater_name) if system=='darwin' else (output/updater_name)

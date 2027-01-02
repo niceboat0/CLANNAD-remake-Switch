@@ -185,7 +185,7 @@ impl TextureCache {
             after: clannad_remake::content::active().is_some(),
             overlay_art_gen: clannad_remake::overlay::art_generation(&work),
             thumbnails: thumbnails::Cache::new()?,
-            scene: scene::Cache::new(80 << 20)?,
+            scene: scene::Cache::new(scene::budget())?,
             #[cfg(target_os = "horizon")]
             tv_placeholder: None,
         })
@@ -265,7 +265,7 @@ impl TextureCache {
             self.patch = patch;
             self.overlay_art_gen = overlay_gen;
             self.thumbnails = thumbnails::Cache::new()?;
-            self.scene = scene::Cache::new(80 << 20)?;
+            self.scene = scene::Cache::new(scene::budget())?;
             self.groups.fill(None);
         }
         let current_pack = hd_art::installed();
@@ -702,6 +702,17 @@ impl TextureCache {
             && self.artwork_paths.get(i)?.is_some()
             && self.bytes.get(i)?.is_some())
         .then_some(ArtKey::Bundled(i))
+    }
+    /// Resident GPU artwork for the Switch perf log.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn stats(&self, stats: &mut super::RenderStats) {
+        (stats.scene_bytes, stats.scene_entries) = self.scene.stats();
+        (stats.thumb_bytes, stats.thumb_entries) = self.thumbnails.stats();
+        if let Some(hd) = &self.hd {
+            stats.hd_bytes = hd.textures.values().map(|t| t.bytes).sum();
+            stats.hd_entries = hd.textures.len();
+        }
+        stats.slot_textures = self.groups.iter().filter(|g| g.is_some()).count();
     }
     pub fn dialog_ready(&self, quad: &Quad) -> bool {
         !(quad.fixed_in_menu || quad.deferrable)

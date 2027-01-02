@@ -79,6 +79,12 @@ fn retry_delay(attempts: u32) -> u64 {
     [30, 120, 480, 1800][(attempts.saturating_sub(1) as usize).min(3)]
 }
 
+/// Scene cache budget: 80 MB as a full application; the pre-f51adcf2 48 MB in the .nro's
+/// small applet heap, where the larger cache and title precache risked running out of memory.
+pub(super) fn budget() -> usize {
+    if clannad_remake::full_memory() { 80 << 20 } else { 48 << 20 }
+}
+
 /// Rough resident size of a 16:9 image decoded at this edge tier.
 pub(super) fn est_bytes(edge: u32) -> usize {
     (edge as usize) * (edge as usize) * 9 / 4
@@ -158,6 +164,26 @@ fn next_request(
         .map(|&request| (request, false))
 }
 
+/// Whether `request` still needs a decode that could actually run: not resident at (at least)
+/// its edge tier, and its source is available (bytes for bundled art, a pack for original art).
+/// One function for both the dispatch below and the precache reclaim, so they cannot drift.
+fn decodable(
+    entries: &HashMap<ArtKey, Entry>,
+    pack: &Option<Arc<Pack>>,
+    bytes: &[Option<clannad_remake::asset_data::AssetData>],
+    request: &Request,
+) -> bool {
+    let (key, edge) = *request;
+    let have = entries
+        .get(&key)
+        .is_some_and(|e| e.failed || e.edge >= edge);
+    !have
+        && match key {
+            ArtKey::Bundled(i) => bytes.get(i).is_some_and(Option::is_some),
+            ArtKey::Original(_) => pack.is_some(),
+        }
+}
+
 impl Cache {
     pub(super) fn new(limit: usize) -> Result<Self> {
         // Always two lanes: one may be busy with a speculative hint, the
@@ -175,6 +201,13 @@ impl Cache {
             failures: HashMap::new(),
             limit,
         })
+    }
+
+    /// (resident bytes, entries) for the Switch perf log.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn stats(&self) -> (u64, usize) {
+        let bytes = self.entries.values().map(|e| e.bytes as u64).sum();
+        (bytes, self.entries.len())
     }
 
     pub(super) fn get(&self, key: ArtKey) -> Option<&wgpu::BindGroup> {
@@ -350,13 +383,16 @@ impl Cache {
         // nothing ever made room. Reclaim oldest unprotected
         // entries (not active/visible/hints/precache) down to where
         // the first missing precache candidate fits under the cap.
+        // "Missing" must match what dispatch below would really send:
+        // a candidate with no bytes/pack, cold after a failure or an
+        // eviction, or already decoding never dispatches, and counting
+        // it cleared every unprotected entry on every frame (65afc89d).
         let first_edge = precache
             .iter()
             .find(|r| {
-                !self
-                    .entries
-                    .get(&r.0)
-                    .is_some_and(|e| e.failed || e.edge >= r.1)
+                decodable(&self.entries, &self.pack, bytes, r)
+                    && self.cold.get(&r.0).is_none_or(|&until| until <= now)
+                    && !self.lanes.iter().any(|l| l.busy.is_some_and(|b| b.0 == r.0))
             })
             .map(|r| r.1);
         if let Some(first_edge) = first_edge {
@@ -380,18 +416,7 @@ impl Cache {
                 resident -= self.entries.remove(&key).unwrap().bytes;
             }
         }
-        let missing = |request: &Request| {
-            let (key, edge) = *request;
-            let have = self
-                .entries
-                .get(&key)
-                .is_some_and(|e| e.failed || e.edge >= edge);
-            !have
-                && match key {
-                    ArtKey::Bundled(i) => bytes.get(i).is_some_and(Option::is_some),
-                    ArtKey::Original(_) => self.pack.is_some(),
-                }
-        };
+        let missing = |request: &Request| decodable(&self.entries, &self.pack, bytes, request);
         let ready = !active.iter().any(missing);
         while let Some(index) = self.lanes.iter().position(|lane| lane.busy.is_none()) {
             let in_flight = |request: &Request| {
@@ -405,7 +430,14 @@ impl Cache {
                 .filter_map(|l| l.busy)
                 .filter(|r| !wanted(&r.0, active) && !wanted(&r.0, visible))
                 .count();
-            let speculating = speculative >= if precache_parallel { 2 } else { 1 };
+            // Never every lane: a decode in flight cannot be cancelled, so
+            // one lane always stays free for the active/visible art a click
+            // asks for next (starting the story from an idle title froze
+            // the first frame behind two precache decodes). With two lanes
+            // `precache_parallel` therefore changes nothing; it only
+            // matters if a device ever gets more lanes.
+            let limit = if precache_parallel { self.lanes.len().saturating_sub(1).max(1) } else { 1 };
+            let speculating = speculative >= limit;
             // (precache in flight also counts: it is neither active
             // nor visible, so the check above already covers it.)
             let mut next = next_request(
@@ -459,6 +491,17 @@ mod tests {
         assert_eq!(placeholder.get_pixel(0, 0)[3], 0);
         let good = RgbaImage::from_pixel(2, 3, image::Rgba([1, 2, 3, 255]));
         assert_eq!(visible_image(key, Ok(good.clone()), true).unwrap(), good);
+    }
+
+    #[test]
+    fn undecodable_precache_is_not_missing() {
+        let entries = HashMap::new();
+        let request = (ArtKey::Bundled(0), 1024);
+        // No bytes: dispatch can never send it, so the reclaim must not wait for it either.
+        assert!(!decodable(&entries, &None, &[None], &request));
+        assert!(!decodable(&entries, &None, &[], &request));
+        let bytes = [Some(clannad_remake::asset_data::embedded(b"png"))];
+        assert!(decodable(&entries, &None, &bytes, &request));
     }
 
     #[test]
