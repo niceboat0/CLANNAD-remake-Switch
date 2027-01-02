@@ -692,3 +692,12 @@ void nxshim_audio_close(void) {
     }
     g_aud_open = false;
 }
+
+// ---- Perf log (src/perf_log.rs) ----------------------------------------------------------
+// newlib's heap: bytes obtained from the system (arena) and bytes in use (uordblks). Walks the
+// bins, so it is only called for the 30 s log line.
+void nxshim_mallinfo(u64 *arena, u64 *in_use) {
+    struct mallinfo info = mallinfo();
+    if (arena) *arena = (u64)info.arena;
+    if (in_use) *in_use = (u64)info.uordblks;
+}

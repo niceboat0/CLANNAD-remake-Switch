@@ -60,6 +60,8 @@ mod timeline;
 pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 
 const INK: [u8; 4] = [35, 51, 57, 255];
+/// Largest step a menu/page animation takes in one frame (see `Ui::update`).
+const MAX_ANIMATION_STEP_MS: u64 = 100;
 const MUTED: [u8; 4] = [95, 109, 108, 255];
 const ROSE: [u8; 4] = [151, 65, 84, 255];
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -914,17 +916,22 @@ impl Ui {
         self.write_progress(&self.slot(slot))
     }
     fn write_progress(&self, path: &std::path::Path) -> anyhow::Result<()> {
+        #[cfg(target_os = "horizon")]
+        let started = Instant::now();
         let mut snapshot = self.engine.snapshot();
         snapshot.review = self.review_mode;
         snapshot.timeline_visit = self.timeline.journal.cursor.filter(|_| !self.review_mode);
         snapshot.direction = Some(self.director.snapshot());
         snapshot.direction_history = self.direction_history.clone();
         snapshot.direction_pending = self.departure.clone();
-        if path.parent() == Some(self.save_dir.as_path()) {
+        let written = if path.parent() == Some(self.save_dir.as_path()) {
             persistence::write_protected(path, &snapshot)
         } else {
             persistence::write_snapshot(path, &snapshot)
-        }
+        };
+        #[cfg(target_os = "horizon")]
+        clannad_remake::perf_log::note_save(started.elapsed().as_millis() as u64);
+        written
     }
     pub fn save(&mut self, slot: usize) {
         if self.director.gate == clannad_remake::direction::Gate::Ready {
@@ -1659,6 +1666,12 @@ impl Ui {
             self.perform(Action::Back);
         }
     }
+    /// (backlog lines, rollback snapshots, flags held across them) for the Switch perf log.
+    #[cfg(target_os = "horizon")]
+    pub fn perf_history(&self) -> (usize, usize, usize) {
+        let flags = self.direction_history.iter().map(|s| s.state.flags.len()).sum();
+        (self.engine.history_len(), self.direction_history.len(), flags)
+    }
     /// Starts the animation clock again, just before the first frame. `last_tick` is set when
     /// `Ui::new` finishes, but the first `update()` only runs once the renderer is built — on the
     /// Switch more than a second later. That whole span would arrive as one delta and jump the
@@ -1694,21 +1707,26 @@ impl Ui {
         let delta = micros / 1000;
         self.submillis_us = micros % 1000;
         self.last_tick = now;
+        // Menu and page animations step at most 100 ms per frame: a long frame (a save write,
+        // a decode on this thread) no longer jumps them to their end, and below 10 fps they
+        // slow down rather than skip. The script clock and the mix keep real time (`delta`):
+        // text, voice and music must stay together.
+        let anim = delta.min(MAX_ANIMATION_STEP_MS);
         if self.menu.needs_sync(self.view) {
             self.menu_view_changed();
         }
         let closing = self.menu.closing();
-        if self.menu.tick(delta, !self.settings.no_window_animation) && self.view == View::Play {
+        if self.menu.tick(anim, !self.settings.no_window_animation) && self.view == View::Play {
             self.audio.resume_scene_audio();
         }
         self.settings_design
-            .tick(delta, !self.settings.no_window_animation);
+            .tick(anim, !self.settings.no_window_animation);
         if self.view == View::Timeline {
-            self.timeline.tick_toolbar(delta, !self.settings.no_window_animation);
+            self.timeline.tick_toolbar(anim, !self.settings.no_window_animation);
         } else if self.view == View::BookTimeline {
-            self.book.map.tick(delta, !self.settings.no_window_animation);
+            self.book.map.tick(anim, !self.settings.no_window_animation);
         }
-        self.tick_settings_hover(delta);
+        self.tick_settings_hover(anim);
         // Save-album preload waits until the title intro is done:
         // reader + thumbnail decodes must not compete with the
         // white-fade/menu animation for CPU.
@@ -1727,19 +1745,19 @@ impl Ui {
                 .then(|| self.menu.local_point(false, self.cursor));
             if matches!(self.view, View::Save | View::Load) {
                 self.archive
-                    .tick_pages(delta, pointer, !self.settings.no_window_animation);
+                    .tick_pages(anim, pointer, !self.settings.no_window_animation);
             }
         }
         if self.view == View::Credits {
             self.credits.tick(
-                delta,
+                anim,
                 self.menu.local_point(false, self.cursor),
                 !self.settings.no_window_animation,
             );
         }
         if self.view == View::History {
             self.history.tick_navigation(
-                delta,
+                anim,
                 self.menu.local_point(false, self.cursor),
                 self.menu.pointer_ready(),
                 !self.settings.no_window_animation,
@@ -1753,22 +1771,22 @@ impl Ui {
         };
         self.audio.update_mix(delta, music_context);
         if matches!(self.view, View::Play | View::End) && !self.review_mode {
-            self.achievements.tick_notice(delta, !self.settings.no_window_animation);
+            self.achievements.tick_notice(anim, !self.settings.no_window_animation);
         }
         self.save_achievements();
-        self.tick_collection(delta);
+        self.tick_collection(anim);
         if self.title_background() && self.view != View::MusicRoom {
-            self.tick_title_orbs(delta);
+            self.tick_title_orbs(anim);
         }
         if self.view == View::Play && !closing {
-            self.reading.tick(delta, self.settings.clean_reading, self.hidden,
+            self.reading.tick(anim, self.settings.clean_reading, self.hidden,
                 !self.settings.no_window_animation);
             let cues = self.director.tick(delta);
             self.apply_cues(cues);
         } else if self.view == View::Title {
-            self.tick_title(delta);
+            self.tick_title(anim);
         }
-        self.tick_choices(delta);
+        self.tick_choices(anim);
         if self.view == View::Play
             && self.director.is_message()
             && self.complete()

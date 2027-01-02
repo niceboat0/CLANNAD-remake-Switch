@@ -48,6 +48,12 @@ fn decode(index: usize, bytes: &[u8]) -> Result<RgbaImage> {
 }
 
 impl Cache {
+    /// (resident bytes, entries) for the Switch perf log.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn stats(&self) -> (u64, usize) {
+        (self.textures.values().map(|t| t.bytes).sum(), self.textures.len())
+    }
+
     pub fn new() -> Result<Self> {
         let (requests, work) = mpsc::sync_channel::<Request>(PENDING_LIMIT);
         let (completed, results) = mpsc::channel();

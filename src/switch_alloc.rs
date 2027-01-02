@@ -7,6 +7,12 @@
 //! one), carved from 256 KiB chunks and recycled through per-size free lists. Larger or
 //! over-aligned blocks still go to the system allocator.
 //!
+//! A freed block goes back to the shard that carved it, not the freeing thread's: chunks are
+//! CHUNK-aligned and their first 16 bytes name the owner shard. Freeing into the caller's shard
+//! moved every block a worker allocated and the main thread dropped (decoded strings, channel
+//! nodes, cloned story state) onto the main thread's free lists for good, while the worker's
+//! shard carved fresh chunks, so the small-block heap only ever grew over a session.
+//!
 //! Locking: each shard is a libnx `Mutex` (svcArbitrateLock), not a spin lock. A waiter
 //! really sleeps and the kernel lends the holder its priority, so a low-priority holder on
 //! core 0 (priority 59, the default for new threads) still runs when the main thread
@@ -42,7 +48,13 @@ struct Inner {
     free: [*mut u8; CLASSES],
     bump: *mut u8,
     end: *mut u8,
+    /// Chunks taken from the system and bytes handed out, for the perf log.
+    chunks: usize,
+    live: usize,
 }
+
+/// First block of every chunk: the owner shard's index.
+const HEADER: usize = CLASS;
 
 struct Shard {
     lock: UnsafeCell<u32>,
@@ -59,6 +71,8 @@ impl Shard {
             free: [null_mut(); CLASSES],
             bump: null_mut(),
             end: null_mut(),
+            chunks: 0,
+            live: 0,
         }),
     };
 
@@ -103,6 +117,38 @@ impl NxAlloc {
         Self { shards: [Shard::EMPTY; SHARDS] }
     }
 
+    /// (chunks, bytes in use) over all shards. Takes each shard lock briefly; for a log line,
+    /// not for a hot path.
+    pub fn stats(&self) -> (usize, usize) {
+        let mut chunks = 0;
+        let mut live = 0;
+        for shard in &self.shards {
+            shard.lock();
+            // SAFETY: the shard lock is held.
+            unsafe {
+                let inner = &*shard.inner.get();
+                chunks += inner.chunks;
+                live += inner.live;
+            }
+            shard.unlock();
+        }
+        (chunks * CHUNK, live)
+    }
+
+    /// The shard whose chunk holds `ptr` (a small block from `alloc`).
+    #[inline]
+    fn owner(&self, ptr: *mut u8) -> &Shard {
+        let base = (ptr as usize) & !(CHUNK - 1);
+        // SAFETY: every small block lies in a CHUNK-aligned chunk whose header holds its shard.
+        let index = unsafe { *(base as *const usize) };
+        &self.shards[index % SHARDS]
+    }
+
+    #[inline]
+    fn index(&self, shard: &Shard) -> usize {
+        (shard as *const Shard as usize - self.shards.as_ptr() as usize) / core::mem::size_of::<Shard>()
+    }
+
     #[inline]
     fn shard(&self) -> &Shard {
         let tls: usize;
@@ -142,7 +188,14 @@ unsafe impl GlobalAlloc for NxAlloc {
         let shard = self.shard();
         shard.lock();
         // SAFETY: the shard lock is held.
-        let block = unsafe { take(&mut *shard.inner.get(), c, size) };
+        let block = unsafe {
+            let inner = &mut *shard.inner.get();
+            let block = take(inner, c, size);
+            if !block.is_null() {
+                inner.live += size;
+            }
+            block
+        };
         shard.unlock();
         if !block.is_null() {
             return block;
@@ -150,7 +203,7 @@ unsafe impl GlobalAlloc for NxAlloc {
         // Refill outside the lock: newlib's malloc has its own (kernel) lock and must not be
         // waited on while other threads of this shard wait on us.
         // SAFETY: non-zero size, power-of-two alignment.
-        let chunk = unsafe { System.alloc(Layout::from_size_align_unchecked(CHUNK, CLASS)) };
+        let chunk = unsafe { System.alloc(Layout::from_size_align_unchecked(CHUNK, CHUNK)) };
         if chunk.is_null() {
             return null_mut();
         }
@@ -161,10 +214,13 @@ unsafe impl GlobalAlloc for NxAlloc {
             // Another thread of this shard may have refilled meanwhile: use its space first
             // and hand our chunk back (outside the lock).
             let block = take(inner, c, size);
+            inner.live += size;
             if block.is_null() {
-                inner.bump = chunk.add(size);
+                *(chunk as *mut usize) = self.index(shard);
+                inner.chunks += 1;
+                inner.bump = chunk.add(HEADER + size);
                 inner.end = chunk.add(CHUNK);
-                (chunk, null_mut())
+                (chunk.add(HEADER), null_mut())
             } else {
                 (block, chunk)
             }
@@ -172,7 +228,7 @@ unsafe impl GlobalAlloc for NxAlloc {
         shard.unlock();
         if !spare.is_null() {
             // SAFETY: allocated above with this layout and never handed out.
-            unsafe { System.dealloc(spare, Layout::from_size_align_unchecked(CHUNK, CLASS)) };
+            unsafe { System.dealloc(spare, Layout::from_size_align_unchecked(CHUNK, CHUNK)) };
         }
         block
     }
@@ -183,13 +239,14 @@ unsafe impl GlobalAlloc for NxAlloc {
             return unsafe { System.dealloc(ptr, layout) };
         }
         let c = class(layout.size());
-        let shard = self.shard();
+        let shard = self.owner(ptr);
         shard.lock();
         // SAFETY: the shard lock is held; the block is ours and at least pointer-sized.
         unsafe {
             let inner = &mut *shard.inner.get();
             *(ptr as *mut *mut u8) = inner.free[c];
             inner.free[c] = ptr;
+            inner.live -= (c + 1) * CLASS;
         }
         shard.unlock();
     }

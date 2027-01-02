@@ -703,6 +703,17 @@ impl TextureCache {
             && self.bytes.get(i)?.is_some())
         .then_some(ArtKey::Bundled(i))
     }
+    /// Resident GPU artwork for the Switch perf log.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn stats(&self, stats: &mut super::RenderStats) {
+        (stats.scene_bytes, stats.scene_entries) = self.scene.stats();
+        (stats.thumb_bytes, stats.thumb_entries) = self.thumbnails.stats();
+        if let Some(hd) = &self.hd {
+            stats.hd_bytes = hd.textures.values().map(|t| t.bytes).sum();
+            stats.hd_entries = hd.textures.len();
+        }
+        stats.slot_textures = self.groups.iter().filter(|g| g.is_some()).count();
+    }
     pub fn dialog_ready(&self, quad: &Quad) -> bool {
         !(quad.fixed_in_menu || quad.deferrable)
             || self.hd_texture(quad).is_some()
