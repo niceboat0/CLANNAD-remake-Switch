@@ -6,6 +6,8 @@ pub mod gamepad;
 pub mod switch;
 #[cfg(target_os = "horizon")]
 pub mod switch_alloc;
+#[cfg(target_os = "horizon")]
+pub mod perf_log;
 
 /// Records a start-up stage (the Switch buffers the timings in memory; no-op elsewhere).
 #[inline]

@@ -177,6 +177,13 @@ impl Cache {
         })
     }
 
+    /// (resident bytes, entries) for the Switch perf log.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn stats(&self) -> (u64, usize) {
+        let bytes = self.entries.values().map(|e| e.bytes as u64).sum();
+        (bytes, self.entries.len())
+    }
+
     pub(super) fn get(&self, key: ArtKey) -> Option<&wgpu::BindGroup> {
         self.entries.get(&key).map(|entry| &entry.group)
     }

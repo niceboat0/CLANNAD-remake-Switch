@@ -125,6 +125,9 @@ struct App {
     pending_audio: bool,
     #[cfg(target_os = "horizon")]
     switch: switch_input::SwitchState,
+    /// The Switch: when the previous frame began (perf log).
+    #[cfg(target_os = "horizon")]
+    perf_last: Option<Instant>,
 }
 impl App {
     fn setup_event(&mut self, event: &WindowEvent, events: &ActiveEventLoop) -> bool {
@@ -619,6 +622,8 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::RedrawRequested => {
+                #[cfg(target_os = "horizon")]
+                let perf_started = Instant::now();
                 match self.ui.poll_story() {
                     Ok(_) => {}
                     Err(error) => {
@@ -829,6 +834,8 @@ impl ApplicationHandler for App {
                 if self.audio_setup.is_none() {
                     self.smoke_step(events);
                 }
+                #[cfg(target_os = "horizon")]
+                self.perf_frame(perf_started);
                 self.next_frame = Instant::now() + self.frame_interval();
             }
             _ => {}
@@ -874,6 +881,37 @@ impl App {
                 16
             },
         )
+    }
+}
+#[cfg(target_os = "horizon")]
+impl App {
+    /// One frame into the perf log (src/perf_log.rs); every 30 s it also gathers the numbers.
+    fn perf_frame(&mut self, started: Instant) {
+        let interval = self
+            .perf_last
+            .replace(started)
+            .map_or(0., |previous| started.duration_since(previous).as_secs_f32() * 1000.);
+        let work = started.elapsed().as_secs_f32() * 1000.;
+        if !clannad_remake::perf_log::frame(interval, work) {
+            return;
+        }
+        let mut fields = clannad_remake::perf_log::Fields {
+            music_pcm: self.ui.audio.retained_pcm_bytes(),
+            asset_cache: clannad_remake::asset_data::cache_bytes(),
+            small_heap: ALLOCATOR.stats(),
+            view: format!("{:?}", self.ui.view),
+            ..Default::default()
+        };
+        (fields.history, fields.rollback, fields.rollback_flags) = self.ui.perf_history();
+        if let Some(renderer) = &self.renderer {
+            let stats = renderer.stats();
+            fields.scene = (stats.scene_bytes, stats.scene_entries);
+            fields.hd = (stats.hd_bytes, stats.hd_entries);
+            fields.thumbs = (stats.thumb_bytes, stats.thumb_entries);
+            fields.slot_textures = stats.slot_textures;
+            fields.text_buffers = stats.text_buffers;
+        }
+        clannad_remake::perf_log::line(fields);
     }
 }
 fn main() -> Result<()> {
@@ -1085,6 +1123,8 @@ fn main() -> Result<()> {
         pending_audio: false,
         #[cfg(target_os = "horizon")]
         switch: switch_input::SwitchState::new(),
+        #[cfg(target_os = "horizon")]
+        perf_last: None,
     };
     let result = event_loop.run_app(&mut app);
     // The Switch: commit and close the console save data.
