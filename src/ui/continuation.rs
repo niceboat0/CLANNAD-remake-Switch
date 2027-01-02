@@ -255,10 +255,20 @@ impl Ui {
         if !self.review_mode
             && self.director.state.message.is_some()
             && self.director.gate != clannad_remake::direction::Gate::Ready
+            && !self.untouched_new_game_over_resume()
         {
             self.write_progress(&self.resume_path())?;
         }
         Ok(())
+    }
+
+    /// A new game that has not advanced a single line (for example one
+    /// started by an accidental confirm on the title) must not replace an
+    /// existing continue point when the title, HOME or exit autosaves.
+    fn untouched_new_game_over_resume(&self) -> bool {
+        self.engine.history_len() == 0
+            && self.engine.node().id == self.engine.story.start
+            && self.resume_path().exists()
     }
 
     pub(crate) fn save_before_update(&mut self) -> anyhow::Result<()> {
@@ -1345,6 +1355,42 @@ mod tests {
             }
             ui.frame();
         }
+    }
+    #[test]
+    fn untouched_new_game_does_not_replace_the_continue_point() {
+        use clannad_remake::direction::Gate;
+        let (mut ui, p) = ui("untouched-new-game");
+        ui.perform(Action::Start(false));
+        for _ in 0..200 {
+            if ui.engine.history_len() > 0 {
+                break;
+            }
+            match ui.director.gate {
+                Gate::Message => {
+                    ui.reveal_all = true;
+                    ui.perform(Action::Advance);
+                }
+                Gate::Time { until_ms, .. } => {
+                    let cues = ui.director.tick(until_ms - ui.director.now_ms);
+                    ui.apply_cues(cues);
+                }
+                _ => {
+                    let cues = ui.director.tick(1000);
+                    ui.apply_cues(cues);
+                }
+            }
+        }
+        assert!(ui.engine.history_len() > 0);
+        ui.autosave();
+        let progressed = std::fs::read(ui.resume_path()).unwrap();
+        // An accidental 新游戏 followed by a return to the title (or HOME).
+        ui.perform(Action::Start(false));
+        let cues = ui.director.tick(10000);
+        ui.apply_cues(cues);
+        ui.perform(Action::Open(View::Title));
+        ui.autosave();
+        assert_eq!(progressed, std::fs::read(ui.resume_path()).unwrap());
+        std::fs::remove_dir_all(p).unwrap();
     }
     #[test]
     fn inspection_does_not_overwrite_normal_progress_and_choices_round_trip() {

@@ -309,6 +309,7 @@ impl Ui {
     #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
     pub fn cancel_touch(&mut self) {
         self.inputs.touch = Default::default();
+        self.history.touch.cancel();
     }
 
     /// How pressed `action`'s control looks, 0..=1: rises while held, stays lit through the

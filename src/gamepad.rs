@@ -777,6 +777,10 @@ pub struct Mapper {
     /// resting thumb cannot open history / timeline or replay);
     /// menus keep it.
     pub nav_enabled: bool,
+    /// Right-stick Y scrolls like a mouse wheel instead of mirroring the
+    /// left stick. Set by the UI for zoom / long-list screens (timeline,
+    /// book map, popups) that have no other controller scroll path.
+    pub stick_scroll: bool,
     active: [bool; Action::ALL.len()],
     since: [u64; Action::ALL.len()],
     next_repeat: [u64; Action::ALL.len()],
@@ -797,6 +801,7 @@ impl Mapper {
             held: 0,
             pressed: 0,
             nav_enabled: true,
+            stick_scroll: false,
             active: [false; Action::ALL.len()],
             since: [0; Action::ALL.len()],
             next_repeat: [0; Action::ALL.len()],
@@ -861,7 +866,8 @@ impl Mapper {
             } else {
                 0
             };
-            raw.buttons | click | self.nav_bits(raw.left) | self.nav_bits(raw.right)
+            let right = if self.stick_scroll { 0 } else { self.nav_bits(raw.right) };
+            raw.buttons | click | self.nav_bits(raw.left) | right
         } else {
             raw.buttons & !(Button::LStick.bit() | Button::RStick.bit())
         };
@@ -957,9 +963,23 @@ impl Mapper {
             self.active[i] = down;
         }
 
-        // The right stick mirrors the left (navigation above), so it
-        // no longer scrolls like a mouse wheel.
-        let _ = dt;
+        // The right stick mirrors the left (navigation above), except
+        // where the UI asks for wheel scrolling.
+        let (_, y) = if self.nav_enabled && self.stick_scroll {
+            deadzone(raw.right, self.cfg.deadzone)
+        } else {
+            (0., 0.)
+        };
+        if y == 0. {
+            self.scroll = 0.;
+        } else {
+            self.scroll += y * self.cfg.scroll_speed * dt;
+            let whole = self.scroll.trunc();
+            if whole != 0. {
+                self.scroll -= whole;
+                events.push(Event::Scroll(whole));
+            }
+        }
         events
     }
 }
@@ -1313,6 +1333,22 @@ mod tests {
         assert_eq!(m.update(&Raw::default(), 48), vec![Event::Up(Action::Up)]);
         let right_left = Raw { right: (-0.9, 0.), ..Raw::default() };
         assert_eq!(m.update(&right_left, 64), vec![Event::Down(Action::Left)]);
+        // Where the UI asks for it, right-stick Y scrolls like a wheel.
+        m.update(&Raw::default(), 80);
+        m.stick_scroll = true;
+        let mut lines = 0.;
+        for t in 1..=60 {
+            let tilt = Raw { right: (0., 1.), ..Raw::default() };
+            for e in m.update(&tilt, 80 + t * 16) {
+                match e {
+                    Event::Scroll(n) => lines += n,
+                    other => panic!("unexpected {other:?}"),
+                }
+            }
+        }
+        assert!((9. ..=12.).contains(&lines), "{lines}");
+        m.update(&Raw::default(), 2000);
+        m.stick_scroll = false;
         // Story screen: both sticks (directions and clicks) do nothing.
         let mut m = Mapper::new(Config::default());
         m.nav_enabled = false;

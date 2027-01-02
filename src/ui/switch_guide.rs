@@ -884,7 +884,7 @@ impl Ui {
             );
             let note = match selected {
                 PadButton::LStick | PadButton::RStick => {
-                    "左摇杆只在菜单中移动，游戏内无功能；右摇杆滚动列表。"
+                    "摇杆只在菜单中移动，剧情中无效；右摇杆缩放时间线地图。"
                 }
                 _ => "这个按键还没有功能，可在按键设置里分配。",
             };

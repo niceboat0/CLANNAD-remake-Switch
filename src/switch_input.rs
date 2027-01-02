@@ -199,6 +199,8 @@ impl App {
         // the remap overlay still captures it wherever it was opened.
         mapper.nav_enabled =
             self.ui.view != crate::ui::View::Play || self.switch.overlay.is_some();
+        // Right-stick Y scrolls / zooms where only a wheel would (timeline, book map, popups).
+        mapper.stick_scroll = self.switch.overlay.is_none() && self.ui.wants_stick_scroll();
         let raw = pad.read();
         let now_ms = self.switch.epoch.elapsed().as_millis() as u64;
         // Physical ZL / ZR edges, tracked every frame (overlay, pause and

@@ -1967,7 +1967,7 @@ impl Ui {
                 f,
                 "voice_scroll_hint",
                 if cfg!(target_os = "horizon") {
-                    "右摇杆浏览全部 20 位角色"
+                    "方向键 / 摇杆浏览全部 20 位角色"
                 } else {
                     "滚轮 / PgUp PgDn 浏览全部 20 位角色"
                 },

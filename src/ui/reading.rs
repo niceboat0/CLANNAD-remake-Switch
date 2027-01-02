@@ -21,7 +21,9 @@ impl Default for State {
         Self {
             layout: None,
             toolbar: None,
-            linger_ms: 3000,
+            // The Switch shows the auto-hiding bar for a moment on entry;
+            // desktop clean reading starts with it hidden, as before.
+            linger_ms: if cfg!(target_os = "horizon") { 3000 } else { 0 },
             hidden_amount: 0.,
             consumed_press: false,
             auto_hide: cfg!(target_os = "horizon"),
@@ -375,6 +377,7 @@ mod tests {
     fn bottom_bar_auto_hides_and_edge_tap_reveals_it() {
         let (mut ui, path) = temporary_ui("reading-auto-hide");
         ui.reading.auto_hide = true;
+        ui.reading.linger_ms = 3000; // The Switch default.
         assert!(!ui.settings.clean_reading);
         ui.perform(Action::Jump("chapter1.00700".into()));
         ui.director.tick(500);

@@ -1,4 +1,5 @@
 //! Dialogue backlog. Lay out the visited lines once per language change.
+mod gesture;
 mod rewind;
 use super::*;
 use rewind::Rewind;
@@ -43,6 +44,8 @@ pub(super) struct History {
     nav_hover: [f32; 2],
     scroll_y: f32,
     height: f32,
+    /// Touch drag / glide state and the Switch swipe gestures (gesture.rs).
+    pub(super) touch: gesture::Touch,
 }
 
 fn date_caption(label: &str) -> String {
@@ -114,6 +117,7 @@ impl History {
         ready: bool,
         animated: bool,
     ) {
+        self.tick_glide(delta);
         let blend = if animated {
             1. - (-(delta as f32) / 45.).exp()
         } else {
@@ -266,6 +270,7 @@ impl Ui {
             cover,
             mode: self.settings.text_mode,
             fonts: self.font_preferences.clone(),
+            touch: self.history.touch.fresh(),
             ..Default::default()
         };
         self.history.layout();

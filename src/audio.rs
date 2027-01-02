@@ -754,6 +754,12 @@ impl Audio {
             }
             Err(error) => {
                 eprintln!("Album track {} load failed: {error}", pending.theme);
+                // The room already shows the requested track; keeping the
+                // previous one audible would let it drive that track's
+                // progress, pause and end-of-track step.
+                if let Some((_, old)) = self.album.take() {
+                    old.stop();
+                }
                 self.album_error = Some((pending.theme, error.to_string()));
             }
         }
@@ -773,13 +779,14 @@ impl Audio {
             }
         }
     }
-    pub fn album_status(&self) -> Option<(u64, bool, bool)> {
+    /// (theme, position, playing, ended) of the loading or playing track.
+    pub fn album_status(&self) -> Option<(&'static str, u64, bool, bool)> {
         if let Some(pending) = &self.album_pending {
-            return Some((pending.seek_ms.unwrap_or(0), !pending.paused, false));
+            return Some((pending.theme, pending.seek_ms.unwrap_or(0), !pending.paused, false));
         }
-        self.album
-            .as_ref()
-            .map(|(_, p)| (p.get_pos().as_millis() as u64, !p.is_paused(), p.empty()))
+        self.album.as_ref().map(|(theme, p)| {
+            (*theme, p.get_pos().as_millis() as u64, !p.is_paused(), p.empty())
+        })
     }
     pub fn album_seek(&mut self, ms: u64) -> anyhow::Result<()> {
         if let Some(pending) = &mut self.album_pending {
@@ -2025,6 +2032,27 @@ mod tests {
     }
 
     #[test]
+    fn failed_album_switch_stops_the_previous_track() {
+        let mut audio = Audio::inactive();
+        let (player, _out) = Player::new();
+        player.append(rodio::source::SineWave::new(440.));
+        audio.album = Some(("town", player));
+        let (tx, result) = mpsc::channel();
+        tx.send(Err(anyhow::anyhow!("boom"))).unwrap();
+        audio.album_pending = Some(AlbumPending {
+            theme: "nagisa",
+            _live: Arc::new(()),
+            result,
+            paused: false,
+            seek_ms: None,
+        });
+        audio.poll_album();
+        assert!(audio.album.is_none());
+        assert_eq!(audio.album_status(), None);
+        assert_eq!(audio.take_album_error().map(|(t, _)| t), Some("nagisa"));
+    }
+
+    #[test]
     fn album_pending_keeps_pause_and_seek_until_the_track_lands() {
         let mut audio = Audio::inactive();
         let (player, _out) = Player::new();
@@ -2040,11 +2068,11 @@ mod tests {
             seek_ms: None,
         });
         // Status reports the pending track, not the one still playing.
-        assert_eq!(audio.album_status(), Some((0, true, false)));
+        assert_eq!(audio.album_status(), Some(("nagisa", 0, true, false)));
         audio.album_toggle();
-        assert_eq!(audio.album_status(), Some((0, false, false)));
+        assert_eq!(audio.album_status(), Some(("nagisa", 0, false, false)));
         audio.album_seek(1234).unwrap();
-        assert_eq!(audio.album_status(), Some((1234, false, false)));
+        assert_eq!(audio.album_status(), Some(("nagisa", 1234, false, false)));
         assert_eq!(audio.take_album_error(), None);
         audio.album_error = Some(("nagisa", "boom".into()));
         assert_eq!(
