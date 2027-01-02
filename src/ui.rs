@@ -1712,7 +1712,11 @@ impl Ui {
         // Save-album preload waits until the title intro is done:
         // reader + thumbnail decodes must not compete with the
         // white-fade/menu animation for CPU.
-        if self.view == View::Title && !self.book.linked && self.title.ready() {
+        // It also waits for the story parse: before install_story
+        // it read the placeholder story's save folder (install_story
+        // rebuilds the archive and reads again) and competed with
+        // story-parse for the card and cores.
+        if self.view == View::Title && !self.book.linked && self.title.ready() && !self.story_loading() {
             self.preload_archive();
         }
         if matches!(self.view, View::Save | View::Load) || self.archive_preloading() {
@@ -2244,8 +2248,8 @@ impl Ui {
         if matches!(self.view, View::Title | View::Save | View::Load) {
             self.precache_archive_thumbs(&mut f);
         }
-        // Idle menu pages may spend both decode lanes on precache;
-        // story keeps one lane free for the next click.
+        // Idle menu pages may spend more lanes on precache, but the
+        // scene cache always keeps one lane free for visible art.
         f.precache_parallel = matches!(
             self.view,
             View::Title
@@ -2260,7 +2264,14 @@ impl Ui {
         // settings portraits, music covers, Extras scenery and CG
         // frames the player is most likely to open next. The scene
         // budget gate bounds how much actually becomes resident.
-        if self.view == View::Title && !self.book.linked && self.title.ready() {
+        // Not while the story still parses (it needs the cores and the
+        // card), and not in the .nro's small applet heap.
+        if self.view == View::Title
+            && !self.book.linked
+            && self.title.ready()
+            && !self.story_loading()
+            && clannad_remake::full_memory()
+        {
             settings_design::precache_all_portraits(&mut f);
             music_room::precache_covers(&mut f);
             extras::precache_scenery(&mut f);

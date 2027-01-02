@@ -34,6 +34,16 @@ where
     })
 }
 
+/// False only for the Switch .nro in applet mode (small heap): optional caches, prefetch and
+/// extra decode workers stay small or off there. Always true elsewhere.
+#[inline]
+pub fn full_memory() -> bool {
+    #[cfg(target_os = "horizon")]
+    return switch::full_memory();
+    #[cfg(not(target_os = "horizon"))]
+    true
+}
+
 pub fn startup_mark(_stage: &str) {
     #[cfg(target_os = "horizon")]
     switch::startup_mark(_stage);

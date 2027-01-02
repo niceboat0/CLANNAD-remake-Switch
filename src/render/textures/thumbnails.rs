@@ -57,7 +57,9 @@ impl Cache {
         // cards appear one by one. Three workers share the request queue
         // (the mutex is only held while receiving, not while decoding).
         let work = Arc::new(Mutex::new(work));
-        for worker in 0..WORKERS {
+        // The .nro's applet heap cannot hold three full-size decodes at once.
+        let workers = if clannad_remake::full_memory() { WORKERS } else { 1 };
+        for worker in 0..workers {
             let work = work.clone();
             let completed = completed.clone();
             std::thread::Builder::new()

@@ -933,11 +933,14 @@ fn main() -> Result<()> {
     }
     #[cfg(target_os = "horizon")]
     let original_directory = {
-        let root = std::path::Path::new(clannad_remake::switch::SD_ROOT).join("original");
+        let root = clannad_remake::asset_data::original_directory();
         if let Err(error) = audio::setup::verify_switch(&root) {
             clannad_remake::switch::cpu_boost(false);
             clannad_remake::switch::show_fatal_message("请准备原版游戏资源", &format!(
-                "请在电脑上用 prepare-original.py 准备自己的《CLANNAD》资源，再将 original 文件夹复制到 SD 卡的 switch/clannad-remake/。\n\n{error:#}"
+                "请在电脑上用 prepare-original.py 准备自己的《CLANNAD》资源，再将 original 文件夹复制到 SD 卡的 switch/clannad-remake/original/。\n\
+                 旧版本放在 switch/clannad-remake/data/original/ 的资源通常只有美术（g00），请用 prepare-original.py 重新准备完整资源，放到新位置。\n\n\
+                 正在检查：{}\n\n{error:#}",
+                root.display()
             ));
             let _ = clannad_remake::switch::close_saves();
             return Err(error);

@@ -6,7 +6,9 @@
 #   ./make-data.sh [--out DIR] [--assets ASSETS_ROOT]
 #       Packs remake data using a checkout at romfs-src/COMMIT (fetched when omitted).
 #   ./make-data.sh --update DIR [--assets ASSETS_ROOT]
-#       Repairs text files for the same commit, slot list and index. Rebuild other versions.
+#       Refreshes text/ (story, direction, fonts) and ASSETS_VERSION for this kit's program when
+#       the folder's slot list and index still match (banks from an older commit are kept).
+#       Use it when the console says the data's text/ does not match. Otherwise rebuild.
 # Prepare the separate player-owned original/ folder with prepare-original.py.
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)

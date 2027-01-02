@@ -272,6 +272,12 @@ impl MusicSource {
         self.pcm.samples.bytes()
     }
 
+    /// Whether another clone (a Player, a crossfade) still holds this PCM, so dropping this
+    /// handle would free nothing.
+    pub(super) fn shared(&self) -> bool {
+        Arc::strong_count(&self.pcm) > 1
+    }
+
     /// Logical elapsed time includes every loop; source position does not.
     fn frame_at(&self, elapsed: Duration) -> usize {
         let frames = elapsed.as_nanos() * u128::from(self.pcm.sample_rate.get()) / 1_000_000_000;
