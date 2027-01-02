@@ -64,12 +64,33 @@ if [ -n "$UPDATE" ]; then
     DONE=$UPDATE
 else
     if [ -z "$ROOT" ]; then
-        fetch "$WORK/src" '/assets/' '!/assets/direction/opening-*-v5.json' '!/assets/story/opening-*-v5.json'
+        fetch "$WORK/src" '/assets/' '!/assets/direction/opening-*-v5.json' '!/assets/story/opening-*-v5.json' \
+            '/tools/import_tv_ending.py'
         ROOT=$WORK/src
     fi
     [ -d "$ROOT/assets" ] || { echo "error: $ROOT has no assets/ folder" >&2; exit 1; }
+    GENERATED=$SRC
+    if [ ! -d "$SRC/tv-ending" ]; then
+        # Release kits leave out the ending film (cut from the TV anime); rebuild it from the
+        # asset checkout, as build.rs does (needs FFmpeg).
+        [ -f "$ROOT/tools/import_tv_ending.py" ] \
+            || { echo "error: romfs-src/tv-ending is missing and $ROOT has no tools/import_tv_ending.py" >&2; exit 1; }
+        command -v ffmpeg >/dev/null || { echo "error: FFmpeg is required to rebuild the ending film" >&2; exit 1; }
+        GENERATED=$WORK/generated
+        echo "==> rebuilding the ending film (skipped when already complete)"
+        python3 "$ROOT/tools/import_tv_ending.py" "$GENERATED/tv-ending"
+        # The program's slot list names every generated file; another FFmpeg can split the
+        # frames into a different number of banks, which this build cannot read.
+        want=$(sed -n 's|^@OUT/tv-ending/\(frames-[0-9]*\.mjpg\)$|\1|p' "$SRC/assets.txt" | sort)
+        have=$(cd "$GENERATED/tv-ending" && ls frames-*.mjpg | sort)
+        if [ "$want" != "$have" ]; then
+            echo "error: the rebuilt ending film ($(echo $have)) does not match this build's slot list" >&2
+            echo "       ($(echo $want)); use the nsp-kit artifact from GitHub Actions instead" >&2
+            exit 1
+        fi
+    fi
     echo "==> packing the data folder"
-    python3 "$SRC/pack_assets.py" --root "$ROOT" --list "$SRC/assets.txt" --generated "$SRC" \
+    python3 "$SRC/pack_assets.py" --root "$ROOT" --list "$SRC/assets.txt" --generated "$GENERATED" \
         --files "$SRC/files.txt" --commit "$COMMIT" --out "$OUT"
     DONE=$OUT
 fi

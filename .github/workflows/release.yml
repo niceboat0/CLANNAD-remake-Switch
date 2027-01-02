@@ -2,7 +2,8 @@ name: Build game release
 
 on:
   push:
-    tags: ['v[0-9]*']
+    # Switch builds (v*-switch.*) are released by switch.yml, not by this coordinator.
+    tags: ['v[0-9]*', '!v*-switch.*']
   workflow_dispatch:
     inputs:
       tag:
@@ -35,6 +36,9 @@ concurrency:
 
 jobs:
   plan:
+    # Upstream-only: needs upstream's main coordinator, platform branches and signing secrets.
+    # In a fork every later job is skipped with it, so no run fails.
+    if: github.repository == 'MuRongxin/CLANNAD-remake'
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
