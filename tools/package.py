@@ -40,7 +40,8 @@ package_files.append(binary)
 if system!='windows':binary.chmod(0o755)
 updater_name = 'clannad-updater.exe' if system=='windows' else 'clannad-updater'
 updater_source = base/'target'/args.profile/updater_name
-if system == 'linux' and not updater_source.is_file():
+# The updater crate (src/updater) is optional: forks without it package the game alone.
+if system == 'linux' and not updater_source.is_file() and (base/'src/updater/Cargo.toml').is_file():
     raise SystemExit("Build clannad-updater alongside clannad-remake before packaging")
 if updater_source.is_file():
     updater_dest = (output/'CLANNAD.app/Contents/MacOS'/updater_name) if system=='darwin' else (output/updater_name)

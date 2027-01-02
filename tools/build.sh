@@ -12,5 +12,12 @@ fi
 if [[ "${GITHUB_ACTIONS:-}" == true && "${1:-}" == test ]]; then
     python3 switch/scripts/check-patches.py
     python3 -m unittest discover -s .github/ci -p test_switch_patches.py
+    cargo "$@"
+    # Switch builds are cross-compiled and never run tests: exercise the shared input/UI paths
+    # the Switch port relies on here (controller mapping, menus, archive, settings, prompts).
+    cargo test --locked --lib -- --test-threads=1 gamepad:: switch_saves::
+    exec cargo test --locked --bin clannad-remake -- --test-threads=1 \
+        ui::menu:: ui::archive:: ui::gamepad:: ui::reading:: ui::confirm:: \
+        ui::settings_input:: ui::switch_guide:: ui::title:: decoded_music_keeps_two_tracks
 fi
 exec cargo "$@"
