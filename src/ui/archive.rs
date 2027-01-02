@@ -1517,12 +1517,6 @@ mod tests {
         assert!(accept(&ui));
         ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
         assert!(!accept(&ui));
-        // The same through the controller mapping (the path the Switch takes).
-        use clannad_remake::gamepad::{Action as Pad, Event};
-        for (pad, expected) in [(Pad::Right, true), (Pad::Left, false), (Pad::Down, true), (Pad::Up, false)] {
-            ui.gamepad(Event::Down(pad));
-            assert_eq!(accept(&ui), expected, "{pad:?}");
-        }
         std::fs::remove_dir_all(path).unwrap();
     }
 

@@ -15,9 +15,10 @@ if [[ "${GITHUB_ACTIONS:-}" == true && "${1:-}" == test ]]; then
     cargo "$@"
     # Switch builds are cross-compiled and never run tests: exercise the shared input/UI paths
     # the Switch port relies on here (controller mapping, menus, archive, settings, prompts).
+    # ui::gamepad is horizon-only and cannot run on a desktop host.
     cargo test --locked --lib -- --test-threads=1 gamepad:: switch_saves::
     exec cargo test --locked --bin clannad-remake -- --test-threads=1 \
-        ui::menu:: ui::archive:: ui::gamepad:: ui::reading:: ui::confirm:: \
+        ui::menu:: ui::archive:: ui::reading:: ui::confirm:: \
         ui::settings_input:: ui::switch_guide:: ui::title:: decoded_music_keeps_two_tracks
 fi
 exec cargo "$@"
