@@ -76,6 +76,9 @@ jobs:
       - if: runner.os != 'Linux' && github.event_name == 'workflow_dispatch' && inputs.build_release
         run: cargo build --locked --release
       - if: github.event_name == 'workflow_dispatch' && inputs.build_release
+        env:
+          # Only upstream holds the publisher keystore; fork packages are unsigned test builds.
+          CLANNAD_ALLOW_UNSIGNED: ${{ github.repository != 'MuRongxin/CLANNAD-remake' && '1' || '' }}
         run: python tools/package.py --profile release
       - if: github.event_name == 'workflow_dispatch' && inputs.build_release
         uses: actions/upload-artifact@v7
