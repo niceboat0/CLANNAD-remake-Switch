@@ -571,6 +571,7 @@ impl Ui {
         }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
         self.touch_moved(pointer);
+        self.gesture_moved(pointer);
         if matches!(self.view, View::Save | View::Load) && pointer != (-1., -1.) {
             self.archive_drag(pointer);
         }

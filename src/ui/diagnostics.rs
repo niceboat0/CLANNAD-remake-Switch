@@ -159,6 +159,10 @@ impl Ui {
         }
         // A release can be lost when the window loses focus.
         self.inputs.skip_clicks.remove(&button);
+        if button == MouseButton::Left {
+            // Switch swipes / backlog drag (history/gesture.rs); no-op on desktop.
+            self.gesture_pressed();
+        }
         if button == MouseButton::Left && self.reading_press() {
             self.reading.consumed_press = true;
             return;
@@ -268,6 +272,16 @@ impl Ui {
         let before_complete = self.complete();
         let slider_target = self.panel.dragging.map(|slider| slider.target);
         let slider_released = button == MouseButton::Left && self.finish_slider();
+        // A stroke another drag surface took is not a swipe; otherwise the
+        // gesture may replace or swallow the release (history/gesture.rs).
+        let gesture = if button != MouseButton::Left {
+            None
+        } else if skip_click || archive_dragged || music_dragged || gallery_compared || slider_released {
+            self.gesture_discard();
+            None
+        } else {
+            self.gesture_released()
+        };
         self.release_input(super::HeldInput::Mouse(button));
         let open_review = self.view == View::Timeline
             && self.timeline.double_clicked_node_word(button == MouseButton::Left && !skip_click, self.cursor);
@@ -295,6 +309,7 @@ impl Ui {
         let action = match button {
             _ if skip_click => None,
             MouseButton::Left if std::mem::take(&mut self.reading.consumed_press) => Some(Action::Ignore),
+            MouseButton::Left if gesture.is_some() => gesture.flatten(),
             MouseButton::Left if archive_dragged || music_dragged || gallery_compared => None,
             MouseButton::Left if slider_released => slider_target.map(Action::Slider),
             MouseButton::Left if self.view == View::Title && !self.title.ready() => {
