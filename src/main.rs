@@ -473,6 +473,11 @@ impl ApplicationHandler for App {
                 self.next_frame = Instant::now();
             }
             WindowEvent::Focused(focused) => {
+                // HOME / sleep: autosave now, in the same loop turn as the applet's focus hook.
+                #[cfg(target_os = "horizon")]
+                if !focused && self.renderer.is_some() && !self.works.loading() {
+                    self.system_events(events);
+                }
                 self.ui.audio.set_focused(focused);
                 if !focused {
                     self.ui.blur_text_search();
@@ -732,6 +737,8 @@ impl ApplicationHandler for App {
                 };
                 #[cfg(target_os = "horizon")]
                 self.draw_switch_overlay(&mut frame);
+                #[cfg(target_os = "horizon")]
+                let fingerprint = switch_input::frame_fingerprint(&frame);
                 if let Some(renderer) = &mut self.renderer {
                     let text_rect = if self.awaiting_startup_title {
                         None
@@ -774,6 +781,8 @@ impl ApplicationHandler for App {
                             return;
                         }
                     }
+                    #[cfg(target_os = "horizon")]
+                    self.switch.note_presented(fingerprint);
                     if self.audio_setup.is_none()
                         && (self.ui.view != View::Title || self.ui.title_menu_ready())
                         && let Some(message) = self.background_import.after_present(&self.audio_config)
@@ -864,6 +873,11 @@ impl ApplicationHandler for App {
 }
 impl App {
     fn frame_interval(&self) -> Duration {
+        // Still story screen on the Switch: ~30 fps (see switch_input.rs `switch_idle`).
+        #[cfg(target_os = "horizon")]
+        if self.switch_idle() {
+            return Duration::from_millis(33);
+        }
         // The frame-rate limit row is hidden on Switch, so a stale
         // reduce_cpu:true in an old settings.json must not lock it to
         // ~30 FPS with no way to turn it off.
@@ -925,7 +939,7 @@ fn main() -> Result<()> {
             clannad_remake::switch::show_fatal_message("请准备原版游戏资源", &format!(
                 "请在电脑上用 prepare-original.py 准备自己的《CLANNAD》资源，再将 original 文件夹复制到 SD 卡的 switch/clannad-remake/。\n\n{error:#}"
             ));
-            clannad_remake::switch::close_saves();
+            let _ = clannad_remake::switch::close_saves();
             return Err(error);
         }
         Some(root)
@@ -1086,13 +1100,18 @@ fn main() -> Result<()> {
         #[cfg(target_os = "horizon")]
         switch: switch_input::SwitchState::new(),
     };
+    // HOME -> Close Software now asks first (ExitRequest), so the loop below can autosave and
+    // the saves are committed before the process ends.
+    #[cfg(target_os = "horizon")]
+    clannad_remake::switch::lock_exit();
     let result = event_loop.run_app(&mut app);
     // The Switch: commit and close the console save data.
     #[cfg(target_os = "horizon")]
     {
         clannad_remake::switch::exit_mark("事件循环已退出，正在提交存档");
-        clannad_remake::switch::close_saves();
-        clannad_remake::switch::exit_mark("存档已提交，结束进程");
+        if clannad_remake::switch::close_saves() {
+            clannad_remake::switch::exit_mark("存档已提交，结束进程");
+        }
         // Tearing down wgpu/mesa and the audio renderer can hang on the console, which made
         // 退出游戏 freeze. Saves are committed; end the process here. exit() still runs
         // libnx's service cleanup, and the kernel releases the GPU and audio with the process.
@@ -1103,6 +1122,8 @@ fn main() -> Result<()> {
         if let Some(error) = &app.error {
             clannad_remake::switch::exit_mark(&format!("错误：{error}"));
         }
+        clannad_remake::switch::set_media_playback(false);
+        clannad_remake::switch::unlock_exit();
         std::process::exit(code);
     }
     if smoke {

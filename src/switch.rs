@@ -39,7 +39,10 @@ unsafe extern "C" {
     fn nxshim_save_commit() -> u32;
     fn nxshim_save_free() -> i64;
     fn nxshim_save_extend(grow: i64, journal: i64) -> u32;
-    fn nxshim_save_unmount();
+    fn nxshim_save_unmount() -> u32;
+    fn nxshim_lock_exit() -> bool;
+    fn nxshim_unlock_exit();
+    fn nxshim_media_playback(on: bool) -> bool;
     fn nxshim_time_now(out: *mut u64) -> bool;
     fn nxshim_romfs_mounted() -> bool;
     fn nxshim_shared_font(kind: i32, data: *mut *const u8, size: *mut usize) -> bool;
@@ -254,7 +257,7 @@ pub fn init() -> anyhow::Result<()> {
             );
             eprintln!("{detail}");
             show_fatal_message("无法启动 CLANNAD", &detail);
-            close_saves();
+            let _ = close_saves();
             anyhow::bail!("game data unavailable: {message}");
         }
     }
@@ -574,12 +577,50 @@ pub fn commit_saves() -> std::io::Result<()> {
     Ok(())
 }
 
-/// Commits and unmounts the save data; call on exit.
-pub fn close_saves() {
+/// Commits and unmounts the save data; call on exit. A failed final commit is written to the
+/// exit log (the game's saves were each committed when written, so only the last changes are
+/// at risk). Returns false when that commit failed.
+pub fn close_saves() -> bool {
     if console_save() {
         // SAFETY: the game has finished writing.
-        unsafe { nxshim_save_unmount() };
+        let rc = unsafe { nxshim_save_unmount() };
+        if rc != 0 {
+            exit_mark(&format!("主机存档最终提交失败：0x{rc:x}"));
+            return false;
+        }
     }
+    true
+}
+
+/// Asks the system to send ExitRequest instead of ending the game at once on HOME -> Close
+/// Software, so the game can autosave and commit first (it must quit soon after: the system
+/// only waits a short while).
+pub fn lock_exit() -> bool {
+    // SAFETY: plain applet call.
+    unsafe { nxshim_lock_exit() }
+}
+
+/// Lets the system end the game; call once the saves are closed.
+pub fn unlock_exit() {
+    // SAFETY: plain applet call.
+    unsafe { nxshim_unlock_exit() }
+}
+
+/// Tells the system a film or auto-read is playing, so the screen does not dim and the console
+/// does not auto-sleep while nobody touches the controller. Only calls the service on a change.
+pub fn set_media_playback(on: bool) {
+    static STATE: AtomicBool = AtomicBool::new(false);
+    if STATE.swap(on, Ordering::SeqCst) != on {
+        // SAFETY: plain applet call.
+        unsafe { nxshim_media_playback(on) };
+    }
+}
+
+/// Idle frame pacing (src/switch_input.rs): on unless `sdmc:/switch/clannad-remake/fixed-60fps`
+/// exists, so the old fixed 16 ms pacing can be restored without a rebuild.
+pub fn idle_pacing() -> bool {
+    static FLAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *FLAG.get_or_init(|| !std::path::Path::new(&format!("{SD_ROOT}/fixed-60fps")).exists())
 }
 
 pub fn docked() -> bool {

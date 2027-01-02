@@ -16,6 +16,24 @@ pub fn tune_worker(_ideal: i32, _mask: u32, _priority: i32) {
     switch::tune_worker(_ideal, _mask, _priority);
 }
 
+/// Spawns a background worker. On the Switch it moves itself to cores 1/2 (`ideal` first,
+/// mask 0b110) before running `f`: new threads otherwise start on the main thread's core 0
+/// at the lowest priority, and core 3 is the system's. No-op tuning elsewhere.
+pub fn spawn_worker<F, T>(
+    builder: std::thread::Builder,
+    ideal: i32,
+    f: F,
+) -> std::io::Result<std::thread::JoinHandle<T>>
+where
+    F: FnOnce() -> T + Send + 'static,
+    T: Send + 'static,
+{
+    builder.spawn(move || {
+        tune_worker(ideal, 0b110, 0);
+        f()
+    })
+}
+
 pub fn startup_mark(_stage: &str) {
     #[cfg(target_os = "horizon")]
     switch::startup_mark(_stage);

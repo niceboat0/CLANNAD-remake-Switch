@@ -656,9 +656,8 @@ impl Audio {
         self.album_pending = None;
         if self.album_worker.is_none() {
             let (tx, jobs) = mpsc::channel::<AlbumJob>();
-        std::thread::Builder::new()
-            .name("album-load".into())
-            .spawn(move || {
+        clannad_remake::spawn_worker(
+            std::thread::Builder::new().name("album-load".into()), 1, move || {
                     while let Ok(mut job) = jobs.recv() {
                         // Latest cue wins: drain anything queued behind
                         // this job so stale switches never decode.
@@ -852,9 +851,8 @@ impl Audio {
         let live = Arc::new(());
         let weak = Arc::downgrade(&live);
         let (tx, rx) = mpsc::channel();
-        let spawned = std::thread::Builder::new()
-            .name("preview-load".into())
-            .spawn(move || {
+        let spawned = clannad_remake::spawn_worker(
+            std::thread::Builder::new().name("preview-load".into()), 1, move || {
                 clannad_remake::content::select_work(&work);
                 let cancelled = || weak.strong_count() == 0;
                 if let Some(id) = &voice_id {

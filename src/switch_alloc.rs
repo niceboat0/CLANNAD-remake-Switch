@@ -6,11 +6,25 @@
 //! one of eight shards picked by the calling thread's TLS address (so threads rarely share
 //! one), carved from 256 KiB chunks and recycled through per-size free lists. Larger or
 //! over-aligned blocks still go to the system allocator.
+//!
+//! Locking: each shard is a libnx `Mutex` (svcArbitrateLock), not a spin lock. A waiter
+//! really sleeps and the kernel lends the holder its priority, so a low-priority holder on
+//! core 0 (priority 59, the default for new threads) still runs when the main thread
+//! (priority 44, core 0) waits on it. The old spin + `svcSleepThread(0)` only yielded to
+//! threads of the same priority on the same core, so that case could livelock the main
+//! thread. newlib's malloc is never called with a shard lock held: a refill drops the lock,
+//! takes a chunk from the system and locks again.
+//!
+//! Chunks are never given back to the system. Returning them would need a use count per
+//! chunk and free lists kept per chunk (today a size class's free list mixes blocks from
+//! every chunk of the shard, so an empty chunk cannot be unlinked without walking every
+//! list), i.e. a slab allocator. The resident cost is the start-up parse's small-block peak;
+//! if that matters on the .nro (applet memory), the cheaper route is to use the shards only
+//! while parsing.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::UnsafeCell;
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 const CLASS: usize = 16;
 const CLASSES: usize = 32;
@@ -19,7 +33,9 @@ const CHUNK: usize = 256 << 10;
 const SHARDS: usize = 8;
 
 unsafe extern "C" {
-    fn svcSleepThread(nano: i64);
+    // libnx `Mutex` (a u32, size checked in nxshim.c): priority-inheriting kernel lock.
+    fn nxshim_mutex_lock(m: *mut u32);
+    fn nxshim_mutex_unlock(m: *mut u32);
 }
 
 struct Inner {
@@ -29,16 +45,16 @@ struct Inner {
 }
 
 struct Shard {
-    lock: AtomicBool,
+    lock: UnsafeCell<u32>,
     inner: UnsafeCell<Inner>,
 }
 
-// SAFETY: `inner` is only touched while `lock` is held.
+// SAFETY: `lock` is only touched by libnx's mutex calls; `inner` only while it is held.
 unsafe impl Sync for Shard {}
 
 impl Shard {
     const EMPTY: Shard = Shard {
-        lock: AtomicBool::new(false),
+        lock: UnsafeCell::new(0),
         inner: UnsafeCell::new(Inner {
             free: [null_mut(); CLASSES],
             bump: null_mut(),
@@ -48,29 +64,34 @@ impl Shard {
 
     #[inline]
     fn lock(&self) {
-        while self
-            .lock
-            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
-            .is_err()
-        {
-            let mut spins = 0u32;
-            while self.lock.load(Ordering::Relaxed) {
-                core::hint::spin_loop();
-                spins += 1;
-                if spins > 512 {
-                    // The holder may be preempted on this core: let it run.
-                    // SAFETY: plain kernel call, no pointers.
-                    unsafe { svcSleepThread(0) };
-                    spins = 0;
-                }
-            }
-        }
+        // SAFETY: a zero-initialised libnx Mutex that lives as long as the allocator.
+        unsafe { nxshim_mutex_lock(self.lock.get()) };
     }
 
     #[inline]
     fn unlock(&self) {
-        self.lock.store(false, Ordering::Release);
+        // SAFETY: held by this thread (every unlock pairs with a lock above).
+        unsafe { nxshim_mutex_unlock(self.lock.get()) };
     }
+}
+
+/// Takes a block of class `c` (`size` bytes) from the shard's free list or bump chunk.
+/// Shard lock held.
+#[inline]
+unsafe fn take(inner: &mut Inner, c: usize, size: usize) -> *mut u8 {
+    let head = inner.free[c];
+    if !head.is_null() {
+        // SAFETY: free blocks are >= 16 bytes, 16-aligned, and hold their list's next pointer.
+        inner.free[c] = unsafe { *(head as *mut *mut u8) };
+        return head;
+    }
+    if (inner.end as usize) - (inner.bump as usize) >= size {
+        let block = inner.bump;
+        // SAFETY: stays within the current chunk (checked above).
+        inner.bump = unsafe { block.add(size) };
+        return block;
+    }
+    null_mut()
 }
 
 pub struct NxAlloc {
@@ -120,30 +141,39 @@ unsafe impl GlobalAlloc for NxAlloc {
         let size = (c + 1) * CLASS;
         let shard = self.shard();
         shard.lock();
-        // SAFETY: the shard lock is held; blocks are at least 16 bytes and 16-aligned, so a
-        // free block holds the next pointer of its list.
-        let block = unsafe {
+        // SAFETY: the shard lock is held.
+        let block = unsafe { take(&mut *shard.inner.get(), c, size) };
+        shard.unlock();
+        if !block.is_null() {
+            return block;
+        }
+        // Refill outside the lock: newlib's malloc has its own (kernel) lock and must not be
+        // waited on while other threads of this shard wait on us.
+        // SAFETY: non-zero size, power-of-two alignment.
+        let chunk = unsafe { System.alloc(Layout::from_size_align_unchecked(CHUNK, CLASS)) };
+        if chunk.is_null() {
+            return null_mut();
+        }
+        shard.lock();
+        // SAFETY: the shard lock is held; `chunk` is a fresh CHUNK-byte block.
+        let (block, spare) = unsafe {
             let inner = &mut *shard.inner.get();
-            let head = inner.free[c];
-            if !head.is_null() {
-                inner.free[c] = *(head as *mut *mut u8);
-                head
+            // Another thread of this shard may have refilled meanwhile: use its space first
+            // and hand our chunk back (outside the lock).
+            let block = take(inner, c, size);
+            if block.is_null() {
+                inner.bump = chunk.add(size);
+                inner.end = chunk.add(CHUNK);
+                (chunk, null_mut())
             } else {
-                if (inner.end as usize) - (inner.bump as usize) < size {
-                    let chunk = System.alloc(Layout::from_size_align_unchecked(CHUNK, CLASS));
-                    if chunk.is_null() {
-                        shard.unlock();
-                        return null_mut();
-                    }
-                    inner.bump = chunk;
-                    inner.end = chunk.add(CHUNK);
-                }
-                let block = inner.bump;
-                inner.bump = block.add(size);
-                block
+                (block, chunk)
             }
         };
         shard.unlock();
+        if !spare.is_null() {
+            // SAFETY: allocated above with this layout and never handed out.
+            unsafe { System.dealloc(spare, Layout::from_size_align_unchecked(CHUNK, CLASS)) };
+        }
         block
     }
 

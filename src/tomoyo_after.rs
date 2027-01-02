@@ -173,9 +173,8 @@ impl Works {
         let (tx, rx) = mpsc::channel();
         let (update, status) = mpsc::channel();
         let retry = self.retry;
-        match std::thread::Builder::new()
-            .name("tomoyo-resources".into())
-            .spawn(move || {
+        match clannad_remake::spawn_worker(
+            std::thread::Builder::new().name("tomoyo-resources".into()), 1, move || {
                 let _ = tx.send(prepare(&config, retry, &|msg| {
                     let _ = update.send(msg);
                 }));

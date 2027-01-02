@@ -244,6 +244,12 @@ bool nxshim_set_thread_core(int ideal, unsigned mask) {
 bool nxshim_set_thread_priority(int priority) {
     return R_SUCCEEDED(svcSetThreadPriority(CUR_THREAD_HANDLE, priority));
 }
+// The Rust allocator's shard locks (src/switch_alloc.rs): libnx's Mutex waits in the kernel
+// (svcArbitrateLock) and lends the waiter's priority to the holder.
+_Static_assert(sizeof(Mutex) == sizeof(u32), "src/switch_alloc.rs keeps a Mutex in a u32");
+void nxshim_mutex_lock(Mutex *m) { mutexLock(m); }
+void nxshim_mutex_unlock(Mutex *m) { mutexUnlock(m); }
+
 bool nxshim_pin_thread(int core) {
     if (core < 0 || core > 2) return false;
     return R_SUCCEEDED(svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core));
@@ -464,6 +470,14 @@ void nxshim_events_init(void) {
     appletHook(&g_hook, applet_hook, NULL);
 }
 
+// HOME -> Close Software: with the exit locked the system sends ExitRequest (appletMainLoop
+// returns false) and waits for the game to save and quit instead of ending it at once.
+bool nxshim_lock_exit(void) { return R_SUCCEEDED(appletLockExit()); }
+void nxshim_unlock_exit(void) { appletUnlockExit(); }
+
+// Media playback (films, auto-read): the console does not dim the screen or auto-sleep.
+bool nxshim_media_playback(bool on) { return R_SUCCEEDED(appletSetMediaPlaybackState(on)); }
+
 u32 nxshim_take_events(void) {
     u32 events = __atomic_exchange_n(&g_events, 0, __ATOMIC_SEQ_CST);
     return events;
@@ -608,11 +622,13 @@ u32 nxshim_save_extend(s64 grow, s64 journal) {
     return rc;
 }
 
-void nxshim_save_unmount(void) {
-    if (!g_save_mounted) return;
-    fsdevCommitDevice("save");
+// Returns the final commit's result (0 = committed or nothing mounted).
+u32 nxshim_save_unmount(void) {
+    if (!g_save_mounted) return 0;
+    Result rc = fsdevCommitDevice("save");
     fsdevUnmountDevice("save");
     g_save_mounted = false;
+    return rc;
 }
 
 // ---- Audio (audout) ----------------------------------------------------------------------
