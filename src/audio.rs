@@ -41,6 +41,9 @@ const MUSIC_DUCK_GAIN: f32 = 0.12;
 // decoded_music keeps the two most recent tracks so bouncing between two
 // scenes does not re-decode, unless one track alone exceeds this size.
 const MUSIC_CACHE_MAX_TRACK_BYTES: u64 = 40 * 1024 * 1024;
+// Decoded BGM PCM the cache may retain, including room for the one upcoming score the
+// loader prefetches (it waits in score::Loader's result channel, outside decoded_music).
+const MUSIC_PCM_BUDGET: u64 = 64 << 20;
 
 // Clamp to the target so interrupted fades reverse from their current level.
 fn approach_gain(current: f32, target: f32, step: f32) -> f32 {
@@ -459,6 +462,17 @@ impl Audio {
             return;
         }
         let next = theme.filter(|&name| self.needs_score_decode(name));
+        if cfg!(target_os = "horizon") && next.is_some() && !self.score_loader.busy() {
+            // The prefetched score is a third track in memory next to the current one and the
+            // previous one cached for going back. Make room for it (estimated at the per-track
+            // cap; its size is unknown until decoded) by dropping older cache entries, never
+            // the newest (the playing track, also held by its Player).
+            while self.decoded_music.len() > 1
+                && self.retained_pcm_bytes() + MUSIC_CACHE_MAX_TRACK_BYTES > MUSIC_PCM_BUDGET
+            {
+                self.decoded_music.remove(0);
+            }
+        }
         self.score_loader.prefetch(next);
     }
 
@@ -615,13 +629,17 @@ impl Audio {
         }
         // Total PCM budget: two mid-size tracks plus a prefetched third used to
         // peak past 100 MiB; evict oldest (never the newest/current) over 64.
+        // An entry a Player still holds (the outgoing track of a crossfade) frees
+        // nothing when dropped here, so it only counts once that Player is gone;
+        // prefetch_score makes room for the prefetched third before it decodes.
         while self.decoded_music.len() > 1
+            && !self.decoded_music[0].1.shared()
             && self
                 .decoded_music
                 .iter()
                 .map(|(_, source)| source.pcm_bytes())
                 .sum::<u64>()
-                > (64 << 20)
+                > MUSIC_PCM_BUDGET
         {
             self.decoded_music.remove(0);
         }
@@ -1944,6 +1962,21 @@ mod tests {
         assert!((audio.pending_duck - (1. + MUSIC_DUCK_GAIN) / 2.).abs() < 0.0001);
         audio.update_mix(125, MusicContext::Scene);
         assert_eq!(audio.pending_duck, 1.);
+    }
+
+    #[test]
+    fn pcm_budget_skips_tracks_a_player_still_holds() {
+        let mut audio = Audio::inactive();
+        let each = (MUSIC_CACHE_MAX_TRACK_BYTES - (4 << 20)) as usize / 2;
+        let outgoing = MusicSource::test_source(each);
+        audio.cache_music("town", outgoing.clone());
+        audio.cache_music("nagisa", MusicSource::test_source(each));
+        // Over budget, but dropping "town" would free nothing while its Player lives.
+        assert!(audio.retained_pcm_bytes() > MUSIC_PCM_BUDGET);
+        assert_eq!(audio.decoded_music.len(), 2);
+        drop(outgoing);
+        audio.cache_music("nagisa", MusicSource::test_source(each));
+        assert_eq!(audio.decoded_music.len(), 1);
     }
 
     #[test]

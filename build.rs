@@ -115,6 +115,34 @@ impl EmbeddedBytes {
             }
             println!("cargo:rerun-if-env-changed=CLANNAD_FILE_LIST");
             println!("cargo:rerun-if-changed=src");
+            // Fingerprint of the text/ contents, compared with ASSETS_VERSION's text= at
+            // start-up (src/asset_data.rs). pack_assets.py computes it, so both sides share one
+            // implementation (Python's hashlib also keeps ~250 MB of hashing fast here).
+            for file in &files {
+                println!("cargo:rerun-if-changed={file}");
+            }
+            println!("cargo:rerun-if-changed=switch/scripts/pack_assets.py");
+            let python = if cfg!(windows) { "python" } else { "python3" };
+            let output = Command::new(python)
+                .arg(root.join("switch/scripts/pack_assets.py"))
+                .arg("--text-fingerprint")
+                .arg("--root")
+                .arg(&root)
+                .arg("--files")
+                .arg(out.join("horizon-files.txt"))
+                .output()
+                .expect("Python is required to fingerprint the Switch text/ files");
+            assert!(
+                output.status.success(),
+                "text fingerprint failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let text = String::from_utf8(output.stdout).unwrap().trim().to_owned();
+            assert!(
+                text.len() == 16 && text.bytes().all(|b| b.is_ascii_hexdigit()),
+                "unexpected text fingerprint {text:?}"
+            );
+            fs::write(out.join("horizon-text.rs"), format!("{text:?}")).unwrap();
             fs::write(
                 out.join("horizon-files.rs"),
                 format!("[{}]", files.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join(", ")),

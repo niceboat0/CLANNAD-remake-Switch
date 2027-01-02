@@ -15,9 +15,17 @@ pub const SD_ROOT: &str = "sdmc:/switch/clannad-remake";
 /// and every write is committed on its own, so the journal covers the largest single write.
 pub const SAVE_SIZE: i64 = 64 << 20;
 pub const SAVE_JOURNAL: i64 = 32 << 20;
-/// Grow the save data by this much when less than `SAVE_HEADROOM` is left.
+/// Grow the save data by this much when it is nearly full.
 const SAVE_GROW: i64 = 64 << 20;
-const SAVE_HEADROOM: i64 = 20 << 20;
+/// Free space start-up keeps: growing there is safe, no other thread reads saves yet.
+const SAVE_STARTUP_HEADROOM: i64 = 32 << 20;
+/// Growing unmounts "save:" for a moment (nxshim_save_extend), and a background save read in
+/// that window (title save preload, restore, timeline saves) finds no files and can show a
+/// slot as empty. After start-up the game therefore grows only when one more save of the
+/// largest size (persistence::MAX_SAVE_BYTES, 16 MiB) might not fit.
+const SAVE_EMERGENCY_HEADROOM: i64 = 16 << 20;
+/// True until `init` has finished with the save data (see `SAVE_STARTUP_HEADROOM`).
+static SAVE_STARTING: AtomicBool = AtomicBool::new(true);
 
 unsafe extern "C" {
     fn nxshim_pad_init();
@@ -231,6 +239,10 @@ pub fn init() -> anyhow::Result<()> {
         if let Err(error) = crate::switch_saves::import(&sd_saves, &root, commit_saves) {
             notices.push(format!("SD 卡存档迁移未完成，下次启动会继续：{error}"));
         }
+        // Grow now, while nothing else reads saves, rather than mid-game.
+        if let Err(error) = commit_saves() {
+            eprintln!("{error}");
+        }
         root
     } else {
         if mounted < 0 {
@@ -243,6 +255,7 @@ pub fn init() -> anyhow::Result<()> {
         sd_saves
     };
     let _ = SAVE_ROOT.set(root);
+    SAVE_STARTING.store(false, Ordering::SeqCst);
     match crate::asset_data::mount() {
         Ok(()) => {}
         Err(message) => {
@@ -564,7 +577,12 @@ pub fn commit_saves() -> std::io::Result<()> {
             return Err(std::io::Error::other(format!("主机存档提交失败：0x{rc:x}")));
         }
         let free = nxshim_save_free();
-        if (0..SAVE_HEADROOM).contains(&free) {
+        let headroom = if SAVE_STARTING.load(Ordering::SeqCst) {
+            SAVE_STARTUP_HEADROOM
+        } else {
+            SAVE_EMERGENCY_HEADROOM
+        };
+        if (0..headroom).contains(&free) {
             let rc = nxshim_save_extend(SAVE_GROW, SAVE_JOURNAL);
             if rc != 0 {
                 return Err(std::io::Error::other(format!("主机存档扩容失败：0x{rc:x}")));

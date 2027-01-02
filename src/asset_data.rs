@@ -124,6 +124,9 @@ mod horizon {
     /// FNV-1a 64 of the slot list (assets.txt) this program was built with. pack_assets.py
     /// writes the same number as `list=` into the data folder's ASSETS_VERSION.
     pub const LIST_FINGERPRINT: u64 = include!(concat!(env!("OUT_DIR"), "/horizon-fingerprint.rs"));
+    /// Fingerprint of the `text/` contents (story/direction JSON, fonts) this program was built
+    /// with; pack_assets.py writes the same value as `text=` (`--text-fingerprint`).
+    pub const TEXT_FINGERPRINT: &str = include!(concat!(env!("OUT_DIR"), "/horizon-text.rs"));
     /// The commit this program was built from (switch/scripts/build.sh), for messages.
     pub const BUILD_COMMIT: &str = match option_env!("CLANNAD_BUILD_COMMIT") {
         Some(commit) => commit,
@@ -149,6 +152,16 @@ mod horizon {
     /// read it (16 MB of NotoSansSC-Bold twice, 0.26 s of extra card traffic at start-up).
     static FILE_LOADING: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 
+    /// The player's prepared original resources (prepare-original.py): `switch/clannad-remake/
+    /// original/` beside `data/`. Builds up to fb714bc1 read the optional original artwork from
+    /// `data/original/`; when only that older folder exists it is used instead, so an upgrade
+    /// does not stop at "prepare the original resources" with no hint about the old place.
+    pub fn original_directory() -> PathBuf {
+        let current = Path::new(crate::switch::SD_ROOT).join("original");
+        let legacy = Path::new(SD_DATA).join("original");
+        if !current.is_dir() && legacy.is_dir() { legacy } else { current }
+    }
+
     /// The data folder in use (`romfs:/` or the SD card folder), once mounted.
     pub fn data_root() -> Option<&'static Path> {
         PACK.get().map(|p| p.root.as_path())
@@ -156,7 +169,7 @@ mod horizon {
 
     /// What this program needs, for messages.
     pub fn expected_version() -> String {
-        format!("程序 {BUILD_COMMIT}，{COUNT} 个资源，清单 {LIST_FINGERPRINT:016x}")
+        format!("程序 {BUILD_COMMIT}，{COUNT} 个资源，清单 {LIST_FINGERPRINT:016x}，文本 {TEXT_FINGERPRINT}")
     }
 
     /// Opens `standard.idx` and its banks. Call once before the UI starts.
@@ -203,7 +216,9 @@ mod horizon {
         } else {
             format!(
                 "游戏数据与本程序不匹配，无法启动。\n\n{}\n\n需要的数据版本：{}\n\
-                 请用清单指纹与本程序一致的 nsp-kit 运行 make-data.sh，\n重新生成 data 文件夹并复制到 {SD_DATA}",
+                 只是 text/ 不匹配时：用本程序的 nsp-kit 运行\n  make-data.sh --update <data 文件夹>\n\
+                 只更新 text/（几百 MB，不必重建资源包），再复制到 {SD_DATA}。\n\
+                 其他情况：用本程序的 nsp-kit 运行 make-data.sh 重新生成 data 文件夹。",
                 problems.join("\n"),
                 expected_version()
             )
@@ -221,10 +236,11 @@ mod horizon {
     fn found_version(root: &Path) -> String {
         match std::fs::read_to_string(root.join("ASSETS_VERSION")) {
             Ok(text) => format!(
-                "（data 的版本：{}，{} 个资源，清单 {}）",
+                "（data 的版本：{}，{} 个资源，清单 {}，文本 {}）",
                 manifest_field(&text, "commit").unwrap_or("未知"),
                 manifest_field(&text, "slots").unwrap_or("?"),
-                manifest_field(&text, "list").unwrap_or("?")
+                manifest_field(&text, "list").unwrap_or("?"),
+                manifest_field(&text, "text").unwrap_or("?")
             ),
             Err(_) => "（data 没有 ASSETS_VERSION）".into(),
         }
@@ -235,13 +251,19 @@ mod horizon {
         let text = std::fs::read_to_string(root.join("ASSETS_VERSION")).context("缺少资源版本记录")?;
         // The manifest's `commit=` is provenance only: it records which build generated
         // the data folder, not whether this program can read it. Compatibility is the
-        // slot list fingerprint plus the index checksum below (and the text/ presence
-        // check in mount), so a code-only program update keeps working with the data
-        // folder already on the card instead of forcing a multi-gigabyte regeneration.
+        // slot list fingerprint plus the index checksum below, and the text/ contents
+        // fingerprint (the JSON the program parses changes with the code far more often than
+        // the banks), so a code-only program update keeps working with the banks already on
+        // the card, and an outdated text/ is refused here with a clear message instead of
+        // panicking later on a schema the new code does not expect.
         let list = manifest_field(&text, "list").and_then(|s| u64::from_str_radix(s, 16).ok());
         ensure!(list == Some(LIST_FINGERPRINT), "资源排列与程序不符");
         let checksum = format!("{:x}", Sha256::digest(index));
         ensure!(manifest_field(&text, "standard_idx_sha256") == Some(checksum.as_str()), "资源索引校验失败");
+        ensure!(
+            manifest_field(&text, "text") == Some(TEXT_FINGERPRINT),
+            "数据不匹配：text/ 文件与本程序不符，请用 make-data.sh --update 更新"
+        );
         Ok(())
     }
 
@@ -407,12 +429,16 @@ mod horizon {
     /// needs a data repack. Instead the first run writes a `.z`
     /// cache under `cache/text/` in the background and later runs
     /// read that. Fail-open throughout: any cache problem falls
-    /// back to the plain file, and size+mtime in the header
-    /// invalidates the cache when the data folder changes.
+    /// back to the plain file. The header binds the cache to the
+    /// data root and the text/ fingerprint (RomFS has no mtime, so
+    /// size+mtime alone missed same-length edits), and zlib's
+    /// adler32 guards the payload. Only in full-memory mode: the
+    /// .nro applet heap has no room for the extra copies.
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
         let started = std::time::Instant::now();
-        if let Some(text) = read_text_cache(&file, path) {
+        let cache = crate::switch::full_memory();
+        if let Some(text) = cache.then(|| read_text_cache(&file, path)).flatten() {
             crate::startup_mark(&format!(
                 "  读取 {path} {:.1} MB（.z 缓存）用时 {:.2}s",
                 text.len() as f64 / 1048576.0,
@@ -427,11 +453,15 @@ mod horizon {
             text.len() as f64 / 1048576.0,
             started.elapsed().as_secs_f64()
         ));
-        if text.len() > (1 << 20) {
-            spawn_text_cache_write(file, path.to_owned());
+        if cache && text.len() > (1 << 20) {
+            queue_text_cache_write(file, path.to_owned());
         }
         Ok(Cow::Owned(text))
     }
+
+    const TEXT_CACHE_MAGIC: &[u8; 4] = b"CLZ2";
+    /// magic, source length, mtime secs, mtime nanos, key (data root + text fingerprint + path).
+    const TEXT_CACHE_HEADER: usize = 4 + 8 + 8 + 4 + 8;
 
     fn text_cache_file(path: &str) -> PathBuf {
         Path::new(crate::switch::SD_ROOT)
@@ -439,62 +469,134 @@ mod horizon {
             .join(format!("{path}.z"))
     }
 
+    /// Which data this cache entry may stand in for: the mounted root (RomFS and the SD data
+    /// folder share `cache/text/`), the text/ fingerprint the mount check accepted, and the path.
+    fn text_cache_key(file: &Path, path: &str) -> u64 {
+        let root = file.to_string_lossy();
+        let text = format!("{root}\n{TEXT_FINGERPRINT}\n{path}\n");
+        text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+        })
+    }
+
     fn text_stamp(file: &Path) -> Option<(u64, u64, u32)> {
         let meta = std::fs::metadata(file).ok()?;
-        let modified = meta.modified().ok()?
-            .duration_since(std::time::UNIX_EPOCH).ok()?;
+        let modified = meta.modified().ok()
+            .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+            .unwrap_or_default();
         Some((meta.len(), modified.as_secs(), modified.subsec_nanos()))
     }
 
-    fn read_text_cache(file: &Path, path: &str) -> Option<String> {
+    fn text_cache_header(file: &Path, path: &str) -> Option<[u8; TEXT_CACHE_HEADER]> {
         let (len, secs, nanos) = text_stamp(file)?;
-        let raw = std::fs::read(text_cache_file(path)).ok()?;
-        if raw.len() < 24 || &raw[..4] != b"CLZ1" {
+        let mut header = [0; TEXT_CACHE_HEADER];
+        header[..4].copy_from_slice(TEXT_CACHE_MAGIC);
+        header[4..12].copy_from_slice(&len.to_le_bytes());
+        header[12..20].copy_from_slice(&secs.to_le_bytes());
+        header[20..24].copy_from_slice(&nanos.to_le_bytes());
+        header[24..32].copy_from_slice(&text_cache_key(file, path).to_le_bytes());
+        Some(header)
+    }
+
+    fn read_text_cache(file: &Path, path: &str) -> Option<String> {
+        let expected = text_cache_header(file, path)?;
+        let len = usize::try_from(u64::from_le_bytes(expected[4..12].try_into().ok()?)).ok()?;
+        let mut cache = File::open(text_cache_file(path)).ok()?;
+        // Header first: a stale entry costs 32 bytes of reading, not the whole file.
+        let mut header = [0; TEXT_CACHE_HEADER];
+        cache.read_exact(&mut header).ok()?;
+        if header != expected {
             return None;
         }
-        let get_u64 = |at: usize| -> Option<u64> {
-            Some(u64::from_le_bytes(raw[at..at + 8].try_into().ok()?))
-        };
-        if get_u64(4)? != len || get_u64(12)? != secs
-            || u32::from_le_bytes(raw[20..24].try_into().ok()?) != nanos
-        {
-            return None;
-        }
-        let plain = miniz_oxide::inflate::decompress_to_vec(&raw[24..]).ok()?;
-        if plain.len() as u64 != len {
+        let mut compressed = Vec::new();
+        cache.read_to_end(&mut compressed).ok()?;
+        drop(cache);
+        // Exactly the recorded length: no doubling growth (35 MB of story went through a
+        // 48 MB buffer), and a stream that is longer or shorter is rejected.
+        let mut plain = vec![0; len];
+        let written = miniz_oxide::inflate::decompress_slice_iter_to_slice(
+            &mut plain,
+            std::iter::once(compressed.as_slice()),
+            true,
+            false,
+        )
+        .ok()?;
+        drop(compressed);
+        if written != len {
             return None;
         }
         String::from_utf8(plain).ok()
     }
 
-    fn spawn_text_cache_write(file: PathBuf, path: String) {
-        let _ = std::thread::Builder::new()
-            .name("text-zcache".into())
-            .spawn(move || {
-                // Let start-up parsing and the title intro finish
-                // first; this is idle-time work for the next launch.
-                std::thread::sleep(std::time::Duration::from_secs(15));
-                let Some((len, secs, nanos)) = text_stamp(&file) else { return };
-                let Ok(plain) = std::fs::read(&file) else { return };
-                if plain.len() as u64 != len {
-                    return;
-                }
-                let compressed = miniz_oxide::deflate::compress_to_vec(&plain, 1);
-                let cache = text_cache_file(&path);
-                if let Some(parent) = cache.parent() {
-                    let _ = std::fs::create_dir_all(parent);
-                }
-                let mut out = Vec::with_capacity(24 + compressed.len());
-                out.extend_from_slice(b"CLZ1");
-                out.extend_from_slice(&len.to_le_bytes());
-                out.extend_from_slice(&secs.to_le_bytes());
-                out.extend_from_slice(&nanos.to_le_bytes());
-                out.extend_from_slice(&compressed);
-                let tmp = cache.with_extension("z.tmp");
-                if std::fs::write(&tmp, &out).is_ok() {
-                    let _ = std::fs::rename(&tmp, &cache);
-                }
-            });
+    /// Paths queued or written by the cache worker this run (each at most once).
+    static TEXT_CACHE_SEEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static TEXT_CACHE_QUEUE: Mutex<Option<std::sync::mpsc::Sender<(PathBuf, String)>>> =
+        Mutex::new(None);
+
+    /// One low-priority worker writes the caches one file at a time (a thread per file used to
+    /// wake together and hold every JSON plus its compressed copy at once).
+    fn queue_text_cache_write(file: PathBuf, path: String) {
+        {
+            let mut seen = TEXT_CACHE_SEEN.lock().unwrap_or_else(|e| e.into_inner());
+            if seen.contains(&path) {
+                return;
+            }
+            seen.push(path.clone());
+        }
+        let mut queue = TEXT_CACHE_QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+        if queue.is_none() {
+            let (sender, receiver) = std::sync::mpsc::channel::<(PathBuf, String)>();
+            let spawned = std::thread::Builder::new()
+                .name("text-zcache".into())
+                .spawn(move || {
+                    crate::switch::tune_worker(1, 0b110, 0);
+                    // Let start-up parsing and the title intro finish
+                    // first; this is idle-time work for the next launch.
+                    std::thread::sleep(std::time::Duration::from_secs(15));
+                    while let Ok((file, path)) = receiver.recv() {
+                        write_text_cache(&file, &path);
+                    }
+                });
+            if spawned.is_err() {
+                return;
+            }
+            *queue = Some(sender);
+        }
+        if let Some(sender) = queue.as_ref() {
+            let _ = sender.send((file, path));
+        }
+    }
+
+    fn write_text_cache(file: &Path, path: &str) {
+        use std::io::Write;
+        let Some(header) = text_cache_header(file, path) else { return };
+        let len = u64::from_le_bytes(header[4..12].try_into().unwrap());
+        let Ok(plain) = std::fs::read(file) else { return };
+        if plain.len() as u64 != len {
+            return;
+        }
+        let compressed = miniz_oxide::deflate::compress_to_vec_zlib(&plain, 1);
+        drop(plain);
+        let cache = text_cache_file(path);
+        if let Some(parent) = cache.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let tmp = cache.with_extension("z.tmp");
+        let written = File::create(&tmp).and_then(|mut out| {
+            out.write_all(&header)?;
+            out.write_all(&compressed)?;
+            out.sync_all()
+        });
+        if written.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+            return;
+        }
+        // Horizon's rename does not replace an existing file: remove the stale entry first.
+        // A crash in between only loses the cache (the next run falls back and rewrites it).
+        let _ = std::fs::remove_file(&cache);
+        if std::fs::rename(&tmp, &cache).is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
     }
 
     /// A `bundled_bytes!` file from `text/`, read once and kept (fonts, start-up artwork).

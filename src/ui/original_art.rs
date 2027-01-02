@@ -67,7 +67,7 @@ impl Ui {
             .or_else(|| {
                 #[cfg(target_os = "horizon")]
                 {
-                    let path = Path::new(clannad_remake::switch::SD_ROOT).join("original");
+                    let path = clannad_remake::asset_data::original_directory();
                     if path.is_dir() {
                         return Some(path);
                     }

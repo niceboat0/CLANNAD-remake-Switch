@@ -185,7 +185,7 @@ impl TextureCache {
             after: clannad_remake::content::active().is_some(),
             overlay_art_gen: clannad_remake::overlay::art_generation(&work),
             thumbnails: thumbnails::Cache::new()?,
-            scene: scene::Cache::new(80 << 20)?,
+            scene: scene::Cache::new(scene::budget())?,
             #[cfg(target_os = "horizon")]
             tv_placeholder: None,
         })
@@ -265,7 +265,7 @@ impl TextureCache {
             self.patch = patch;
             self.overlay_art_gen = overlay_gen;
             self.thumbnails = thumbnails::Cache::new()?;
-            self.scene = scene::Cache::new(80 << 20)?;
+            self.scene = scene::Cache::new(scene::budget())?;
             self.groups.fill(None);
         }
         let current_pack = hd_art::installed();

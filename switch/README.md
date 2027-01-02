@@ -269,7 +269,7 @@ sdmc:/switch/clannad-remake/data/
 ├── standard.idx          资源索引（CLN1 格式，每个资源一行：bank、偏移、长度）
 ├── standard-0.bin …      资源 bank（每个 ≤ 512 MiB）
 ├── text/assets/…         启动时整块读取的文件：字体、开场美术、剧本/演出 JSON
-└── ASSETS_VERSION        commit、资源数量、清单指纹（list=）、standard.idx 的 SHA-256
+└── ASSETS_VERSION        commit、资源数量、清单指纹（list=）、standard.idx 的 SHA-256、text/ 内容指纹（text=；不符时用 make-data.sh --update 只更新 text/）
 ```
 
 程序启动时（还没初始化图形之前）依次检查 RomFS 和 SD 卡：
